@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createLargeFiles, declarationsFor, MemoryDocumentStore, type Evidence } from "llm-large-files";
 import { utf8 } from "llm-large-files/testing";
 import { EXTRACTED_META_FIELDS, extractedMetaFields, MAX_PAGE_LABELS, storedMetaFields } from "../src/meta-fields.js";
-import { cardParts, renderCard } from "../src/plan.js";
+import { cardFrame, cardParts, renderCard } from "../src/plan.js";
 import { READ_DECLARATION, requestedLines } from "../src/read-tool.js";
 import { firstAndLastMatches, fit, wholeFileHint } from "../src/search-notes.js";
 
@@ -32,7 +32,7 @@ describe("DocumentMeta.pageLabels (decision 72)", () => {
     expect(storedMetaFields(fields, { keptLines: true, wrapped: 1, continued: [2] })).toEqual({ pageLabels: [[4, "iv"]], runningLines: [4] });
   });
 
-  it("goes from an extractor to the stored metadata; no built-in extractor returns it yet, and hasTable is not set yet", async () => {
+  it("goes from an extractor to the stored metadata; no built-in extractor returns it yet; hasTable is set by ingest (decision 78)", async () => {
     const store = new MemoryDocumentStore();
     const files = createLargeFiles({ requireOwner: false, store, extractors: { text: async (bytes) => ({ text: new TextDecoder().decode(bytes), pageLabels: [[1, "ii"]] }) } });
     const meta = await files.ingest({ name: "a.txt", bytes: utf8("one\ntwo\n") });
@@ -40,7 +40,7 @@ describe("DocumentMeta.pageLabels (decision 72)", () => {
     expect((await store.getMeta(meta.id))?.pageLabels).toEqual([[1, "ii"]]);
     const plain = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const csv = await plain.ingest({ name: "t.csv", bytes: utf8("a,b\n1,2\n") });
-    expect("hasTable" in csv).toBe(false);
+    expect(csv.hasTable).toBe(true);
     expect("pageLabels" in csv).toBe(false);
   });
 });
@@ -81,7 +81,7 @@ describe("the moves of 0.99.16, with no change of a byte", () => {
     const parts = cardParts(meta, ["# Alpha", "", "text"]);
     expect(parts).toEqual({ head: "1| # Alpha\n2| \n3| text", outline: meta.outline });
     const card = renderCard(meta, parts);
-    expect(card).toContain("Outline (2 of 2 headings):\n  L1 Alpha\n  L5 Beta\nFirst lines:\n  1| # Alpha\n  2| \n  3| text\n--- End large attached file: notes.md ---");
+    expect(card).toContain(`Outline (2 of 2 headings):\n  L1 Alpha\n  L5 Beta\nFirst lines:\n  1| # Alpha\n  2| \n  3| text\n${cardFrame(meta).last}`);
     // A hook's parts take the place of the metadata's (CARD-HOOK builds on this).
     const masked = renderCard(meta, { head: "1| ***", outline: [{ line: 1, level: 1, title: "***" }] });
     expect(masked).toContain("Outline (1 of 1 headings):\n  L1 ***\nFirst lines:\n  1| ***\n");

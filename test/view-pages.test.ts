@@ -56,7 +56,8 @@ async function withPdf(bytes: Uint8Array, name = "report.pdf") {
 const names = (tools: { declarations: Array<{ name: string }> }) => tools.declarations.map((declaration) => declaration.name);
 const BASE_TOOLS = ["search_document", "read_document", "get_document_overview"];
 // A PDF may hold tables: aggregate_table is offered for it.
-const TEXT_TOOLS = [...BASE_TOOLS, "aggregate_table"];
+// These PDFs and notes hold no table, so aggregate_table is not offered (decision 78, since 0.99.16).
+const TEXT_TOOLS = BASE_TOOLS;
 
 // ---------- When the tool is on offer ----------
 

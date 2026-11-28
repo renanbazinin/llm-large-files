@@ -45,7 +45,7 @@ type Fixture = { version: Version; log: string; note: string; access: { owner: s
  * None yet.
  */
 /** `textVersion` (0.99.14): optional, read as 1 when absent, so no new metaVersion. */
-const ADDED_AFTER_0_10_2: string[] = ["textVersion"];
+const ADDED_AFTER_0_10_2: string[] = ["textVersion", "hasTable"];
 
 const folders: string[] = [];
 afterEach(async () => {

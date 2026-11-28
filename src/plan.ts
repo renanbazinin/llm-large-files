@@ -1,5 +1,6 @@
 import { partialCardLine, partialFrameNote } from "./partial-read.js";
 import { pageList } from "./quality.js";
+import type { TimeSlicer } from "./pause.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
 import { profileLines } from "./table-profile.js";
@@ -317,6 +318,39 @@ export function isToolable(format: DocumentFormat, text: string): boolean {
   return TABLE_FORMATS.has(format) && hasPipeRows(text, TOOLABLE_PIPE_ROWS);
 }
 
+/**
+ * `isToolable` over the lines of a text, a slice of time at a time: what ingest stores as
+ * `DocumentMeta.hasTable` (decision 78). The same rule as `hasPipeRows`, line by line. New in 0.99.16.
+ */
+export async function hasTableInSlices(lines: readonly string[], format: DocumentFormat, slicer: TimeSlicer): Promise<boolean> {
+  if (format === "csv" || format === "xlsx") return true;
+  if (!TABLE_FORMATS.has(format)) return false;
+  let count = 0;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!.trim();
+    if (!(line.length > 1 && line.startsWith("|") && line.endsWith("|"))) count = 0;
+    else if (!SEPARATOR_ROW.test(line) && ++count >= TOOLABLE_PIPE_ROWS) return true;
+    if ((index & 4095) === 4095) await slicer.maybePause();
+  }
+  return false;
+}
+
+/**
+ * Whether a document holds a table `aggregate_table` reads (decision 78): `hasTable`, stored at
+ * ingest since 0.99.16; for a document stored before, its format (`TABLE_FORMATS`), as in 0.99.15.
+ */
+export function holdsTable(meta: Pick<DocumentMeta, "format" | "hasTable">): boolean {
+  return typeof meta.hasTable === "boolean" ? meta.hasTable : TABLE_FORMATS.has(meta.format);
+}
+
+/**
+ * Whether `aggregate_table` is offered for `meta`: by `holdsTable` with u7 on (decision 56, as
+ * taken in 0.99.16), by its format with u7 off (0.99.15).
+ */
+export function offersAggregate(meta: DocumentMeta, units: Units = ALL_UNITS_ON): boolean {
+  return units.u7 ? holdsTable(meta) : TABLE_FORMATS.has(meta.format);
+}
+
 /** How many lines of a file its card shows. */
 export const CARD_LINES = CARD_HEAD_LINES;
 
@@ -341,6 +375,17 @@ const HOW_TO_READ: Record<WholeRead, string> = {
  */
 export type CardParts = { head: string; outline: OutlineEntry[]; logProfile?: LogProfile; tableProfile?: TableProfile };
 
+/**
+ * The first and last lines of a card. With u6 (SEC-FRAME-CARDS, decision 80), those of a file sent
+ * whole (`renderInline`): the mark of the document, the name quoted, and only the line with the mark
+ * ends the card, so a line of its first lines cannot end it early. Without u6, those of 0.99.15.
+ */
+export function cardFrame(meta: Pick<DocumentMeta, "id" | "name">, units: Units = ALL_UNITS_ON): { first: string; last: string } {
+  if (!units.u6) return { first: `--- Large attached file: ${meta.name} ---`, last: `--- End large attached file: ${meta.name} ---` };
+  const mark = frameMark(meta.id);
+  return { first: `--- Large attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (it ends only at the line with mark ${mark}) ---`, last: `--- End large attached file [mark ${mark}] ---` };
+}
+
 /** The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1). `units`: the question's prompt units (not read yet). New in 0.99.16. */
 export function cardParts(meta: DocumentMeta, lines: string[], _units: Units = ALL_UNITS_ON): CardParts {
   return {
@@ -356,12 +401,12 @@ export function cardParts(meta: DocumentMeta, lines: string[], _units: Units = A
  * lines, outline and profiles (`cardParts`; since 0.99.16, in place of the numbered first lines
  * alone). `viewable` adds a line saying that its pages can be looked at with `view_pages`.
  * `wholeRead` says whether the card offers a whole-document read. `units`: the question's prompt
- * units (src/units.ts; not read yet).
+ * units (src/units.ts): u6 marks its frame (`cardFrame`).
  */
-export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", _units: Units = ALL_UNITS_ON): string {
+export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", units: Units = ALL_UNITS_ON): string {
   const note = readingNote(meta, false);
   const out = [
-    `--- Large attached file: ${meta.name} ---`,
+    cardFrame(meta, units).first,
     `document_id: ${meta.id}`,
     `${meta.format} · ${formatBytes(meta.bytes)} · ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${meta.pages ? ` · ${meta.pages} ${plural(meta.pages, "page")}` : ""} · about ${formatCount(meta.estimatedTokens)} tokens`,
     HOW_TO_READ[wholeRead],
@@ -387,7 +432,7 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
   // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
   out.push(...profileLines(parts.tableProfile));
   out.push(`First lines:`, parts.head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
-  out.push(`--- End large attached file: ${meta.name} ---`);
+  out.push(cardFrame(meta, units).last);
   return out.join("\n");
 }
 
@@ -428,9 +473,10 @@ const VIEW_LINES = [
  * text tools. `viewable` are the PDFs whose pages it can look at with `view_pages`: some of them
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
- * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16; not read yet).
+ * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16): with u7,
+ * the line on aggregate_table only when a searched file holds a table (`offersAggregate`).
  */
-export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, _units: Units = ALL_UNITS_ON): string {
+export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, units: Units = ALL_UNITS_ON): string {
   // File names come from uploads. Quoting keeps a name that reads like an instruction a name.
   const named = (meta: DocumentMeta, detail = "") => `${JSON.stringify(meta.name)} (document_id ${meta.id}${detail})`;
   const guide: string[] = [];
@@ -439,7 +485,7 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
       `Some attached files are too large for your context: ${searchable.map((meta) => named(meta)).join("; ")}.`,
       "You see only a summary card for each. Read them through the tools:",
       ...SEARCH_LINES,
-      ...(searchable.some((meta) => TABLE_FORMATS.has(meta.format)) ? [AGGREGATE_LINE] : []),
+      ...(searchable.some((meta) => offersAggregate(meta, units)) ? [AGGREGATE_LINE] : []),
       READ_LINE,
       OVERVIEW_LINE,
       ...(wholeReads ? [ANALYZE_LINE] : []),
@@ -472,14 +518,14 @@ export function toolsInOrder(names: Iterable<string>): ToolName[] {
  * documents sent whole whose tables the tools count (`toolable`), search_document, read_document
  * and aggregate_table; and view_pages for PDFs whose pages can be shown. None when there is
  * nothing to search, count or look at. New in 0.10.0. `units`: the question's prompt units
- * (src/units.ts, 0.99.16; not read yet; u7 is decision 56).
+ * (src/units.ts, 0.99.16): with u7, aggregate_table for searched files that hold a table (`offersAggregate`).
  */
-export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean, _units: Units = ALL_UNITS_ON): ToolName[] {
+export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean, units: Units = ALL_UNITS_ON): ToolName[] {
   const { searchable, toolable = [], viewable = [] } = documents;
   const names: ToolName[] = [];
   if (searchable.length > 0 || toolable.length > 0) names.push("search_document", "read_document");
   if (searchable.length > 0) names.push("get_document_overview");
-  if (toolable.length > 0 || searchable.some((meta) => TABLE_FORMATS.has(meta.format))) names.push("aggregate_table");
+  if (toolable.length > 0 || searchable.some((meta) => offersAggregate(meta, units))) names.push("aggregate_table");
   if (wholeReads && searchable.length > 0) names.push("analyze_whole_document");
   if (viewable.length > 0) names.push("view_pages");
   return toolsInOrder(names);

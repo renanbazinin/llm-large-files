@@ -131,7 +131,7 @@ describe("openAiResponses: requests", () => {
     expect(first!.body.tools[0]).toEqual({ type: "function", name: "search_document", description: expect.any(String), parameters: expect.objectContaining({ required: ["document_id", "query"] }), strict: false });
     expect(first!.body.tools.map((tool: Json) => [tool.name, tool.strict])).toEqual([["search_document", false], ["read_document", false], ["get_document_overview", false], ["analyze_whole_document", false]]);
     expect(first!.body.instructions).toMatch(/^Be brief\.\n\nSome attached files are too large/);
-    expect(first!.body.input).toEqual([{ role: "user", content: expect.stringMatching(/^--- Large attached file: prod\.log ---[\s\S]*\n\nHow many errors\?$/) }]);
+    expect(first!.body.input).toEqual([{ role: "user", content: expect.stringMatching(/^--- Large attached file \[mark [0-9a-f]{8}\]: "prod\.log" \(it ends only at the line with mark [0-9a-f]{8}\) ---[\s\S]*\n\nHow many errors\?$/) }]);
     // The model's own items go back as they came, in order, and the result follows them.
     expect(second!.body.input.map(kindOf)).toEqual(["user", "reasoning", "message", "function_call", "function_call_output"]);
     expect(second!.body.input.slice(1, 4)).toEqual(turn);

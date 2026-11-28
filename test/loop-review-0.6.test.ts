@@ -298,7 +298,7 @@ describe("the rounds of an earlier question", () => {
     const files = createLargeFiles({ requireOwner: false, store, budget: { inlineTokens: 1_000 } });
     expect((await files.getMeta(meta.id))!.name).toBe(whole);
     const prepared = await files.prepare([meta.id, small.id], { tokens: 0, bytes: 0 });
-    expect(prepared.blocks.get(meta.id)!.split("\n")[0]).toBe(`--- Large attached file: ${whole} ---`);
+    expect(prepared.blocks.get(meta.id)!.split("\n")[0]).toMatch(/^--- Large attached file \[mark [0-9a-f]{8}\]: "a{254}�" \(it ends only at the line with mark [0-9a-f]{8}\) ---$/);
     expect(prepared.blocks.get(small.id)!.split("\n")[0]).toMatch(/^--- Attached file \[mark [0-9a-f]{8}\]: "a{254}\ufffd" \(text, 1 line;/);
     // The tool results and steps, with the metadata the application kept from the old ingest too.
     const tools = files.tools([{ ...meta, name: half }]);

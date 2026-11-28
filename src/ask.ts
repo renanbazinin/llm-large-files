@@ -2133,7 +2133,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
      * requests: a read that lists items (`output: "items"`) is its parts alone; any other, its
      * parts, the merges of their notes and its answer.
      */
-    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output);
+    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output, units);
     /**
      * The ceiling on the input tokens of the question: `limits.inputTokens`, or by default the larger
      * of `DEFAULT_INPUT_TOKENS` and `toolTurns` times the first request, plus room for the

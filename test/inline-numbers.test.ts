@@ -99,7 +99,7 @@ describe("numbered files sent whole (numberInline)", () => {
     const edge = await files.prepare([meta.id], base, { numberInline: true });
     expect(edge.plan.inline).toEqual([]);
     expect(edge.plan.searchable.map((document) => document.id)).toEqual([meta.id]);
-    expect(edge.blocks.get(meta.id)).toContain("--- Large attached file: app.log ---");
+    expect(edge.blocks.get(meta.id)).toMatch(/--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
     // With room for the numbers, it is sent whole, and counted at its numbered size.
     const { files: roomy } = await library({ inlineTokens: numbered });
     const again = await roomy.ingest({ name: "app.log", bytes: utf8(text) });
@@ -123,7 +123,7 @@ describe("numbered files sent whole (numberInline)", () => {
     const short = await edge.ingest({ name: "code.py", bytes: utf8(text) });
     const planned = await edge.prepare([short.id], base, { numberInline: true });
     expect(planned.plan.inline).toEqual([]);
-    expect(planned.blocks.get(short.id)).toContain("--- Large attached file: code.py ---");
+    expect(planned.blocks.get(short.id)).toMatch(/--- Large attached file \[mark [0-9a-f]{8}\]: "code\.py" /);
     // Unnumbered, it fits as before.
     expect((await edge.prepare([short.id], base)).plan.inline).toHaveLength(1);
     // With room for the numbered text, it is sent whole, counted at that size.

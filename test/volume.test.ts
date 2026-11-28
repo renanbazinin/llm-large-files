@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLargeFiles, FileDocumentStore, MemoryDocumentStore, type DocumentMeta, type DocumentStore, type LargeFiles } from "../src/index.js";
 import { Limiter } from "../src/limiter.js";
 import { openRangedDocument, type RangedDocument } from "../src/ranged.js";
+import { frameMark } from "../src/plan.js";
 import { grepSource, SearchableDocument } from "../src/search.js";
 import { buildTextIndex, parseTextIndex, serializeTextIndex, TextIndexBuilder } from "../src/text-index.js";
 
@@ -62,7 +63,8 @@ async function transcript(files: LargeFiles, meta: DocumentMeta): Promise<string
   const out = [JSON.stringify([prepared.blocks.get(meta.id), prepared.missing])];
   for (const { name, ...args } of CALLS) out.push(JSON.stringify(await tools.execute(name as string, { document_id: meta.id, ...args })));
   out.push(JSON.stringify(await tools.execute("analyze_whole_document", { document_id: meta.id, task: "everything" })));
-  return out.map((line) => line.replaceAll(meta.id, "ID"));
+  // The ID and the frame mark made from it (since 0.99.16 on cards and parts) differ between the two libraries.
+  return out.map((line) => line.replaceAll(meta.id, "ID").replaceAll(frameMark(meta.id), "MARK"));
 }
 
 describe("reading by range gives what reading the whole text gives", () => {

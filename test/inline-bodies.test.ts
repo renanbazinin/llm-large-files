@@ -23,12 +23,16 @@
 // over the CSV alone.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
+import { askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { calls, fakeFetch, fakeModel, says, serviceLog, utf8, type FakeModel, type FakeReply } from "llm-large-files/testing";
 import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
 import { withPrepareOf09 } from "./prepare-of-09.js";
 import { p, word } from "./word-fixtures.js";
+import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
+// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
+// these bytes (decision 82). The units' own bytes are tested by their own tests.
+const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
 
 const RECORD_DEFAULTS = process.env.RECORD_DEFAULT_BODIES === "1";
 const DEFAULTS = new URL("./inline-bodies/defaults.json", import.meta.url);

@@ -31,7 +31,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  askWithFiles,
+  askWithFiles as askWithFilesNow,
   createLargeFiles,
   MemoryDocumentStore,
   type AskOptions,
@@ -42,9 +42,14 @@ import {
   type ModelAdapter,
 } from "llm-large-files";
 import { anthropic } from "llm-large-files/anthropic";
-import { askGemini, geminiApi } from "llm-large-files/gemini";
+import { askGemini as askGeminiNow, geminiApi } from "llm-large-files/gemini";
 import { openAiCompatible, openAiResponses } from "llm-large-files/openai";
 import { calls, fakeFetch, fakeModel, says, serviceLog, sse, utf8, type FakeModel, type FakeReply } from "llm-large-files/testing";
+import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
+// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
+// these bytes (decision 82). The units' own bytes are tested by their own tests.
+const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
+const askGemini: typeof askGeminiNow = (options) => askGeminiNow(withUnits(options, ALL_UNITS_OFF));
 
 /** Set to "1" to write the files from this run instead of comparing with them. */
 const RECORD = process.env.RECORD_REQUEST_BODIES === "1";

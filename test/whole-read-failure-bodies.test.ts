@@ -7,10 +7,14 @@
 // that gets its result. And a stand-in of an incomplete read keeps every field that says so.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { answerInfoOf, askWithFiles, createLargeFiles, MemoryDocumentStore, stubResult, type AskEvent, type ToolResult } from "llm-large-files";
+import { answerInfoOf, askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, stubResult, type AskEvent, type ToolResult } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { fakeFetch, serviceLog, utf8 } from "llm-large-files/testing";
 import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
+import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
+// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
+// these bytes (decision 82). The units' own bytes are tested by their own tests.
+const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
 
 type Body = Record<string, any>;
 type Golden = Array<{ key: string; text: string }>;
