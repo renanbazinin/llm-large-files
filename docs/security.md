@@ -407,7 +407,8 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
 - **New fields quote cells (0.99.15).** `aggregate_table` results can hold `total_rows_left_out`,
   `total_rows_counted` and `possible_total_rows` (labels and values), `top_rows` (whole rows),
   `values_not_numbers_samples`, `numbers_stored_as_text`, `values_not_compared` and
-  `dates_not_compared` (samples of cells); `search_document` results `forms` (the forms a word or a
+  `dates_not_compared` (samples of cells), and `date_order` (column names, in its keys and in
+  `borrowed_from`); `search_document` results `forms` (the forms a word or a
   number was found in) and `running_header_example`; the overview `tables` (column names). A hook
   that masks every string of a result, as the sample above does, masks them. One that masks named
   fields, such as `matches[].text`, must add them.
@@ -667,7 +668,8 @@ does not see either. Since 0.99.15 a workbook is marked the same way: a row Exce
 `Row 12 (hidden):`, its hidden columns are named after the sheet's rows (`Hidden columns: D`),
 and its cell notes and comments are read, after a line `Notes:` (`Note C3: …`). The text of a
 hidden row or column was read before too, without a mark; the notes are new to the model. A hidden
-sheet has said ` (hidden sheet)` since 0.8.0. The marks count toward `maxTextBytes` and the limit of 32 million
+sheet has said ` (hidden sheet)` since 0.8.0, and since 0.99.15 `aggregate_table`'s `table` keeps
+the mark whenever the sheet it read is hidden, named by the call or not. The marks count toward `maxTextBytes` and the limit of 32 million
 characters.
 
 ### Text files that were not UTF-8

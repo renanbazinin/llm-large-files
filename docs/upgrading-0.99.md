@@ -597,6 +597,11 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
 - **Numbers a workbook stores as text are left out of its sums**, as Excel's SUM leaves them out,
   and always reported (`numbers_stored_as_text`), so an amount column stored as text never sums to
   a silent 0 ([Numbers](./reference/tools.md#numbers)).
+- **A PDF's tables may be numbered differently.** A table joined across pages counts once, so the
+  tables after it are one lower, and two tables with the same columns one under the other on a page
+  count as two, so the tables after them are one higher: "table 2" may name another table than in
+  0.99.14. The result says so (`pages`, `tables_split`). Tables of other formats are neither joined
+  nor split ([Two tables in one run of rows](./reference/tools.md#two-tables-in-one-run-of-rows)).
 - **Documents stored by 0.99.14 keep their text.** `aggregate_table` and `read_document` tell the
   model, in `older_version_note`, that uploading the file again reads it as 0.99.15 does. Nothing
   is read again. Merged labels, hidden rows, formats, PDF joins and the text-stored numbers need a

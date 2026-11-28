@@ -175,13 +175,14 @@ defaults this version was planned with.
     `show_rows`;
   - numbers: `values_not_numbers_samples`, `values_not_numbers_kinds`, `values_not_compared`,
     `currencies`, `numbers_stored_as_text`, `formula_zeros_left_out`, `percent_note`;
-  - dates: `date_order` (the order of each column, its basis, its proof cells, and
-    `file_disagrees` when the table's order wins over the file's), `date_filters`
+  - dates: `date_order` (the order of each column, its basis, its proof cells, the columns a
+    borrowed order came from in `borrowed_from`, and `file_disagrees` when the table's order wins
+    over the file's), `date_filters`
     (how each filter value was read), `date_note`, `dates_not_compared`;
   - workbooks: `hidden_rows_matched` and `without_hidden_rows`, `filter_active`, `coverage` for a
     sheet read in part;
   - `tables_split`, when the table read was split from the one above or below it in one run of
-    `| cell |` rows ([Changed](#changed-what-works-differently));
+    `| cell |` rows of a PDF ([Changed](#changed-what-works-differently));
   - PDF: `pages` and `continued_without_header` for a table joined across pages;
   - `older_version_note`.
 
@@ -199,7 +200,8 @@ defaults this version was planned with.
 - **`DocumentMeta` fields**, all optional, which hold line numbers, column indexes and counts, never
   text, but `tableProfile`: `dateOrder`,
   `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `tableGaps`, `textNumberCells`,
-  `formulaZeros`, `dateFormats` and `tableProfile`, and the public types `DateOrder`, `CellList`,
+  `formulaZeros`, `dateFormats` and `tableProfile`, and the public types `DateOrder`, `CellList`
+  (with `unlistedLines` and `unlistedSpans`, where the cells past its 4,096 entries are),
   `TotalHint`, `TableJoin`, `PartialRead` and `TableProfile`
   ([`DocumentMeta`](docs/reference/library.md#documentmeta)). No `metaVersion` change: 0.99.14
   ignores them.
@@ -240,25 +242,37 @@ defaults this version was planned with.
     has 6 sheets." or "Ambiguous sheet: …", with no sheet name;
   - a PDF table joined across pages counts once, so a PDF's later tables are numbered one lower:
     "table 2" may name another table than in 0.99.14;
-  - two tables with the same columns in one run of `| cell |` rows (two tables one under the other
-    on a PDF page, as the layout pass writes them) are read as two: a new table starts where a row
-    with text in its first cell only, or a gap on the page (`DocumentMeta.tableGaps`: a step from
-    the row above more than twice the table's usual one, or a table written right under another),
-    is followed by the header of the table above again. A label row with no header after it (the
-    Operating and Marketing sections of a P&L) stays in its table. Such a PDF has one table more,
-    so the tables after it are numbered one higher, and the result says where it split in
-    `tables_split` ([Two tables in one run of rows](docs/reference/tools.md#two-tables-in-one-run-of-rows));
-  - a hidden sheet's name in `table` ends in " (hidden sheet)" (`"Sheet 1: Lookup (hidden sheet)"`),
-    whether the call named it or it was read as the first sheet; it is found by its name with the
-    mark or without it;
+  - two tables with the same columns one under the other on a PDF page, which the layout pass
+    writes as one run of `| cell |` rows, are read as two: a new table starts where a row with
+    text in its first cell only (a heading, or a year from 1900 to 2100), or a row below a gap on
+    the page (`DocumentMeta.tableGaps`: a step from the row above at least twice the table's usual
+    one, so one blank row of the same pitch, or a table written right under another), is followed
+    by the header of the table above again; a row below a gap that is the header again starts the
+    new table itself. A heading in the gap with text in other cells (centered, or with a date)
+    starts the table too. A label row with no header after it (the Operating and Marketing
+    sections of a P&L) stays in its table, and so does a row below a gap. Such a PDF has one table
+    more, so the tables after it are numbered one higher, and the result says where it split in
+    `tables_split`, which a result shortened to make room keeps. PDFs only: HTML, DOCX, Markdown
+    and PPTX tables keep the boundaries their markup gives, so a report in sections (a "Region
+    North" row, the header again, its rows) stays one table, as in 0.99.14
+    ([Two tables in one run of rows](docs/reference/tools.md#two-tables-in-one-run-of-rows));
+  - a hidden sheet's name in `table` ends in " (hidden sheet)" (`"Sheet 1: Lookup (hidden sheet)"`)
+    whenever the sheet read is hidden, whether the call named it or it was read as the first sheet;
+    it is found by its name with the mark or without it;
   - a date column with no proof of its own borrows the order each other date column decided by
     majority, so one typo cell in a lending column no longer stops the lending; lenders that decide
-    opposite orders (or a lender with a tie) still lend nothing. The order a table lends wins over
-    the other tables of the file, and when they decide the opposite order the column gets
-    `file_disagrees` (table or sheet numbers only) and a sentence in `date_note`;
+    opposite orders still lend nothing (`borrow_conflict`), and a column with as many cells of each
+    order decides none, so it lends nothing and blocks nothing: the next lender decides. The
+    borrowing column names its lenders in `borrowed_from` (a column of its table by name, another
+    table's column by numbers, or the workbook's date formats), with how many of each lender's
+    cells fit only the other order and their first lines, and `date_note` says so when it matters.
+    The order a table lends wins over the other tables of the file, and when they decide the
+    opposite order the column gets `file_disagrees` (table or sheet numbers only, `tables` left out
+    when only the workbook's date formats disagree) and a sentence in `date_note`;
   - a result shortened to make room keeps the counts of `numbers_stored_as_text` (without its
     samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`
-    and `formula_zeros_note`, so a `sum: null` stays explained;
+    and `formula_zeros_note`, so a `sum: null` stays explained, and `tables_split` (numbers and a
+    fixed note);
   - rows Excel hides are reported (`hidden_rows_matched`, `without_hidden_rows`); they stay in the
     metrics, as Excel's SUM keeps them;
   - a cell that is not a date never matches a date comparison but `!=`; it was compared as text;
@@ -322,8 +336,10 @@ fails none now.
   - past the 4,096 runs a workbook lists, a column stored all as text kept its run growing, and the
     text cells of another column below the cap were summed with no `unlisted_text_numbers_note`
     (a ledger summed to 59,050 where Excel's SUM gives 50,000). The list now keeps the first and
-    last line of the cells it does not name (`CellList.unlistedLines`), and the note is given for
-    a number read on those lines. A clean sheet after one past the cap no longer gets the note.
+    last line of the cells it does not name (`CellList.unlistedLines`), and for each column of each
+    sheet the lines of its own (`CellList.unlistedSpans`), and the note is given for a number read
+    in such a column on those lines. A clean sheet after one past the cap, or a column of real
+    numbers beside one stored as text, gets no note.
     The cells filled from a merge (`filledCells`) are read the same way;
   - `numbers_stored_as_text_note` counted a cell once for each metric that read it ("8 cells" for
     4 read by `sum` and `avg`); it counts each cell once;
@@ -358,10 +374,18 @@ fails none now.
   under the other (Credits, then Debits), were read as one table and summed together, the second
   header dropped as repeated. They are read as two, as [Changed](#changed-what-works-differently)
   says.
-- **Dates** (review fixes, decisions 40 and 41): one typo cell in a date column (3 cells that fit
-  only day first, 1 only month first) stopped every other column of the table from borrowing its
-  order, and so did one cell of another sheet; each column now lends the order most of its proof
-  cells show. The YY-MM-DD sentence agrees in number ("1 cell … proves no order").
+- **Dates** (review fixes, decisions 40, 41, 47 and 48): one typo cell in a date column (3 cells
+  that fit only day first, 1 only month first) stopped every other column of the table from
+  borrowing its order, and so did one cell of another sheet; each column now lends the order most
+  of its proof cells show, and the borrowing column names that column and the typo's line in
+  `borrowed_from`, with a sentence in `date_note`, as the typo is read the only way it fits. A
+  column with as many cells of each order was a conflict that stopped the lending, and a tied
+  column of the table kept the file from being asked; it now decides no order, and the next
+  lender decides. A cell of another table that holds an escaped pipe (`\|`) shifted that row's
+  columns, so a typo could count as a lender of its own; other tables' rows are split as the
+  table read is. `file_disagrees` held `tables: []` when only the workbook's date formats
+  disagreed; `tables` is left out then (optional in the type). The YY-MM-DD sentence agrees in
+  number ("1 cell … proves no order").
 - **Numbers** (review fixes): `1’234.50` and `1ʼ000`, thousands written with U+2019 or U+02BC as
   Swiss files write them, are numbers, read only between groups of 3 digits, so `'1500` stays text.
   Excel's Euro formats (`[$€-x-euro1]`, `[$€-x-euro2]`) lost their € sign; it is written with the
@@ -369,13 +393,22 @@ fails none now.
 - **The card past the 4,096 runs** (review fixes): a column whose numbers stored as text may be past
   the list said an exact count and a range that could include them; it says `at least N numbers
   stored as text` (or `some may be numbers stored as text`) and gives no range
-  (`TableProfile` column `storedAsTextUnlisted`).
+  (`TableProfile` column `storedAsTextUnlisted`). Only such a column says so: the workbook records
+  the lines of the unlisted cells by column and sheet (`CellList.unlistedSpans`), so a column or a
+  whole sheet of real numbers keeps its range (`Qty (number, 50 values, 0 to 49)`, where it said
+  `some may be numbers stored as text`), and `aggregate_table` gives `unlisted_text_numbers_note`
+  for those columns alone. A list without spans (past 1,024 of them, or from an extractor of your
+  own) is read by its lines, every numeric column on them flagged.
 - **Array formulas** (review fixes): in a workbook calculated on opening, each cached zero was
   checked against every array range a sheet keeps (up to 4,096), so a crafted 6.5 MB workbook of
-  4,096 array formulas and 170,000 rows of zeros hit the 2-minute ingest limit; each zero is now one
-  binary search, and the file reads about as fast as with plain formulas. A sheet whose rows go back
-  to an earlier row inside a range already passed (which Excel never writes) left that row's cached
-  zeros in the sums; the last 4,096 ranges passed are remembered and count again.
+  4,096 array formulas and 170,000 rows of zeros hit the 2-minute ingest limit. The ranges that
+  hold the row being read are now kept in a tree by column, so a zero is looked up, and a range
+  put in or taken out, in about 15 steps, and no row sorts the ranges again: the file ingests in
+  about 31 s, as with plain formulas (29 s), also when a row number goes down (over 2 minutes
+  before) or a one-row array sits on every row (a sheet of 5,000 rows read in 0.9 s, not 16 s). A sheet whose rows go back to an earlier row
+  inside a range already passed (which Excel never writes) left that row's cached zeros in the
+  sums; at least the last 4,096 ranges passed are remembered and count again, and from that row on
+  the cap of 4,096 counts the ranges kept then and those added after, not the remembered ones.
 
 Known limits of these fixes are listed in
 [Known limits](docs/reference/tools.md#known-limits).

@@ -653,7 +653,7 @@ Result:
 | `values_not_numbers_samples`, `values_not_numbers_kinds`, `values_not_compared`, `currencies`, `numbers_stored_as_text`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `percent_note` | optional | What the numbers of the metrics left out, mixed or read in percent points ([Numbers](#numbers)). New in 0.99.15. |
 | `date_order`, `date_filters`, `date_note`, `dates_not_compared` | optional | How the dates were read ([Dates](#dates)). New in 0.99.15. |
 | `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `hidden_note` | optional | Rows matched that Excel hides ([Workbooks](#workbooks)). New in 0.99.15. |
-| `tables_split` | object, optional | The table read was split from the table above or below it, in one run of `\| cell \|` rows: `{ before?, after?, note }` ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)). New in 0.99.15. |
+| `tables_split` | object, optional | A PDF: the table read was split from the table above or below it, in one run of `\| cell \|` rows: `{ before?, after?, note }` ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)). New in 0.99.15. |
 | `coverage` | object, optional | `{ complete: false, rows_not_read, first_row_not_read?, note }`: rows of the table that were not read ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
 | `pages`, `continued_without_header` | optional | A PDF table read across pages ([below](#pdf-tables-across-pages)). New in 0.99.15. |
 | `older_version_note` | string, optional | The file was read by an older version of the library ([below](#files-read-by-an-older-version)). New in 0.99.15. |
@@ -697,10 +697,11 @@ result dropped to make room keeps, besides `document`, `dropped: true` and its o
 `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`),
 `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "sum:Amount": { "count": 4 }
 }`, without the samples, which quote cells), `numbers_stored_as_text_note`,
-`unlisted_text_numbers_note`, `formula_zeros_left_out` and `formula_zeros_note`
+`unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split`
+(its table and line numbers and its fixed note, which quote no cell)
 ([`stubResult`](./ask.md#stubresultcall-result-hadfiles)). It keeps no other field: not
 `possible_total_rows`, `top_rows`, `values_not_numbers` and its samples, `dates_not_compared`,
-`pages`, `continued_without_header` or `tables_split` (its `table` still says "table 1 of 2"). Its
+`pages` or `continued_without_header` (its `table` still says "table 1 of 2"). Its
 groups keep their values, so a column stored all as text still shows `sum: null`, now with the
 count and the note that say why.
 
@@ -843,7 +844,7 @@ cells, so they reach events only inside the result, with `eventResults: true`.
 | `values_not_compared`, `values_not_compared_note` | An order filter with a number (`>`, `>=`, `<`, `<=`) met cells that are not numbers ("n/a" > 8): `{ "<column>": { count, samples } }`. |
 | `currencies`, `currencies_note` | A sum or average added amounts in more than one currency: the cells of each sign, `{ "₪": 2, "$": 1 }`. ILS, NIS and ש"ח count as ₪, USD as $, EUR as €, GBP as £. Counted per row, so a filter that keeps one currency's rows reports nothing; with `group_by`, the note says in how many groups. |
 | `numbers_stored_as_text`, `numbers_stored_as_text_note` | A workbook: cells that hold a number the workbook stores as text ("1,234.50" typed as text, "00123", a text result of a formula). They are left out of `sum`, `avg`, `min` and `max`, as Excel's SUM leaves them out, and always reported, with `{ "<metric>": { count, samples } }` and the note "N cells hold numbers that the workbook stores as text. Excel's SUM leaves such cells out, and so did this metric: say so in your answer, and add them only if the user wants them counted." An amount column stored all as text gives `sum: null` and this field, never a silent 0. N counts each cell once, however many metrics read it. They are not counted in `values_not_numbers`. |
-| `unlisted_text_numbers_note` | The workbook stores more numbers as text than were listed at upload (4,096 runs of cells): those past the list were counted as numbers, and the note says how many. It is given when a metric read a number on a line where such a cell may be (between the first and the last line of the cells not listed), so a sheet with none, before or after them, gets no note. |
+| `unlisted_text_numbers_note` | The workbook stores more numbers as text than were listed at upload (4,096 runs of cells): those past the list were counted as numbers, and the note says how many. It is given when a metric read a number in a column, and on a line, where such a cell may be: the workbook keeps, for each column of each sheet with cells past the list, the first and last line of those cells (`CellList.unlistedSpans`), so a column or a sheet of real numbers gets no note, even between them. A list without those spans (past 1,024 of them, or from an extractor of your own) is read by its lines alone: every column between the first and the last line of the cells not listed gets the note. |
 | `formula_zeros_left_out`, `formula_zeros_note` | A workbook that asks to be calculated when it is opened (`fullCalcOnLoad`, as XlsxWriter and openpyxl write): a formula's stored 0 may never have been calculated, so it is left out, and counted for each metric. That includes every cell of an array formula's range, which holds the formula in its first cell only. Other stored values of formulas are kept. |
 | `percent_note` | A metric read cells written with `%`: they are in percent points (12.5% is 12.5). When the same metric also read plain numbers, it says how many of each, since 0.125 is not 12.5%. |
 
@@ -907,14 +908,19 @@ included, before the filters. A cell such as `25/04/2026` proves day first, `04/
    day first and 1 typo that fits only month first lends day first (until the 0.99.15 build's
    review, the typo stopped the lending). Only a date column lends in the table (80% of its values
    that start with a digit are dates, not all with a two-digit year); the other tables count only
-   cells that are wholly a date with a four-digit year. **When two lenders decide opposite orders,
-   or one has as many proof cells of each, nothing is borrowed:** the fallback is used, and the
+   cells that are wholly a date with a four-digit year. **A column with as many proof cells of
+   each order decides no order:** it lends nothing and blocks nothing, and the next lender decides
+   (the other columns of the table, then the file); with only such columns, the fallback is used.
+   **When two lenders decide opposite orders, nothing is borrowed:** the fallback is used, and the
    result says so in `borrow_conflict`. **The table wins over the file:** an order borrowed from
    the table is kept when other tables of the file decide the opposite order, and the result flags
-   it in `file_disagrees` and `date_note`. The lending column's typo is read the only way it fits,
-   as any proof cell is; it is reported in that column's own entry (`order: "conflict"`, its
-   `month_first` or `day_first`, and the sentence that the column mixes orders) when the call uses
-   that column, and nowhere when it does not.
+   it in `file_disagrees` and `date_note`. **The borrowing column names its lenders** in
+   `borrowed_from`, with how many of each lender's cells fit only the other order (its typos,
+   read the only way they fit, as any proof cell is) and their first lines, and `date_note` says
+   so when the borrowing column has cells that fit both orders. Those cells are not in
+   `values_not_dates`, which is for cells that do not fit an order given. When the call also uses
+   the lending column, its own entry reports them too (`order: "conflict"`, its `month_first` or
+   `day_first`, and the sentence that the column mixes orders).
 4. **The fallback:** [`LargeFilesOptions.dateOrder`](./library.md#largefilesoptions),
    `"day-first"` by default, said with `assumed: true`.
 
@@ -937,9 +943,10 @@ when a column it uses, or an ambiguous filter value on it, turns out to be in th
 
 | Field | Meaning |
 |---|---|
-| `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie`, `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`: `from` is `"table"` or `"file"`, and the cells are the proof cells of all the lenders), `file_disagrees` (`{ order, tables, date_formats? }`, on a column that borrowed from its table while other tables of the file decide the opposite `order`: `tables` are their numbers, sheet numbers in a workbook, and `date_formats: true` when the workbook's custom date formats decide it too; numbers only, no name or cell), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
+| `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie`, `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`, when lenders decide opposite orders: `from` is `"table"` or `"file"`, and the cells are the proof cells of the lenders that decide an order; a tied column is no lender and is not counted), `borrowed_from` and `lenders_not_listed` (below), `file_disagrees` (`{ order, tables?, date_formats? }`, on a column that borrowed from its table while other tables of the file decide the opposite `order`: `tables` are their numbers, sheet numbers in a workbook, left out when only the workbook's custom date formats decide it, and `date_formats: true` when those formats decide it; numbers only, no name or cell), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
+| `borrowed_from`, `lenders_not_listed` | On a column whose order was borrowed (`basis` `"table"` or `"file"`): the columns it was borrowed from, all of which decide that order, at most 3, those with the most cells that fit only the other order first, then in table and column order; `lenders_not_listed` counts the others. Each is `{ column, other_order_cells, lines? }` for a column of this table, by its name as `columns` gives it; `{ table, column, other_order_cells, lines? }` for a column of another table of the file, by the table's number (the sheet's in a workbook) and the column's number from 1, as other tables' headers are not shown to the model; or `{ date_formats: true, other_order_formats }` for the workbook's custom date formats. `other_order_cells` counts the lender's cells that fit only the other order (0 for a clean lender), and `lines` gives the first 3 of them, lines of the stored text. Names of this table's header, numbers and lines only: no cell text. New in 0.99.15: `"borrowed_from": [{ "column": "Shipped", "other_order_cells": 1, "lines": [5] }]`. |
 | `date_filters` | Each filter value written day and month first, as `{ column, op, value, read_as, how }`: `read_as` is ISO (or null when it fits only the other order of a given order), and `how` says why, as "only day-first fits", "the same date either way", "month-first, as most of the column's dates prove", "…, the order the file was uploaded with", "…, the default: no date of the column shows the order". |
-| `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). With `file_disagrees`, for a column with ambiguous cells: "Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." ("sheets 2 and 4", "tables 2, 3 and 4"; with the formats, "…, and the workbook's date formats, are month/day", or alone "the workbook's date formats are month/day"). |
+| `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). With `file_disagrees`, for a column with ambiguous cells: "Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." ("sheets 2 and 4", "tables 2, 3 and 4"; with the formats, "…, and the workbook's date formats, are month/day", or alone "the workbook's date formats are month/day"). For a borrowed order whose lenders have cells that fit only the other order, on a column with cells that fit both: "Column "Ordered" was read day/month, borrowed from column "Shipped" of this table, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 5); if the answer depends on these dates, say so." ("columns "Shipped" and "Paid" of this table", "column 2 of sheet 2 of this file", "table 3" in a PDF; "(first lines 18, 19 and 20)" when there are more such cells than lines listed). It follows the `file_disagrees` sentence, and comes before the one on two-digit years; none for a clean lender, or for the workbook's formats. |
 | `dates_not_compared`, `dates_not_compared_note` | Cells a date filter could not read: `{ "<column>": { count, samples } }`, up to 3 samples as `{ line, value }`. |
 
 `date_order`, `date_filters` and `date_note` name cells by their line, and quote only the model's
@@ -958,8 +965,9 @@ Since 0.99.15 a workbook is read as Excel shows it (text version 2 of XLSX):
   and a part two sheets held read the first of them. Now the model gets the sheets:
   `"תקציב" is part of the names of 2 sheets: 5: תקציב 2026, 6: תקציב 2027. Name one of them in full, or give its number.`
 - **A hidden sheet** is read as any other: with no `table`, the first sheet is read, hidden or not.
-  The result's `table` then ends in " (hidden sheet)" (`"Sheet 1: Lookup (hidden sheet)"`), as the
-  workbook's text heads it, so the model can tell the user. A sheet is found by its name with the
+  Whenever the sheet read is hidden, the result's `table` ends in " (hidden sheet)"
+  (`"Sheet 1: Lookup (hidden sheet)"`), as the workbook's text heads it, so the model can tell the
+  user: when it was read as the first sheet, and also when the call named it. A sheet is found by its name with the
   mark or without it: `Lookup`, `Sheet 1: Lookup` and `Lookup (hidden sheet)` all name it. The mark
   is taken off only when no sheet has the text given as its own name.
 - **Hidden rows** are written `Row 12 (hidden): | … |`. They stay in the metrics, as Excel's SUM
@@ -1055,17 +1063,23 @@ together: the second header was dropped as a header repeated on a page, and only
 is followed by a repeated header**:
 
 - **A label-only row** has text in its first cell only (the first in reading order, for a
-  right-to-left table), the other cells empty, and the text no number. The new table starts at it,
-  so `aggregate_table` takes it for the new table's `title` (`"title": "Debits"`); the table above
-  ends on the row before it.
-- **A gap** (PDF only) is a row listed in `DocumentMeta.tableGaps`, and the new table starts at the
-  repeated header itself. The stored text has no mark of a gap; the layout pass lists two kinds of
-  rows at upload:
+  right-to-left table), the other cells empty, and the text no number, or a year from 1900 to 2100
+  (`| 2025 |  |`; decision 50). The new table starts at it, so `aggregate_table` takes it for the
+  new table's `title` (`"title": "Debits"`, `"title": "2025"`); the table above ends on the row
+  before it. A first cell holding another number (`| 12345 |  |`) is no label row.
+- **A gap** is a row listed in `DocumentMeta.tableGaps`. When that row repeats the header, the new
+  table starts at it. When it does not (a centered heading, `|  | Debits |  |`, or a heading with a
+  date or a number in another cell, `| Debits |  | 2026 |`), it is held as a label-only row is: the
+  new table starts at it when the next row repeats the header, and it stays a row of the table
+  above when the next row does not, so a data row below a wide step is still a row of its table.
+  `by` is `"gap"` then, and `"label_row"` for a label-only row, below a gap or not. The stored text
+  has no mark of a gap; the layout pass lists two kinds of rows at upload:
   - inside one table found on the page, a row whose step from the row above, baseline to baseline
-    (the last line of the row above to the first line of this one), is more than twice the table's
-    usual step, the median of those steps. Never the first row, and never in a table of fewer than
-    3 rows. Rows 16 pt apart, then the next header 40 pt below, is one: 40 pt is within the 4 font
-    sizes that keep rows in one table;
+    (the last line of the row above to the first line of this one), is at least twice the table's
+    usual step, the median of those steps (with 0.01 pt of slack for rounding), so one blank row of
+    the same pitch is a gap. Never the first row, and never in a table of fewer than 3 rows; a table
+    of even rows has none. Rows 16 pt apart, then the next header 32 pt below, is one: 32 pt is
+    within the 4 font sizes that keep rows in one table;
   - the first row of a table the layout pass found on its own and wrote right under another table,
     with no other text between them (a step over 4 font sizes, or other columns).
 
@@ -1080,11 +1094,14 @@ A label-only row with no repeated header after it stays a row of its table: the 
 dropped as before, and counted in `repeated_header_rows`. At a page break inside a table joined
 across pages ([above](#pdf-tables-across-pages)), the header right after the lines between the two
 parts never starts a table, and a label row just before the break stays in the table above, so a
-joined table that repeats its header on each page reads as before. The rule holds for every `|
-cell |` table: PDF, DOCX, PPTX, HTML (a `<td colspan="3">Debits</td>` row then the header again)
-and Markdown; gaps exist only in PDFs, as a blank line already parts two runs of rows elsewhere.
-Tables with different headers written as one run are not split. CSV files and workbooks are not
-affected.
+joined table that repeats its header on each page reads as before. Tables with different headers
+written as one run are not split.
+
+**PDF only** (decision 46). HTML, DOCX, Markdown and PPTX tables keep the boundaries their markup
+gives: a report in sections (a `<td colspan="3">Region North</td>` row, the header again, its
+rows) stays one table, its repeated headers dropped and counted in `repeated_header_rows` as
+before, and its grand total whole. `DocumentMeta.tableGaps` listed on a document that is no PDF
+are ignored. CSV files and workbooks are not affected.
 
 `aggregate_table` and `get_document_overview` read the rows the same way, so they number the
 tables the same: `tables_in_file` counts both, and the overview's `lines` of the table above end on
@@ -1103,7 +1120,7 @@ table's header again, below a gap on the page"). For `before` the note reads "Th
 line 8 (a row with text in its first cell only, then table 1's header again), so it was read apart
 from table 1 above it, whose rows are not in these numbers." The field holds line and table numbers
 and the library's words, never a cell; the label reaches the model only as the `title` of the table
-below.
+below. A result shortened to make room keeps it whole (decision 49).
 
 ### Files read by an older version
 
@@ -1127,16 +1144,23 @@ What `aggregate_table` of 0.99.15 does not do, each said here so that an answer 
 - **Numbers stored as text past the list.** A workbook lists the first 4,096 runs of cells that hold
   numbers stored as text. The cells past them are summed as numbers, and the result says so in
   `unlisted_text_numbers_note`; the sum Excel's SUM gives, without them, cannot be worked out from
-  the result. The card says "at least N numbers stored as text" for such a column
-  ([Numbers](#numbers)).
-- **Array formulas with rows out of order** (which Excel never writes): the last 4,096 array
-  ranges dropped as the rows passed them are remembered, and count again once a row number goes
-  down. A cached zero inside a range dropped before those is summed.
+  the result. The card says "at least N numbers stored as text" (or "some may be numbers stored
+  as text") for a column that may hold such a cell, with no smallest and largest; the workbook
+  records which columns those are, so the other columns keep their range ([Numbers](#numbers)).
+- **Array formulas with rows out of order** (which Excel never writes): at least the last 4,096
+  array ranges dropped as the rows passed them are remembered, and count again once a row number
+  goes down. A cached zero inside a range dropped before those is summed. From that row on, the
+  cap of 4,096 counts the ranges kept then and those added after, not the remembered ones.
 - **Two same-column tables with nothing between them**: with neither a label-only row nor a gap,
   the second header right under the last row at the usual step, they are read as one table, with
   `repeated_header_rows: 1`. Only the label row right above the repeated header starts the new
   table: of two label rows, the upper one stays a row of the table above
   ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)).
+- **A heading in a gap with text in two cells** (`| Debits |  | 2026 |`) starts the new table, but
+  is no title row by the header rule: it becomes the upper row of a 2-row header, so the columns
+  of that table read "Debits / Date" and "2026 / Amount". Its sums are right (`sum:Amount` still
+  finds "2026 / Amount"), and the heading's 2026 is in no sum. A centered heading (one filled
+  cell) is the table's `title`.
 
 ## `read_document`
 
@@ -1241,7 +1265,7 @@ The description the model sees:
 | `log_profile` | [`LogProfile`](./library.md#logprofile), optional | For a log: the count of each level, the first and last timestamps, and up to 15 problems (WARN, ERROR and FATAL message shapes: `template`, `level`, `count`, `firstLine`), FATAL first, then ERROR, then WARN, the most frequent first within each. |
 | `first_lines` | string | The first 30 lines, numbered. |
 | `last_lines` | string | The last 20 lines, numbered; `""` when the file has 30 lines or fewer. |
-| `tables` | array, optional | Each table of the file, as `aggregate_table` reads it: `{ table, lines, header?, rows }`, with `table` "the CSV file", "Sheet 2: Sales" or "table 3 of 5", `lines` "from-to", `header` the column names joined with " \| " (cut at 300 characters; left out for a table with none), and `rows` the rows below the header. PDF joins, split lines, repeated headers and two tables split from one run of rows ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)) count as there. At most 50, with `tables_total` past that. Not for logs, JSON or plain text. New in 0.99.15. |
+| `tables` | array, optional | Each table of the file, as `aggregate_table` reads it: `{ table, lines, header?, rows }`, with `table` "the CSV file", "Sheet 2: Sales" or "table 3 of 5", `lines` "from-to", `header` the column names joined with " \| " (cut at 300 characters; left out for a table with none), and `rows` the rows below the header. PDF joins, split lines, repeated headers and two tables of a PDF split from one run of rows ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)) count as there. At most 50, with `tables_total` past that. Not for logs, JSON or plain text. New in 0.99.15. |
 | `partial` | string, optional | A workbook read in part: what was not read ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
 | `lines_cut` | string, optional | "Lines longer than N characters are cut here; read_document shows them whole.": the result did not fit, so its first and last lines were cut (to 1,000 characters, then less, then fewer lines), and then the headers of `tables` and the number of tables (20, then 10), before the outline is cut or the result falls back to a cut JSON prefix. In 0.99.14 a result over its room fell back to the prefix. New in 0.99.15. |
 | `outline` | string[] | One entry a heading: `"L12 Title"`, with two more spaces before the title for each level below the shallowest heading (`"L40   Install"`). It is the outline stored at ingest: at most 400 headings. When a file has more, the outline keeps its top-level headings alone if there are 20 or more of them, and all its headings otherwise. With 20 to 400 top-level headings, each one is kept once, in order. More than 400 are cut to 400, taken at even steps across the file (see [`OutlineEntry`](./library.md#outlineentry)). Cut from its end to fit the cap. |

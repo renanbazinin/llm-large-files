@@ -2168,8 +2168,8 @@ fewer than 3 headings, when it finds 3 or more of these. Since 0.99.15 it also r
 `aggregate_table` reads as one ([PDF tables across pages](./tools.md#pdf-tables-across-pages)), and
 `runningLines`, the running headers and footers, which exact searches count apart
 ([Running headers and footers](./tools.md#running-headers-and-footers)), and `tableGaps`, the
-table rows below a gap on their page, where `aggregate_table` starts a new table when the row
-repeats the header ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)),
+table rows below a gap on their page, where `aggregate_table` starts a new table when the row, or
+the row after it, repeats the header ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)),
 for a PDF of one page too. The text itself is the same as in 0.99.14.
 It throws the PDF messages listed under [`defaultExtractors`](#defaultextractors).
 
@@ -2361,7 +2361,7 @@ browser instead.
 | `totalHints` | [`TotalHint[]`](#table-metadata) `\| undefined` | For a workbook: the rows the file marks as totals, by a SUM, SUBTOTAL or AGGREGATE formula or as the totals row of an Excel table ([Total and subtotal rows](./tools.md#total-and-subtotal-rows)). Up to 4,096. New in 0.99.15. |
 | `tableJoins` | [`TableJoin[]`](#table-metadata) `\| undefined` | For a PDF: the tables joined across pages ([PDF tables across pages](./tools.md#pdf-tables-across-pages)). Up to 4,096. New in 0.99.15. |
 | `runningLines` | `number[] \| undefined` | For a PDF: the lines of its running headers and footers, which exact searches count apart. Up to 4,096; past that, none are listed. New in 0.99.15. |
-| `tableGaps` | `number[] \| undefined` | For a PDF: the lines that are a table row below a gap on its page (a step from the row above more than twice the table's usual one, or the first row of a table written right under another), in order. `aggregate_table` and `get_document_overview` start a new table at such a row when it repeats the header of the table above ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)). The first 4,096. Absent when there are none, and on documents from before 0.99.15. New in 0.99.15. |
+| `tableGaps` | `number[] \| undefined` | For a PDF: the lines that are a table row below a gap on its page (a step from the row above at least twice the table's usual one, so one blank row of the same pitch, or the first row of a table written right under another), in order. `aggregate_table` and `get_document_overview` start a new table at such a row when it, or the row after it, repeats the header of the table above ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)). Read for a PDF only: on another format it is ignored. The first 4,096. Absent when there are none, and on documents from before 0.99.15. New in 0.99.15. |
 | `textNumberCells` | [`CellList`](#table-metadata) `\| undefined` | For a workbook: the cells whose number is stored as text, which `aggregate_table` leaves out of sums, as Excel's SUM does, and always reports ([Numbers](./tools.md#numbers)). New in 0.99.15. |
 | `formulaZeros` | [`CellList`](#table-metadata) `\| undefined` | For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the formulas whose stored result is a 0 that may never have been calculated. New in 0.99.15. |
 | `dateFormats` | `{ dayFirst, monthFirst } \| undefined` | For a workbook: how many custom date formats of its styles write the day before the month by number, and how many the month first. Part of what the file proves about the order of a date column with no proof of its own. New in 0.99.15. |
@@ -2393,6 +2393,7 @@ type CellList = {
   total: number;
   unlisted?: number;
   unlistedLines?: [first: number, last: number];
+  unlistedSpans?: Array<[line: number, column: number, lastLine: number]>;
 };
 type TotalHint = { line: number; kind: "formula" | "table"; columns?: [from: number, to: number]; notSum?: true };
 type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };
@@ -2413,7 +2414,7 @@ The types of the `DocumentMeta` fields of 0.99.15, all exported by `llm-large-fi
 
 | Type | What it holds |
 |---|---|
-| `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names, with `unlistedLines`, the first and last line they are on: a cell outside those lines is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines` (an extractor of your own) may leave out a cell on any line from its last entry's on. |
+| `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names, with `unlistedLines`, the first and last line they are on: a cell outside those lines is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines` (an extractor of your own) may leave out a cell on any line from its last entry's on. `unlistedSpans`, only with `unlistedLines`, say where those cells are by column: for each column of each sheet with such a cell, `[line, column, lastLine]`, the first and last line of them, at most 1,024; a cell of a column on a line no span of its column covers is listed or is not one of the list's. The built-in XLSX extractor writes them for `textNumberCells`, so the card and `unlisted_text_numbers_note` flag only a column that may hold such a cell. A list without them (past 1,024 spans, or from an extractor of your own) is read by `unlistedLines` alone; spans that are not well formed, or come with a list whose `unlistedLines` are missing or whose entries were cut at the cap, are dropped. An extractor of your own may return them. |
 | `TotalHint` | A row the file marks as a total: its line, `kind` (a `"formula"`, or the totals row of an Excel `"table"`), `columns` (the first and last index of the cells that mark it, or of the Excel table, so a table beside it is not marked), and `notSum` for a MAX, MIN or COUNT total, which is no printed sum. |
 | `TableJoin` | A PDF table joined across pages: `page`, where its second part starts; `lines`, the lines between the two parts; `flagged`, when the second part has no header of its own and the join rests on the column types. |
 | `PartialRead` | What of a workbook was not read: each sheet cut short or left out, by its number from 1, with `rowsRead` (rows with a value, its header among them: one more than `aggregate_table`'s `rows_read` for a sheet with a header of one row), `rowsNotRead` (null when they were not counted) and `firstRowNotRead`, as Excel numbers it. |

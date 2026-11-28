@@ -535,9 +535,11 @@ parts as one table. A join on the types alone is flagged, and the result gives t
 without it ([PDF tables across pages](../reference/tools.md#pdf-tables-across-pages)). It also
 returns the running headers and footers, which exact searches count apart
 ([Running headers and footers](../reference/tools.md#running-headers-and-footers)), and the table
-rows below a gap on their page (`tableGaps`), where `aggregate_table` starts
-a new table when the row repeats the header of the one above
-([Two tables in one run of rows](../reference/tools.md#two-tables-in-one-run-of-rows)). An
+rows below a gap on their page (`tableGaps`: a step of at least twice the table's usual one, so one
+blank row is a gap), where `aggregate_table` starts a new table when the row, or the row after it,
+repeats the header of the one above
+([Two tables in one run of rows](../reference/tools.md#two-tables-in-one-run-of-rows)). Only a
+PDF's tables are split this way. An
 extractor that wraps `createPdfExtractor()` and keeps its text passes `tableJoins`, `runningLines`
 and `tableGaps` on.
 
