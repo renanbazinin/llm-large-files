@@ -536,6 +536,121 @@ function rangeAt(reference: string | undefined): CellRange | undefined {
   return range.right <= MAX_COLUMN ? range : undefined;
 }
 
+/** An array formula over more than one cell (`<f t="array" ref="B2:B4">`): its range, and its formula. */
+type ArrayRange = CellRange & { formula: string };
+
+/**
+ * The array formulas of one sheet whose range is kept (since 0.99.15), for the cached zeros of
+ * their other cells. A sheet keeps up to `MAX_ARRAY_FORMULAS`, and each cached zero of a workbook
+ * calculated when opened is looked up: not one range after another (4,096 checks a cell took
+ * longer than an ingest's 2 minutes), but by a binary search over the ranges that hold the row
+ * being read, sorted by their first column.
+ *
+ * While row numbers only go up, a range is `pending` until its first row, `active` from it to its
+ * last, then `done`: it no longer counts toward the cap, and frees room for the next. The latest
+ * `MAX_ARRAY_FORMULAS` done are still kept: once a row number goes down (rows out of order, which
+ * Excel never writes), they count again with the others, and none is dropped for the rest of the
+ * sheet; each row then looks over all of them once, at its first cached zero.
+ */
+class ArrayRanges {
+  private pending: ArrayRange[] = [];
+  /** In order: the ranges that hold the row being read. Out of order: all those kept. */
+  private active: ArrayRange[] = [];
+  private done: ArrayRange[] = [];
+  /** The first row of the pending range that starts first, and the last row of the active one that ends first. */
+  private pendingStart = Infinity;
+  private activeEnd = Infinity;
+  private ordered = true;
+  private row = 0;
+  /** The ranges that hold `row`, by their first column, and at each place the one of those up to it that reaches furthest right. */
+  private sorted: ArrayRange[] = [];
+  private reach: number[] = [];
+  private stale = true;
+
+  /** Whether a range is kept: if none is, no cell is looked up. */
+  get empty(): boolean {
+    return this.active.length === 0 && this.pending.length === 0;
+  }
+
+  /** A row starts, with this number. */
+  startRow(row: number): void {
+    if (this.ordered && row < this.row) {
+      this.ordered = false;
+      this.active = [...this.done, ...this.active, ...this.pending];
+      this.done = [];
+      this.pending = [];
+    }
+    this.row = row;
+    if (!this.ordered) {
+      this.stale = true;
+      return;
+    }
+    if (row > this.activeEnd) {
+      const still: ArrayRange[] = [];
+      for (const range of this.active) (range.bottom >= row ? still : this.done).push(range);
+      this.active = still;
+      this.activeEnd = still.reduce((end, range) => Math.min(end, range.bottom), Infinity);
+      this.stale = true;
+    }
+    if (row >= this.pendingStart) {
+      const later: ArrayRange[] = [];
+      for (const range of this.pending) {
+        if (range.top > row) later.push(range);
+        else if (range.bottom >= row) {
+          this.active.push(range);
+          this.activeEnd = Math.min(this.activeEnd, range.bottom);
+        } else this.done.push(range);
+      }
+      this.pending = later;
+      this.pendingStart = later.reduce((start, range) => Math.min(start, range.top), Infinity);
+      this.stale = true;
+    }
+    // The latest done are kept, at most twice the cap at a time.
+    if (this.done.length >= 2 * MAX_ARRAY_FORMULAS) this.done = this.done.slice(-MAX_ARRAY_FORMULAS);
+  }
+
+  /** The first cell of an array formula closed, in the row being read: its range is kept, if it has rows still to come and there is room. */
+  add(range: ArrayRange): void {
+    if (range.bottom < this.row || this.active.length + this.pending.length >= MAX_ARRAY_FORMULAS) return;
+    if (!this.ordered || range.top <= this.row) {
+      this.active.push(range);
+      if (this.ordered) this.activeEnd = Math.min(this.activeEnd, range.bottom);
+      this.stale = true;
+    } else {
+      this.pending.push(range);
+      this.pendingStart = Math.min(this.pendingStart, range.top);
+    }
+  }
+
+  /** The array formula whose range holds this column of the row being read, if one does. */
+  at(column: number): ArrayRange | undefined {
+    if (this.active.length === 0) return undefined;
+    if (this.stale) {
+      const row = this.row;
+      this.sorted = (this.ordered ? this.active.slice() : this.active.filter((range) => range.top <= row && range.bottom >= row)).sort((left, right) => left.left - right.left);
+      this.reach = [];
+      let furthest = -1;
+      for (const [index, range] of this.sorted.entries()) {
+        if (furthest === -1 || range.right > this.sorted[furthest]!.right) furthest = index;
+        this.reach.push(furthest);
+      }
+      this.stale = false;
+    }
+    // The last range that starts at or before the column: of those up to it, the one that reaches
+    // furthest holds the column if any does (ranges of an array formula do not overlap in Excel).
+    let low = 0;
+    let high = this.sorted.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (this.sorted[middle]!.left <= column) low = middle + 1;
+      else high = middle;
+    }
+    if (low === 0) return undefined;
+    const range = this.sorted[this.reach[low - 1]!]!;
+    return range.right >= column ? range : undefined;
+  }
+}
+
 /**
  * Reads the rows of one sheet, a piece at a time. Each row with a value is offered to `sink.keep`,
  * from the first, until one is not kept (or `sink.holding` says the row being read cannot be): from
@@ -580,11 +695,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
    * still to come, with their formula. Only the first cell has the `<f>`: XlsxWriter writes zeros in
    * the others, and asks Excel to calculate when opening (since 0.99.15).
    */
-  let arrayFormulas: Array<CellRange & { formula: string }> = [];
-  /** The last row of the array formula in `arrayFormulas` that ends first: past it, they are looked over again. */
-  let arrayFormulasEnd = Infinity;
-  /** The array formula whose range holds this cell, other than its first cell, if one does. */
-  const arrayFormulaAt = (row: number, column: number) => arrayFormulas.find((range) => row >= range.top && row <= range.bottom && column >= range.left && column <= range.right);
+  const arrayFormulas = new ArrayRanges();
   /** The cells of the row being read that are a number stored as text, or a cached zero (since 0.99.15). */
   let marks: Array<[column: number, kind: "text" | "zero"]> = [];
   /** The value of a cell other than a shared string, as Excel shows it. */
@@ -612,7 +723,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
     if (!Number.isFinite(number)) return raw;
     // A cached 0 of a formula, in a workbook that asks to be calculated when opened (since 0.99.15):
     // of the cell's own formula, or of the array formula whose range holds the cell.
-    const array = workbook.fullCalcOnLoad && number === 0 && !reading.hasFormula && arrayFormulas.length > 0 ? arrayFormulaAt(rowNumber, reading.column) : undefined;
+    const array = workbook.fullCalcOnLoad && number === 0 && !reading.hasFormula && !arrayFormulas.empty ? arrayFormulas.at(reading.column) : undefined;
     const formulaZero = workbook.fullCalcOnLoad && number === 0 && (reading.hasFormula || array !== undefined);
     const style = workbook.styles[reading.style];
     const kind = style?.kind ?? "number";
@@ -641,11 +752,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
-        if (rowNumber > arrayFormulasEnd) {
-          // The array formulas whose rows are all read are dropped: each is looked over once more.
-          arrayFormulas = arrayFormulas.filter((range) => range.bottom >= rowNumber);
-          arrayFormulasEnd = arrayFormulas.reduce((end, range) => Math.min(end, range.bottom), Infinity);
-        }
+        arrayFormulas.startRow(rowNumber);
         totalFormula = undefined;
         marks = [];
         nextColumn = 1;
@@ -742,10 +849,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
               sharedFormulas.set(cell.shared, { formula: cell.formula.join(""), row: rowNumber, column: cell.column });
             }
             // The first cell of an array formula over more than one cell: its range kept, for the others.
-            if (cell.array && cell.array.bottom >= rowNumber && arrayFormulas.length < MAX_ARRAY_FORMULAS) {
-              arrayFormulas.push({ ...cell.array, formula: cell.formula.join("") });
-              arrayFormulasEnd = Math.min(arrayFormulasEnd, cell.array.bottom);
-            }
+            if (cell.array) arrayFormulas.add({ ...cell.array, formula: cell.formula.join("") });
             text = cellText(valueOf(cell));
             // A number stored as text: an inline string, or a formula's text result (since 0.99.15).
             if ((cell.type === "inlineStr" || cell.type === "str") && text !== "" && parseNumber(text) !== undefined) marks.push([cell.column, "text"]);
