@@ -149,7 +149,7 @@ describe("a heading in the gap between two PDF tables that is not label-only", (
     expect(JSON.stringify(credits.tables_split)).not.toMatch(/Debits/);
   });
 
-  it("splits at a heading with a number in another cell ('| Debits |  | 2026 |'), whose number is no row of either table", async () => {
+  it("keeps a heading with a number in another cell ('| Debits |  | 2026 |') in table 1, and splits at the header under it (decision 52)", async () => {
     const bytes = makePdf([[title, ...table([HEADER, ...CREDITS], { y: 736 }), heading(60, "Debits", 642, 10), heading(380, "2026", 642, 10), ...table([HEADER, ...DEBITS], { y: 626 }), footer(530)]]);
     const extracted = await extract(bytes);
     const lines = extracted.text.split("\n");
@@ -157,16 +157,17 @@ describe("a heading in the gap between two PDF tables that is not label-only", (
     expect(lines[at]).toBe("| Debits |  | 2026 |");
     expect(extracted.tableGaps).toEqual([at + 1]);
     const { run } = await opened(bytes);
+    // Two filled cells: never a heading (decision 52). The row stays in table 1, its 2026 summed as an
+    // amount, and table 2 starts at the repeated header right under it, by the gap above the row.
     const credits = await run("aggregate_table", { metrics: ["sum:Amount", "count"] });
-    expect(credits).toMatchObject({ table: "table 1 of 2", rows_read: 3, tables_split: { after: { table: 2, line: at + 1, by: "gap" } } });
-    expect(first(credits)).toMatchObject({ "sum:Amount": 10262.4, count: 3 });
+    expect(credits).toMatchObject({ table: "table 1 of 2", rows_read: 4, tables_split: { after: { table: 2, line: at + 2, by: "gap" } } });
+    expect(first(credits)).toMatchObject({ "sum:Amount": 12288.4, count: 4 });
     const overview = await overviewOf(run);
-    expect(overview.map((entry) => entry.lines)).toEqual([`${at - 3}-${at}`, `${at + 1}-${at + 5}`]);
-    // Table 2 starts at the heading. With text in two of its cells it is no title row: aggregate_table
-    // takes it as the upper row of a header of two, so the columns are named "Debits / Date" and on.
+    expect(overview.map((entry) => entry.lines)).toEqual([`${at - 3}-${at + 1}`, `${at + 2}-${at + 5}`]);
     const debits = await run("aggregate_table", { metrics: ["sum:Amount", "count"], table: 2 });
-    expect(debits).toMatchObject({ table: "table 2 of 2", rows_read: 3, header_line: at + 2, header_rows: 2, columns: ["Debits / Date", "Debits / Description", "2026 / Amount"], tables_split: { before: { table: 1, line: at + 1, by: "gap" } } });
-    expect(Object.values(first(debits))).toEqual(expect.arrayContaining([7110.55, 3]));
+    expect(debits).toMatchObject({ table: "table 2 of 2", rows_read: 3, header_line: at + 2, columns: HEADER, tables_split: { before: { table: 1, line: at + 2, by: "gap" } } });
+    expect(debits.header_rows).toBeUndefined();
+    expect(first(debits)).toMatchObject({ "sum:Amount": 7110.55, count: 3 });
   });
 
   it("gives a held gap row back to the table above when no header follows it", async () => {
