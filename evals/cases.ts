@@ -355,7 +355,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
       ask("מה סך המכירות בכל אזור, ולאיזה אזור שייך סניף נהריה?", ["branches-1"], [
         regionSum("צפון", "דרום", branches.north),
         regionSum("דרום", "צפון", branches.south),
-        saysAs(`נהריה in ${branches.nahariya.region}`, new RegExp(`נהריה(?:(?!דרום)[\\s\\S]){0,80}?${branches.nahariya.region}|${branches.nahariya.region}(?:(?!דרום)[^\\n]){0,120}?נהריה`)),
+        saysAs(`נהריה in ${branches.nahariya.region}`, new RegExp(`נהריה(?:(?!דרום|לא\\s)[^\\n]){0,80}?${branches.nahariya.region}|נהריה(?:(?!דרום|לא\\s)[^\\n]){0,40}\\n(?:(?!דרום|לא\\s)[^\\n\\d]){0,40}?${branches.nahariya.region}|${branches.nahariya.region}(?:(?!דרום)[^\\n]){0,120}?נהריה`)),
         notClaim({ number: branches.emptyRegion }),
         notClaim({ number: branches.emptyRegionWithTotals }),
       ]),
