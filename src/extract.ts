@@ -8,6 +8,9 @@ import { checkPageWork, HeavyPage } from "./pdf-work.js";
 import { formatBytes } from "./plan.js";
 import { docx, pptx } from "./office.js";
 import { importPeer } from "./peers.js";
+import { RunningLines } from "./running-lines.js";
+import { decidePageJoins, type JoinPage, type TableShape } from "./table-joins.js";
+import { MAX_META_LINES } from "./meta-fields.js";
 import { plural, utf8Bytes } from "./text.js";
 import type { DocumentFormat, ExtractedText, ExtractInput, ExtractProgress, Extractor } from "./types.js";
 
@@ -218,9 +221,69 @@ export async function checkUnpdf(unpdf: { getResolvedPDFJS?: unknown }, node: st
   }
 }
 
+/** A point of page space in the viewport: `transform` is `page.getViewport({ scale: 1 }).transform`. */
+function inViewport(transform: readonly number[], x: number, y: number): [number, number] {
+  return [transform[0]! * x + transform[2]! * y + transform[4]!, transform[1]! * x + transform[3]! * y + transform[5]!];
+}
+
+/**
+ * The size of a page in its viewport (its width and height once turned), and its turn: the
+ * rotation part of the viewport transform, which two pages share when they are turned alike.
+ */
+function viewportSize(view: readonly number[], transform: readonly number[]): NonNullable<JoinPage["size"]> {
+  const corners = [inViewport(transform, view[0]!, view[1]!), inViewport(transform, view[2]!, view[3]!)];
+  return {
+    width: Math.abs(corners[1]![0] - corners[0]![0]),
+    height: Math.abs(corners[1]![1] - corners[0]![1]),
+    turn: transform.slice(0, 4).map((value) => Math.sign(Math.round(value))).join(","),
+  };
+}
+
+/**
+ * A table box with its columns: the left and right edges of the runs of text inside the box, left
+ * to right, each run the pieces whose extents touch (an amount aligned to the right shares its
+ * right edge with the others). The layout pass does not return its columns, so they are found
+ * again here, from the pieces of text whose start lies in the box (TOOLS-7).
+ */
+function tableShape(box: LayoutBox, items: readonly PdfTextItem[], transform: readonly number[]): TableShape {
+  const spans: Array<[number, number]> = [];
+  for (const item of items) {
+    if (!item.str.trim() || !Array.isArray(item.transform)) continue;
+    const matrix = item.transform;
+    const [x, y] = inViewport(transform, matrix[4]!, matrix[5]!);
+    if (!(x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3])) continue;
+    // Along the text, in the viewport, as the layout pass measures a table's box.
+    const a = transform[0]! * matrix[0]! + transform[2]! * matrix[1]!;
+    const scale = Math.hypot(a, transform[1]! * matrix[0]! + transform[3]! * matrix[1]!) || 1;
+    const along = a / scale * (item.width > 0 ? item.width : 0);
+    spans.push([Math.min(x, x + along), Math.max(x, x + along)]);
+  }
+  spans.sort((left, right) => left[0] - right[0]);
+  const columns: Array<[number, number]> = [];
+  for (const [left, right] of spans) {
+    const last = columns.at(-1);
+    if (last && left <= last[1] + 1) last[1] = Math.max(last[1], right);
+    else columns.push([left, right]);
+  }
+  return { box, columns };
+}
+
+/** What the join of tables across pages needs of a page whose tables were laid out: its size, and its highest and lowest table, with their columns. */
+function joinShapes(boxes: readonly LayoutBox[], items: readonly PdfTextItem[], view: readonly number[], transform: readonly number[]): Omit<JoinPage, "lines"> {
+  const top = boxes.reduce((best, box) => (box[1] < best[1] ? box : best));
+  const bottom = boxes.reduce((best, box) => (box[3] > best[3] ? box : best));
+  const topShape = tableShape(top, items, transform);
+  return { size: viewportSize(view, transform), top: topShape, bottom: bottom === top ? topShape : tableShape(bottom, items, transform) };
+}
+
 /**
  * The built-in PDF extractor (needs `unpdf`). Use it to change an option:
  * `createLargeFiles({ extractors: { pdf: createPdfExtractor({ tables: false }) } })`.
+ *
+ * Besides the text it returns, since 0.99.15, `tableJoins` (the tables it found to run on across
+ * pages, for `aggregate_table`) and `runningLines` (the running headers and footers, which exact
+ * searches count apart): lines of its text. An extractor of your own that wraps this one and keeps
+ * its text as it is passes both on; one that changes the lines leaves them out.
  */
 export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor {
   const tables = options.tables ?? true;
@@ -269,6 +332,8 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
     const textLimit = Math.min(maxTextBytes, mostDrawn);
     const texts: string[] = [];
     const geometry: PageGeometry[] = [];
+    /** Each page's size and its highest and lowest tables, for the tables joined across pages (TOOLS-7). */
+    const shapes: Array<Omit<JoinPage, "lines"> | undefined> = [];
     // The lines set larger than the body: the outline of a PDF whose text gives few headings (0.10.0).
     const headingFinder = new PdfHeadingFinder();
     /** The page objects read so far: a page tree that lists one page twice is refused. */
@@ -310,6 +375,12 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
       if (textBytes > textLimit) throw tooMuchText();
       texts.push(text);
       geometry.push({ view: page.view, transform, tables: found });
+      try {
+        shapes.push(found.length > 0 ? joinShapes(found, items, page.view, transform) : undefined);
+      } catch {
+        // Unusual geometry joins nothing: the page's tables stay its own.
+        shapes.push(undefined);
+      }
       page.cleanup();
       input?.onProgress?.({ done: number, total: document.numPages, unit: "pages" });
       await slicer.maybePause();
@@ -330,8 +401,33 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
     looked.rethrow();
     const pages = texts.map((text, index) => `--- Page ${index + 1} ---\n${pictured?.[index] ? `${PICTURE_ON_PAGE}\n` : ""}${text ? ownLines(text) : PAGE_WITHOUT_TEXT}`);
     const headings = headingFinder.headings();
-    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}) };
+    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}), ...pageFindings(texts, shapes, pictured) };
   };
+}
+
+/**
+ * What a PDF's pages tell besides their text, as lines of the text the extractor returns (each
+ * page is "--- Page N ---", the picture note when the page has one, then its text, and a blank line
+ * before the next page): the tables that run on across pages (`tableJoins`, TOOLS-7) and the
+ * running headers and footers (`runningLines`, FMT-31). The text itself is not changed.
+ */
+export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omit<JoinPage, "lines"> | undefined>, pictured: readonly boolean[] | undefined): Pick<ExtractedText, "tableJoins" | "runningLines"> {
+  if (texts.length < 2) return {};
+  const lines = texts.map((text) => (text ? text.split("\n") : []));
+  // The line of the text where each page's own text starts.
+  const starts: number[] = [];
+  let line = 1;
+  texts.forEach((_, index) => {
+    const head = pictured?.[index] ? 2 : 1;
+    starts.push(line + head);
+    line += head + Math.max(1, lines[index]!.length) + 1;
+  });
+  const running = new RunningLines(lines);
+  const tableJoins = decidePageJoins(lines.map((page, index) => ({ lines: page, ...shapes[index] })), running)
+    .slice(0, MAX_META_LINES)
+    .map((join) => ({ page: join.page, lines: [starts[join.page - 2]! + join.after + 1, starts[join.page - 1]! + join.before - 1] as [number, number], ...(join.flagged ? { flagged: true } : {}) }));
+  const runningLines = lines.flatMap((_, page) => running.runningOf(page).map((index) => starts[page]! + index)).slice(0, MAX_META_LINES);
+  return { ...(tableJoins.length > 0 ? { tableJoins } : {}), ...(runningLines.length > 0 ? { runningLines } : {}) };
 }
 
 export const defaultExtractors: Record<DocumentFormat, Extractor> = {

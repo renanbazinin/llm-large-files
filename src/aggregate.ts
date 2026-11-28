@@ -2,7 +2,7 @@ import type { DocumentSource } from "./search.js";
 import { columnLetter, columnOf, type ColumnRef } from "./table-columns.js";
 import { dateSettingsOf, TableDates, type DateOrder, type DatesReport } from "./table-dates.js";
 import { matchesFilter, resolveFilters, type Filter, type FilterOp, type FilterRequest } from "./table-filters.js";
-import { tableJoinsFor, type JoinsReport } from "./table-joins.js";
+import { continuationCut, tableJoinsFor, withoutContinuation, type JoinsReport } from "./table-joins.js";
 import { MetricNumbers, NumberSum, parseNumber, tidy, valueKey, type NumbersReport } from "./table-numbers.js";
 import { filledCells, hasNumber, joinHeaderRows, readTableRows, tableKindOf, type RowsReport, type TableRow } from "./table-rows.js";
 import { createTotalsClassifier, type TotalsClassifier, type TotalsReport } from "./table-totals.js";
@@ -138,15 +138,26 @@ type GroupState = { key: Record<string, string>; count: number; sums: NumberSum[
  */
 export async function aggregateTable(source: DocumentSource, request: AggregateRequest, signal?: AbortSignal, context: AggregateContext = {}): Promise<AggregateResult> {
   if ((request.groupBy?.length ?? 0) > 3) throw new Error("group_by takes at most 3 columns.");
+  const result = await aggregateRead(source, request, signal, context);
+  // A PDF table joined to the next page on its column types alone, read without groups: read again
+  // up to that page, so the result can say both (TOOLS-7, decision 8).
+  const until = continuationCut(result.joins, request.groupBy);
+  if (until === undefined) return result;
+  const alone = await aggregateRead(source, request, signal, context, until);
+  return { ...result, joins: withoutContinuation(result.joins!, alone, until) };
+}
+
+/** The rows read once, or twice when the dates of the first pass ask for it. `until`: see `tableJoinsFor`. */
+async function aggregateRead(source: DocumentSource, request: AggregateRequest, signal: AbortSignal | undefined, context: AggregateContext, until?: number): Promise<AggregateResult> {
   const settings = dateSettingsOf(source.meta, request.dateOrder, context.dateOrder);
   const first = new TableDates(settings);
-  const result = await aggregatePass(source, request, first, signal);
+  const result = await aggregatePass(source, request, first, signal, until);
   if (!first.rescan()) return result;
-  return aggregatePass(source, request, new TableDates(settings, first), signal);
+  return aggregatePass(source, request, new TableDates(settings, first), signal, until);
 }
 
 /** One pass over the rows of the table a request names. */
-async function aggregatePass(source: DocumentSource, request: AggregateRequest, dates: TableDates, signal: AbortSignal | undefined): Promise<AggregateResult> {
+async function aggregatePass(source: DocumentSource, request: AggregateRequest, dates: TableDates, signal: AbortSignal | undefined, until?: number): Promise<AggregateResult> {
   const kind = tableKindOf(source.meta.format);
   const wantedTable = request.table;
   const metricsGiven = request.metrics && request.metrics.length > 0 ? request.metrics : ["count"];
@@ -154,7 +165,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   /** `header_rows` as given, from 0 to 5; a value that is not a number counts as 0. */
   const givenHeaderRows = request.headerRows === undefined ? undefined : Math.min(5, Math.max(0, Math.trunc(request.headerRows) || 0));
   const numbers = new MetricNumbers(source.meta);
-  const joins = tableJoinsFor(source.meta, request.joinPages);
+  const joins = tableJoinsFor(source.meta, request.joinPages, until);
 
   // The table being read: its header, and what the request resolved against it.
   let header: string[] | undefined;
@@ -275,6 +286,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     // A value past the header's columns, or a CSV record of another length: the table is not as its header says.
     if (row.slice(header.length).some((cell) => cell !== "") || (kind === "csv" && row.length !== header.length)) irregularRows++;
     rowsRead++;
+    joins?.counted(line);
     // Every row, before the filters: the proof of each date column's order, and total rows (TOOLS-2, TOOLS-1).
     dates.observe(entry);
     if (totals?.leavesOut(entry)) return;
