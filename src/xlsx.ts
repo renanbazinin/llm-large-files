@@ -692,12 +692,16 @@ const bottomOf = (range: ArrayRange) => range.bottom;
  * others, and none is dropped for the rest of the sheet. From then on, the cap counts the ranges
  * active or pending at that point and those added after, not the remembered done ones. The ranges
  * are then kept sorted by first row and by last row, and going from one row to the next takes in or
- * out only the ranges with a first or last row between the two.
+ * out only the ranges with a first or last row between the two. That move waits for the first
+ * cached zero looked up in a row (round 4): rows with none, empty rows too, cost nothing, however
+ * far their numbers jump. A workbook not calculated when opened keeps no range (`sheetReader`).
  */
 class ArrayRanges {
   private readonly holding = new RangesByColumn();
   private ordered = true;
   private row = 0;
+  /** Out of order: the row the tree was last moved to (`move`), which the row being read may not be yet. */
+  private applied = 0;
   private order = 0;
   /** In order: by first row, the ranges still to come; by last row, those that hold the row. */
   private readonly pending = new LowestFirst<KeptRange>((kept) => kept.range.top);
@@ -716,12 +720,9 @@ class ArrayRanges {
   /** A row starts, with this number. */
   startRow(row: number): void {
     if (this.ordered && row < this.row) this.unorder();
-    const from = this.row;
     this.row = row;
-    if (!this.ordered) {
-      this.move(from, row);
-      return;
-    }
+    // Out of order, the tree moves to this row at its first cached zero looked up (`at`), or when a range is added.
+    if (!this.ordered) return;
     for (let first = this.active.peek(); first && first.range.bottom < row; first = this.active.peek()) {
       this.active.pop();
       this.release(first);
@@ -747,6 +748,7 @@ class ArrayRanges {
       return;
     }
     this.counted++;
+    this.catchUp();
     this.byTop.splice(placeAfter(this.byTop, topOf, range.top), 0, kept);
     this.byBottom.splice(placeAfter(this.byBottom, bottomOf, range.bottom), 0, kept);
     if (range.top <= this.row) this.take(kept);
@@ -754,7 +756,15 @@ class ArrayRanges {
 
   /** The array formula whose range holds this column of the row being read, if one does. */
   at(column: number): ArrayRange | undefined {
+    if (!this.ordered) this.catchUp();
     return this.holding.at(column);
+  }
+
+  /** Out of order: the tree moved to the row being read, if it is not there yet. */
+  private catchUp(): void {
+    if (this.applied === this.row) return;
+    this.move(this.applied, this.row);
+    this.applied = this.row;
   }
 
   private take(kept: KeptRange): void {
@@ -771,6 +781,8 @@ class ArrayRanges {
   /** A row number went down: from now on, all the ranges kept are looked up, and none is dropped. */
   private unorder(): void {
     this.ordered = false;
+    // The tree holds the ranges of the last row read in order.
+    this.applied = this.row;
     this.counted = this.active.size + this.pending.size;
     const all = [...this.done, ...this.active.items, ...this.pending.items];
     this.done = [];
@@ -905,7 +917,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
-        arrayFormulas.startRow(rowNumber);
+        // Only a workbook calculated when opened looks up a cached zero among the ranges, and so keeps them.
+        if (workbook.fullCalcOnLoad) arrayFormulas.startRow(rowNumber);
         totalFormula = undefined;
         marks = [];
         nextColumn = 1;
@@ -1002,7 +1015,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
               sharedFormulas.set(cell.shared, { formula: cell.formula.join(""), row: rowNumber, column: cell.column });
             }
             // The first cell of an array formula over more than one cell: its range kept, for the others.
-            if (cell.array) arrayFormulas.add({ ...cell.array, formula: cell.formula.join("") });
+            if (cell.array && workbook.fullCalcOnLoad) arrayFormulas.add({ ...cell.array, formula: cell.formula.join("") });
             text = cellText(valueOf(cell));
             // A number stored as text: an inline string, or a formula's text result (since 0.99.15).
             if ((cell.type === "inlineStr" || cell.type === "str") && text !== "" && parseNumber(text) !== undefined) marks.push([cell.column, "text"]);
