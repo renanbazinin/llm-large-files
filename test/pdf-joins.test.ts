@@ -436,4 +436,21 @@ describe("running headers and footers (FMT-31)", () => {
     // Without the option, every line counts, as before 0.99.15.
     expect(grep(document, "Head", { maxResults: 5, contextLines: 0 }).totalMatchingLines).toBe(3);
   });
+
+  it("lists no form of the needle on a running line, so the forms still add up to the count (FMT-31 with TOOLS-6 and TOOLS-12)", () => {
+    // A running header on lines 1 and 4 holds the word with a prefix (בחוזה) and the number in another form.
+    const text = ["בחוזה מס' 12,500", "החוזה נחתם", "סכום ₪12,500.00", "בחוזה מס' 12,500", "לחוזה צורף נספח"].join("\n");
+    const document = new SearchableDocument({ meta: { id: "doc_a", name: "t.pdf", format: "pdf" } as never, text });
+    const runningLines = [1, 4];
+    const word = grep(document, "חוזה", { maxResults: 10, contextLines: 0, wholeWord: true, runningLines });
+    expect(word.totalMatchingLines).toBe(2);
+    expect(word.running?.count).toBe(2);
+    expect(word.forms?.forms.map((form) => form.form).sort()).toEqual(["החוזה", "לחוזה"]);
+    expect(word.forms?.forms.flatMap((form) => form.lines)).not.toContain(1);
+    const plain = grep(document, "חוזה", { maxResults: 10, contextLines: 0, runningLines });
+    expect(plain.forms?.forms.reduce((sum, form) => sum + form.lines.length, 0)).toBe(plain.totalMatchingLines);
+    const number = grep(document, "12500", { maxResults: 10, contextLines: 0, wholeWord: true, runningLines });
+    expect(number.totalMatchingLines).toBe(1);
+    expect(number.forms?.forms.flatMap((form) => form.lines)).toEqual([3]);
+  });
 });
