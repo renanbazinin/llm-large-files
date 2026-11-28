@@ -632,10 +632,10 @@ export type TablesRead = { kind: TableKind; tables: number; title: string; repor
  * separator is found from its first 20 lines that are not blank, and a quoted field may hold line
  * breaks, up to `MAX_RECORD_LINES` lines a record.
  */
-export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: { joins?: TableJoins | undefined; elsewhere?: ((text: string, table: number) => void) | undefined } = {}, signal?: AbortSignal): Promise<TablesRead> {
+export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: { joins?: TableJoins | undefined; elsewhere?: ((text: string, table: number, line: number) => void) | undefined } = {}, signal?: AbortSignal): Promise<TablesRead> {
   const kind = tableKindOf(source.meta.format);
   const joins = hooks.joins;
-  /** The rows of the tables not chosen, as text, with their table's number: what the rest of the file proves about dates (TOOLS-2). */
+  /** The rows of the tables not chosen, as text, with their table's number and their line: what the rest of the file proves about dates (TOOLS-2). */
   const elsewhere = hooks.elsewhere;
   let tableNumber = 0;
   let chosenTitle = "";
@@ -668,7 +668,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       if (chosen) split.before = { table: tableNumber - 1, ...at };
     }
     if (!chosen) {
-      elsewhere?.(row.text, tableNumber);
+      elsewhere?.(row.text, tableNumber, row.line);
       return;
     }
     sink.row({ cells: row.cells, line: row.line });
@@ -694,7 +694,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       startPipeTable();
     }
     if (SEPARATOR_ROW.test(trimmed)) {
-      if (!chosen) elsewhere?.(trimmed, tableNumber);
+      if (!chosen) elsewhere?.(trimmed, tableNumber, line);
       return;
     }
     const row = { cells: pipeCells(trimmed), line, text: trimmed };
@@ -724,7 +724,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     }
     if (tableNumber !== chosenSheet) {
       // The rows of the other sheets: what the rest of the file proves about dates (TOOLS-2).
-      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber);
+      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber, line);
       return;
     }
     // The sheet's autoFilter, written after its rows: the columns it filters by (TXT-5).
@@ -734,7 +734,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       return;
     }
     if (!chosen) {
-      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber);
+      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber, line);
       return;
     }
     const row = sheetRowOf(text);

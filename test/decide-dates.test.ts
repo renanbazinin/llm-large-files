@@ -1,7 +1,9 @@
 // Decisions 40 and 41 (Nov 28, after the 0.99.15 build's second review), refining decision 34:
 // - 41: each date column of a table lends the order it decided by majority (a tie decides none,
-//   and is a conflict), so one typo cell no longer blocks lending; a conflict is when different
-//   columns decide opposite orders. The same holds for the columns of the file's other tables.
+//   and, since decision 48, lends nothing and blocks nothing), so one typo cell no longer blocks
+//   lending; a conflict is when different columns decide opposite orders. The same holds for the
+//   columns of the file's other tables. Since decision 47 the borrowing column names its lenders
+//   (`borrowed_from`, test/round3-dates2.test.ts).
 // - 40: the table wins over the file. A table's own proof still lends to its ambiguous columns,
 //   plus a flag (`file_disagrees` and a sentence) naming the other tables of the file that decide
 //   the opposite order, by number only.
@@ -42,8 +44,9 @@ describe("decision 41: a column lends the order it decided by majority", () => {
   it("borrows the majority of a lending column with one typo cell, over the configured default", async () => {
     const { result, date_order, date_note } = await fields(csv(TYPO), BY_ORDERED, "month-first");
     expect(sums(result, "Ordered:month", "sum:Amount")).toEqual({ "2026-04": 1, "2026-05": 2, "2026-06": 4, "2026-07": 8 });
-    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 4, assumed: false });
-    expect(date_note).toBeUndefined();
+    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 4, assumed: false, borrowed_from: [{ column: "Shipped", other_order_cells: 1, lines: [5] }] });
+    // Decision 47: the lender's odd cell is named on the borrowing column, with its line.
+    expect(date_note).toContain('borrowed from column "Shipped" of this table, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 5)');
   });
 
   it("still reports the odd cell of the lending column, with its line, when the request uses that column", async () => {
@@ -63,10 +66,11 @@ describe("decision 41: a column lends the order it decided by majority", () => {
     }
   });
 
-  it("a lending column with as many proofs of each order (a tie) is a conflict: the default, flagged", async () => {
+  it("a lending column with as many proofs of each order (a tie) decides no order (decision 48): the default, not flagged", async () => {
     const TIE = ["Ordered,Shipped,Amount", "03/04/2026,25/03/2026,1", "04/05/2026,03/26/2026,2"];
     const { date_order } = await fields(csv(TIE), BY_ORDERED, "month-first");
-    expect(date_order?.Ordered).toMatchObject({ order: "month-first", basis: "fallback", assumed: true, borrow_conflict: { from: "table", day_first_cells: 1, month_first_cells: 1 } });
+    expect(date_order?.Ordered).toMatchObject({ order: "month-first", basis: "fallback", assumed: true });
+    expect(date_order?.Ordered).not.toHaveProperty("borrow_conflict");
   });
 
   it("the columns of the file's other tables lend by majority too: a typo cell there no longer blocks lending", async () => {
@@ -77,8 +81,8 @@ describe("decision 41: a column lends the order it decided by majority", () => {
     ]);
     const { result, date_order, date_note } = await fields(source, { table: 1, ...BY_ORDERED }, "month-first");
     expect(sums(result, "Ordered:month", "sum:Amount")).toEqual({ "2026-04": 1, "2026-05": 2 });
-    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "file", proof_cells: 0, ambiguous_cells: 2, assumed: false });
-    expect(date_note).toBeUndefined();
+    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "file", proof_cells: 0, ambiguous_cells: 2, assumed: false, borrowed_from: [{ table: 2, column: 1, other_order_cells: 1, lines: [13] }] });
+    expect(date_note).toContain("borrowed from column 1 of sheet 2 of this file, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 13)");
   });
 });
 
@@ -90,7 +94,7 @@ describe("decision 40: the table's order wins over the file's, flagged", () => {
     ]);
     const { result, date_order, date_note } = await fields(source, { table: 1, ...BY_ORDERED });
     expect(sums(result, "Ordered:month", "sum:Amount")).toEqual({ "2026-04": 1, "2026-05": 2 });
-    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 2, assumed: false, file_disagrees: { order: "month-first", tables: [2] } });
+    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 2, assumed: false, borrowed_from: [{ column: "Shipped", other_order_cells: 0 }], file_disagrees: { order: "month-first", tables: [2] } });
     expect(date_note).toBe('Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so.');
     // No cell text: only the sheet's number.
     expect(date_note).not.toContain("03/25/2026");
@@ -115,7 +119,7 @@ describe("decision 40: the table's order wins over the file's, flagged", () => {
       ["Payments", [["Paid"], ["25/03/2026"], ["26/03/2026"], ["03/27/2026"]]],
     ]);
     const { date_order, date_note } = await fields(agree, { table: 1, ...BY_ORDERED });
-    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 1, assumed: false });
+    expect(date_order?.Ordered).toEqual({ order: "day-first", ambiguous_read_as: "day-first", basis: "table", proof_cells: 0, ambiguous_cells: 1, assumed: false, borrowed_from: [{ column: "Shipped", other_order_cells: 0 }] });
     expect(date_note).toBeUndefined();
   });
 
