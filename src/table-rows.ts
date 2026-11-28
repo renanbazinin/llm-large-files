@@ -8,15 +8,15 @@
 //   pages, skipped so that the table goes on (TOOLS-7);
 // - `chooseTable`: the sheet or table a request names (TOOLS-4);
 // - `TableRow.hidden`: a workbook row the extractor marks "Row N (hidden):" (TXT-5);
-// - `TableSplitter` (src/table-splits.ts): a new `| cell |` table where a label-only row or a gap is
-//   followed by a repeated header (decision 39).
+// - `TableSplitter` (src/table-splits.ts): a new `| cell |` table of a PDF where a label-only row or
+//   a gap is followed by a repeated header (decisions 39 and 46).
 import { DocumentTextError } from "./errors.js";
 import type { DocumentMeta } from "./types.js";
 import { scanSource, type DocumentSource } from "./search.js";
 import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
 import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableJoins } from "./table-joins.js";
-import { splitResultFields, TableSplitter, type SplitReport, type SplitRow, type TableSplit } from "./table-splits.js";
+import { splitResultFields, tableSplitterFor, type SplitReport, type SplitRow, type TableSplit } from "./table-splits.js";
 
 /** Columns a row may have, at most: past it, the rest are left out. */
 export const MAX_COLUMNS = 1_024;
@@ -651,9 +651,9 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     if (chosen) sink.end();
   };
 
-  // Pipe tables: a new table where a label-only row or a gap is followed by a repeated header
-  // (decision 39), and the splits next to the table chosen, for the result.
-  const splitter = kind === "pipes" ? new TableSplitter(source.meta) : undefined;
+  // A PDF's tables: a new table where a label-only row or a gap is followed by a repeated header
+  // (decisions 39 and 46), and the splits next to the table chosen, for the result.
+  const splitter = kind === "pipes" ? tableSplitterFor(source.meta) : undefined;
   const split: SplitReport = {};
   const startPipeTable = () => {
     tableNumber++;

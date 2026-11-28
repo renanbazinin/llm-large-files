@@ -143,10 +143,11 @@ const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes
 const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_in_part"] as const;
 /**
  * The fields of an `aggregate_table` result that say its numbers leave rows out (a workbook read in
- * part, TXT-6; rows too long to join, TOOLS-13) or count rows Excel hides (TXT-5): kept by its
- * stand-in, so that a shortened result does not look complete. New in 0.99.15.
+ * part, TXT-6; rows too long to join, TOOLS-13), count rows Excel hides (TXT-5), or read a table
+ * split from the one next to it (`tables_split`, decision 49: table and line numbers and a fixed
+ * note): kept by its stand-in, so that a shortened result does not look complete. New in 0.99.15.
  */
-const AGGREGATE_COVERAGE_FIELDS = ["coverage", "hidden_rows_matched", "without_hidden_rows", "filter_active"] as const;
+const AGGREGATE_COVERAGE_FIELDS = ["coverage", "hidden_rows_matched", "without_hidden_rows", "filter_active", "tables_split"] as const;
 /** The fields of an `aggregate_table` result on total rows that its stand-in keeps (since 0.99.15, TOOLS-1): at most 20 rows each. */
 const KEPT_TOTALS_FIELDS = ["total_rows_left_out", "total_rows_left_out_count", "total_rows_counted", "total_rows_counted_count", "printed_total_check"] as const;
 /**
