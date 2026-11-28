@@ -243,14 +243,16 @@ defaults this version was planned with.
   - a PDF table joined across pages counts once, so a PDF's later tables are numbered one lower:
     "table 2" may name another table than in 0.99.14;
   - two tables with the same columns one under the other on a PDF page, which the layout pass
-    writes as one run of `| cell |` rows, are read as two: a new table starts where a row with
-    text in its first cell only (a heading, or a year from 1900 to 2100), or a row below a gap on
-    the page (`DocumentMeta.tableGaps`: a step from the row above at least twice the table's usual
-    one, so one blank row of the same pitch, or a table written right under another), is followed
-    by the header of the table above again; a row below a gap that is the header again starts the
-    new table itself. A heading in the gap with text in other cells (centered, or with a date)
-    starts the table too. A label row with no header after it (the Operating and Marketing
-    sections of a P&L) stays in its table, and so does a row below a gap. Such a PDF has one table
+    writes as one run of `| cell |` rows, are read as two. A new table starts at a label row, a
+    row with exactly one filled cell in any column (a heading, centered or not, or a year from 1900
+    to 2100, never an amount), when the header of the table above follows it, gap or no gap. It
+    also starts at the header again when that header is a row below a gap on the page
+    (`DocumentMeta.tableGaps`: a step from the row above at least twice the table's usual one, so
+    one blank row of the same pitch, or a table written right under another), or the row right
+    under such a row. A row with two or more filled cells never starts a table: a Total row, a data
+    row or a heading with a date in another cell set off by a gap stays a row of the table above,
+    and the new table starts at the header under it. A label row with no header after it (the
+    Operating and Marketing sections of a P&L) stays in its table. Such a PDF has one table
     more, so the tables after it are numbered one higher, and the result says where it split in
     `tables_split`, which a result shortened to make room keeps. PDFs only: HTML, DOCX, Markdown
     and PPTX tables keep the boundaries their markup gives, so a report in sections (a "Region
@@ -262,7 +264,9 @@ defaults this version was planned with.
   - a date column with no proof of its own borrows the order each other date column decided by
     majority, so one typo cell in a lending column no longer stops the lending; lenders that decide
     opposite orders still lend nothing (`borrow_conflict`), and a column with as many cells of each
-    order decides none, so it lends nothing and blocks nothing: the next lender decides. The
+    order decides none, so it lends nothing and blocks nothing: the next lender decides. Such a
+    tied column counts as having no proof of its own, so its ambiguous cells are read by the order
+    it borrows, as any column with no proof (it keeps `tie: true` and its counts). The
     borrowing column names its lenders in `borrowed_from` (a column of its table by name, another
     table's column by numbers, or the workbook's date formats), with how many of each lender's
     cells fit only the other order and their first lines, and `date_note` says so when it matters.
@@ -374,6 +378,15 @@ fails none now.
   under the other (Credits, then Debits), were read as one table and summed together, the second
   header dropped as repeated. They are read as two, as [Changed](#changed-what-works-differently)
   says.
+- **Headings and gaps between two PDF tables** (recheck fixes, decision 52): a centered heading
+  with even spacing above and below (no gap listed) left the two tables merged and summed
+  together; any row with one filled cell that is no amount now starts the table when the header
+  follows it. A Total row set off by one blank row, then the header again, started the second
+  table at the Total row: that table had no header (`Column 1`, … , so `sum:Amount` failed) and the
+  first lost its Total row and `printed_total_check`. A row with two or more filled cells now stays
+  in the table above, and the second table starts at its header. A heading with a number in
+  another cell (`| Debits |  | 2026 |`) is read as a row of the table above too, its 2026 summed
+  there as an amount ([Known limits](docs/reference/tools.md#known-limits)).
 - **Dates** (review fixes, decisions 40, 41, 47 and 48): one typo cell in a date column (3 cells
   that fit only day first, 1 only month first) stopped every other column of the table from
   borrowing its order, and so did one cell of another sheet; each column now lends the order most
@@ -386,6 +399,20 @@ fails none now.
   table read is. `file_disagrees` held `tables: []` when only the workbook's date formats
   disagreed; `tables` is left out then (optional in the type). The YY-MM-DD sentence agrees in
   number ("1 cell … proves no order").
+- **Dates** (recheck fixes, decisions 53 and 54): a column whose own cells tie (as many that fit
+  only day first as only month first) read its ambiguous cells by the default, even when the
+  other date columns of its table or file proved an order. It now borrows as a column with no
+  proof does: its entry keeps `order: "conflict"`, `tie: true` and the counts, with `basis`
+  `"table"` or `"file"`, `assumed: false` and `borrowed_from`, and its `date_note` sentence says
+  where the order came from ("…, so the 1 that fit both were read day/month, as the other date
+  columns of this table prove; …"). When the default is used and the only other dates tie too, the
+  sentence says so: "The other dates of this table and file show both orders equally, so the dates
+  of "Ordered" were read day/month, the default; …", where it said that no date showed the order.
+  A column whose lender has cells of the other order, and whose file disagrees, gets one sentence,
+  not two that each said how it was read; "first lines" is said only when some lines are not
+  listed, so two lenders with typos on the same rows read "(lines 8 and 9)"; and the workbook's
+  date formats, as a lender with formats of the other order, are listed in `borrowed_from` before
+  clean lenders, so they are not the lender left out at the cap of 3.
 - **Numbers** (review fixes): `1’234.50` and `1ʼ000`, thousands written with U+2019 or U+02BC as
   Swiss files write them, are numbers, read only between groups of 3 digits, so `'1500` stays text.
   Excel's Euro formats (`[$€-x-euro1]`, `[$€-x-euro2]`) lost their € sign; it is written with the
@@ -409,6 +436,14 @@ fails none now.
   inside a range already passed (which Excel never writes) left that row's cached zeros in the
   sums; at least the last 4,096 ranges passed are remembered and count again, and from that row on
   the cap of 4,096 counts the ranges kept then and those added after, not the remembered ones.
+- **Array formulas** (recheck fixes): once a row number had gone down, each new row moved the
+  ranges to it as it started, empty rows included, so a sheet whose row numbers jump back and
+  forth over many ranges paid for every range crossed on every row: a 341 KB workbook of 60,000
+  such rows, which does not even ask to be calculated on opening, hit the 2-minute ingest limit.
+  The ranges now move only at a row's first cached zero looked up, so a row with none costs
+  nothing, however far its number jumps, and a workbook that does not ask to be calculated when it
+  is opened keeps no ranges at all, since its cached zeros are never looked up (that workbook
+  ingests in about 5 s). What the text and the sums show does not change.
 
 Known limits of these fixes are listed in
 [Known limits](docs/reference/tools.md#known-limits).

@@ -597,8 +597,9 @@ table as a person reading it would, and says in its result what it did:
   cells, else borrowed from the other date columns of the table or the file, else
   `LargeFilesOptions.dateOrder`, day first by default. Each column lends the order most of its
   cells prove, so one typo does not stop it, and the borrowing column names its lenders and their
-  typos by line; a column with as many cells of each order decides none, and lends and blocks
-  nothing; columns that lend opposite orders lend nothing, and the order a table lends wins over
+  typos by line; a column with as many cells of each order decides none, lends and blocks
+  nothing, and borrows as a column with no proof does; columns that lend opposite orders lend
+  nothing, and the order a table lends wins over
   the rest of the file, which is flagged when it disagrees. The result says the order, and why
   ([Dates](./reference/tools.md#dates)).
 - **Numbers** are read with their direction marks, minus signs and currencies, added exactly, and
@@ -610,10 +611,11 @@ table as a person reading it would, and says in its result what it did:
 - **A PDF table across pages** is one table, and a join the extractor could not be sure of gives
   both answers ([PDF tables across pages](./reference/tools.md#pdf-tables-across-pages)).
 - **Two tables with the same columns, one under the other** on a PDF page, which the layout pass
-  writes as one run of `| cell |` rows, are read as two: a new table starts where a row with text
-  in its first cell only (or a year), or a gap on the page (one blank row is enough), is followed by
-  the header again. A section row with no header after it (Operating, Marketing) stays in its
-  table. Only PDFs are split so: HTML, DOCX, Markdown and PPTX tables keep the boundaries their
+  writes as one run of `| cell |` rows, are read as two: a new table starts at a row with one
+  filled cell in any column (a heading, or a year) followed by the header again, or at the header
+  again below a gap on the page (one blank row is enough). A row with two or more filled cells,
+  such as a Total row, never starts one, and a section row with no header after it (Operating,
+  Marketing) stays in its table. Only PDFs are split so: HTML, DOCX, Markdown and PPTX tables keep the boundaries their
   markup gives ([Two tables in one run of rows](./reference/tools.md#two-tables-in-one-run-of-rows)).
 
 Each of these adds fields to the result only when it applies, and the fields that quote cells reach

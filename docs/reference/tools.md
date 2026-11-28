@@ -900,8 +900,10 @@ included, before the filters. A cell such as `25/04/2026` proves day first, `04/
    fits only the other order is compared as text.
 2. **The column's own proof.** When its cells prove both orders, the order is `"conflict"`: each
    proof cell is read the only way it fits, and the ambiguous ones by the order most proof cells
-   show. A tie reads them by the fallback.
-3. **Borrowed**, when the column proves nothing: from the other date columns of the same table,
+   show. A tie, as many proof cells of each order, counts as no proof (decision 53): the
+   ambiguous cells are read by the order borrowed, as in step 3, and the entry keeps
+   `order: "conflict"`, `tie: true` and the counts.
+3. **Borrowed**, when the column proves nothing or ties: from the other date columns of the same table,
    then from the rest of the file (the columns of its other tables and sheets, and the custom date
    formats a workbook's styles name, `dd/mm/yyyy` or `mm/dd/yyyy`, as one lender). **Each lends the
    order it decided by majority**, not the sum of its cells: a column of 3 cells that fit only
@@ -910,7 +912,8 @@ included, before the filters. A cell such as `25/04/2026` proves day first, `04/
    that start with a digit are dates, not all with a two-digit year); the other tables count only
    cells that are wholly a date with a four-digit year. **A column with as many proof cells of
    each order decides no order:** it lends nothing and blocks nothing, and the next lender decides
-   (the other columns of the table, then the file); with only such columns, the fallback is used.
+   (the other columns of the table, then the file); with only such columns, the fallback is used,
+   and `date_note` says that the other dates show both orders equally (decision 54).
    **When two lenders decide opposite orders, nothing is borrowed:** the fallback is used, and the
    result says so in `borrow_conflict`. **The table wins over the file:** an order borrowed from
    the table is kept when other tables of the file decide the opposite order, and the result flags
@@ -943,10 +946,10 @@ when a column it uses, or an ambiguous filter value on it, turns out to be in th
 
 | Field | Meaning |
 |---|---|
-| `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie`, `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`, when lenders decide opposite orders: `from` is `"table"` or `"file"`, and the cells are the proof cells of the lenders that decide an order; a tied column is no lender and is not counted), `borrowed_from` and `lenders_not_listed` (below), `file_disagrees` (`{ order, tables?, date_formats? }`, on a column that borrowed from its table while other tables of the file decide the opposite `order`: `tables` are their numbers, sheet numbers in a workbook, left out when only the workbook's custom date formats decide it, and `date_formats: true` when those formats decide it; numbers only, no name or cell), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
-| `borrowed_from`, `lenders_not_listed` | On a column whose order was borrowed (`basis` `"table"` or `"file"`): the columns it was borrowed from, all of which decide that order, at most 3, those with the most cells that fit only the other order first, then in table and column order; `lenders_not_listed` counts the others. Each is `{ column, other_order_cells, lines? }` for a column of this table, by its name as `columns` gives it; `{ table, column, other_order_cells, lines? }` for a column of another table of the file, by the table's number (the sheet's in a workbook) and the column's number from 1, as other tables' headers are not shown to the model; or `{ date_formats: true, other_order_formats }` for the workbook's custom date formats. `other_order_cells` counts the lender's cells that fit only the other order (0 for a clean lender), and `lines` gives the first 3 of them, lines of the stored text. Names of this table's header, numbers and lines only: no cell text. New in 0.99.15: `"borrowed_from": [{ "column": "Shipped", "other_order_cells": 1, "lines": [5] }]`. |
+| `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie` (`true` on a column with as many proof cells of each order, `order` `"conflict"`; since such a column borrows, its `basis` may be `"table"` or `"file"` too), `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`, when lenders decide opposite orders: `from` is `"table"` or `"file"`, and the cells are the proof cells of the lenders that decide an order; a tied column is no lender and is not counted), `borrowed_from` and `lenders_not_listed` (below), `file_disagrees` (`{ order, tables?, date_formats? }`, on a column that borrowed from its table while other tables of the file decide the opposite `order`: `tables` are their numbers, sheet numbers in a workbook, left out when only the workbook's custom date formats decide it, and `date_formats: true` when those formats decide it; numbers only, no name or cell), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
+| `borrowed_from`, `lenders_not_listed` | On a column whose order was borrowed (`basis` `"table"` or `"file"`): the columns it was borrowed from, all of which decide that order, at most 3, those with the most cells that fit only the other order first (the workbook's date formats by their formats of the other order), then in table and column order; `lenders_not_listed` counts the others. Each is `{ column, other_order_cells, lines? }` for a column of this table, by its name as `columns` gives it; `{ table, column, other_order_cells, lines? }` for a column of another table of the file, by the table's number (the sheet's in a workbook) and the column's number from 1, as other tables' headers are not shown to the model; or `{ date_formats: true, other_order_formats }` for the workbook's custom date formats. `other_order_cells` counts the lender's cells that fit only the other order (0 for a clean lender), and `lines` gives the first 3 of them, lines of the stored text. Names of this table's header, numbers and lines only: no cell text. New in 0.99.15: `"borrowed_from": [{ "column": "Shipped", "other_order_cells": 1, "lines": [5] }]`. |
 | `date_filters` | Each filter value written day and month first, as `{ column, op, value, read_as, how }`: `read_as` is ISO (or null when it fits only the other order of a given order), and `how` says why, as "only day-first fits", "the same date either way", "month-first, as most of the column's dates prove", "…, the order the file was uploaded with", "…, the default: no date of the column shows the order". |
-| `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). With `file_disagrees`, for a column with ambiguous cells: "Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." ("sheets 2 and 4", "tables 2, 3 and 4"; with the formats, "…, and the workbook's date formats, are month/day", or alone "the workbook's date formats are month/day"). For a borrowed order whose lenders have cells that fit only the other order, on a column with cells that fit both: "Column "Ordered" was read day/month, borrowed from column "Shipped" of this table, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 5); if the answer depends on these dates, say so." ("columns "Shipped" and "Paid" of this table", "column 2 of sheet 2 of this file", "table 3" in a PDF; "(first lines 18, 19 and 20)" when there are more such cells than lines listed). It follows the `file_disagrees` sentence, and comes before the one on two-digit years; none for a clean lender, or for the workbook's formats. |
+| `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." When the only other dates of the table and file tie too (decision 54): "The other dates of this table and file show both orders equally, so the dates of "Date" were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." A tied column with cells that fit both says where their order came from (decision 53): "Column "Ordered" has as many cells that fit only day/month as only month/day (1 each), so the 1 that fit both were read day/month, as the other date columns of this table prove; say so in your answer if it depends on them." ("as the other dates of this file prove"; or "the default", with ", as the other date columns of this table prove both orders" when lenders decide opposite orders, ", as the other dates of this table and file show both orders equally too" when they tie). With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). With `file_disagrees`, for a column with ambiguous cells: "Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." ("sheets 2 and 4", "tables 2, 3 and 4"; with the formats, "…, and the workbook's date formats, are month/day", or alone "the workbook's date formats are month/day"). For a borrowed order whose lenders have cells that fit only the other order, on a column with cells that fit both: "Column "Ordered" was read day/month, borrowed from column "Shipped" of this table, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 5); if the answer depends on these dates, say so." ("columns "Shipped" and "Paid" of this table", "column 2 of sheet 2 of this file", "table 3" in a PDF; "(lines 8 and 9)", "(first lines 18, 19 and 20)" when some of those lines are not listed). On a tied column, or one whose file disagrees, those lenders are named in its one sentence instead: "Column "Ordered" was read day/month, as column "Shipped" of this table proves (though 1 of its cells fits only month/day, line 6), but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." It comes before the one on two-digit years; none for a clean lender, or for the workbook's formats. |
 | `dates_not_compared`, `dates_not_compared_note` | Cells a date filter could not read: `{ "<column>": { count, samples } }`, up to 3 samples as `{ line, value }`. |
 
 `date_order`, `date_filters` and `date_note` name cells by their line, and quote only the model's
@@ -1059,21 +1062,26 @@ New in 0.99.15 (decision 39). Two tables with the same columns, one under the ot
 are written by the layout pass as one run of `| cell |` rows, with the heading between them as a
 row (`| Debits |  |  |`). Until the 0.99.15 build's review they were read as one table and summed
 together: the second header was dropped as a header repeated on a page, and only
-`repeated_header_rows: 1` hinted at it. Now a new table starts where **a label-only row or a gap
-is followed by a repeated header**:
+`repeated_header_rows: 1` hinted at it. Now a new table starts where **a label row is followed
+by a repeated header, or a repeated header comes below a gap**:
 
-- **A label-only row** has text in its first cell only (the first in reading order, for a
-  right-to-left table), the other cells empty, and the text no number, or a year from 1900 to 2100
-  (`| 2025 |  |`; decision 50). The new table starts at it, so `aggregate_table` takes it for the
-  new table's `title` (`"title": "Debits"`, `"title": "2025"`); the table above ends on the row
-  before it. A first cell holding another number (`| 12345 |  |`) is no label row.
+- **A label row** has exactly one filled cell, in any column (`| Debits |  |  |`, or centered,
+  `|  | Debits |  |`), and that cell's text is no number, or a year from 1900 to 2100
+  (`| 2025 |  |`; decisions 50 and 52). Followed by a repeated header, it starts the new table, gap
+  or no gap, so `aggregate_table` takes it for the new table's `title` (`"title": "Debits"`,
+  `"title": "2025"`); the table above ends on the row before it. One filled cell holding an amount
+  or another number (`|  |  | 10,262.40 |`, `| 12345 |  |`) is no label row.
 - **A gap** is a row listed in `DocumentMeta.tableGaps`. When that row repeats the header, the new
-  table starts at it. When it does not (a centered heading, `|  | Debits |  |`, or a heading with a
-  date or a number in another cell, `| Debits |  | 2026 |`), it is held as a label-only row is: the
-  new table starts at it when the next row repeats the header, and it stays a row of the table
-  above when the next row does not, so a data row below a wide step is still a row of its table.
-  `by` is `"gap"` then, and `"label_row"` for a label-only row, below a gap or not. The stored text
-  has no mark of a gap; the layout pass lists two kinds of rows at upload:
+  table starts at it. When the row right under it repeats the header, the new table starts at that
+  header, and the row below the gap stays a row of the table above. **A row with two or more filled
+  cells never starts a table** (decision 52): a Total row, a data row, or a heading with a date or
+  a number in another cell (`| Debits |  | 2026 |`) set off by a gap stays in the table above, and
+  so does a data row below a wide step with no header after it. The gap counts only for the row
+  right under the row below it, and not across the lines between two parts of a table joined
+  across pages. `by` is `"gap"` for a split at a repeated header, and for a label row whose first
+  cell is empty below a gap (a centered heading); it is `"label_row"` for any other label row,
+  below a gap or not. The stored text has no mark of a gap; the layout pass lists two kinds of
+  rows at upload:
   - inside one table found on the page, a row whose step from the row above, baseline to baseline
     (the last line of the row above to the first line of this one), is at least twice the table's
     usual step, the median of those steps (with 0.01 pt of slack for rounding), so one blank row of
@@ -1089,7 +1097,7 @@ is followed by a repeated header**:
   and spaces, as the header is found by default (a title row left out, then the rows above the first
   row with a number, up to 3). `header_rows` changes no split and no table's number.
 
-A label-only row with no repeated header after it stays a row of its table: the sections of a P&L
+A label row with no repeated header after it stays a row of its table: the sections of a P&L
 (Operating, Marketing), or a `| Subtotal |  |` row. A header repeated with neither before it is
 dropped as before, and counted in `repeated_header_rows`. At a page break inside a table joined
 across pages ([above](#pdf-tables-across-pages)), the header right after the lines between the two
@@ -1105,19 +1113,19 @@ are ignored. CSV files and workbooks are not affected.
 
 `aggregate_table` and `get_document_overview` read the rows the same way, so they number the
 tables the same: `tables_in_file` counts both, and the overview's `lines` of the table above end on
-the row before the label row. The result of the table read says where it was split:
+the row before the table below starts. The result of the table read says where it was split:
 
 ```json
 "tables_split": {
   "after": { "table": 2, "line": 8, "by": "label_row" },
-  "note": "Line 8 starts table 2 (a row with text in its first cell only, then this table's header again), so its rows were read as another table and are not in these numbers. Call again with table: 2 for them."
+  "note": "Line 8 starts table 2 (a row with text in one cell only, then this table's header again), so its rows were read as another table and are not in these numbers. Call again with table: 2 for them."
 }
 ```
 
 `before: { table, line, by }` says the table read starts at `line`, split from table `table` above
 it; `after` says table `table` below starts at `line`. `by` is `"label_row"` or `"gap"` ("this
 table's header again, below a gap on the page"). For `before` the note reads "This table starts at
-line 8 (a row with text in its first cell only, then table 1's header again), so it was read apart
+line 8 (a row with text in one cell only, then table 1's header again), so it was read apart
 from table 1 above it, whose rows are not in these numbers." The field holds line and table numbers
 and the library's words, never a cell; the label reaches the model only as the `title` of the table
 below. A result shortened to make room keeps it whole (decision 49).
@@ -1150,17 +1158,23 @@ What `aggregate_table` of 0.99.15 does not do, each said here so that an answer 
 - **Array formulas with rows out of order** (which Excel never writes): at least the last 4,096
   array ranges dropped as the rows passed them are remembered, and count again once a row number
   goes down. A cached zero inside a range dropped before those is summed. From that row on, the
-  cap of 4,096 counts the ranges kept then and those added after, not the remembered ones.
-- **Two same-column tables with nothing between them**: with neither a label-only row nor a gap,
+  cap of 4,096 counts the ranges kept then and those added after, not the remembered ones. In a
+  workbook that asks to be calculated when it is opened, a row that has a cached zero still pays
+  for the ranges whose first or last row was crossed since the last row that had one: 4,096 ranges
+  and 4,000 rows whose numbers alternate far apart (3, 500000, 4, 500001, …), each with a cached
+  zero, took about 14 to 17 s on a loaded machine, against 4 s for plain formulas. A row with no
+  cached zero costs nothing, and a workbook not calculated when opened keeps no ranges.
+- **Two same-column tables with nothing between them**: with neither a label row nor a gap,
   the second header right under the last row at the usual step, they are read as one table, with
   `repeated_header_rows: 1`. Only the label row right above the repeated header starts the new
   table: of two label rows, the upper one stays a row of the table above
   ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)).
-- **A heading in a gap with text in two cells** (`| Debits |  | 2026 |`) starts the new table, but
-  is no title row by the header rule: it becomes the upper row of a 2-row header, so the columns
-  of that table read "Debits / Date" and "2026 / Amount". Its sums are right (`sum:Amount` still
-  finds "2026 / Amount"), and the heading's 2026 is in no sum. A centered heading (one filled
-  cell) is the table's `title`.
+- **A heading with text or a number in two cells** (`| Debits |  | 2026 |`) is read as a row, as
+  any row with two or more filled cells is (decision 52): it stays a row of the table above, which
+  counts it, and its 2026 is summed there as an amount. Below a gap, the new table starts at the
+  header under it, with the plain header and no `title`; with no gap, the header under it is dropped
+  as repeated and the two tables are read as one. A heading in one cell only (centered or not) is
+  the new table's `title`.
 
 ## `read_document`
 
