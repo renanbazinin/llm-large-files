@@ -62,7 +62,7 @@ async function run(job: ChildJob): Promise<void> {
       ...(progress ? { onProgress: (report: ExtractProgress) => send({ type: "progress", id: job.id, progress: report }) } : {}),
     }, job.input.format === "pdf" && pdfExtractor ? { pdf: pdfExtractor.extract } : {});
     const { text, pages, encoding, replacedCharacters, headings, notesLines } = result;
-    // What the extractors of 0.99.15 find besides the text (`EXTRACTED_META_FIELDS`), passed on as
+    // What the extractors of 0.99.15 and 0.99.16 find besides the text (`EXTRACTED_META_FIELDS`), passed on as
     // they are: ingest checks them, as it checks those of an extractor of the application's own.
     const found = Object.fromEntries(EXTRACTED_META_FIELDS.flatMap((field) => (result[field] !== undefined ? [[field, result[field]]] : [])));
     // The lines of a deck's speaker-notes markers too (0.99.14), for the locators of its sources.

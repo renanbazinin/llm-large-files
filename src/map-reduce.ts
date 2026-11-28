@@ -6,6 +6,7 @@ import { withRetry, type RetryOptions } from "./retry.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
 import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestStart } from "./types.js";
+import type { Units } from "./units.js";
 
 // Moved to a module of its own in 0.99.14, so that the browser entry (`llm-large-files/client`) can
 // take `errorInfoOf` without this module's Node-only imports. Still exported from here.
@@ -373,6 +374,8 @@ type WholeReadOptions = {
    * this is refused before any request (`TooManyPartsError`): each part is one request.
    */
   maxRequests?: number;
+  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16; not read yet (u4: the notes, u6: the part marks). */
+  units?: Units;
 };
 
 /** The heading a part's lines are under is sent cut to this many characters. */

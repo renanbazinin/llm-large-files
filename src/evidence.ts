@@ -4,6 +4,7 @@ import type { ToolCall } from "./model.js";
 import { sliceWhole } from "./text.js";
 import { ITEMS_SHOWN, TOOL_NAMES } from "./tools.js";
 import type { ToolResult } from "./types.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** A range of lines or pages, 1-based, both ends included. */
 export type NumberRange = [from: number, to: number];
@@ -32,6 +33,21 @@ export type Evidence = {
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;
+  /**
+   * "rows" when the result showed a workbook's rows as "Row R:" lines without line numbers
+   * (CIT-11): an L-number the model wrote that no field of the question's results gave is then read
+   * by the cells, not as a text line (decision 61). Absent for every other result. New in 0.99.16.
+   */
+  presentation?: "rows";
+  /**
+   * For a whole-file read: what became of the citations in the notes of its parts, checked against
+   * each part's own lines (CIT-13). `kept` stayed; `dropped` were taken out, by why (into another
+   * part, into a part that could not be read, past the end of the file); `converted` were written in
+   * another form and put in the one form the hider reads. Counts only. New in 0.99.16.
+   */
+  notesChecked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
+  /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.16. */
+  failedParts?: NumberRange[];
 };
 
 /** "12-14", "12" or 12 as a range. */
@@ -189,6 +205,14 @@ const rangeText = ([from, to]: NumberRange) => (to > from ? `${from}-${to}` : St
  * since 0.99.13, every field that says the read is incomplete, with the read's note after its own.
  */
 export function stubResult(call: ToolCall, result: ToolResult, hadFiles = false): ToolResult | undefined {
+  return stubResultFor(call, result, hadFiles, ALL_UNITS_ON);
+}
+
+/**
+ * `stubResult` for a question's prompt units (src/units.ts): what `askWithFiles` calls, for the
+ * stand-ins it sends and those it stores. Internal. New in 0.99.16; the units are not read yet.
+ */
+export function stubResultFor(call: ToolCall, result: ToolResult, hadFiles: boolean, _units: Units): ToolResult | undefined {
   if (typeof result.error === "string" || result.dropped === true) return undefined;
   if (hadFiles) return standIn(call, result);
   const size = JSON.stringify(result).length;

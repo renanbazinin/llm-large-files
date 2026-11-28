@@ -341,7 +341,7 @@ export function anthropicToolTurns(turns: ToolTurn[]): AnthropicMessage[] {
   return turns.flatMap((turn, index) => {
     // A call that came without an ID is given one that no round of another question has: these
     // messages are kept, and sent again next to those of later questions.
-    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: `toolu_${randomUUID().replaceAll("-", "").slice(0, 24)}` }, result: laterResult(result) }));
+    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: `toolu_${randomUUID().replaceAll("-", "").slice(0, 24)}` }, result: laterResult(result, call) }));
     const round: ModelToolRound = { role: "tools", calls: answers.map((answer) => answer.call), answers };
     return roundMessages(round, callIds(round, index + 1, used), "none");
   });

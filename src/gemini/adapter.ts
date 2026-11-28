@@ -251,7 +251,7 @@ export function geminiToolTurns(turns: ToolTurn[]): GeminiContent[] {
   for (const turn of turns) checkToolTurnVersion(turn);
   return turns.flatMap((turn) => {
     // Sent again in later questions: without the tool turns this question had left.
-    const answers = turn.calls.map(({ result, ...call }) => ({ call, result: laterResult(result) }));
+    const answers = turn.calls.map(({ result, ...call }) => ({ call, result: laterResult(result, call) }));
     return [callsTurn(answers.map((answer) => answer.call)), ...geminiFunctionResponseTurns(answers)];
   });
 }

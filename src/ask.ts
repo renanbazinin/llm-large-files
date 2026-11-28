@@ -8,9 +8,9 @@ import { TOKEN_CLOSE, TOKEN_OPEN } from "./citation-tokens.js";
 import { SourceTracker } from "./source-tracker.js";
 import { locatorTextOf, readLinesOf } from "./locator-text.js";
 import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMode } from "./sources.js";
-import { evidenceOf, stubResult, type Evidence } from "./evidence.js";
+import { evidenceOf, stubResult, stubResultFor, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
-import { TOUCH_ON_USE, type AccessOptions, type LargeFiles, type TouchOnUse } from "./library.js";
+import { TOUCH_ON_USE, type AccessOptions, type LargeFiles, type PrepareOptions, type ToolOptions, type TouchOnUse } from "./library.js";
 import { Limiter } from "./limiter.js";
 import {
   checkToolTurnVersion,
@@ -57,6 +57,7 @@ import {
   unknownToolName,
 } from "./tools.js";
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, PageImageOptions, PreparedContext, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
+import { unitsOf, withUnits, type Units } from "./units.js";
 import { wholeReadCost } from "./whole-cost.js";
 
 /** Sent (invisibly to the user) when the model must stop using tools and answer. */
@@ -175,6 +176,16 @@ export type AskOptions = {
    * read go to the model that reads them, not through this. New in 0.10.0.
    */
   onToolResult?: (context: ToolResultContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
+  /**
+   * The hook the card of each file searched with the tools goes through before the model gets it
+   * (CARD-HOOK, decision 79): a card's first lines, outline and profiles are text of the document.
+   * Left out, cards go through `onToolResult` when that is given; a function goes in its place, and
+   * `null` sends the cards as they are. Its context is shaped like that of a `get_document_overview`
+   * call (`CardContext`). `{ result }` writes the card again from the fields returned, within the
+   * card's caps; `{ reject }` keeps only its header, document_id, sizes and how to read it; what it
+   * throws ends the question. New in 0.99.16.
+   */
+  onCard?: CardHook | null;
   /**
    * The conversation; the last message must be the user's question. Plain turns
    * (`{ role, text }`), the tool rounds an earlier question returned (`AskResult.toolTurns`), and
@@ -463,6 +474,17 @@ export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: To
  * replacement was sent with the pages of the result it replaced).
  */
 export type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
+
+/**
+ * What a hook on cards (`AskOptions.onCard`, `PrepareOptions.onCard`, or `onToolResult` in their
+ * place) is given: a context shaped like that of a `get_document_overview` call, with `call.id`
+ * "card" and `card: true`. Its result holds the parts of the card that are text of the document:
+ * `{ document, format, first_lines, outline, log_profile?, table_profile? }`. New in 0.99.16.
+ */
+export type CardContext = ToolResultContext & { card: true };
+
+/** A hook on cards: see `AskOptions.onCard`. New in 0.99.16. */
+export type CardHook = (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 
 /**
  * What `AskOptions.onMissingDocuments` says to do with the documents that are missing:
@@ -832,17 +854,17 @@ function pagesShown(result: ToolResult): number {
  * `tool_turns_left`, which counted the turns of that question, not of this one, and with no half of a
  * character in it (0.5.0 cut some search windows inside an emoji, and Claude's API refuses them).
  */
-const carriedResult = (result: ToolResult): ToolResult => wellFormedJson(laterResult(result));
+const carriedResult = (result: ToolResult, call: ToolCall, units: Units): ToolResult => wellFormedJson(laterResult(result, call, units));
 
 /**
  * The conversation as the loop keeps it: copies, so that nothing of the caller's is changed. Of a
  * stored tool round, only the calls are kept: its version is not sent to the model.
  */
-function toMessages(given: ChatMessage[]): ModelMessage[] {
+function toMessages(given: ChatMessage[], units: Units): ModelMessage[] {
   const messages = given.map((message): ModelMessage => {
     if (message.role === "tools") {
       checkToolTurnVersion(message);
-      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result) }));
+      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result, call, units) }));
       return { role: "tools", calls: answers.map((answer) => answer.call), answers };
     }
     const role = message.role === "user" ? "user" : "assistant";
@@ -1234,6 +1256,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   checkShowCitations(options.showCitations);
   markersOf(options);
   checkTouchOnUse(options.touchOnUse);
+  // The prompt units of 0.99.16 (src/units.ts): an internal option, every unit on unless the evals
+  // turn some off. Passed by hand to everything that builds what the model is sent.
+  const units = unitsOf(options);
   // A question planned again goes on counting what its first try paid for.
   const usage = carried?.usage ?? new UsageMeter();
 
@@ -1268,7 +1293,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // in the conversation: a provider that clears old tool results on its side may have removed it.
   const canPoint = models.every((adapter) => !adapter.capabilities.clearsToolResults);
 
-  const messages = toMessages(options.messages);
+  const messages = toMessages(options.messages, units);
   const meter = new RequestMeter(pageTokens);
   const asText = textSize(messages, options.system);
   const earlier = meter.rounds(messages);
@@ -1284,7 +1309,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // starts from the documents its first try planned: the function is not asked again about them.
   // The question stops when its signal aborts, whether the library does or not: a store call that
   // hangs (a network volume that does not answer) must not hold it, with any `LargeFiles`.
-  const planned = await planDocumentsOf(options, carried?.documentIds ?? options.documentIds, (ids) => until(files.prepare(ids, { tokens: asText.tokens + earlier.tokens, bytes: asText.bytes + earlier.bytes }, {
+  const planned = await planDocumentsOf(options, carried?.documentIds ?? options.documentIds, (ids) => until(files.prepare(ids, { tokens: asText.tokens + earlier.tokens, bytes: asText.bytes + earlier.bytes }, withUnits<PrepareOptions>({
     ...access,
     viewPages: options.viewPages !== false && canShowFiles,
     // The guide and the cards name `analyze_whole_document` only when the tools will have it.
@@ -1296,7 +1321,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     inlineTables: "tools",
     // Only when every model reads files as they are: otherwise the options of 0.10.2, as they were.
     ...(sharedNative ? { nativeDocuments: { ...sharedNative, pageTokens } } : {}),
-  }), signal));
+  }, units)), signal));
   const { prepared, documentIds } = planned;
   // The documents the question uses are kept, when they near their end (since 0.99.13).
   if (options.touchOnUse === true) await until(touchPlanned(files, [...prepared.plan.inline, ...prepared.plan.searchable], access), signal);
@@ -1353,7 +1378,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const missingLine = missing.length > 0 ? missingFilesLine(missing.length) : "";
   // The fixed lines for the files sent whole (since 0.10.0): that their tables can still be counted
   // with the tools, and, when no file is searched, to cite their numbered lines.
-  const inlineLine = inlineInstruction(prepared, numbered);
+  const inlineLine = inlineInstruction(prepared, numbered, units);
   const system = [options.system?.trim(), prepared.instruction, inlineLine, missingLine].filter(Boolean).join("\n\n");
 
   // The size of what stays in every request: the text as asked, the documents, the tool guide.
@@ -1412,6 +1437,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(sourcesOn && events.active ? { onCitation: (anchor: CitationAnchor, sources: CitedSource[]) => events.emit({ type: "citation", requestId: anchor.requestId, anchor, sources: (options.eventResults === true ? sources : withoutQuotes(sources)) as CitedSource[] }) } : {}),
       shownLength: () => shownText.length,
       ...(signal ? { signal } : {}),
+      units,
     })
     : undefined;
   const hider = hides ? new CitationHider(Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name])), [], { describe: tracker!.describe, wholeAnswer: false }) : undefined;
@@ -1727,7 +1753,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       version: TOOL_TURN_VERSION,
       calls: round.answers.map(({ call: { problem: _problem, ...call }, result: returned, files: shownFiles }) => ({
         ...call,
-        result: shownFiles?.length ? stubResult(call, returned, true) ?? returned : options.storeRounds === "compact" ? stubResult(call, returned) ?? returned : returned,
+        result: shownFiles?.length ? stubResultFor(call, returned, true, units) ?? returned : options.storeRounds === "compact" ? stubResultFor(call, returned, false, units) ?? returned : returned,
       })),
     })),
     plan: prepared.plan,
@@ -1815,7 +1841,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const round = messages[index] as ModelToolRound;
       let touched = false;
       const answers = round.answers.map((answer): ToolAnswer => {
-        const stub = stubResult(answer.call, answer.result, (answer.files?.length ?? 0) > 0);
+        const stub = stubResultFor(answer.call, answer.result, (answer.files?.length ?? 0) > 0, units);
         if (!stub) return answer;
         touched = true;
         return { call: answer.call, result: stub };
@@ -2067,9 +2093,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // get_document_overview or analyze_whole_document, which refuses a file sent whole if it is
     // called. With no such table, the tool set of 0.9.
     const declare = toolable.length > 0
-      ? { declare: questionTools({ searchable, toolable, viewable }, generate !== undefined && searchable.some((meta) => canBeReadWhole(meta, budget))), inline: prepared.plan.inline.map((meta) => meta.id) }
+      ? { declare: questionTools({ searchable, toolable, viewable }, generate !== undefined && searchable.some((meta) => canBeReadWhole(meta, budget)), units), inline: prepared.plan.inline.map((meta) => meta.id) }
       : {};
-    const tools = files.tools([...searchable, ...toolable], {
+    const tools = files.tools([...searchable, ...toolable], withUnits<ToolOptions>({
       // The owner and scope the store holds are checked against the question's own, not against
       // the metadata handed in.
       access,
@@ -2081,7 +2107,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(options.retry ? { retry: options.retry } : {}),
       budget,
       ...declare,
-    });
+    }, units));
     tracker?.read(locatorTextOf(tools));
     const declarations = tools.declarations;
     /** The documents a tool call found gone, told once each ("document_gone"). */
@@ -2266,7 +2292,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // request, or `toolTurns: 1`.
     const tablesOnly = !explorer && searchable.length === 0 && viewable.length === 0;
     if (tablesOnly && (1 + (carried?.answered ?? 0) >= maxTurns || spent())) {
-      const plainLine = inlineInstruction({ plan: prepared.plan }, numbered);
+      const plainLine = inlineInstruction({ plan: prepared.plan }, numbered, units);
       const plain = [options.system?.trim(), prepared.instruction, plainLine, missingLine].filter(Boolean).join("\n\n");
       // Its estimate, for a provider that reports no usage: no declarations, its own line.
       meter.fixed.tokens += -estimateTokens(sentTools) - (inlineLine ? estimateTokens(inlineLine) : 0) + (plainLine ? estimateTokens(plainLine) : 0);

@@ -19,11 +19,12 @@ import { isSha256, sha256InSlices } from "./source.js";
 import { APP_DOCUMENT_ID_PATTERN, usableStoreMethod } from "./stores.js";
 import { utf8Bytes, wellFormed } from "./text.js";
 import type { RetryOptions } from "./retry.js";
-import type { ToolResultVerdict } from "./ask.js";
+import type { CardHook, ToolResultVerdict } from "./ask.js";
 import type { ToolCall } from "./model.js";
 import { versionToken } from "./version-token.js";
 import { createDocumentTools, TOOL_NAMES, type PageLookTurns } from "./tools.js";
 import { dateOrderOf, DEFAULT_DATE_ORDER } from "./table-dates.js";
+import { unitsOf } from "./units.js";
 import type {
   AppData,
   Budget,
@@ -474,6 +475,15 @@ export type PrepareOptions = AccessOptions & {
    * value that is not well formed is a TypeError. New in 0.99.9.
    */
   nativeDocuments?: NativeDocumentsPlan;
+  /**
+   * The hook the card of each file searched with the tools goes through (CARD-HOOK, decision 79):
+   * a card's first lines, outline and profiles are text of the document. Left out or `null`, the
+   * cards are as they are; `askWithFiles` passes its `onCard`, or its `onToolResult` in its place.
+   * Its context is shaped like that of a `get_document_overview` call (`CardContext`). `{ result }`
+   * writes the card again from the fields returned, within the card's caps; `{ reject }` keeps only
+   * its header, document_id, sizes and how to read it; what it throws fails the call. New in 0.99.16.
+   */
+  onCard?: CardHook | null;
 };
 
 export type ToolOptions = {
@@ -1217,6 +1227,8 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       tables: documents.some((meta) => TABLE_FORMATS.has(meta.format)),
       dateOrder,
       ...rest,
+      // The question's prompt units, from the internal option (src/units.ts, since 0.99.16).
+      units: unitsOf(toolOptions),
     });
   }
 

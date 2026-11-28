@@ -10,6 +10,8 @@ import { askWithFiles, type AskEvent, type ChatMessage, type CitationMarkers } f
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { replayFetch } from "../evals/lib/record.js";
+import { cassetteUnits } from "../evals/lib/runner.js";
+import { withUnits } from "../src/units.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 
@@ -62,6 +64,8 @@ export async function replayAll(mode: { citationMarkers?: CitationMarkers; sourc
             ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
             streamText: true,
             ...mode,
+            // The units the cassette was recorded with: every unit off for one of 0.99.15 (0.99.16).
+            ...withUnits({}, cassetteUnits(folder)),
             retry: { sleep: async () => undefined },
             onEvent: (event: AskEvent) => {
               const own = JSON.stringify(event);

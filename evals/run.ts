@@ -31,6 +31,11 @@
 //                    again with the facts as they are now, so a fact fixed later applies to it too.
 //   EVAL_MAX_INPUT_TOKENS       The input tokens this run may use: no question starts past them.
 //   EVAL_QUESTION_INPUT_TOKENS  A question that uses more is stopped. Defaults to 1,500,000.
+//   EVAL_UNITS_OFF   The prompt units to turn off (src/units.ts, 0.99.16): "all", or units separated
+//                    by commas ("u2,u6"); "none" turns none off. Written into each run's results
+//                    (`unitsOff`). Without it, a replay or a recheck uses the units each cassette was
+//                    recorded with: every unit off for one recorded before 0.99.16, so that the replay
+//                    sends the bytes of 0.99.15; record and live turn none off.
 //   GEMINI_API_KEY   For record and live. Never written: cassettes hold no key.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -41,6 +46,7 @@ import { evalLibrary } from "./fixtures.js";
 import { gateProblems, lostFacts, type LostFact } from "./lib/gate.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
 import { recheckRun, runCase, type CaseRun, type RunMode } from "./lib/runner.js";
+import { unitsOff } from "../src/units.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CASSETTES = path.join(HERE, "cassettes");
@@ -62,6 +68,8 @@ const models = mode === "report" ? [] : list(env.EVAL_MODELS).length ? list(env.
 const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : runMode === "replay" ? undefined : path.join(HERE, "results", `${mode}.json`);
 const cap = env.EVAL_MAX_INPUT_TOKENS ? { spent: 0, max: Number(env.EVAL_MAX_INPUT_TOKENS) } : undefined;
 const questionInputTokens = env.EVAL_QUESTION_INPUT_TOKENS ? Number(env.EVAL_QUESTION_INPUT_TOKENS) : undefined;
+/** The units every case runs with, when EVAL_UNITS_OFF names them; else each case's default (`RunCaseOptions.units`). */
+const units = env.EVAL_UNITS_OFF !== undefined && env.EVAL_UNITS_OFF !== "" ? unitsOff(env.EVAL_UNITS_OFF) : undefined;
 
 // The files are ingested once, before the cases are collected: they name the facts.
 const library = await evalLibrary();
@@ -114,6 +122,7 @@ for (const model of models) {
             mode: runMode, evalCase, model, library, cassettes: CASSETTES, run: before + index,
             ...(apiKey ? { apiKey } : {}), ...(cap ? { cap } : {}), ...(questionInputTokens ? { questionInputTokens } : {}),
             ...(mode === "recheck" ? { rewriteFacts: true } : {}),
+            ...(units ? { units } : {}),
           });
           runs.push(run);
           // Written straight to the output: Vitest keeps a passing test's console to itself.

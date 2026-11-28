@@ -1,0 +1,83 @@
+// The switches of 0.99.16's prompt units (CIT-15, decision 82): each change to the bytes the model
+// is sent belongs to one unit, and each unit can be turned off for one question, so that the live
+// A/B can build the request of 0.99.15 with any unit taken back. With every unit off, the requests
+// are those of 0.99.15, byte for byte. Internal: the option is keyed by a registered symbol, as
+// `PREPARED_HERE` is, and is in no public type. The switches are deleted after the A/B.
+//
+//   u1  the citation request (EVIDENCE_LINE, INLINE_CITATION_LINE, INLINE_TABLES_LINE's row
+//       sentence, FINAL_ANSWER_*, aggregate_table's cite sentence and `cite` field, the cite line
+//       over searched files)
+//   u2  workbook presentation (CIT-11: "Row R:" without "N|", read_document's sheet and rows,
+//       OLD-ROUNDS). Never on without u1.
+//   u3  locator fields in tool results (CIT-12) and the not-read words of search notes
+//   u4  whole-read notes (CIT-13) and the not-read words of whole reads
+//   u6  frame marks on cards and parts, rows marked by a keyword search
+//   u7  decision 56: aggregate_table declared only for files that hold a table
+
+/** The key of the units option on `AskOptions`, `PrepareOptions` and `ToolOptions`. Not exported from an entry point. */
+export const UNITS = Symbol.for("llm-large-files.units");
+
+/** The units, in order. There is no u5 (the source numbers of CIT-14, removed). */
+export const UNIT_NAMES = ["u1", "u2", "u3", "u4", "u6", "u7"] as const;
+
+export type UnitName = (typeof UNIT_NAMES)[number];
+
+/** Which units are on: every one is named. */
+export type Units = Readonly<Record<UnitName, boolean>>;
+
+/** Every unit on: what a question gets when the option is not given. */
+export const ALL_UNITS_ON: Units = Object.freeze({ u1: true, u2: true, u3: true, u4: true, u6: true, u7: true });
+
+/** Every unit off: the requests of 0.99.15. */
+export const ALL_UNITS_OFF: Units = Object.freeze({ u1: false, u2: false, u3: false, u4: false, u6: false, u7: false });
+
+const isUnitName = (name: string): name is UnitName => (UNIT_NAMES as readonly string[]).includes(name);
+
+/**
+ * The units a value of the option asks for: undefined is every unit on; an object names the units
+ * it turns on or off, and the others stay on. A name that is not a unit, a value that is not true
+ * or false, or u2 on with u1 off is a TypeError.
+ */
+export function resolveUnits(given: unknown): Units {
+  if (given === undefined) return ALL_UNITS_ON;
+  if (typeof given !== "object" || given === null || Array.isArray(given)) {
+    throw new TypeError(`The units option must be an object such as { u2: false } (got ${given === null ? "null" : Array.isArray(given) ? "an array" : typeof given}).`);
+  }
+  const units: Record<UnitName, boolean> = { ...ALL_UNITS_ON };
+  for (const [name, value] of Object.entries(given)) {
+    if (!isUnitName(name)) throw new TypeError(`The units option names ${JSON.stringify(name)}, which is not a unit. The units are ${UNIT_NAMES.join(", ")}.`);
+    if (typeof value !== "boolean") throw new TypeError(`The units option's ${name} must be true or false (got ${typeof value}).`);
+    units[name] = value;
+  }
+  if (units.u2 && !units.u1) throw new TypeError("The units option turns u2 (workbook presentation) on with u1 (the citation request) off: u2 never goes without u1.");
+  return Object.freeze(units);
+}
+
+/** The units of a call's options (`options[UNITS]`), checked: every unit on when the option is not there. */
+export function unitsOf(options: object | null | undefined): Units {
+  return resolveUnits(options == null ? undefined : (options as { [UNITS]?: unknown })[UNITS]);
+}
+
+/** `options` with the units option set, for a call made with options built by hand. */
+export function withUnits<T extends object>(options: T, units: Units): T & { [UNITS]: Units } {
+  return { ...options, [UNITS]: units };
+}
+
+/**
+ * The units with those of `list` off, for the evals' `--units-off`: "all", or names separated by
+ * commas ("u2,u6"); "" or "none" turns none off. An unknown name, or a list that leaves u2 on with u1
+ * off, is a TypeError.
+ */
+export function unitsOff(list: string | readonly string[]): Units {
+  const names = (typeof list === "string" ? list.split(",") : [...list]).map((name) => name.trim().toLowerCase()).filter((name) => name && name !== "none");
+  if (names.includes("all")) return ALL_UNITS_OFF;
+  const off: Partial<Record<UnitName, boolean>> = {};
+  for (const name of names) {
+    if (!isUnitName(name)) throw new TypeError(`--units-off names ${JSON.stringify(name)}, which is not a unit. The units are ${UNIT_NAMES.join(", ")}, or "all".`);
+    off[name] = false;
+  }
+  return resolveUnits(off);
+}
+
+/** The names of the units that are off, in order: what a run's results record. */
+export const offUnits = (units: Units): UnitName[] => UNIT_NAMES.filter((name) => !units[name]);

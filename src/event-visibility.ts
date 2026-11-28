@@ -32,6 +32,12 @@ export type ResultVisibility = {
  * browser gets stays byte for byte the same. New in 0.99.13. Since 0.99.14 `anchors` and `sources`
  * (without quotes) reach a browser, and `lineTalk` (counts for your logs) does not; the partial of
  * `run.error` that `sseMessageOf` sends has neither, as it has no text to place chips in.
+ *
+ * `evidence` goes everywhere whole, each entry as it is: its fields are tools, document IDs and
+ * names, line and page ranges, counts, and the query or task the model wrote. 0.99.16 adds three,
+ * absent unless a result calls for them, all numbers, ranges or a fixed word: `presentation`
+ * ("rows"), `notesChecked` (counts) and `failedParts` (line ranges). A field that would hold text
+ * of a document must not be added to `Evidence` (principle 9).
  */
 export const RESULT_VISIBILITY = {
   answered: { event: "yes", sse: "yes", ssePartial: "no" },

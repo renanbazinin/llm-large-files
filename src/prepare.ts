@@ -7,6 +7,7 @@ import type { AccessRules, Caller } from "./access.js";
 import type { AccessOptions, PrepareOptions } from "./library.js";
 import {
   canBeReadWhole,
+  cardParts,
   CARD_LINES,
   documentToolsInstruction,
   inlineSize,
@@ -20,9 +21,10 @@ import {
 } from "./plan.js";
 import { visualFile } from "./native.js";
 import { DocumentGoneError } from "./ranged.js";
-import { numberLines, type DocumentSource } from "./search.js";
+import type { DocumentSource } from "./search.js";
 import { estimateTokens, jsonBytes } from "./text.js";
 import type { Budget, DocumentMeta, NativeDocumentsPlan, PreparedContext } from "./types.js";
+import { unitsOf, type Units } from "./units.js";
 
 /**
  * The mark of a `PreparedContext` that this package's `prepare` made (since 0.10.0): its blocks
@@ -69,10 +71,11 @@ export type PrepareContext = {
 type Size = { tokens: number; bytes: number };
 
 /**
- * How the text of a document sent whole is given (`numberInline`, `inlineTables`), and the files
- * that may go as they are (`nativeDocuments`, since 0.99.9).
+ * How the text of a document sent whole is given (`numberInline`, `inlineTables`), the files
+ * that may go as they are (`nativeDocuments`, since 0.99.9), and the prompt units of the question
+ * (the internal `UNITS` option, src/units.ts, since 0.99.16).
  */
-type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan };
+type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan; units: Units };
 
 /**
  * The prompt text of a document, and, for one sent whole, whether the tools can count its tables,
@@ -97,14 +100,14 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
         // A table the tools count has its document_id in its frame: the tools take it.
         const toolable = shape.tables && isToolable(document.meta.format, text);
         rendered = {
-          text: renderInline(document.meta, numbered ?? text, toolable),
+          text: renderInline(document.meta, numbered ?? text, toolable, shape.units),
           toolable,
           ...(numbered !== undefined ? { size: { tokens: estimateTokens(numbered), bytes: jsonBytes(numbered) + 200 } } : {}),
           // Never a file with a table the tools count: it is counted from its text.
           ...(shape.native ? { visual: visualFile(document.meta, text) && !isToolable(document.meta.format, text) } : {}),
         };
       } else {
-        rendered = { text: renderCard(document.meta, numberLines(await document.readLines(1, CARD_LINES), 1), viewable, wholeRead), toolable: false };
+        rendered = { text: renderCard(document.meta, cardParts(document.meta, await document.readLines(1, CARD_LINES), shape.units), viewable, wholeRead, shape.units), toolable: false };
       }
     } catch (error) {
       // The text is gone while its metadata is still there (removed outside the library): the
@@ -131,14 +134,14 @@ function nativePlanOf(given: unknown): NativeDocumentsPlan | undefined {
   return given as NativeDocumentsPlan;
 }
 
-/** The options of 0.10.0 that shape the text, and `nativeDocuments` of 0.99.9, checked. */
+/** The options of 0.10.0 that shape the text, `nativeDocuments` of 0.99.9, and the units of 0.99.16, checked. */
 function shapeOf(options: PrepareOptions | undefined): Shape {
   const numbered: unknown = options?.numberInline;
   if (numbered !== undefined && typeof numbered !== "boolean") throw new TypeError(`PrepareOptions.numberInline must be true or false (got ${typeof numbered}).`);
   const tables: unknown = options?.inlineTables;
   if (tables !== undefined && tables !== "tools" && tables !== "text") throw new TypeError(`PrepareOptions.inlineTables must be "tools" or "text" (got ${JSON.stringify(tables) ?? String(tables)}).`);
   const native = nativePlanOf(options?.nativeDocuments);
-  return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}) };
+  return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}), units: unitsOf(options) };
 }
 
 const sum = (sizes: Iterable<Size>): Size => {
@@ -268,7 +271,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     if (taken.length === 0) return { ...planned, native: taken };
     const sent = new Set(taken.map((meta) => meta.id));
     const viewable = planned.viewable.filter((meta) => !sent.has(meta.id));
-    return { ...planned, viewable, instruction: documentToolsInstruction(planned.plan.searchable, viewable, planned.wholeReads === true), native: taken };
+    return { ...planned, viewable, instruction: documentToolsInstruction(planned.plan.searchable, viewable, planned.wholeReads === true, shape.units), native: taken };
   };
   const finish = (given: Planned): Marked => {
     const { plan, blocks, instruction, viewable, toolable, native } = shape.native ? withNative(given, shape.native) : given;
@@ -333,7 +336,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     const planned: Planned = {
       plan: counted ? { ...plan, inlineTokens: counted.tokens, inlineBytes: counted.bytes } : plan,
       blocks,
-      instruction: documentToolsInstruction(plan.searchable, viewable, wholeReads),
+      instruction: documentToolsInstruction(plan.searchable, viewable, wholeReads, shape.units),
       viewable,
       ...(toolable ? { toolable } : {}),
       ...(shape.native ? { visual, cards, wholeReads } : {}),

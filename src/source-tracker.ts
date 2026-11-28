@@ -11,6 +11,7 @@ import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen }
 import { TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta } from "./types.js";
 import { versionToken } from "./version-token.js";
+import type { Units } from "./units.js";
 
 /** The longest quote a source carries. */
 export const QUOTE_CHARACTERS = 300;
@@ -58,6 +59,8 @@ export type SourceTrackerOptions = {
   /** How much of the answer was shown so far: a chip is told once the text that holds its place was. */
   shownLength: () => number;
   signal?: AbortSignal;
+  /** The question's prompt units (src/units.ts): how what the model was sent was presented. Not read yet (0.99.16). */
+  units?: Units;
 };
 
 export class SourceTracker {

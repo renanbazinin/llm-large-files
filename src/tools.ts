@@ -4,15 +4,14 @@ import { until } from "./http.js";
 import { aggregateTable, FILTER_OPS, MAX_SHOW_ROWS, MAX_SHOWN_GROUPS, type AggregateRequest, type FilterOp } from "./aggregate.js";
 import { DATE_ORDERS, dateOrderOf } from "./table-dates.js";
 import { aggregateToolResult } from "./table-result.js";
-import { olderTextNote } from "./text-versions.js";
-import { partialAnalysisNote, partialEndNote, partialSearchNote, partialSummary } from "./partial-read.js";
+import { partialAnalysisNote, partialSearchNote, partialSummary } from "./partial-read.js";
 import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from "./groups.js";
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
 import { cutPdfPages, type PageCut } from "./pdf-pages.js";
 import type { Limiter } from "./limiter.js";
 import { DocumentGoneError } from "./ranged.js";
-import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, scanSource, type DocumentSource, type LineMatch } from "./search.js";
+import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, type DocumentSource, type LineMatch } from "./search.js";
 import { formsResultFields, NumberNeedle } from "./search-forms.js";
 import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import { overviewTables } from "./table-profile.js";
@@ -20,16 +19,18 @@ import { estimateParts, formatBytes, outlineLines, REQUEST_BYTES_MARGIN } from "
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
-import type { Budget, DateOrder, DocumentMeta, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
+import { READ_DECLARATION, readDocument, requestedLines, type ReadTool } from "./read-tool.js";
+import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-notes.js";
+import { documentId, integer } from "./tool-args.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
+import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
-const DEFAULT_READ_LINES = 200;
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
 const DEFAULT_GREP_RESULTS = 20;
 const MAX_GREP_RESULTS = 50;
 /** Groups a search with `group_by` shows: the default, and the most a call may ask for. */
 const DEFAULT_GROUPS = 50;
 const MAX_GROUPS = 200;
-const MAX_READ_LINES = 600;
 /** The most pages one `view_pages` call shows. A page costs a model about 530 tokens. */
 export const MAX_VIEW_PAGES = 5;
 /**
@@ -53,8 +54,6 @@ export const MAX_WHOLE_DOCUMENT_READS = 1;
 // The tools' names, in a module of their own since 0.99.14 (no Node-only import, for the browser
 // entry). Still exported from here.
 export { TOOL_NAMES };
-
-const documentId = { type: "string" as const, description: "The document_id from the file's card." };
 
 const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   search: {
@@ -80,19 +79,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
       required: ["document_id", "query"],
     },
   },
-  read: {
-    name: TOOL_NAMES.read,
-    description: `Read a range of lines from a large attached file, with line numbers. Up to ${MAX_READ_LINES} lines per call; long results are cut and tell you where to continue.`,
-    parameters: {
-      type: "object",
-      properties: {
-        document_id: documentId,
-        start_line: { type: "integer", description: "First line to read (1-based)." },
-        end_line: { type: "integer", description: `Last line to read. Defaults to start_line + ${DEFAULT_READ_LINES - 1}.` },
-      },
-      required: ["document_id", "start_line"],
-    },
-  },
+  read: READ_DECLARATION,
   overview: {
     name: TOOL_NAMES.overview,
     description: "Get the full outline (headings with line numbers), log profile (levels, time range, most frequent errors), and the first and last lines of a large attached file.",
@@ -182,12 +169,6 @@ export function declarationsFor(names: readonly ToolName[]): ToolDeclaration[] {
 
 /** Says so when a tool that returns files is run through `execute`, which has nowhere to put them. */
 const FILES_NOT_DELIVERED = "The pages could not be shown: this application does not pass files from tools to the model. Answer from the text.";
-
-function integer(value: unknown, fallback: number, min: number, max: number): number {
-  const number = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  // The fallback is clamped too: a default end line must not point past the end of the file.
-  return Math.min(max, Math.max(min, Math.trunc(Number.isFinite(number) ? number : fallback)));
-}
 
 /**
  * A boolean given by the model: on for `true`, and for "true" (in any case) or 1, as a number or as
@@ -306,32 +287,6 @@ function pageNumber(value: unknown, name: string): number {
 const pageRange = (from: number, to: number): string => (to > from ? `${from}-${to}` : String(from));
 
 /**
- * Trims a result to the character budget by dropping trailing list entries, then cutting text. A
- * note the result already has (a search that stopped early) is kept, before the one that says so.
- */
-function fit(result: ToolResult, listKey: string | null, limit: number): ToolResult {
-  if (JSON.stringify(result).length <= limit) return result;
-  const list = listKey ? result[listKey] : undefined;
-  if (Array.isArray(list)) {
-    const kept = [...list];
-    const before = typeof result.note === "string" ? `${result.note} ` : "";
-    const note = () => `${before}Showing ${kept.length} of ${list.length} results to stay within the size limit. Narrow the query or read specific lines.`;
-    const trimmed = () => ({ ...result, [listKey!]: kept, note: note() });
-    while (kept.length > 1 && JSON.stringify(trimmed()).length > limit) kept.pop();
-    if (JSON.stringify(trimmed()).length <= limit) return trimmed();
-  }
-  // Last resort: a raw prefix. Escaping grows the text, so shrink until the whole result fits.
-  const serialized = JSON.stringify(result);
-  let size = limit;
-  let cut: ToolResult;
-  do {
-    size = Math.floor(size * 0.85);
-    cut = { truncated: true, partial: sliceWhole(serialized, size), note: "Result cut to the size limit. Ask for a smaller range." };
-  } while (JSON.stringify(cut).length > limit && size > 100);
-  return cut;
-}
-
-/**
  * The result of a whole-document read within `limit` characters: its answer is cut at the end,
  * and says so, rather than the result being cut as JSON, which loses what the other fields say. A
  * read that lists items (`output: "items"`, new in 0.10.0) loses items from the end of its list,
@@ -385,85 +340,6 @@ function fitItems(result: ToolResult, limit: number): ToolResult {
   return fit(build(kept), null, limit);
 }
 
-/**
- * The result of an exact or regex search that read the whole file: the first matches, then the
- * last one of the file, and a note that says how many of how many are shown when that is not all.
- * Without the last one, a model asked when something last happened named the last line it was
- * shown. To fit `limit`, matches are dropped from the end of the first ones: the last one stays.
- */
-function firstAndLastMatches(base: ToolResult, first: LineMatch[], last: LineMatch, total: number, limit: number): ToolResult {
-  const which = (kept: number) => (kept === 0 ? `the last (line ${last.line})` : `the first${kept > 1 ? ` ${kept}` : ""} and the last (line ${last.line})`);
-  const shown = (kept: number) => `${kept + 1} of the ${total} matching lines`;
-  // Where a search for the ones in between goes on: after the last of the first ones shown.
-  const next = (kept: number) => (kept > 0 ? first[kept - 1]!.line + 1 : undefined);
-  const between = (kept: number) => (next(kept) !== undefined ? `To see the ones in between, search again with from_line ${next(kept)}, or count them with group_by.` : "Narrow the query or read specific lines.");
-  const withFirst = (kept: number, cut: boolean): ToolResult => ({
-    ...base,
-    ...(cut
-      ? { note: `Showing ${shown(kept)} to stay within the size limit: ${which(kept)}. ${between(kept)}` }
-      // When every match is shown, there is nothing to say.
-      : kept + 1 < total ? { note: `${shown(kept)} are shown: ${which(kept)}. ${between(kept)}` } : {}),
-    ...(kept + 1 < total && next(kept) !== undefined ? { next_from_line: next(kept) } : {}),
-    matches: [...first.slice(0, kept), last],
-  });
-  const whole = withFirst(first.length, false);
-  if (JSON.stringify(whole).length <= limit) return whole;
-  let kept = first.length;
-  while (kept > 0 && JSON.stringify(withFirst(kept, true)).length > limit) kept--;
-  const cut = withFirst(kept, true);
-  if (JSON.stringify(cut).length <= limit) return cut;
-  // Only the last match is left, and its note is too long for the room: a shorter one. It still
-  // starts with "Showing ", so the result is taken as cut. `fit` must not put its own note in its
-  // place, which would say "1 of 1 results" and drop the line of the last match. When even this
-  // does not fit, `fit` cuts the result as text: the note, with that line, comes before the match.
-  const lastOnly = { ...base, note: `Showing 1 of the ${total} matching lines: ${which(0)}. Narrow the search.`, matches: [last] };
-  return fit(lastOnly, null, limit);
-}
-
-/**
- * The result of a search with `order: "last"`: the last matching lines, in the order of the file,
- * with a note that says so, and on which line the first match is. To fit `limit`, the earliest of
- * them are dropped first: the very last stays. `stopped` is given when the scan stopped early: the
- * last line of the lines searched, and the `to_line` of the call, which a search for the lines after
- * those it found keeps.
- */
-function lastMatches(base: ToolResult, first: LineMatch | undefined, last: LineMatch[], total: number, limit: number, stopped?: { end: number; toLine?: number }): ToolResult {
-  const build = (kept: number, cut: boolean): ToolResult => {
-    const shown = last.slice(last.length - kept);
-    const end = shown.at(-1)?.line;
-    // A scan that stopped early found these last: the lines after them were not all looked at. Its
-    // note starts as those of the other searches that stopped early do, which `alreadyShown` looks
-    // for: a later question has time of its own, and the call made then is run, not pointed back to.
-    if (stopped) {
-      // Nothing found means out of time (an exact search stops only past its limit on matches). It
-      // is not known where the scan stopped, so no line is named to search from.
-      if (end === undefined) {
-        return { ...base, note: "The scan stopped early, out of time, before it found a matching line: the lines it did not reach may have some. Try a simpler pattern, mode \"exact\", or fewer lines with from_line and to_line.", matches: shown };
-      }
-      const lines = `${shown.length} ${plural(shown.length, "matching line")}`;
-      const which = cut ? `Showing the last ${lines} it found to stay within the size limit` : `These are the last ${lines} it found`;
-      // The search goes on after the last line found, in the same range. When that line is the last
-      // of the range, the scan stopped there and missed none of it: there is nothing to search on.
-      const later = end < stopped.end
-        ? ` There may be later ones, after line ${end}: search again with from_line ${end + 1}${stopped.toLine !== undefined ? ` and to_line ${stopped.toLine}` : ""}.`
-        : "";
-      return { ...base, note: `The scan stopped early; the total is a lower bound. ${which}, in the order of the file.${later}`, matches: shown };
-    }
-    const note = shown.length < total
-      // A cut result's note starts with "Showing ", as `alreadyShown` looks for: a call made later may have more room.
-      ? cut
-        ? `Showing the last ${shown.length} of the ${total} matching lines to stay within the size limit, in the order of the file: the last match is on line ${end}${first ? `, and the first on line ${first.line}` : ""}. Narrow the query or read specific lines.`
-        : `These are the last ${shown.length} of the ${total} matching lines, in the order of the file: the last match is on line ${end}${first ? `, and the first on line ${first.line}` : ""}.`
-      : undefined;
-    return { ...base, ...(note ? { note: typeof base.note === "string" ? `${base.note} ${note}` : note } : {}), matches: shown };
-  };
-  const whole = build(last.length, false);
-  if (JSON.stringify(whole).length <= limit) return whole;
-  let kept = last.length;
-  while (kept > 1 && JSON.stringify(build(kept, true)).length > limit) kept--;
-  return fit(build(kept, true), null, limit);
-}
-
 /** The result of a search with `group_by`: the total, then up to `shown` groups, cut further to fit `limit`. */
 function groupedResult(base: ToolResult, counted: GroupResult, shown: number, limit: number): ToolResult {
   const byTime = base.group_by === "minute" || base.group_by === "hour" || base.group_by === "day";
@@ -495,12 +371,6 @@ function groupedResult(base: ToolResult, counted: GroupResult, shown: number, li
 
 /** A field of a result, when its value is given. */
 const partialField = (name: string, value: string | undefined): Record<string, string> => (value ? { [name]: value } : {});
-
-/** `older_version_note` of a document whose text an older version of the library wrote (decision 10, since 0.99.15), or nothing. */
-function olderNote(meta: DocumentMeta): { older_version_note?: string } {
-  const note = olderTextNote(meta);
-  return note ? { older_version_note: note } : {};
-}
 
 /** A list of strings the model sent: an array, or one string (which a model sometimes sends for a list of one). */
 function stringList(value: unknown, name: string): string[] | undefined {
@@ -589,64 +459,6 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
     ...(given(args.include_prefixed) ? { includePrefixed: flag(args.include_prefixed) } : {}),
     ...(given(args.allow_prefixes) ? { allowPrefixes: flag(args.allow_prefixes) } : {}),
   };
-}
-
-/** Sheets, and lines that hold a row asked for, named at most in the error of a read past the end of a workbook. */
-const MOST_SHEETS_NAMED = 20;
-
-/** A range of rows or lines, as an error names it: "rows 1–1048", "line 7". */
-const span = (word: string, from: number, to: number) => (from === to ? `${word} ${from}` : `${word}s ${from}–${to}`);
-
-/**
- * The error of a `read_document` call whose `start_line` is past the last line, worded as
- * `search_document`'s for a `from_line` past the end. A workbook's lines are not its rows, and a
- * model often passes a row it saw ("Row 400") as a line: the error then says which line holds that
- * row in each sheet that has it, and each sheet's rows with the lines they are on. Those name the
- * sheets, which are text of the document: events, steps and SSE get only the first sentence
- * (`DocumentTextError`). New in 0.99.13; before, the read was clamped to the last line, and gave a
- * row of another sheet with no error.
- */
-async function pastTheEnd(document: DocumentSource, start: number, signal: AbortSignal | undefined): Promise<Error> {
-  const total = document.lineCount;
-  const refusal = `start_line ${start} is past the end of the file, which has ${total} ${plural(total, "line")}.`;
-  if (document.meta.format !== "xlsx") return new Error(refusal);
-  // The sheets as the XLSX extractor writes them: a "## Sheet N: name" heading, then "Row R: | … |" lines.
-  type Sheet = { name: string; rows?: [number, number]; lines?: [number, number]; asked?: number };
-  const sheets: Sheet[] = [];
-  await scanSource(document, (chunk) => {
-    const count = chunk.lines.lineCount;
-    for (let local = 1; local <= count; local++) {
-      const text = chunk.lines.line(local);
-      const line = chunk.firstLine + local - 1;
-      const heading = /^## Sheet \d+: (.*?)(?: \(hidden sheet\))?$/.exec(text);
-      if (heading) {
-        sheets.push({ name: heading[1]! });
-        continue;
-      }
-      const row = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
-      const sheet = sheets.at(-1);
-      if (!row || !sheet) continue;
-      const number = Number(row[1]);
-      sheet.rows = [sheet.rows?.[0] ?? number, number];
-      sheet.lines = [sheet.lines?.[0] ?? line, line];
-      if (number === start) sheet.asked ??= line;
-    }
-  }, signal);
-  const withRows = sheets.filter((sheet) => sheet.rows && sheet.lines);
-  if (withRows.length === 0) return new Error(refusal);
-  const found = withRows.filter((sheet) => sheet.asked !== undefined);
-  const where = found.length === 0
-    ? `no sheet has a Row ${start}.`
-    : `Row ${start} is ${found.slice(0, MOST_SHEETS_NAMED).map((sheet) => `on line ${sheet.asked} (sheet ${JSON.stringify(sheet.name)})`).join(", and ")}${found.length > MOST_SHEETS_NAMED ? `, and in ${found.length - MOST_SHEETS_NAMED} more sheets` : ""}.`;
-  const ranges = withRows.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}, ${span("row", ...sheet.rows!)} on ${span("line", ...sheet.lines!)}`).join("; ");
-  const more = withRows.length > MOST_SHEETS_NAMED ? `; and ${withRows.length - MOST_SHEETS_NAMED} more sheets` : "";
-  return new DocumentTextError(`${refusal} A line of a workbook is not its row: ${where} Its sheets: ${ranges}${more}.`, refusal);
-}
-
-/** The lines a `read_document` call asks for, as its handler reads them, before the end of the file is known. */
-function requestedLines(args: Record<string, unknown>): [number, number] {
-  const start = integer(args.start_line, 1, 1, Number.MAX_SAFE_INTEGER);
-  return [start, integer(args.end_line, start + DEFAULT_READ_LINES - 1, start, start + MAX_READ_LINES - 1)];
 }
 
 /**
@@ -950,7 +762,10 @@ export function createDocumentTools(options: {
    * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
    */
   dateOrder?: DateOrder;
+  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16; not read yet. */
+  units?: Units;
 }): ToolSet {
+  const units = options.units ?? ALL_UNITS_ON;
   const allowed = new Set(options.documentIds);
   const viewable = new Set(options.loadOriginal ? options.viewableIds ?? [] : []);
   const names = new Map<string, string>(Object.entries(options.names ?? {}));
@@ -1027,7 +842,7 @@ export function createDocumentTools(options: {
    * whole read of its file on the next turn, the first the model can call it on (its ceilings on
    * input tokens and requests, with that turn's request counted, its whole reads made). New in 0.10.0.
    */
-  const wholeFileHint = (document: DocumentSource, start: number, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined => {
+  const wholeFileHintFor = (document: DocumentSource, start: number, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined => {
     const id = document.meta.id;
     if (!wholeReadsDeclared || !options.generate || inline.has(id) || failedWholeReads.has(id) || (wholeReads.get(id) ?? 0) >= maxWholeReads) return undefined;
     const requests = typeof limits.maxRequests === "number" && !Number.isNaN(limits.maxRequests) ? limits.maxRequests : Number.POSITIVE_INFINITY;
@@ -1036,11 +851,7 @@ export function createDocumentTools(options: {
     const parts = estimateParts(document.meta, options.budget);
     // Metadata that does not give its size (a record an application kept in part): as `canBeReadWhole`, not held back.
     if (Number.isFinite(parts) && (parts > options.budget.maxMapChunks || parts > requests)) return undefined;
-    const total = document.lineCount.toLocaleString("en-US");
-    const fitting = cut
-      ? `Not even one line fits here: the text of line ${start.toLocaleString("en-US")} is cut.`
-      : `Only ${shown.toLocaleString("en-US")} ${shown === 1 ? "line fits" : "lines fit"} here.`;
-    return `${fitting} To read all ${total} lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.`;
+    return wholeFileHint(document.lineCount, start, shown, cut);
   };
   // When no limit is given with a call: three eighths of a request, so that two looks still fit.
   const defaultFileBytes = Math.floor((options.budget.maxRequestBytes - REQUEST_BYTES_MARGIN) * 3 / 8);
@@ -1120,6 +931,9 @@ export function createDocumentTools(options: {
       clearTimeout(timer);
     }
   }
+
+  /** What `read_document` (src/read-tool.ts) needs of this tool set. */
+  const readTool: ReadTool = { documentFor, limitOf: (limits) => limitOf(limits), viewable, wholeFileHint: wholeFileHintFor, units };
 
   /** The tools that return JSON. `signal` is the call's (`signalOf`). */
   const handlers: Record<string, (args: Record<string, unknown>, limits: ToolCallLimits, hooks: ToolCallHooks, signal: AbortSignal | undefined) => Promise<ToolResult>> = {
@@ -1236,45 +1050,7 @@ export function createDocumentTools(options: {
     },
 
     async [TOOL_NAMES.read](args, limits, _hooks, signal) {
-      const limit = limitOf(limits);
-      const document = await documentFor(args, signal);
-      const total = document.lineCount;
-      // A start past the last line is refused, as search_document refuses a from_line past it
-      // (since 0.99.13): clamped, it read the last line, of another sheet in a workbook, with no error.
-      const [asked] = requestedLines(args);
-      if (asked > total && total > 0) throw await pastTheEnd(document, asked, signal);
-      const start = integer(args.start_line, 1, 1, total);
-      const end = integer(args.end_line, start + DEFAULT_READ_LINES - 1, start, Math.min(total, start + MAX_READ_LINES - 1));
-      // One read for the range asked; trimming to the size limit works on what was read.
-      const read = await document.readLines(start, end);
-      let to = end;
-      let body = numberLines(read, start);
-      // The limit is on the result as it is sent, as JSON: quotes, tabs and line breaks each take two characters there.
-      const fits = (text: string) => JSON.stringify(text).length <= limit - 500;
-      while (!fits(body) && to > start) {
-        to = start + Math.max(0, Math.floor((to - start) * 0.7));
-        body = numberLines(read.slice(0, to - start + 1), start);
-      }
-      const pages = viewable.has(document.meta.id) ? document.pagesOfLines(start, to) : undefined;
-      const cut = !fits(body);
-      const result: ToolResult = {
-        document: document.meta.name,
-        lines: `${start}-${to}`,
-        ...(pages ? { pages } : {}),
-        total_lines: total,
-        text: cut ? sliceWhole(body, Math.floor((limit - 500) / 2)) : body,
-        // One line longer than the room: its text was cut, so the lines are not all shown.
-        ...(cut ? { text_cut: true } : {}),
-        ...(to < total ? { next_start_line: to + 1 } : { note: partialEndNote(document.meta) ?? "End of file." }),
-        // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
-        ...olderNote(document.meta),
-      };
-      // Cut short of the range asked by the size limit: the way to all of the file, when there is
-      // one. Left out when it would take the result past its cap.
-      const hint = to < end ? wholeFileHint(document, start, to - start + 1, cut, limits) : undefined;
-      if (!hint) return result;
-      const hinted = { ...result, whole_file: hint };
-      return JSON.stringify(hinted).length <= limit ? hinted : result;
+      return readDocument(readTool, args, limits, signal);
     },
 
     async [TOOL_NAMES.overview](args, limits, _hooks, signal) {
@@ -1343,7 +1119,7 @@ export function createDocumentTools(options: {
       const document = await documentFor(args, signal);
       const request = aggregateRequest(args);
       const result = await aggregateTable(document, request, signal, { dateOrder: options.dateOrder ?? "day-first" });
-      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id)), "groups", limit);
+      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id), units), "groups", limit);
     },
 
     async [TOOL_NAMES.analyze](args, limits, hooks, signal) {
@@ -1384,6 +1160,7 @@ export function createDocumentTools(options: {
         signal,
         ...(options.retry ? { retry: options.retry } : {}),
         ...(typeof limits.maxRequests === "number" && Number.isFinite(limits.maxRequests) ? { maxRequests: limits.maxRequests } : {}),
+        units,
       };
       let result;
       try {

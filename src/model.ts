@@ -1,6 +1,7 @@
 // The contract between the tool loop (`askWithFiles`) and a model provider. An adapter turns a
 // neutral request into the provider's own, sends it, and reads the reply back. Everything else
 // (planning, tools, limits, retries, usage, the forced answer) is the loop's, once, for every provider.
+import { ALL_UNITS_ON, type Units } from "./units.js";
 import { brand, branded } from "./errors.js";
 import type { DocumentsCapability, GenerateText, ToolDeclaration, ToolFile, ToolFileType, ToolResult } from "./types.js";
 
@@ -89,9 +90,12 @@ export function checkToolTurnVersion(turn: ToolTurn): void {
 /**
  * A result of a stored tool round, as it is sent again in a later question: without
  * `tool_turns_left`, which counted the tool turns its own question had left, not those of the
- * later one. The same result when it has none.
+ * later one. The same result when it has none. `call` is the call the result answered, and `units`
+ * the question's prompt units (src/units.ts): every unit on for the exporters, which have no
+ * question (0.99.16; neither is read yet). Every stored round passes here: `toMessages`, and
+ * `geminiToolTurns`, `openAiToolTurns` and `anthropicToolTurns`.
  */
-export function laterResult(result: ToolResult): ToolResult {
+export function laterResult(result: ToolResult, _call: Pick<ToolCall, "name" | "args">, _units: Units = ALL_UNITS_ON): ToolResult {
   if (result === null || typeof result !== "object" || !("tool_turns_left" in result)) return result;
   const { tool_turns_left: _left, ...rest } = result;
   return rest;

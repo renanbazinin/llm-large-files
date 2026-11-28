@@ -14,6 +14,10 @@
 //   --question-input-tokens N  a question that uses more is stopped
 //   --concurrency N            cases run at once
 //   --order reverse            the cases in reverse order
+//   --units-off u2,u6          prompt units turned off (0.99.16): "all", a list, or "none"; written
+//                              into each run's results. A replay uses each cassette's own units
+//                              by default (every unit off for a cassette of 0.99.15); record and
+//                              live turn none off
 //
 // Record and live read GEMINI_API_KEY from the environment.
 import { spawn } from "node:child_process";
@@ -33,6 +37,7 @@ const OPTIONS = {
   "--question-input-tokens": "EVAL_QUESTION_INPUT_TOKENS",
   "--concurrency": "EVAL_CONCURRENCY",
   "--order": "EVAL_ORDER",
+  "--units-off": "EVAL_UNITS_OFF",
 };
 
 const [mode, ...rest] = process.argv.slice(2);

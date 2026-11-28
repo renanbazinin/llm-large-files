@@ -3,7 +3,8 @@ import { pageList } from "./quality.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
 import { profileLines } from "./table-profile.js";
-import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, OutlineEntry, PreparedContext, ToolName } from "./types.js";
+import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, LogProfile, OutlineEntry, PreparedContext, TableProfile, ToolName } from "./types.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** Formats whose documents may hold a table that `aggregate_table` reads. */
 export const TABLE_FORMATS: ReadonlySet<DocumentFormat> = new Set<DocumentFormat>(["csv", "xlsx", "docx", "pptx", "pdf", "html", "markdown"]);
@@ -260,9 +261,10 @@ export function frameMark(id: string): string {
  *
  * `withId` puts the document_id in the first line, for a file the tools read too (a table whose
  * rows they count, `PrepareOptions.inlineTables: "tools"`): the tools take it, and a file sent whole
- * has no card to give it. New in 0.10.0; without it, the frame of 0.9.
+ * has no card to give it. New in 0.10.0; without it, the frame of 0.9. `units` are the question's
+ * prompt units (src/units.ts, 0.99.16; not read yet).
  */
-export function renderInline(meta: DocumentMeta, text: string, withId = false): string {
+export function renderInline(meta: DocumentMeta, text: string, withId = false, _units: Units = ALL_UNITS_ON): string {
   const mark = frameMark(meta.id);
   // A workbook read in part says so in its frame too (TXT-6, since 0.99.15).
   const note = [readingNote(meta, true), partialFrameNote(meta)].filter(Boolean).join(", ");
@@ -332,11 +334,31 @@ const HOW_TO_READ: Record<WholeRead, string> = {
 };
 
 /**
- * A compact stand-in for a document that is too large for the prompt. `head` is its first
- * `CARD_LINES` lines, numbered. `viewable` adds a line saying that its pages can be looked at
- * with `view_pages`. `wholeRead` says whether the card offers a whole-document read.
+ * The parts of a card that hold text of the document: its first `CARD_LINES` lines as the card
+ * shows them (`head`, numbered), its outline, and the profiles of a log and of its tables. A card
+ * is written from them (`renderCard`) and from the metadata for the rest, so that what a hook
+ * returns for them can take their place (CARD-HOOK, decision 79). New in 0.99.16.
  */
-export function renderCard(meta: DocumentMeta, head: string, viewable = false, wholeRead: WholeRead = "offered"): string {
+export type CardParts = { head: string; outline: OutlineEntry[]; logProfile?: LogProfile; tableProfile?: TableProfile };
+
+/** The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1). `units`: the question's prompt units (not read yet). New in 0.99.16. */
+export function cardParts(meta: DocumentMeta, lines: string[], _units: Units = ALL_UNITS_ON): CardParts {
+  return {
+    head: numberLines(lines, 1),
+    outline: meta.outline,
+    ...(meta.logProfile ? { logProfile: meta.logProfile } : {}),
+    ...(meta.tableProfile ? { tableProfile: meta.tableProfile } : {}),
+  };
+}
+
+/**
+ * A compact stand-in for a document that is too large for the prompt. `parts` are its first
+ * lines, outline and profiles (`cardParts`; since 0.99.16, in place of the numbered first lines
+ * alone). `viewable` adds a line saying that its pages can be looked at with `view_pages`.
+ * `wholeRead` says whether the card offers a whole-document read. `units`: the question's prompt
+ * units (src/units.ts; not read yet).
+ */
+export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", _units: Units = ALL_UNITS_ON): string {
   const note = readingNote(meta, false);
   const out = [
     `--- Large attached file: ${meta.name} ---`,
@@ -347,7 +369,7 @@ export function renderCard(meta: DocumentMeta, head: string, viewable = false, w
     ...(note ? [note] : []),
     ...qualityLines(meta, viewable),
   ];
-  const profile = meta.logProfile;
+  const profile = parts.logProfile;
   if (profile) {
     const levels = Object.entries(profile.levels).map(([level, count]) => `${level} ${count.toLocaleString("en-US")}`).join(", ");
     if (levels) out.push(`Log levels: ${levels}`);
@@ -358,13 +380,13 @@ export function renderCard(meta: DocumentMeta, head: string, viewable = false, w
       for (const issue of profile.topIssues.slice(0, 8)) out.push(`  [${issue.level} ×${issue.count}, L${issue.firstLine}] ${wellFormed(issue.template)}`);
     }
   }
-  if (meta.outline.length) {
-    out.push(`Outline (${Math.min(meta.outline.length, CARD_OUTLINE_ENTRIES)} of ${meta.outline.length} headings):`);
-    out.push(...outlineLines(meta.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
+  if (parts.outline.length) {
+    out.push(`Outline (${Math.min(parts.outline.length, CARD_OUTLINE_ENTRIES)} of ${parts.outline.length} headings):`);
+    out.push(...outlineLines(parts.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
   }
   // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
-  out.push(...profileLines(meta.tableProfile));
-  out.push(`First lines:`, head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
+  out.push(...profileLines(parts.tableProfile));
+  out.push(`First lines:`, parts.head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
   out.push(`--- End large attached file: ${meta.name} ---`);
   return out.join("\n");
 }
@@ -406,9 +428,9 @@ const VIEW_LINES = [
  * text tools. `viewable` are the PDFs whose pages it can look at with `view_pages`: some of them
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
- * guide then leaves it out.
+ * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16; not read yet).
  */
-export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true): string {
+export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, _units: Units = ALL_UNITS_ON): string {
   // File names come from uploads. Quoting keeps a name that reads like an instruction a name.
   const named = (meta: DocumentMeta, detail = "") => `${JSON.stringify(meta.name)} (document_id ${meta.id}${detail})`;
   const guide: string[] = [];
@@ -449,9 +471,10 @@ export function toolsInOrder(names: Iterable<string>): ToolName[] {
  * aggregate_table when one may hold a table, and analyze_whole_document when `wholeReads`; for
  * documents sent whole whose tables the tools count (`toolable`), search_document, read_document
  * and aggregate_table; and view_pages for PDFs whose pages can be shown. None when there is
- * nothing to search, count or look at. New in 0.10.0.
+ * nothing to search, count or look at. New in 0.10.0. `units`: the question's prompt units
+ * (src/units.ts, 0.99.16; not read yet; u7 is decision 56).
  */
-export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean): ToolName[] {
+export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean, _units: Units = ALL_UNITS_ON): ToolName[] {
   const { searchable, toolable = [], viewable = [] } = documents;
   const names: ToolName[] = [];
   if (searchable.length > 0 || toolable.length > 0) names.push("search_document", "read_document");
@@ -484,9 +507,10 @@ export const INLINE_CITATION_LINE = `Cite line numbers like (${CITATION_EXAMPLE_
  * `INLINE_TABLES_LINE` when the tools can count their tables (`toolable`), and
  * `INLINE_CITATION_LINE` when their lines are numbered and no file is searched, since only the
  * guide to searched files asks for citations: a question without tools, one over tables shown in
- * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0.
+ * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0. `units`:
+ * the question's prompt units (src/units.ts, 0.99.16; not read yet; u1 owns these lines).
  */
-export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean): string {
+export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean, _units: Units = ALL_UNITS_ON): string {
   const lines: string[] = [];
   if ((prepared.toolable?.length ?? 0) > 0) lines.push(INLINE_TABLES_LINE);
   if (numbered && prepared.plan.inline.length > 0 && prepared.plan.searchable.length === 0) lines.push(INLINE_CITATION_LINE);

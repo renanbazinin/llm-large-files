@@ -232,6 +232,14 @@ export type DocumentMeta = {
   dateFormats?: { dayFirst: number; monthFirst: number };
   pages?: number;
   /**
+   * For a PDF: the printed label of each page whose label is not its number ("iv" on page 4), as
+   * [page, label], in page order: the page is the physical one, from 1, as `view_pages` takes it.
+   * Each label is cut to 16 characters, with control and direction marks taken out. Absent when
+   * every page's label is its number or there are none, and on documents from before 0.99.16. New
+   * in 0.99.16 (decision 72).
+   */
+  pageLabels?: Array<[page: number, label: string]>;
+  /**
    * The older encoding a text file was read in, because it is not UTF-8: "windows-1255" for a
    * Hebrew CSV that Excel saved. Lines of it that are valid UTF-8 are read as UTF-8 all the same.
    * Absent for valid UTF-8, for a file read as UTF-8 with characters that are not valid (see
@@ -253,6 +261,14 @@ export type DocumentMeta = {
   logProfile?: LogProfile;
   /** The tables of a CSV file or a workbook, as its card describes them (S10). Absent for other formats, and on documents from before 0.99.15. */
   tableProfile?: TableProfile;
+  /**
+   * Whether the text holds a table `aggregate_table` reads: always for a CSV file and a workbook;
+   * for a document of another format that the tool reads, a `| cell |` table of at least 3 rows. A
+   * question declares `aggregate_table` only when one of its files holds a table. Absent on
+   * documents from before 0.99.16, which are taken to hold one when their format may (decision 78).
+   * New in 0.99.16.
+   */
+  hasTable?: boolean;
   /**
    * The pages of a PDF that have no text at all: scans, photos, charts. Up to 200 are listed.
    * Absent when there are none, and on documents from before 0.8.1.
@@ -491,6 +507,12 @@ export type ExtractedText = {
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
+  /**
+   * For a PDF: the printed label of each page whose label is not its number, as [page, label], kept
+   * as `DocumentMeta.pageLabels` (checked and cut there). Pages, not lines: not moved by split lines.
+   * New in 0.99.16.
+   */
+  pageLabels?: Array<[page: number, label: string]>;
 };
 
 export type ExtractInput = {

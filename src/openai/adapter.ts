@@ -422,7 +422,7 @@ export function openAiToolTurns(turns: ToolTurn[]): OpenAiMessage[] {
   return turns.flatMap((turn, index) => {
     // A call that came without an ID is given one that no round of another question has: these
     // messages are kept, and sent again next to those of later questions.
-    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: newCallId() }, result: laterResult(result) }));
+    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: newCallId() }, result: laterResult(result, call) }));
     return roundMessages({ role: "tools", calls: answers.map((answer) => answer.call), answers }, index + 1, false);
   });
 }

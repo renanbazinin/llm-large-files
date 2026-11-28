@@ -3,12 +3,13 @@
 // it: the answer streamed, the chat's earlier questions with their tool rounds and answers.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { askWithFiles, type AskResult, type ChatMessage, type CitationCheck } from "../../src/index.js";
+import { askWithFiles, type AskOptions, type AskResult, type ChatMessage, type CitationCheck } from "../../src/index.js";
 import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js";
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
 import { checkFact, citationsOf, describeFact, type FactContext, type FactResult } from "./facts.js";
 import { recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, unitsOff, withUnits, type UnitName, type Units } from "../../src/units.js";
 
 export type RunMode = "record" | "replay" | "live";
 
@@ -58,6 +59,12 @@ export type CaseRun = {
   passed: boolean;
   /** Replay only: why the replay does not match its recording (a changed prompt, a fact lost), else nothing. */
   replayProblems?: string[];
+  /**
+   * The prompt units turned off for this run (src/units.ts, 0.99.16), in order: [] when every unit
+   * was on. In a case.json, the units it was recorded with; absent from a cassette recorded before
+   * 0.99.16, which replays with every unit off. Absent from runs of results files of earlier versions.
+   */
+  unitsOff?: UnitName[];
 };
 
 /** What a recording keeps of its run besides the requests: what the replay compares its facts with. */
@@ -87,7 +94,26 @@ export type RunCaseOptions = {
   questionInputTokens?: number;
   /** The input tokens the whole run may use: once `spent` reaches `max`, no more questions start. */
   cap?: { spent: number; max: number };
+  /**
+   * The prompt units of the run (src/units.ts, `--units-off`). Defaults, in a replay, to those the
+   * cassette was recorded with (`recordedUnits`); in record and live, to every unit on.
+   */
+  units?: Units;
 };
+
+/**
+ * The prompt units a cassette was recorded with, by its case.json's `unitsOff`: every unit off for
+ * a cassette recorded before 0.99.16, which has none, so that the replay sends the bytes of 0.99.15.
+ */
+export function recordedUnits(recorded: { unitsOff?: unknown } | undefined): Units {
+  return recorded && Array.isArray(recorded.unitsOff) ? unitsOff(recorded.unitsOff.map(String)) : ALL_UNITS_OFF;
+}
+
+/** `recordedUnits` of the cassette in `folder`: every unit off when it has no case.json. */
+export function cassetteUnits(folder: string): Units {
+  const file = path.join(folder, "case.json");
+  return recordedUnits(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { unitsOff?: unknown }) : undefined);
+}
 
 export const cassetteFolder = (cassettes: string, model: string, id: string) => path.join(cassettes, model, id);
 
@@ -117,6 +143,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   } else {
     fetchImpl = options.fetch ?? globalThis.fetch;
   }
+  const units = options.units ?? (mode === "replay" ? recordedUnits(recorded) : ALL_UNITS_ON);
   // Each case run has its own memory of output limits (0.99.15): cases record, replay and run live
   // alone, in any order, or at once, starting with nothing learned. Every cassette was recorded so.
   const endpoint = geminiApi({ apiKey: options.apiKey ?? "replay", model });
@@ -155,7 +182,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     let result: AskResult | undefined;
     let error: string | undefined;
     try {
-      result = await askWithFiles({
+      result = await askWithFiles(withUnits<AskOptions>({
         files: library.files,
         model: adapter,
         documentIds: turn.documentIds,
@@ -170,7 +197,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
         signal: guard.signal,
         // A replay waits for no retry: the recorded failures come back at once.
         ...(mode === "replay" ? { retry: { sleep: async () => {} } } : {}),
-      });
+      }, units));
     } catch (thrown) {
       error = replay?.misses[0]?.message ?? (guard.signal.aborted ? String((guard.signal.reason as Error).message) : thrown instanceof Error ? `${thrown.name}: ${thrown.message}` : String(thrown));
     }
@@ -214,9 +241,10 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   const run: CaseRun = {
     case: evalCase.id, model, mode, run: options.run ?? 1, language: evalCase.language, kinds: evalCase.kinds,
     questions, passed: questions.length > 0 && questions.every((question) => question.passed),
+    unitsOff: offUnits(units),
   };
   if (mode === "record") {
-    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed };
+    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff };
     writeFileSync(caseFile, `${JSON.stringify(kept, null, 1)}\n`);
   }
   if (mode === "replay" && recorded && replay) {

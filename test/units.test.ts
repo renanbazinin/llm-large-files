@@ -1,0 +1,148 @@
+// The switches of 0.99.16's prompt units (src/units.ts, decision 82): an internal option keyed by a
+// registered symbol, every unit on by default, u2 never on without u1, passed by hand to every place
+// that builds what the model is sent. The foundation reads no switch: a question with every unit off
+// and the same question with every unit on send the same bytes, and those of 0.99.15.
+import { describe, expect, it } from "vitest";
+import * as entry from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type GenerateText, type LargeFiles, type PrepareOptions, type ToolOptions } from "llm-large-files";
+import { calls, fakeModel, says } from "llm-large-files/testing";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, resolveUnits, UNIT_NAMES, UNITS, unitsOf, unitsOff, withUnits, type Units } from "../src/units.js";
+import { workbook } from "./xlsx-fixtures.js";
+
+describe("the units option", () => {
+  it("is keyed by the registered symbol llm-large-files.units", () => {
+    expect(UNITS).toBe(Symbol.for("llm-large-files.units"));
+    expect(UNIT_NAMES).toEqual(["u1", "u2", "u3", "u4", "u6", "u7"]);
+  });
+
+  it("turns every unit on when it is not given, and keeps the units it does not name on", () => {
+    expect(resolveUnits(undefined)).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: true, u7: true });
+    expect(unitsOf(undefined)).toBe(ALL_UNITS_ON);
+    expect(unitsOf({})).toBe(ALL_UNITS_ON);
+    expect(resolveUnits({ u6: false, u7: false })).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: false, u7: false });
+    expect(unitsOf({ [UNITS]: { u3: false } })).toEqual({ ...ALL_UNITS_ON, u3: false });
+    expect(Object.isFrozen(resolveUnits({ u4: false }))).toBe(true);
+  });
+
+  it("refuses u2 on with u1 off, an unknown unit and a value that is not true or false, with a TypeError", () => {
+    expect(() => resolveUnits({ u1: false })).toThrow(TypeError);
+    expect(() => resolveUnits({ u1: false })).toThrow(/u2 \(workbook presentation\) on with u1 \(the citation request\) off/);
+    expect(() => resolveUnits({ u1: false, u2: true })).toThrow(TypeError);
+    expect(resolveUnits({ u1: false, u2: false })).toEqual({ ...ALL_UNITS_ON, u1: false, u2: false });
+    expect(resolveUnits({ u2: false })).toEqual({ ...ALL_UNITS_ON, u2: false });
+    expect(() => resolveUnits({ u5: false })).toThrow(/"u5", which is not a unit/);
+    expect(() => resolveUnits({ u1: "no" })).toThrow(/u1 must be true or false/);
+    for (const bad of [null, "all", ["u1"], 1]) expect(() => resolveUnits(bad)).toThrow(TypeError);
+  });
+
+  it("reads the evals' --units-off lists", () => {
+    expect(unitsOff("all")).toBe(ALL_UNITS_OFF);
+    expect(unitsOff("")).toEqual(ALL_UNITS_ON);
+    expect(unitsOff("none")).toEqual(ALL_UNITS_ON);
+    expect(unitsOff("u2, U6")).toEqual({ ...ALL_UNITS_ON, u2: false, u6: false });
+    expect(unitsOff(["u1", "u2"])).toEqual({ ...ALL_UNITS_ON, u1: false, u2: false });
+    expect(() => unitsOff("u1")).toThrow(/u2 never goes without u1/);
+    expect(() => unitsOff("u9")).toThrow(/"u9", which is not a unit/);
+    expect(offUnits(unitsOff("u6,u2"))).toEqual(["u2", "u6"]);
+    expect(offUnits(ALL_UNITS_ON)).toEqual([]);
+  });
+
+  it("is in no public type and no entry point: options keep it under a symbol, which JSON and Object.keys leave out", () => {
+    expect(Object.keys(entry).filter((name) => /unit/i.test(name))).toEqual([]);
+    const options = withUnits({ owner: "u" }, ALL_UNITS_OFF);
+    expect(Object.keys(options)).toEqual(["owner"]);
+    expect(JSON.stringify(options)).toBe('{"owner":"u"}');
+    expect(options[UNITS]).toBe(ALL_UNITS_OFF);
+    // A spread copy keeps it, as askStream and the question registry copy the options.
+    expect(unitsOf({ ...options })).toEqual(ALL_UNITS_OFF);
+    // Typed only through the symbol: no key of AskOptions, PrepareOptions or ToolOptions names it.
+    type Keys = keyof AskOptions | keyof PrepareOptions | keyof ToolOptions;
+    const named: Extract<Keys, symbol> extends never ? true : false = true;
+    expect(named).toBe(true);
+  });
+});
+
+/** A log too large to send whole, a workbook sent whole, and a contract small enough to read whole. */
+async function library(): Promise<{ files: LargeFiles; log: string; sheet: string; contract: string }> {
+  const files = createLargeFiles({ store: new MemoryDocumentStore(), requireOwner: false, budget: { inlineTokens: 3_000, mapChunkTokens: 2_000 } });
+  const logLines = Array.from({ length: 4_000 }, (_, index) => `2026-03-01T10:${String(index % 60).padStart(2, "0")}:00Z ${index % 97 === 0 ? "ERROR" : "INFO"} job ${index} finished in ${index % 13} s`);
+  const log = await files.ingest({ id: "log-1", name: "app.log", bytes: new TextEncoder().encode(logLines.join("\n")) });
+  const cell = (row: number, ...values: Array<string | number>) => `<row r="${row}">${values.map((value, at) => `<c r="${String.fromCharCode(65 + at)}${row}"${typeof value === "string" ? ' t="inlineStr"><is><t>' + value + "</t></is></c>" : `><v>${value}</v></c>`}`).join("")}</row>`;
+  const sheet = await files.ingest({ id: "sheet-1", name: "budget.xlsx", bytes: await workbook(cell(1, "Department", "Amount") + cell(2, "Sales", 120) + cell(3, "Support", 80) + cell(4, "Research", 250)) });
+  const clauses = Array.from({ length: 900 }, (_, index) => `${index + 1}. The tenant pays a late fee of ${index % 9 + 1}% for clause ${index + 1}.`);
+  const contract = await files.ingest({ id: "contract-1", name: "contract.txt", bytes: new TextEncoder().encode(`# Lease\n\n${clauses.join("\n")}`) });
+  return { files, log: log.id, sheet: sheet.id, contract: contract.id };
+}
+
+/** Every request a question sends, and every part a whole read sends, as JSON. */
+async function bytesOf(units: Units | undefined): Promise<{ requests: string; parts: string[]; prepare: unknown[]; tools: unknown[] }> {
+  const { files, log, sheet, contract } = await library();
+  const prepare: unknown[] = [];
+  const tools: unknown[] = [];
+  // The options the library is given, to see the units reach it.
+  const watched: LargeFiles = {
+    ...files,
+    prepare: (ids, base, options) => {
+      prepare.push(options?.[UNITS as never]);
+      return files.prepare(ids, base, options);
+    },
+    tools: (documents, options) => {
+      tools.push(options?.[UNITS as never]);
+      return files.tools(documents, options);
+    },
+  };
+  const parts: string[] = [];
+  const generateText: GenerateText = async ({ system, prompt }) => {
+    parts.push(JSON.stringify({ system, prompt }));
+    return system.includes("complete answer") ? "Late fees run from 1% to 9% (L3)." : "Clause 1 sets 1% (L3).";
+  };
+  const model = fakeModel([
+    calls([
+      { name: "search_document", args: { document_id: log, query: "ERROR", mode: "exact", max_results: 3 } },
+      { name: "search_document", args: { document_id: log, query: "job finished", mode: "keywords", max_results: 2 } },
+      { name: "read_document", args: { document_id: log, start_line: 90, end_line: 99 } },
+      { name: "get_document_overview", args: { document_id: log } },
+      { name: "aggregate_table", args: { document_id: sheet, metrics: ["sum:Amount"] } },
+    ]),
+    calls([{ name: "analyze_whole_document", args: { document_id: contract, task: "List the late fees." } }]),
+    says("The errors are every 97th line (app.log L1); the total is 450 (budget.xlsx L2)."),
+  ], { generateText });
+  // A chat with a stored tool round from an earlier question: it goes back through laterResult.
+  const stored: ChatMessage[] = [
+    { role: "user", text: "What is on line 5?" },
+    { role: "tools", version: 1, calls: [{ id: "c0", name: "read_document", args: { document_id: log, start_line: 5, end_line: 6 }, result: { document: "app.log", lines: "5-6", total_lines: 4000, text: "5| a\n6| b", next_start_line: 7, tool_turns_left: 3 } }] },
+    { role: "assistant", text: "Line 5 says a (app.log L5)." },
+    { role: "user", text: "Which errors, what total, and what late fees?" },
+  ];
+  await askWithFiles({ files: watched, model, documentIds: [log, sheet, contract], messages: stored, ...(units ? { [UNITS]: units } : {}) } as AskOptions);
+  return { requests: JSON.stringify(model.requests), parts, prepare, tools };
+}
+
+describe("a question with every unit off", () => {
+  it("sends what the same question sends with every unit on (no unit changes a byte yet)", async () => {
+    const on = await bytesOf(ALL_UNITS_ON);
+    const off = await bytesOf(ALL_UNITS_OFF);
+    const given = await bytesOf(undefined);
+    // The question did what it is meant to: tools, a whole read, a stored round.
+    expect(on.parts.length).toBeGreaterThan(2);
+    expect(on.requests).toContain("analyze_whole_document");
+    expect(on.requests).toContain('"text":"5| a\\n6| b"');
+    expect(off.requests).toBe(on.requests);
+    expect(off.parts).toEqual(on.parts);
+    expect(given.requests).toBe(on.requests);
+    // The units reach the library's prepare and tools as the symbol option: every unit on when not given.
+    expect(off.prepare).toEqual([ALL_UNITS_OFF]);
+    expect(off.tools).toEqual([ALL_UNITS_OFF]);
+    expect(given.prepare).toEqual([ALL_UNITS_ON]);
+  });
+
+  it("refuses u2 on with u1 off before any request", async () => {
+    const { files, log } = await library();
+    const model = fakeModel([says("x")]);
+    await expect(askWithFiles({ files, model, documentIds: [log], messages: [{ role: "user", text: "?" }], [UNITS]: { u1: false } } as AskOptions)).rejects.toThrow(TypeError);
+    expect(model.requests).toHaveLength(0);
+    await expect(files.prepare([log], { tokens: 0, bytes: 0 }, { [UNITS]: { u1: false } } as PrepareOptions)).rejects.toThrow(TypeError);
+    const meta = (await files.getMeta(log))!;
+    expect(() => files.tools([meta], { [UNITS]: { u9: true } } as ToolOptions)).toThrow(TypeError);
+  });
+});

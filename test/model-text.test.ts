@@ -14,6 +14,8 @@ import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
 import { replayFetch } from "../evals/lib/record.js";
+import { cassetteUnits } from "../evals/lib/runner.js";
+import { withUnits } from "../src/units.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 
@@ -56,6 +58,8 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
             ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
             streamText: true,
             showCitations: false,
+            // The units the cassette was recorded with: every unit off for one of 0.99.15 (0.99.16).
+            ...withUnits({}, cassetteUnits(folder)),
             retry: { sleep: async () => undefined },
             onEvent: (event: AskEvent) => {
               if (event.type === "notice") entry.notices.push(event.code);

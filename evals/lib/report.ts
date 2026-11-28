@@ -174,6 +174,10 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
   const summaries = summarize(results.runs, cases.map((one) => one.id));
   const models = [...new Set(summaries.map((one) => one.model))];
   const lines: string[] = [`# ${results.title}`, "", ...results.notes.map((note) => `${note}`), ""];
+  // The prompt units turned off (0.99.16), when a run says: one line per set, so that arms do not mix unseen.
+  const arms = new Map<string, number>();
+  for (const run of results.runs) if (run.unitsOff) arms.set(run.unitsOff.join(", ") || "none", (arms.get(run.unitsOff.join(", ") || "none") ?? 0) + 1);
+  if ([...arms.keys()].some((key) => key !== "none")) lines.push(`Prompt units off: ${[...arms].map(([key, runs]) => `${key} (${runs} ${runs === 1 ? "run" : "runs"})`).join("; ")}.`, "");
   lines.push("## Totals", "");
   lines.push("| Model | Runs of each case | Cases passed in every run | Questions | Requests | Requests per question (median) | Input tokens | Cached share | Median latency of a question | Ceiling reached | Citations checked per answer |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");

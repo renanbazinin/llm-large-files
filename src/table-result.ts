@@ -13,6 +13,7 @@ import { topRowsResultFields } from "./table-top-rows.js";
 import { totalsResultFields } from "./table-totals.js";
 import { olderTextNote } from "./text-versions.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** The most columns a result names; past them, "… N more". */
 const SHOWN_COLUMNS = 60;
@@ -39,8 +40,10 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
 /**
  * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
  * "groups"). `inline` is true for a document sent whole, whose result says how to cite its lines.
+ * `units` are the question's prompt units (src/units.ts, 0.99.16; not read yet: u1 owns the `cite`
+ * field, u3 the groups' sheet and row).
  */
-export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean): ToolResult {
+export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean, _units: Units = ALL_UNITS_ON): ToolResult {
   const groups = result.groups.map((group) => ({
     ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
     ...group.values,
