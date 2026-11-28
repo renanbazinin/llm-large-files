@@ -363,7 +363,7 @@ export class MetricNumbers {
         }
         return null;
       }
-      if (this.textCells.mayBeUnlisted(line)) this.unlistedSeen = true;
+      if (this.textCells.mayBeUnlisted(line, column)) this.unlistedSeen = true;
     }
     if (reading.value === 0 && this.zeroCells?.has(line, column)) {
       this.formulaZeros[name] = (this.formulaZeros[name] ?? 0) + 1;

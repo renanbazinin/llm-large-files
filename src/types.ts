@@ -296,9 +296,19 @@ export type DateOrder = "day-first" | "month-first";
  * of the text; `total` counts every cell, and `unlisted` those no entry names, so a list cut short
  * says so. `unlistedLines` are the first and the last line of the cells no entry names: a cell
  * outside them is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines`
- * (an extractor of your own) may leave out a cell on any line from its last entry's on. New in 0.99.15.
+ * (an extractor of your own) may leave out a cell on any line from its last entry's on.
+ * `unlistedSpans` (with `unlistedLines`) say where those cells are by column: for each column of each
+ * sheet with such a cell, [first line, column, last line] of them. A cell of a column on a line no span
+ * of its column covers is listed or is not one of the list's. A list without them (cut short past
+ * 1,024 spans, or from an extractor of your own) is read by `unlistedLines` alone. New in 0.99.15.
  */
-export type CellList = { cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>; total: number; unlisted?: number; unlistedLines?: [first: number, last: number] };
+export type CellList = {
+  cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>;
+  total: number;
+  unlisted?: number;
+  unlistedLines?: [first: number, last: number];
+  unlistedSpans?: Array<[line: number, column: number, lastLine: number]>;
+};
 
 /**
  * A row the file marks as a total (`DocumentMeta.totalHints`): its line, and what marks it. `columns`
