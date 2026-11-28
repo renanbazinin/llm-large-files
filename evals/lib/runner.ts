@@ -117,11 +117,9 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   } else {
     fetchImpl = options.fetch ?? globalThis.fetch;
   }
-  // Each case has its own memory of output limits (0.99.15): cases run alone, in any order, or at
-  // once. Recorded and live runs start with nothing learned.
+  // Each case run has its own memory of output limits (0.99.15): cases record, replay and run live
+  // alone, in any order, or at once, starting with nothing learned. Every cassette was recorded so.
   const endpoint = geminiApi({ apiKey: options.apiKey ?? "replay", model });
-  // Each case run has its own memory of output limits (0.99.15): a case records and replays alone,
-  // in any order. Every cassette was recorded that way in 0.99.15.
   const outputLimits = createOutputLimits();
   const adapter = gemini(endpoint, { fetch: fetchImpl, outputLimits });
   const context: Omit<FactContext, "evidence"> = { names: library.names, formats: library.formats, linesWith: library.linesWith };
