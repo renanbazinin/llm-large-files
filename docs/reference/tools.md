@@ -971,7 +971,8 @@ them apart, so the result gives both answers in `continued_without_header`:
   where `without_continuation` is the same call over the rows before the page joined that way;
 - with `group_by`: `{ pages: [2], note }`, and the note points to `join_pages: false`.
 
-`join_pages: false` reads each page's table apart, as 0.99.14 did. Never joined: a table with its
+`join_pages: false` reads each page's table apart, as 0.99.14 did (so do `"false"` and 0; a value
+that is not a boolean, such as `"yes"`, is taken as not given). Never joined: a table with its
 own header, a heading between the two, columns at other places, a table that ends mid-page, a page
 of another size, and text extracted with `tables: false`. PDFs stored before 0.99.15 are read page
 by page. The join is kept beside the text (`DocumentMeta.tableJoins`); the text itself does not

@@ -5,7 +5,7 @@ import { attributedCitations, checkCitations, CitationHider, hideCitations, type
 
 const CONTRACT = { "contract-1": "חוזה.txt" };
 const SHEET = { "customers-1": "לקוחות.xlsx" };
-/** A workbook as the XLSX extractor writes it: two sheets, a hidden row 9 stored as an ordinary row. */
+/** A workbook as the XLSX extractor of 0.99.14 writes it: two sheets, a hidden row 9 stored as an ordinary row (0.99.15 writes "Row 9 (hidden):", tested below). */
 const WORKBOOK = [
   "## Sheet 1: לקוחות",
   "Columns: | A | B | C |",
@@ -113,6 +113,41 @@ describe("CitationHider, 0.99.14 rules (CIT-4)", () => {
     expect(shown).toBe("יעל ברק גרה בחולון.");
     expect(entries).toEqual([expect.objectContaining({ kind: "removed", numbers: [{ from: 9, to: 9, form: "row" }], documentId: "customers-1" })]);
     expect(hideCitations("יעל ברק גרה בחולון (Row 9).", SHEET, [WORKBOOK], { rules: "0.99.12" })).toBe("יעל ברק גרה בחולון (Row 9).");
+  });
+
+  it("takes a hidden row's citation out of 0.99.15's text too, where its line reads \"Row 9 (hidden):\" (HIDDEN-ROWS)", () => {
+    // 0.99.15 marks a hidden row in the stored text. Documents stored before keep "Row 9:" (above).
+    const marked = WORKBOOK.replace("Row 9: |", "Row 9 (hidden): |");
+    expect(marked).toContain("Row 9 (hidden): | יעל ברק |");
+    for (const [text, shownText] of [
+      ["יעל ברק גרה בחולון (Row 9).", "יעל ברק גרה בחולון."],
+      ["יעל ברק גרה בחולון (שורה 9).", "יעל ברק גרה בחולון."],
+      ["Yael Barak lives in Holon (Row 9).", "Yael Barak lives in Holon."],
+      ["יעל ברק גרה בחולון (לקוחות.xlsx Row 9).", "יעל ברק גרה בחולון."],
+    ]) {
+      const { shown, entries } = run(text!, SHEET, [marked]);
+      expect(shown, text).toBe(shownText);
+      expect(entries, text).toEqual([expect.objectContaining({ kind: "removed", numbers: [{ from: 9, to: 9, form: "row" }], documentId: "customers-1" })]);
+      // The same in every piece size, as a stream gives it.
+      for (const size of [1, 3, 7]) expect(run(text!, SHEET, [marked], size).shown, `${text} by ${size}`).toBe(shownText);
+    }
+    // The word "hidden" of the marker is the library's, not the file's: a citation beside it is not
+    // a form written in the file.
+    expect(hideCitations("Yael Barak's row is hidden (Row 9).", SHEET, [marked])).toBe("Yael Barak's row is hidden.");
+    expect(hideCitations("השורה של יעל ברק מוסתרת (שורה 9).", SHEET, [marked])).toBe("השורה של יעל ברק מוסתרת.");
+  });
+
+  it("pins what is left when the answer copies the marker's word into the citation (residue, phase 2 decides)", () => {
+    // Pinned as the 0.99.14 rules leave it, not as it should read: whether ", hidden" or "(hidden)"
+    // after a row citation is the hider's to take out is a phase-2 question (ROADMAP 0.99.15,
+    // HIDDEN-ROWS; watch for it in the A/B). A change to the rules shows up here.
+    const marked = WORKBOOK.replace("Row 9: |", "Row 9 (hidden): |");
+    // ", hidden" after the number: the run goes, the word stays in brackets of its own.
+    expect(hideCitations("Yael (row 9, hidden).", SHEET, [marked])).toBe("Yael (hidden).");
+    // The marker copied whole, its brackets inside the citation's: nothing is taken out.
+    expect(hideCitations("Yael (Row 9 (hidden)).", SHEET, [marked])).toBe("Yael (Row 9 (hidden)).");
+    // "(hidden)" after the citation's brackets: the citation goes, the word stays.
+    expect(hideCitations("Yael (Row 9) (hidden).", SHEET, [marked])).toBe("Yael (hidden).");
   });
 
   it("leaves a bare run outside brackets as it is written, and records it nowhere (out of scope)", () => {

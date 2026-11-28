@@ -200,6 +200,18 @@ function flag(value: unknown): boolean {
 }
 
 /**
+ * A boolean given by the model that is read only when it is one: true for what `flag` reads as on,
+ * false for `false`, 0, "false" or "0" (in any case), and undefined for anything else, which is
+ * then taken as not given. For `join_pages`, the one boolean on by default: read by `flag`, a
+ * "yes" turned it off.
+ */
+function strictFlag(value: unknown): boolean | undefined {
+  if (flag(value)) return true;
+  if (value === false || value === 0) return false;
+  return typeof value === "string" && /^\s*(?:false|0)\s*$/i.test(value) ? false : undefined;
+}
+
+/**
  * Said with the matches on a PDF's running headers and footers, which an exact or regex search
  * counts apart (FMT-31, since 0.99.15).
  */
@@ -520,7 +532,8 @@ export function aggregateRequest(args: Record<string, unknown>): AggregateReques
     // New in 0.99.15: each only when given, so a call without them keeps its key.
     ...(given(args.include_total_rows) ? { includeTotalRows: flag(args.include_total_rows) } : {}),
     ...(given(args.show_rows) ? { showRows: integer(args.show_rows, 0, 0, MAX_SHOW_ROWS) } : {}),
-    ...(given(args.join_pages) ? { joinPages: flag(args.join_pages) } : {}),
+    // join_pages defaults to true: a value that is not a boolean is not given (see strictFlag).
+    ...(strictFlag(args.join_pages) !== undefined ? { joinPages: strictFlag(args.join_pages)! } : {}),
     ...(given(args.date_order) ? { dateOrder: dateOrderArgument(args.date_order) } : {}),
   };
 }
@@ -567,8 +580,9 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
     ...(groupBy ? { groupBy } : {}),
     wholeWord: flag(args.whole_word),
     caseSensitive: flag(args.case_sensitive),
-    // Hebrew prefixes in whole-word search (TOOLS-6, decision 6), accepted since 0.99.15 and not
-    // declared yet: each only when given. Read by the hebrew-search area.
+    // Hebrew prefixes in whole-word search (TOOLS-6, decision 6), since 0.99.15, each only when
+    // given: include_prefixed is declared, allow_prefixes is accepted but not declared. Read by the
+    // hebrew-search area.
     ...(given(args.include_prefixed) ? { includePrefixed: flag(args.include_prefixed) } : {}),
     ...(given(args.allow_prefixes) ? { allowPrefixes: flag(args.allow_prefixes) } : {}),
   };

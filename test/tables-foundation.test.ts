@@ -43,6 +43,18 @@ describe("the arguments 0.99.15 accepts before they are declared", () => {
     expect(() => aggregateRequest({ date_order: 1 })).toThrow("date_order must be");
   });
 
+  it("reads a join_pages that is not a boolean as not given, so its default of true holds", () => {
+    // join_pages is the one boolean on by default: read as the other flags are, "yes" turned it off.
+    for (const value of [true, "true", " TRUE ", 1, "1"]) expect(aggregateRequest({ join_pages: value }), String(value)).toMatchObject({ joinPages: true });
+    for (const value of [false, "false", "False", 0, "0"]) expect(aggregateRequest({ join_pages: value }), String(value)).toMatchObject({ joinPages: false });
+    for (const value of ["yes", "no", "on", 2, [], {}]) expect(aggregateRequest({ join_pages: value }), JSON.stringify(value)).toEqual({ orderBy: "metric", limit: 50 });
+    // And keys as the call without it.
+    const base = { document_id: "doc_a", metrics: ["sum:Amount"] };
+    expect(toolCallKey("aggregate_table", { ...base, join_pages: "yes" })).toBe(toolCallKey("aggregate_table", base));
+    // The other booleans are read as before: anything but true, "true" or 1 is off.
+    expect(aggregateRequest({ include_total_rows: "yes" })).toMatchObject({ includeTotalRows: false });
+  });
+
   it("keys a repeated call by them, and a call without them keeps the key it had", () => {
     const base = { document_id: "doc_a", metrics: ["sum:Amount"] };
     expect(toolCallKey("aggregate_table", base)).toBe(JSON.stringify(["aggregate_table", "doc_a", { metrics: ["sum:Amount"], orderBy: "metric", limit: 50 }]));

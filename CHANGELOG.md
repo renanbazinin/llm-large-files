@@ -301,6 +301,10 @@ fails none now.
   where the rows give 15 and 10), and `formula_zeros_left_out` counted 1 cell of 3. Every cell of
   the range is now left out and counted, and a date-formatted one is written as the array's formula,
   never as 1900-01-00.
+- **`join_pages`** (verification fixes): a value that is not a boolean (`"yes"`, `"on"`, 2) was
+  read as `false`, turning off the join it defaults to. Only `true`, `"true"`, 1 and `false`,
+  `"false"`, 0 are read; anything else is taken as not given, and the default holds. The other
+  boolean arguments are read as before.
 
 ## 0.99.14 — 2026-11-28
 
