@@ -166,8 +166,12 @@ describe("exact search", () => {
       const tools = files.tools([meta]);
       const whole = await tools.execute("search_document", { document_id: meta.id, query: "cat", mode: "exact", whole_word: true });
       expect(linesOf(whole), how).toEqual([1, 4]);
+      // Since 0.99.15 a Hebrew word is a whole word with the letters Hebrew writes before a word
+      // (החתול, TOOLS-6); allow_prefixes: false finds the bare word alone, as before.
       const hebrew = await tools.execute("search_document", { document_id: meta.id, query: "חתול", mode: "exact", whole_word: true });
-      expect(linesOf(hebrew), how).toEqual([5]);
+      expect(linesOf(hebrew), how).toEqual([5, 6]);
+      const bare = await tools.execute("search_document", { document_id: meta.id, query: "חתול", mode: "exact", whole_word: true, allow_prefixes: false });
+      expect(linesOf(bare), how).toEqual([5]);
       // A needle that ends in punctuation needs no boundary there.
       const call = await tools.execute("search_document", { document_id: meta.id, query: "concat(", mode: "exact", whole_word: true });
       expect(linesOf(call), how).toEqual([3]);

@@ -2,7 +2,7 @@ import type { TimeSlicer } from "./pause.js";
 import { sliceWhole } from "./text.js";
 import type { DocumentFormat, LogIssue, LogProfile, OutlineEntry } from "./types.js";
 
-const MAX_OUTLINE_ENTRIES = 400;
+export const MAX_OUTLINE_ENTRIES = 400;
 const MAX_TEMPLATES = 50_000;
 /**
  * Timestamps of logs: ISO 8601 (2026-11-10T14:03:17.120Z), nginx's error log (2026/11/10

@@ -1,6 +1,7 @@
 import { createContext, Script, type Context } from "node:vm";
 import { GroupCounter, type GroupBy, type GroupResult } from "./groups.js";
 import { pause } from "./pause.js";
+import { FormList, HebrewNeedle, NumberNeedle, wordAround, type FormsReport } from "./search-forms.js";
 import { PASSAGE_CHARACTERS, PASSAGE_MAX_LINES, positionOf } from "./text-index.js";
 import { composed, foldCase, LineIndex, sliceWhole } from "./text.js";
 import type { DocumentMeta, StoredDocument } from "./types.js";
@@ -323,6 +324,13 @@ export type GrepResult = {
    * `totalMatchingLines`, `matches`, `last`, `first` or `groups`. Absent when there are none. New in 0.99.15 (FMT-31).
    */
   running?: { count: number; first: LineMatch };
+  /**
+   * Exact mode: the forms of the needle found (src/search-forms.ts), new in 0.99.15. A whole-word
+   * search for a Hebrew word: always, with the lines of each form and the counts. A plain exact
+   * search for a Hebrew word: when a form with a prefix was counted. A number: when it was found
+   * written another way.
+   */
+  forms?: FormsReport;
 };
 
 export type GrepOptions = {
@@ -350,6 +358,15 @@ export type GrepOptions = {
    * page does not count once a page (FMT-31). New in 0.99.15.
    */
   runningLines?: readonly number[];
+  /**
+   * Exact mode, `wholeWord`, a Hebrew word: count the prefixed forms decisions 6 and 36 list and
+   * leave out (ועד for עד, מספר for ספר). `include_prefixed`, since 0.99.15.
+   */
+  includePrefixed?: boolean;
+  /** Exact mode, `wholeWord`: false finds the bare word only, as before 0.99.15, with no forms. `allow_prefixes`, since 0.99.15. Defaults to true. */
+  allowPrefixes?: boolean;
+  /** Exact mode, a needle that is a number: the separator of a CSV file, whose cells are read one by one (TOOLS-12). Since 0.99.15. */
+  csvSeparator?: string;
 };
 
 function clip(line: string, column: number): string {
@@ -655,6 +672,18 @@ class LineSearch {
   private readonly running?: ReadonlySet<number>;
   private runningCount = 0;
   private runningFirst?: { line: number; column: number; text: string };
+  /** Exact mode, `wholeWord`, a Hebrew word: its forms with the letters written before a word (TOOLS-6). */
+  private readonly hebrew?: HebrewNeedle;
+  /** Exact mode without `wholeWord` or `groupBy`, a Hebrew word: the words counted are listed when one has a prefix. */
+  private readonly plainHebrew?: HebrewNeedle;
+  /** Exact mode, a number: its written forms (TOOLS-12). */
+  private readonly number?: NumberNeedle;
+  /** The forms found, with `hebrew`, `plainHebrew` or `number`. */
+  private readonly forms?: FormList;
+  /** `plainHebrew`: set once a word counted had a prefix. */
+  private prefixedSeen = false;
+  /** `number`, plain exact: where the next occurrence of the needle as written starts in the text scanned (its length when there is none). */
+  private substring?: { chunk: TextChunk; at: number };
 
   constructor(query: string, private readonly settings: GrepOptions, private readonly lineCount: number) {
     if (!query) throw new Error("The search query is empty.");
@@ -667,12 +696,26 @@ class LineSearch {
       const needle = composed(query);
       this.needle = settings.caseSensitive ? needle : foldCase(needle);
       this.newlines = newlinesIn(this.needle);
-      if (settings.wholeWord) {
+      // A number is found in its written forms, a Hebrew word with its prefixes (src/search-forms.ts).
+      const number = this.newlines === 0 ? NumberNeedle.of(needle) : undefined;
+      if (number) {
+        this.number = number;
+        this.forms = new FormList(number.written);
+      } else if (settings.wholeWord && settings.allowPrefixes !== false) {
+        this.hebrew = HebrewNeedle.of(needle, settings.includePrefixed === true);
+        if (this.hebrew) this.forms = new FormList(needle);
+      } else if (!settings.wholeWord && !settings.groupBy) {
+        this.plainHebrew = HebrewNeedle.of(needle);
+        if (this.plainHebrew) this.forms = new FormList(needle);
+      }
+      if (settings.wholeWord && !number) {
         // As written, as the text is checked (`scanExact`): lowercased, "＿" is "_", a word character.
         this.wordStart = wordAt(needle, 0);
         this.wordEnd = wordBefore(needle, needle.length);
         const pattern = this.needle.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
-        if (this.wordStart || this.wordEnd) this.wholeWords = new RegExp(`${this.wordStart ? `(?<!${WORD_BUT_LOW_LINE})` : ""}${pattern}${this.wordEnd ? `(?!${WORD_BUT_LOW_LINE})` : ""}`, "gu");
+        // A Hebrew word may have prefix letters before it: the candidates are checked one by one there (`HebrewNeedle.formAt`).
+        const start = this.wordStart && !this.hebrew;
+        if (start || this.wordEnd) this.wholeWords = new RegExp(`${start ? `(?<!${WORD_BUT_LOW_LINE})` : ""}${pattern}${this.wordEnd ? `(?!${WORD_BUT_LOW_LINE})` : ""}`, "gu");
       }
     }
     // A plain exact search runs to the end, in slices with pauses: its time follows the text, and its
@@ -777,6 +820,15 @@ class LineSearch {
     this.unfilled--;
   }
 
+  /** The forms to report: always for a whole-word Hebrew search, once one was counted with a prefix for a plain one, once a number was found written another way. */
+  private formsReport(): { forms?: FormsReport } {
+    const forms = this.forms;
+    if (!forms || forms.empty) return {};
+    if (this.hebrew) return { forms: forms.report(true) };
+    if (this.plainHebrew ? this.prefixedSeen : forms.other) return { forms: forms.report(false) };
+    return {};
+  }
+
   result(): GrepResult {
     const lineText = (line: number) => this.shown.get(line) ?? "";
     const show = ({ line, column, text }: { line: number; column: number; text: string }): LineMatch => {
@@ -790,17 +842,18 @@ class LineSearch {
       return match;
     };
     // The matches on running headers and footers, counted apart, with the first of them (shown without the lines around it).
-    const first = this.runningFirst;
-    const running = first ? { running: { count: this.runningCount, first: { line: first.line, text: clip(first.text, first.column), running_header: true as const } } } : {};
-    if (this.groups) return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: [], groups: this.groups.result(), ...running };
+    const runningFirst = this.runningFirst;
+    const running = runningFirst ? { running: { count: this.runningCount, first: { line: runningFirst.line, text: clip(runningFirst.text, runningFirst.column), running_header: true as const } } } : {};
+    const forms = this.formsReport();
+    if (this.groups) return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: [], groups: this.groups.result(), ...running, ...forms };
     if (this.lastOnes) {
       // The first match comes without the lines around it, which were not read: shown as the matches
       // are, it came with a blank line for each of them ("2| "), as if the file had blank lines there.
       const first = this.firstHit && this.firstHit.line < (this.hits[0]?.line ?? 0) ? { first: { line: this.firstHit.line, text: clip(this.firstHit.text, this.firstHit.column) } } : {};
-      return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...first, ...running };
+      return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...first, ...running, ...forms };
     }
     const last = this.last && !this.stoppedEarly ? { last: show(this.last) } : {};
-    return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...last, ...running };
+    return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...last, ...running, ...forms };
   }
 
   /**
@@ -876,6 +929,48 @@ class LineSearch {
     while (at !== -1) {
       // A look at the clock now and then: a step can record a line, by group too, which takes microseconds.
       if ((++steps & 63) === 0 && performance.now() - started >= slice) break;
+      if (this.number) {
+        // A line with the number's anchor is looked at once (the runs of digits around each anchor,
+        // see `NumberNeedle`), and the scan goes on at the next line.
+        const local = lines.lineAt(at);
+        const line = firstLine + local - 1;
+        const lineStart = lines.startOf(local);
+        const next = lines.startOf(local + 1);
+        const lineText = lines.line(local);
+        // Plain exact: the next substring hit, found once for the lines after it too.
+        let plainAt = -1;
+        if (!this.settings.wholeWord) {
+          if (this.substring?.chunk !== scan.chunk || this.substring.at < lineStart) this.substring = { chunk: scan.chunk, at: text.indexOf(needle, lineStart) };
+          if (this.substring.at === -1) this.substring.at = text.length;
+          if (this.substring.at < lineStart + lineText.length) plainAt = this.substring.at - lineStart;
+        }
+        const hit = this.number.matchLine(lineText, plainAt, needle.length, this.settings.csvSeparator);
+        this.nextAllowed = start + next;
+        if (hit && this.countLine(line, hit.column, lineText, hit.form)) break;
+        at = next >= text.length ? -1 : this.find(text, next);
+        continue;
+      }
+      if (this.hebrew) {
+        // A whole Hebrew word, bare or with prefix letters; each form found is listed, on every line.
+        const form = this.hebrew.formAt(written, at, wordBefore);
+        if (!form || (this.wordEnd && wordAt(written, at + needle.length))) {
+          at = this.find(text, at + 1);
+          continue;
+        }
+        const local = lines.lineAt(at);
+        const line = firstLine + local - 1;
+        if (line > this.toLine) {
+          this.done = true;
+          break;
+        }
+        const counted = this.hebrew.counts(form.prefix);
+        // A running header's line is counted apart (FMT-31), so its forms are not listed either.
+        if (!this.running?.has(line)) this.forms!.add(written.slice(form.start, at + needle.length), line, counted, form.prefix === "");
+        this.nextAllowed = start + at + needle.length;
+        if (counted && this.countLine(line, at - lines.startOf(local), lines.line(local))) break;
+        at = this.find(text, at + needle.length);
+        continue;
+      }
       // Words are checked as written: lowercased, "＿" is "_", a word character, and "ID＿2041"
       // held no whole word "ID" for a search that ignores case, but did for one that does not.
       if ((this.wordStart && wordBefore(written, at)) || (this.wordEnd && wordAt(written, at + needle.length))) {
@@ -892,16 +987,10 @@ class LineSearch {
       const next = lines.startOf(local + 1);
       this.nextAllowed = start + next;
       if (line > this.lastLine) {
-        this.lastLine = line;
-        const lineText = lines.line(local);
-        this.record(line, at - lines.startOf(local), lineText, this.groups?.keyOf(lineText, undefined));
-        if (this.done) break;
-        if (this.total >= MAX_EXACT_MATCHES && !this.pastCap) {
-          // The count goes on, within the time of a regex search from here: a plain exact search
-          // has no limit of its own, and the lines past this many cost a step each.
-          this.pastCap = true;
-          this.timeLeft = Math.min(this.timeLeft, this.settings.timeLimitMs ?? REGEX_TIME_LIMIT_MS);
-        }
+        // A plain exact search for a Hebrew word lists the word each line was counted for.
+        const around = this.plainHebrew ? wordAround(written, at, needle.length, wordBefore) : undefined;
+        if (this.countLine(line, at - lines.startOf(local), lines.line(local), around?.word)) break;
+        if (around?.prefixed && line <= this.toLine) this.prefixedSeen = true;
       }
       at = next >= text.length ? -1 : this.find(text, next);
     }
@@ -909,6 +998,25 @@ class LineSearch {
     if (this.done || at === -1) return true;
     if (this.timeLeft <= 0) return this.stop();
     this.exactLeft = { ...scan, at };
+    return false;
+  }
+
+  /**
+   * Counts a matching line of an exact scan, once: past the lines counted so far. `form`: the form
+   * it was found in, listed in `forms`. True when the search is over (past `toLine`).
+   */
+  private countLine(line: number, column: number, lineText: string, form?: string): boolean {
+    if (line <= this.lastLine) return false;
+    this.lastLine = line;
+    this.record(line, column, lineText, this.groups?.keyOf(lineText, undefined));
+    if (this.done) return true;
+    if (form !== undefined && !this.running?.has(line)) this.forms?.add(form, line, true);
+    if (this.total >= MAX_EXACT_MATCHES && !this.pastCap) {
+      // The count goes on, within the time of a regex search from here: a plain exact search
+      // has no limit of its own, and the lines past this many cost a step each.
+      this.pastCap = true;
+      this.timeLeft = Math.min(this.timeLeft, this.settings.timeLimitMs ?? REGEX_TIME_LIMIT_MS);
+    }
     return false;
   }
 
@@ -940,6 +1048,8 @@ class LineSearch {
    * one, each cost a step, and a search for "a" in 100 MB of long words took 17 seconds.
    */
   private find(text: string, from: number): number {
+    // A number: each line with its anchor is read (`NumberNeedle.matchLine`).
+    if (this.number) return text.indexOf(this.number.anchor, from);
     const pattern = this.wholeWords;
     if (!pattern) return text.indexOf(this.needle, from);
     pattern.lastIndex = from;

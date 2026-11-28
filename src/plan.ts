@@ -2,6 +2,7 @@ import { partialCardLine, partialFrameNote } from "./partial-read.js";
 import { pageList } from "./quality.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
+import { profileLines } from "./table-profile.js";
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, OutlineEntry, PreparedContext, ToolName } from "./types.js";
 
 /** Formats whose documents may hold a table that `aggregate_table` reads. */
@@ -361,6 +362,8 @@ export function renderCard(meta: DocumentMeta, head: string, viewable = false, w
     out.push(`Outline (${Math.min(meta.outline.length, CARD_OUTLINE_ENTRIES)} of ${meta.outline.length} headings):`);
     out.push(...outlineLines(meta.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
   }
+  // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
+  out.push(...profileLines(meta.tableProfile));
   out.push(`First lines:`, head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
   out.push(`--- End large attached file: ${meta.name} ---`);
   return out.join("\n");

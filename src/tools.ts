@@ -13,6 +13,9 @@ import { cutPdfPages, type PageCut } from "./pdf-pages.js";
 import type { Limiter } from "./limiter.js";
 import { DocumentGoneError } from "./ranged.js";
 import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, scanSource, type DocumentSource, type LineMatch } from "./search.js";
+import { formsResultFields, NumberNeedle } from "./search-forms.js";
+import { csvSeparatorOf, locationsOf } from "./search-sections.js";
+import { overviewTables } from "./table-profile.js";
 import { estimateParts, formatBytes, outlineLines, REQUEST_BYTES_MARGIN } from "./plan.js";
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
@@ -466,109 +469,6 @@ function groupedResult(base: ToolResult, counted: GroupResult, shown: number, li
   let kept = most;
   while (kept > 1 && JSON.stringify(build(kept, true)).length > limit) kept--;
   return fit(build(kept, true), null, limit);
-}
-
-/** The most tables whose header rows one search result gives. */
-const MAX_TABLE_HEADERS = 5;
-/** Lines read at a time above a row of a `| cell |` table, to find the table's first row; and the most read in all. */
-const HEADER_SEARCH_LINES = 500;
-const MAX_HEADER_LOOKBACK = 20_000;
-/** A section's title is given up to this many characters. */
-const MAX_SECTION = 80;
-
-const isPipeRow = (text: string) => {
-  const trimmed = text.trim();
-  return trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|");
-};
-
-/**
- * Where the matches of a search sit, so a hit can be understood without another read:
- * - `section(line)`: the heading of the outline above a line ("2.1 Rent", "Sheet 2: Sales");
- * - `headers`: the first row of each table a match is a row of: line 1 of a CSV file, the first
- *   row of a sheet of a workbook, the first row of a `| cell |` table elsewhere. A row of 0.8.0's
- *   `Row 812: | 4,200 |` means little without its header.
- */
-async function locationsOf(document: DocumentSource, matches: LineMatch[]): Promise<{ section(line: number): string | undefined; headers: Array<{ line: number; text: string }> }> {
-  const { meta } = document;
-  // A store of your own may give metadata without an outline.
-  const outline = meta.format === "log" || meta.format === "json" || meta.format === "csv" || !Array.isArray(meta.outline) ? [] : meta.outline;
-  const section = (line: number): string | undefined => {
-    let low = 0;
-    let high = outline.length - 1;
-    let found = -1;
-    while (low <= high) {
-      const middle = (low + high) >> 1;
-      if (outline[middle]!.line <= line) {
-        found = middle;
-        low = middle + 1;
-      } else {
-        high = middle - 1;
-      }
-    }
-    return found === -1 ? undefined : sliceWhole(outline[found]!.title, MAX_SECTION);
-  };
-  const headers = new Map<number, string>();
-  const add = async (line: number) => {
-    if (headers.has(line) || headers.size >= MAX_TABLE_HEADERS) return;
-    const [text] = await document.readLines(line, line);
-    if (text !== undefined && text.trim()) headers.set(line, text.length > 400 ? `${sliceWhole(text, 400)}…` : text);
-  };
-  if (matches.length > 0) {
-    if (meta.format === "csv") {
-      if (matches.some((match) => match.line > 1)) await add(1);
-    } else if (meta.format === "xlsx") {
-      // A sheet's first row is two lines below its "## Sheet" heading, after its "Columns:" line.
-      const checked = new Set<number>();
-      for (const match of matches) {
-        const sheet = outline.filter((entry) => entry.title.startsWith("Sheet ") && entry.line <= match.line).at(-1);
-        if (!sheet || match.line <= sheet.line + 2 || checked.has(sheet.line)) continue;
-        checked.add(sheet.line);
-        const [first] = await document.readLines(sheet.line + 2, sheet.line + 2);
-        if (first?.startsWith("Row ")) await add(sheet.line + 2);
-      }
-    } else {
-      const seen = new Set<number>();
-      // The table found last: its first row, and its last line known to be a row. A later match in
-      // the same table is known by the rows between, read once, not by another look up the table.
-      let known: { first: number; end: number } | undefined;
-      for (const match of matches) {
-        if (!isPipeRow(match.text) || seen.size >= MAX_TABLE_HEADERS) continue;
-        if (known && match.line >= known.first && match.line <= known.end) continue;
-        if (known && match.line > known.end && match.line - known.end <= HEADER_SEARCH_LINES) {
-          const between = await document.readLines(known.end + 1, match.line);
-          if (between.every(isPipeRow)) {
-            known.end = match.line;
-            continue;
-          }
-        }
-        // Up the table a block at a time, to the first line that is not a row, or the file's start.
-        let line: number | undefined = match.line;
-        for (let looked = 0; ; ) {
-          const from: number = Math.max(1, line - HEADER_SEARCH_LINES);
-          const above = await document.readLines(from, line - 1);
-          let first = above.length;
-          while (first > 0 && isPipeRow(above[first - 1]!)) first--;
-          if (first > 0 || from === 1) {
-            line = from + first;
-            break;
-          }
-          line = from;
-          looked += above.length;
-          // A table longer than this: its first row is not looked for.
-          if (looked >= MAX_HEADER_LOOKBACK) {
-            line = undefined;
-            break;
-          }
-        }
-        if (line === undefined) continue;
-        known = { first: line, end: match.line };
-        if (line === match.line || seen.has(line)) continue;
-        seen.add(line);
-        await add(line);
-      }
-    }
-  }
-  return { section: outline.length > 0 ? section : () => undefined, headers: [...headers].map(([line, text]) => ({ line, text })) };
 }
 
 /** A field of a result, when its value is given. */
@@ -1207,7 +1107,7 @@ export function createDocumentTools(options: {
       // view_pages takes. Everything else gets the results of 0.2.0 unchanged.
       const paged = viewable.has(document.meta.id);
       const groupBy = groupByOf(args.group_by);
-      const { fromLine, toLine, order, wholeWord, caseSensitive } = searchScope(args);
+      const { fromLine, toLine, order, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
       const total = document.lineCount;
       if (fromLine !== undefined && fromLine > total) throw new Error(`from_line ${fromLine} is past the end of the file, which has ${total} ${plural(total, "line")}.`);
       if (toLine !== undefined && toLine < (fromLine ?? 1)) throw new Error(`to_line ${toLine} is before from_line ${fromLine ?? 1}.`);
@@ -1238,6 +1138,8 @@ export function createDocumentTools(options: {
       }
       const regex = mode === "regex";
       const shownGroups = integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS);
+      // A number searched for in a CSV file is read cell by cell: "12,500" can be two cells (TOOLS-12).
+      const separator = !regex && document.meta.format === "csv" && NumberNeedle.of(query) ? await csvSeparatorOf(document) : undefined;
       const grep = async () => {
         const regexLeft = regexBudget - regexClock.usedMs;
         if (regex && regexLeft <= 0) {
@@ -1256,11 +1158,15 @@ export function createDocumentTools(options: {
           ...(wholeWord && !regex ? { wholeWord } : {}),
           // A PDF's running headers and footers: their matches are counted apart (FMT-31, since 0.99.15).
           ...(Array.isArray(document.meta.runningLines) ? { runningLines: document.meta.runningLines } : {}),
+          // Hebrew prefixes in a whole-word search (TOOLS-6), since 0.99.15.
+          ...(includePrefixed && !regex ? { includePrefixed } : {}),
+          ...(allowPrefixes === false && !regex ? { allowPrefixes } : {}),
+          ...(separator !== undefined ? { csvSeparator: separator } : {}),
         });
       };
       const result = await (regex ? inRegexTurn(grep) : grep());
       const shownMatches = [...(result.first ? [result.first] : []), ...result.matches, ...(result.last ? [result.last] : [])];
-      const where = await locationsOf(document, shownMatches);
+      const where = await locationsOf(document, shownMatches, signal);
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
         const section = where.section(match.line);
@@ -1274,6 +1180,8 @@ export function createDocumentTools(options: {
         ...searched,
         total_matching_lines: result.totalMatchingLines,
         ...(result.running ? { running_header_lines: result.running.count, running_header_example: placed(result.running.first), running_header_note: RUNNING_HEADER_NOTE } : {}),
+        // The forms found of a Hebrew word or a number (TOOLS-6, TOOLS-12), since 0.99.15.
+        ...formsResultFields(result.forms, query),
         ...(where.headers.length > 0 ? { table_headers: where.headers } : {}),
         // A workbook read in part: the counts cover the text read (TXT-6, since 0.99.15).
         ...partialField("partial_note", partialSearchNote(document.meta)),
@@ -1352,22 +1260,42 @@ export function createDocumentTools(options: {
       // two; the read itself counts them.
       const parts = estimateParts(meta, options.budget);
       const first = Math.min(30, lineCount);
-      return fit({
-        document: meta.name,
-        format: meta.format,
-        size: formatBytes(meta.bytes),
-        lines: meta.lines,
-        estimated_tokens: meta.estimatedTokens,
-        ...(meta.pages ? { pages: meta.pages } : {}),
-        ...partialField("partial", partialSummary(meta)),
-        parts_for_whole_document_analysis: parts,
-        ...(parts > options.budget.maxMapChunks ? { whole_document_analysis: `Not available for this file: it would take about ${parts} parts, and the limit is ${options.budget.maxMapChunks}. Use search_document and read_document.` } : {}),
-        // 0.5.0 stored some log templates cut inside an emoji: half of a character is not sent.
-        ...(meta.logProfile ? { log_profile: wellFormedJson(meta.logProfile) } : {}),
-        first_lines: numberLines(await document.readLines(1, first), 1),
-        last_lines: lineCount > 30 ? numberLines(await document.readLines(tail, lineCount), tail) : "",
-        outline: meta.outline.length ? outlineLines(meta.outline) : [],
-      }, "outline", limit);
+      const firstRead = await document.readLines(1, first);
+      const lastRead = lineCount > 30 ? await document.readLines(tail, lineCount) : [];
+      // Each table, with its header and its rows (TOOLS-10, since 0.99.15).
+      const tables = await overviewTables(document, signal);
+      // The lines shown, cut to `cut` characters each, and fewer of them, when the whole result
+      // would not fit: a table of wide rows gave a result cut as raw JSON (TOOLS-10, since 0.99.15).
+      const build = (cut?: number, few = false): ToolResult => {
+        const shown = (lines: string[]) => (cut === undefined ? lines : lines.map((line) => (line.length > cut ? `${sliceWhole(line, cut)}…` : line)));
+        const firstLines = few ? firstRead.slice(0, 10) : firstRead;
+        const lastLines = few ? lastRead.slice(-5) : lastRead;
+        return {
+          document: meta.name,
+          format: meta.format,
+          size: formatBytes(meta.bytes),
+          lines: meta.lines,
+          estimated_tokens: meta.estimatedTokens,
+          ...(meta.pages ? { pages: meta.pages } : {}),
+          ...partialField("partial", partialSummary(meta)),
+          parts_for_whole_document_analysis: parts,
+          ...(parts > options.budget.maxMapChunks ? { whole_document_analysis: `Not available for this file: it would take about ${parts} parts, and the limit is ${options.budget.maxMapChunks}. Use search_document and read_document.` } : {}),
+          // 0.5.0 stored some log templates cut inside an emoji: half of a character is not sent.
+          ...(meta.logProfile ? { log_profile: wellFormedJson(meta.logProfile) } : {}),
+          first_lines: numberLines(shown(firstLines), 1),
+          last_lines: lastLines.length > 0 ? numberLines(shown(lastLines), lineCount - lastLines.length + 1) : "",
+          ...(cut !== undefined ? { lines_cut: `Lines longer than ${cut} characters are cut here; read_document shows them whole.` } : {}),
+          ...(tables ? { tables: tables.tables, ...(tables.total > tables.tables.length ? { tables_total: tables.total } : {}) } : {}),
+          outline: meta.outline.length ? outlineLines(meta.outline) : [],
+        };
+      };
+      let result = build();
+      // All the lines, each shorter and shorter; then fewer lines.
+      for (const [cut, few] of [[1_000, false], [500, false], [300, false], [200, false], [120, false], [300, true], [200, true], [120, true], [80, true]] as const) {
+        if (JSON.stringify(result).length <= limit) break;
+        result = build(cut, few);
+      }
+      return fit(result, "outline", limit);
     },
 
     async [TOOL_NAMES.aggregate](args, limits, _hooks, signal) {

@@ -28,6 +28,34 @@ export type LogProfile = {
 };
 
 /**
+ * A profile of the tables of a CSV file or a workbook, made at upload and given on its card (S10):
+ * the first 10 tables, each with its rows below its header and its first 12 columns with values.
+ * A column's `type` is that of 4 in 5 of its values ("number", "date", "text"), else "mixed";
+ * `distinct` counts its different values up to 1,000 (`distinctCapped` past that); `min` and `max`
+ * are its smallest and largest number, or ISO date; `top`, the commonest values of a column of
+ * text, with how many cells hold each. It holds text of the document, as `outline` does: an event
+ * has it only with `eventResults: true`. New in 0.99.15.
+ */
+export type TableProfile = {
+  tables: Array<{
+    table: string;
+    rows: number;
+    columns: Array<{
+      name: string;
+      type: "number" | "date" | "text" | "mixed";
+      filled: number;
+      distinct: number;
+      distinctCapped?: boolean;
+      min?: number | string;
+      max?: number | string;
+      top?: Array<[string, number]>;
+    }>;
+    columnsNotProfiled?: number;
+  }>;
+  tablesNotProfiled?: number;
+};
+
+/**
  * Where a document belongs, from the widest part to the narrowest: `[userId, chatId]`. 1 to 8
  * segments, each 1 to 256 UTF-16 units, with no control characters, no "/" or "\", and none of them
  * "." or "..". A scope that breaks these rules is a `DocumentScopeError`. New in 0.9.0.
@@ -195,6 +223,8 @@ export type DocumentMeta = {
   originalKept?: boolean;
   outline: OutlineEntry[];
   logProfile?: LogProfile;
+  /** The tables of a CSV file or a workbook, as its card describes them (S10). Absent for other formats, and on documents from before 0.99.15. */
+  tableProfile?: TableProfile;
   /**
    * The pages of a PDF that have no text at all: scans, photos, charts. Up to 200 are listed.
    * Absent when there are none, and on documents from before 0.8.1.
