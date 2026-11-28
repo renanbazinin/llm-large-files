@@ -281,6 +281,48 @@ describe("dates (review fixes)", () => {
     expect(report.note).toContain("could also be year-month-day with a year of 2 digits");
   });
 
+  it("under an order given that YY-MM-DD values do not fit, counts them in values_not_dates and says they were not read", async () => {
+    const rows = ["D,Amount", "24-12-31,1", "25-01-15,2"];
+    const forced = await aggregateTable(doc("csv", rows.join("\n"), { dateOrder: "month-first" }), { metrics: ["min:D", "max:D"] });
+    const asked = await aggregateTable(csv(...rows), { metrics: ["min:D", "max:D"], dateOrder: "month-first" });
+    for (const result of [forced, asked]) {
+      expect(result.groups[0]!.values).toEqual({ "min:D": null, "max:D": null });
+      expect(result.dates?.columns.D?.values_not_dates).toEqual({ cells: 2, lines: [2, 3] });
+      expect(result.dates?.note).not.toContain("read day, month, year");
+      expect(result.dates?.note).toContain("2 cells of \"D\" could also be year-month-day with a year of 2 digits (24-12-31): they do not fit the month/day order given, so they were not read as dates");
+    }
+    // Under day-first given, they were read day, month, year: the sentence says so, and none is left out.
+    const dayFirst = await aggregateTable(csv(...rows), { metrics: ["min:D"], dateOrder: "day-first" });
+    expect(dayFirst.groups[0]!.values["min:D"]).toBe("1931-12-24");
+    expect(dayFirst.dates?.columns.D?.values_not_dates).toBeUndefined();
+    expect(dayFirst.dates?.note).toContain("they were read day, month, year");
+  });
+
+  it("keeps the year-first sentence next to the assumed, borrow-conflict and conflict sentences", async () => {
+    const yearFirst = "could also be year-month-day with a year of 2 digits (24-12-31)";
+    const assumed = await aggregateTable(csv("D,Amount", "24-12-31,1", "05-03-07,2"), { metrics: ["sum:Amount"], groupBy: ["D:month"] });
+    expect(assumed.dates?.note).toContain("so its dates were read day/month, the default");
+    expect(assumed.dates?.note).toContain(`1 cell of "D" ${yearFirst}`);
+    const borrowed = await aggregateTable(csv("A,B,D,Amount", "14/03/2026,03/14/2026,24-12-31,1", "15/03/2026,03/15/2026,05-03-07,2"), { metrics: ["sum:Amount"], groupBy: ["D:month"] });
+    expect(borrowed.dates?.columns.D?.borrow_conflict).toBeDefined();
+    expect(borrowed.dates?.note).toContain("prove both orders");
+    expect(borrowed.dates?.note).toContain(`1 cell of "D" ${yearFirst}`);
+    const conflict = await aggregateTable(csv("D,Amount", "24-12-31,1", "14/03/26,2", "03/14/26,3", "13/03/26,4", "05/03/26,5"), { metrics: ["sum:Amount"], groupBy: ["D:month"] });
+    expect(conflict.dates?.note).toContain("mixes date orders");
+    expect(conflict.dates?.note).toContain(`1 cell of "D" ${yearFirst}`);
+    const tie = await aggregateTable(csv("D,Amount", "24-12-31,1", "14/03/26,2", "03/14/26,3", "05/03/26,4"), { metrics: ["sum:Amount"], groupBy: ["D:month"] });
+    expect(tie.dates?.columns.D?.tie).toBe(true);
+    expect(tie.dates?.note).toContain("as many cells that fit only day/month as only month/day");
+    expect(tie.dates?.note).toContain(`1 cell of "D" ${yearFirst}`);
+  });
+
+  it("with date_order given, says that the column's cells that fit only the other order were left out", async () => {
+    const result = await aggregateTable(csv("A,Amount", "01/02/2026,1", "25/03/2026,2"), { metrics: ["min:A", "max:A"], dateOrder: "month-first" });
+    expect(result.groups[0]!.values).toEqual({ "min:A": "2026-01-02", "max:A": "2026-01-02" });
+    expect(result.dates?.columns.A?.values_not_dates).toEqual({ cells: 1, lines: [3] });
+    expect(result.dates?.note).toBe("1 cell of \"A\" fits only day/month, not the month/day order given, so it was not read as a date (values_not_dates); if the answer depends on it, say so.");
+  });
+
   it("borrows from a sibling column whose first 1,000 values are placeholders", async () => {
     const lines = ["Ordered,Shipped,Amount", ...Array.from({ length: 1_001 }, () => "n/a,05/04/2026,1"), "14/03/2026,06/04/2026,1"];
     const result = await aggregateTable(doc("csv", lines.join("\n")), { metrics: ["count"], groupBy: ["Shipped:month"] }, undefined, { dateOrder: "month-first" });

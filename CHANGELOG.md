@@ -284,6 +284,16 @@ fails none now.
 - **Currencies:** a format with a BCP-47 tag (`[$₪-he-IL] #,##0.00`, `[$$-en-US]`, with or without
   a calendar after a comma) lost its currency sign; it is written with the number (`₪1200.5`) as
   `[$₪-40D]` is. `1,200 שקל` and `שקלים 1,200` read as ₪1,200.
+- **Date notes** (verification fixes):
+  - under an order given (`date_order`, or `IngestInput.dateOrder`) of month first, YY-MM-DD cells
+    (`24-12-31`) became no dates with no count in `values_not_dates`, and `date_note` said they were
+    "read day, month, year". They are counted in `values_not_dates`, with their lines, and the note
+    says they were not read as dates;
+  - the sentence on YY-MM-DD cells was left out when the column also had a sentence of its own (its
+    order assumed, borrowed from columns that prove both orders, in conflict, or tied); it now
+    follows that sentence;
+  - with an order given, the cells of a column that fit only the other order left `min` and `max`
+    with no `date_note`; the note now says how many were not read as dates.
 
 ## 0.99.14 — 2026-11-28
 

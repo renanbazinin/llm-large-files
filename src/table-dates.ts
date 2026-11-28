@@ -266,8 +266,13 @@ class ColumnEvidence {
   seen = 0;
   digitSeen = 0;
   dated = 0;
-  /** Proofs that also read year first (24-12-31): not counted as proofs. */
+  /**
+   * Proofs that also read year first (24-12-31): not counted as proofs. Each fits only day first
+   * (one that fits only month first has a month over 12 in the middle, so never reads year first):
+   * under month-first given, they are no dates. Their first lines, for `values_not_dates`.
+   */
   yearFirst = 0;
+  readonly yearFirstLines: number[] = [];
   /** True when the column was found to hold no dates, and is no longer looked at. */
   dateless = false;
 
@@ -293,6 +298,7 @@ class ColumnEvidence {
     if (reading.twoDigitYear) this.twoDigitYears++;
     if (reading.yearFirstFits && (reading.kind === "day" || reading.kind === "month")) {
       this.yearFirst++;
+      if (this.yearFirstLines.length < PROOF_LINES) this.yearFirstLines.push(line);
     } else if (reading.kind === "day") {
       this.day++;
       if (this.dayLines.length < PROOF_LINES) this.dayLines.push(line);
@@ -683,7 +689,7 @@ export class TableDates {
       const evidence = this.columns[column]!;
       const decision = this.decide(column);
       const name = nameOf(column);
-      const misfits = decision.strict === "day-first" ? { cells: evidence.month, lines: evidence.monthLines } : decision.strict === "month-first" ? { cells: evidence.day, lines: evidence.dayLines } : undefined;
+      const misfits = decision.strict ? misfitsOf(evidence, decision.strict) : undefined;
       columns[name] = {
         order: decision.order,
         ambiguous_read_as: decision.readAs,
@@ -696,7 +702,7 @@ export class TableDates {
         ...(decision.tie ? { tie: true as const } : {}),
         ...(decision.borrowConflict ? { borrow_conflict: { from: decision.borrowConflict.from, day_first_cells: decision.borrowConflict.day, month_first_cells: decision.borrowConflict.month } } : {}),
         ...(evidence.twoDigitYears > 0 ? { two_digit_years: evidence.twoDigitYears } : {}),
-        ...(misfits && misfits.cells > 0 ? { values_not_dates: { cells: misfits.cells, lines: [...misfits.lines] } } : {}),
+        ...(misfits && misfits.cells > 0 ? { values_not_dates: misfits } : {}),
       };
       const note = noteOf(name, decision, evidence);
       if (note) notes.push(note);
@@ -740,18 +746,44 @@ export class TableDates {
   }
 }
 
-/** The one sentence the result says of a column whose order was assumed, or is in conflict; undefined otherwise. */
+/**
+ * The cells of a column that fit only the order other than the one given, so are no dates, with
+ * their first lines: the proofs of that order, and under month-first the YY-MM-DD cells (which
+ * fit only day first besides year first).
+ */
+function misfitsOf(evidence: ColumnEvidence, strict: DateOrder): { cells: number; lines: number[] } {
+  if (strict === "day-first") return { cells: evidence.month, lines: [...evidence.monthLines] };
+  return { cells: evidence.day + evidence.yearFirst, lines: [...evidence.dayLines, ...evidence.yearFirstLines].sort((a, b) => a - b).slice(0, PROOF_LINES) };
+}
+
+/**
+ * What the result says of a column whose order was assumed, is in conflict, or was given with
+ * cells that do not fit it, followed by the sentence of its YY-MM-DD cells; undefined when there
+ * is nothing to say.
+ */
 function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
   const column = JSON.stringify(name);
+  const sentences = [orderNote(column, decision, evidence), yearFirstNote(column, decision, evidence)].filter((sentence): sentence is string => sentence !== undefined);
+  return sentences.length > 0 ? sentences.join(" ") : undefined;
+}
+
+/** The sentence of a column whose order was assumed, is in conflict, or was given with proofs that do not fit it; undefined otherwise. */
+function orderNote(column: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
+  if (decision.strict) {
+    // The proofs of the other order are no dates; the YY-MM-DD cells have their own sentence.
+    const cells = decision.strict === "day-first" ? evidence.month : evidence.day;
+    if (cells === 0) return undefined;
+    return `${cells} ${cells === 1 ? "cell" : "cells"} of ${column} ${cells === 1 ? "fits" : "fit"} only ${words(other(decision.strict))}, not the ${words(decision.strict)} order given, so ${cells === 1 ? "it was not read as a date" : "they were not read as dates"} (values_not_dates); if the answer depends on ${cells === 1 ? "it" : "them"}, say so.`;
+  }
   if (decision.order === "conflict" && !decision.tie) {
     return `Column ${column} mixes date orders: ${evidence.day} ${evidence.day === 1 ? "cell fits" : "cells fit"} only day/month and ${evidence.month} only month/day, each read the only way it fits, and the ${evidence.both} that fit both were read ${words(decision.readAs)}, as most proofs show; if the answer depends on them, say so.`;
   }
   if (decision.tie) {
     // With no cell that fits both, every cell was read the only way it fits: nothing to say.
-    if (evidence.both === 0) return yearFirstNote(column, evidence);
+    if (evidence.both === 0) return undefined;
     return `Column ${column} has as many cells that fit only day/month as only month/day (${evidence.day} each), so the ${evidence.both} that fit both were read ${words(decision.readAs)}, the default; say so in your answer if it depends on them.`;
   }
-  if (!decision.assumed || evidence.both === 0) return yearFirstNote(column, evidence);
+  if (!decision.assumed || evidence.both === 0) return undefined;
   if (decision.borrowConflict) {
     const where = decision.borrowConflict.from === "table" ? "the other date columns of this table" : "the other dates of this file";
     return `No cell of ${column} shows whether it is day/month or month/day, and ${where} prove both orders, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
@@ -759,10 +791,19 @@ function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): str
   return `No date of ${column} or of this file shows whether it is day/month or month/day, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
 }
 
-/** The sentence of a column whose dates also read year first (24-12-31), or undefined. */
-function yearFirstNote(column: string, evidence: ColumnEvidence): string | undefined {
-  if (evidence.yearFirst === 0) return undefined;
-  return `${evidence.yearFirst} ${evidence.yearFirst === 1 ? "cell" : "cells"} of ${column} could also be year-month-day with a year of 2 digits (24-12-31): ${evidence.yearFirst === 1 ? "it was" : "they were"} read day, month, year, and prove no order; if the file writes the year first, these dates are wrong: say so in your answer.`;
+/**
+ * The sentence of a column whose dates also read year first (24-12-31), by what became of them:
+ * read day, month, year, or, under month-first given, which they do not fit, no dates. Undefined
+ * when there are none.
+ */
+function yearFirstNote(column: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
+  const cells = evidence.yearFirst;
+  if (cells === 0) return undefined;
+  const subject = `${cells} ${cells === 1 ? "cell" : "cells"} of ${column} could also be year-month-day with a year of 2 digits (24-12-31)`;
+  if (decision.strict === "month-first") {
+    return `${subject}: ${cells === 1 ? "it does" : "they do"} not fit the month/day order given, so ${cells === 1 ? "it was not read as a date" : "they were not read as dates"} (values_not_dates); if the file writes the year first, these dates are missing: say so in your answer.`;
+  }
+  return `${subject}: ${cells === 1 ? "it was" : "they were"} read day, month, year, and prove no order; if the file writes the year first, these dates are wrong: say so in your answer.`;
 }
 
 /** The fields of the tool's result that say how the dates of the table were read (`TableDates.report`): none for a table with no such dates. */
