@@ -323,7 +323,13 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
   return t;
 }
 
-const isSheetOnlyLine = (line: string | undefined) => line === "" || line === undefined || COLUMNS_LINE.test(line) || line === NO_VALUES || SHEET_HEADING.test(line);
+/**
+ * The lines the XLSX extractor writes after a sheet's rows since 0.99.15 (TXT-5, TXT-6): where its
+ * rows stop being read ("[Not read: …]"), its hidden columns, its autoFilter, and its notes. Kept in
+ * step with `isSheetLine` (src/table-rows.ts).
+ */
+const SHEET_TAIL_LINE = /^(?:\[Not read: |Hidden columns: |AutoFilter: |Notes:$|Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: )/;
+const isSheetOnlyLine = (line: string | undefined) => line === "" || line === undefined || COLUMNS_LINE.test(line) || line === NO_VALUES || SHEET_HEADING.test(line) || SHEET_TAIL_LINE.test(line);
 
 /** The physical line of a text line: its start, less the pieces of split lines before it, when that is known. */
 function physicalLine(t: LocatorTables, n: number): number | undefined {

@@ -1,9 +1,11 @@
 import { LEGACY_OFFICE } from "./decode.js";
+import { MAX_META_CELLS } from "./meta-fields.js";
 import { importPeer } from "./peers.js";
 import { TimeSlicer } from "./pause.js";
 import { formatBytes } from "./plan.js";
+import { parseNumber } from "./table-numbers.js";
 import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
-import type { ExtractInput, Extractor } from "./types.js";
+import type { CellList, ExtractInput, Extractor } from "./types.js";
 import { WordNumbering, type ParagraphStyle } from "./word-styles.js";
 import { decodeEntities, parseAttributes, readRelationships, readXml } from "./xml-stream.js";
 import { readZipDirectory } from "./zip-directory.js";
@@ -32,10 +34,10 @@ const MAX_RAW_TAG = 1_024;
 /** Grid columns one table cell may span (`w:gridSpan`); Word allows 63 columns in a table. */
 const MAX_CELL_SPAN = 63;
 /** Tags whose attributes are read, beside `w:vanish` and `p:sld`. */
-const WORD_ATTRIBUTE_TAGS = new Set(["w:pStyle", "w:numId", "w:ilvl", "w:outlineLvl", "w:gridSpan", "w:gridBefore", "w:gridAfter", "w:sym"]);
+const WORD_ATTRIBUTE_TAGS = new Set(["w:pStyle", "w:numId", "w:ilvl", "w:outlineLvl", "w:gridSpan", "w:gridBefore", "w:gridAfter", "w:vMerge", "w:sym"]);
 const DRAWING_ATTRIBUTE_TAGS = new Set(["p:ph"]);
 /** The properties of a Word table row and cell, and those of them that are read. */
-const TABLE_PROPERTY_TAGS = new Set(["w:trPr", "/w:trPr", "w:tcPr", "/w:tcPr", "w:gridSpan", "w:gridBefore", "w:gridAfter"]);
+const TABLE_PROPERTY_TAGS = new Set(["w:trPr", "/w:trPr", "w:tcPr", "/w:tcPr", "w:gridSpan", "w:gridBefore", "w:gridAfter", "w:vMerge"]);
 /**
  * The placeholders of a notes page whose text is not the speaker's notes: the slide number, the
  * date, the header and the footer (Header & Footer, Notes and Handouts), and the picture of the
@@ -49,6 +51,17 @@ type PartOptions = { numbering?: WordNumbering; notesPage?: boolean };
 /** A table cell's text as a cell of a `| cell | cell |` row: one line, its pipes escaped, as the PDF extractor writes them. */
 function cellText(text: string): string {
   return text.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+}
+
+/**
+ * Whether the text of a merged cell is a label, to be written again in each cell the merge covers
+ * below it (TXT-1, TOOLS-3): text that is not a number, nor a formula Excel did not compute. A
+ * number stays in its first cell only: written in each, it would be summed once per cell. Shared
+ * with the XLSX reader. New in 0.99.15.
+ */
+export function isMergedLabel(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed !== "" && !trimmed.startsWith("=") && parseNumber(trimmed) === undefined;
 }
 
 /**
@@ -149,8 +162,11 @@ class AttributeReader {
 }
 
 /** What an Office file may hold before it is refused, and what to call it in the refusal. */
-export type OfficeLimits = { kind: string; maxCharacters: number; byTextLimit: boolean };
+export type OfficeLimits = { kind: string; maxCharacters: number; byTextLimit: boolean; maxBytes?: number };
 const NO_OFFICE_LIMITS: OfficeLimits = { kind: "file", maxCharacters: MAX_OFFICE_CHARACTERS, byTextLimit: false };
+
+/** Characters of text kept from one Office file, at most, whatever `maxTextBytes` allows (see `MAX_OFFICE_CHARACTERS`). */
+export const MOST_OFFICE_CHARACTERS = MAX_OFFICE_CHARACTERS;
 /** The text and the paragraphs read from all the parts of one Office file so far. */
 export type OfficeCount = { characters: number; paragraphs: number };
 
@@ -203,7 +219,13 @@ class OfficeText {
    * spans, how many empty columns end the row open (`w:gridAfter`), and how deep in the properties
    * of the row or cell the reading is (those of a change they record are one level deeper).
    */
-  private table: { slot: number; depth: number; rows: string[][]; row: string[] | undefined; cell: string[] | undefined; span: number; after: number; properties: number } | undefined;
+  private table: { slot: number; depth: number; rows: string[][]; row: string[] | undefined; cell: string[] | undefined; span: number; after: number; properties: number; vMerge: "restart" | "continue" | undefined; labels: Map<number, string>; filled: Array<[row: number, column: number]> } | undefined;
+  /**
+   * The cells of each table that a vertical merge filled with the label above them (`w:vMerge`),
+   * by the table's slot in `paragraphs`: the row of the table, from 0, and the cell's index in it.
+   * New in 0.99.15.
+   */
+  private readonly filledBySlot = new Map<number, Array<[row: number, column: number]>>();
   private readonly tableTag: string;
   private readonly rowTag: string;
   private readonly cellTag: string;
@@ -306,10 +328,27 @@ class OfficeText {
 
   /** The text of each paragraph that has some, in the order the paragraphs start. A table is one, of a line a row. */
   texts(): string[] {
+    return this.textsAndFills().texts;
+  }
+
+  /**
+   * The text of each paragraph, as `texts` gives it, and the cells of its tables that a vertical
+   * merge filled: the index of the table's text among them, the row of the table from 0 (a line of
+   * that text), and the cell's index in the row. New in 0.99.15.
+   */
+  textsAndFills(): { texts: string[]; filled: Array<{ text: number; cells: Array<[row: number, column: number]> }> } {
     // A paragraph never closed keeps the text it has, as when the file ends inside it; so does a table.
     while (this.open.length > 0) this.close();
     while (this.table) this.closeTable();
-    return this.paragraphs.filter((text): text is string => !!text);
+    const texts: string[] = [];
+    const filled: Array<{ text: number; cells: Array<[number, number]> }> = [];
+    this.paragraphs.forEach((text, slot) => {
+      if (!text) return;
+      const cells = this.filledBySlot.get(slot);
+      if (cells) filled.push({ text: texts.length, cells });
+      texts.push(text);
+    });
+    return { texts, filled };
   }
 
   /** Adds text to the innermost open paragraph. */
@@ -516,6 +555,11 @@ class OfficeText {
       return;
     }
     if (table.properties > 1) return;
+    if (name === "w:vMerge") {
+      // `<w:vMerge w:val="restart"/>` starts a merge down; `<w:vMerge/>` (or "continue") goes on with it.
+      if (table.cell) table.vMerge = (parseAttributes(raw ?? "")["w:val"] ?? "continue") === "restart" ? "restart" : "continue";
+      return;
+    }
     const columns = Math.min(MAX_CELL_SPAN, Math.max(0, Number.parseInt(parseAttributes(raw ?? "")["w:val"] ?? "", 10) || 0));
     if (name === "w:gridSpan") {
       if (table.cell) table.span = Math.max(1, columns);
@@ -535,8 +579,11 @@ class OfficeText {
    * last has an empty cell for each, so that every row keeps its columns. A cell that continues a
    * merged cell (`w:vMerge` in Word; in PowerPoint, where the cells a merged cell covers are in the
    * XML already, `hMerge` and `vMerge`) is written in its column: Word and PowerPoint leave it
-   * empty, and the text another program left in it is kept. A table inside a cell is read as text
-   * of that cell.
+   * empty, and the text another program left in it is kept. Since 0.99.15 a Word cell that goes on
+   * with a merge down is written with the label of the merge's first cell (`isMergedLabel`), so that
+   * each row says its group; a number is not written again, and a merge across (`w:gridSpan`) is not
+   * filled. The cells filled are listed (`textsAndFills`). A table inside a cell is read as text of
+   * that cell.
    */
   private readTable(name: string, empty: boolean): void {
     if (name === this.tableTag) {
@@ -546,7 +593,7 @@ class OfficeText {
         return;
       }
       // Inside a paragraph of a cell of no table (a malformed file): the table is that paragraph's.
-      this.table = { slot: this.paragraphs.length, depth: 1, rows: [], row: undefined, cell: undefined, span: 1, after: 0, properties: 0 };
+      this.table = { slot: this.paragraphs.length, depth: 1, rows: [], row: undefined, cell: undefined, span: 1, after: 0, properties: 0, vMerge: undefined, labels: new Map(), filled: [] };
       this.paragraphs.push(null);
       return;
     }
@@ -568,6 +615,7 @@ class OfficeText {
       this.closeCell();
       table.span = 1;
       table.properties = 0;
+      table.vMerge = undefined;
       table.cell = [];
       if (empty) this.closeCell();
     } else if (name === `/${this.cellTag}`) {
@@ -594,10 +642,28 @@ class OfficeText {
     if (!table?.cell) return;
     // Paragraphs of the cell left open (a malformed file) give their text to it first.
     while (this.open.length > 0 && this.open.at(-1)!.slot === -1) this.close();
-    const text = cellText(table.cell.join(" "));
+    let text = cellText(table.cell.join(" "));
     table.cell = undefined;
     const row = (table.row ??= []);
     const cells = this.word ? table.span : 1;
+    if (this.word) {
+      // The grid column of the cell: the cells before it in the row, spans and gridBefore counted.
+      const column = row.length;
+      if (table.vMerge === "restart") {
+        table.labels.set(column, text);
+      } else if (table.vMerge === "continue") {
+        const label = table.labels.get(column);
+        if (text === "" && label !== undefined && isMergedLabel(label)) {
+          // The label's characters count as the cell's own text would.
+          this.count.characters += label.length;
+          if (this.count.characters > this.limits.maxCharacters) throw this.tooMuchText();
+          text = label;
+          table.filled.push([table.rows.length, column]);
+        }
+      } else {
+        table.labels.delete(column);
+      }
+    }
     for (let index = 0; index < cells; index++) this.addCell(row, index === 0 ? text : "");
   }
 
@@ -624,6 +690,7 @@ class OfficeText {
     if (table.rows.some((row) => row.some((cell) => cell !== ""))) {
       const text = table.rows.map((row) => `| ${row.join(" | ")} |`).join("\n");
       this.paragraphs[table.slot] = text;
+      if (table.filled.length > 0) this.filledBySlot.set(table.slot, table.filled);
     } else if (table.slot === this.paragraphs.length - 1) {
       this.paragraphs.pop();
     } else {
@@ -697,7 +764,19 @@ const MAX_OFFICE_XML = 128 * 1024 * 1024;
 const MAX_OFFICE_EXPANSION = 100;
 const OFFICE_ALLOWANCE = 16 * 1024 * 1024;
 
-const megabytes = (size: number) => `${Math.round(size / 1024 / 1024)} MB`;
+export const megabytes = (size: number) => `${Math.round(size / 1024 / 1024)} MB`;
+
+/**
+ * Thrown by a stream of `OfficeParts.stream` asked to stop softly (`soft`), when what the file
+ * unpacked reached the most read from one file: the part was read up to there. New in 0.99.15, for
+ * a workbook read in part (TXT-6).
+ */
+export class UnpackLimitReached extends Error {
+  constructor() {
+    super("The most XML read from one file was unpacked.");
+    this.name = "UnpackLimitReached";
+  }
+}
 
 /** The kinds of zipped Office files read here, as refusals name them. */
 export type OfficeKind = "DOCX" | "PPTX" | "XLSX";
@@ -708,18 +787,30 @@ export type OfficeParts = {
    * The paragraphs of a part of Word (`w`) or DrawingML (`a`) XML; none when the part is missing.
    * `options`: Word's numbering, for the document itself; or that the part is a notes page.
    */
-  paragraphs(name: string, prefix: "w" | "a", options?: PartOptions): Promise<{ paragraphs: string[]; hiddenSlide: boolean }>;
+  paragraphs(name: string, prefix: "w" | "a", options?: PartOptions): Promise<{ paragraphs: string[]; hiddenSlide: boolean; filled: Array<{ text: number; cells: Array<[row: number, column: number]> }> }>;
   /**
    * A small part whole (styles, relationships, the list of slides or sheets), or undefined when it
    * is missing or larger than `maxCharacters`: it is then read no further, and the file is read
-   * without it.
+   * without it. `soft` (since 0.99.15): undefined too when the unpack limit is reached in it.
    */
-  small(name: string, maxCharacters?: number): Promise<string | undefined>;
-  /** Feeds a part to `write` a piece at a time as it is unpacked. False when the part is missing. */
-  stream(name: string, write: (piece: string) => void): Promise<boolean>;
+  small(name: string, maxCharacters?: number, soft?: boolean): Promise<string | undefined>;
+  /**
+   * Feeds a part to `write` a piece at a time as it is unpacked. False when the part is missing.
+   * `soft` (since 0.99.15): when what the file unpacked reaches the most read from one file, the
+   * stream stops with `UnpackLimitReached`, which the reader of a workbook read in part catches,
+   * rather than with the refusal of the file; every part read after it is refused at once.
+   */
+  stream(name: string, write: (piece: string) => void, options?: { soft?: boolean }): Promise<boolean>;
   /** The limits of the text kept, and the count shared by the parts, for a reader of a part's text. */
   readonly limits: OfficeLimits;
   readonly count: OfficeCount;
+  /** The most XML unpacked from this file, in bytes, and the refusal of a file past it. New in 0.99.15. */
+  readonly unpackLimit: number;
+  readonly unpackRefusal: string;
+  /** The size a part says it unpacks to, in its ZIP directory, or undefined. New in 0.99.15. */
+  declaredSize(name: string): number | undefined;
+  /** Whether a soft stream stopped at the unpack limit: no more can be unpacked. New in 0.99.15. */
+  spent(): boolean;
 };
 
 /** The most a small part (`OfficeParts.small`) may hold. Styles of a large document take about 1 MB. */
@@ -748,13 +839,15 @@ export function officeReader(archive: ZipArchive, kind: OfficeKind, size: number
     kind,
     maxCharacters: Math.min(MAX_OFFICE_CHARACTERS, maxTextBytes),
     byTextLimit: maxTextBytes < MAX_OFFICE_CHARACTERS,
+    maxBytes: maxTextBytes,
   };
   // One count for the whole file, across its parts.
   const count: OfficeCount = { characters: 0, paragraphs: 0 };
   const slicer = new TimeSlicer(input?.signal);
   let unpacked = 0;
+  let spent = false;
   /** Feeds a part to `write`, then calls `done`; false when the part is missing. */
-  const stream = (name: string, write: (piece: string) => void, done: () => void = () => undefined) => new Promise<boolean>((resolve, reject) => {
+  const stream = (name: string, write: (piece: string) => void, done: () => void = () => undefined, soft = false) => new Promise<boolean>((resolve, reject) => {
     const file = archive.file(name);
     if (!file) {
       resolve(false);
@@ -814,7 +907,8 @@ export function officeReader(archive: ZipArchive, kind: OfficeKind, size: number
         // Counted as it comes, written or not: a file that grows past the limit is refused at once.
         unpacked += chunk.length;
         if (unpacked > limit) {
-          stop(new Error(refusal));
+          if (soft) spent = true;
+          stop(soft ? new UnpackLimitReached() : new Error(refusal));
           return;
         }
         if (pausing) {
@@ -843,16 +937,25 @@ export function officeReader(archive: ZipArchive, kind: OfficeKind, size: number
   return {
     limits,
     count,
-    stream: (name, write) => stream(name, write),
+    unpackLimit: limit,
+    unpackRefusal: refusal,
+    declaredSize(name) {
+      // JSZip keeps what the directory says of each part; nothing in its public interface gives it.
+      const size = (archive.files[name] as { _data?: { uncompressedSize?: unknown } } | undefined)?._data?.uncompressedSize;
+      return typeof size === "number" && Number.isFinite(size) && size >= 0 ? size : undefined;
+    },
+    spent: () => spent,
+    stream: (name, write, options) => stream(name, write, undefined, options?.soft === true),
     async paragraphs(name, prefix, options) {
       const text = new OfficeText(prefix, limits, count, options);
-      let result = { paragraphs: [] as string[], hiddenSlide: false };
+      let result: Awaited<ReturnType<OfficeParts["paragraphs"]>> = { paragraphs: [], hiddenSlide: false, filled: [] };
       await stream(name, (piece) => text.write(piece), () => {
-        result = { paragraphs: text.texts(), hiddenSlide: text.hiddenSlide };
+        const { texts, filled } = text.textsAndFills();
+        result = { paragraphs: texts, hiddenSlide: text.hiddenSlide, filled };
       });
       return result;
     },
-    async small(name, maxCharacters = MAX_SMALL_PART) {
+    async small(name, maxCharacters = MAX_SMALL_PART, soft = false) {
       const pieces: string[] = [];
       let length = 0;
       try {
@@ -860,10 +963,10 @@ export function officeReader(archive: ZipArchive, kind: OfficeKind, size: number
           length += piece.length;
           if (length > maxCharacters) throw new PartTooLarge();
           pieces.push(piece);
-        });
+        }, undefined, soft);
         return found ? pieces.join("") : undefined;
       } catch (error) {
-        if (error instanceof PartTooLarge) return undefined;
+        if (error instanceof PartTooLarge || error instanceof UnpackLimitReached) return undefined;
         throw error;
       }
     },
@@ -948,7 +1051,9 @@ export const docx: Extractor = async (bytes, input) => {
   const read = officeReader(archive, "DOCX", bytes.byteLength, input);
   const numbering = new WordNumbering(await read.small("word/styles.xml"), await read.small("word/numbering.xml"));
   const total = 1 + extra.length;
-  const sections = [(await read.paragraphs("word/document.xml", "w", { numbering })).paragraphs.join("\n")];
+  const body = await read.paragraphs("word/document.xml", "w", { numbering });
+  const sections = [body.paragraphs.join("\n")];
+  const filledCells = filledLines(body.paragraphs, body.filled);
   input?.onProgress?.({ done: 1, total, unit: "parts" });
   const seen = new Set<string>();
   for (const [index, { name, title }] of extra.entries()) {
@@ -958,8 +1063,35 @@ export const docx: Extractor = async (bytes, input) => {
     seen.add(text);
     sections.push(`# ${title}\n${text}`);
   }
-  return { text: sections.filter(Boolean).join("\n\n") };
+  return { text: sections.filter(Boolean).join("\n\n"), ...(filledCells ? { filledCells } : {}) };
 };
+
+/**
+ * The cells a vertical merge filled, as lines of the text the paragraphs make joined by line
+ * breaks (the document's own text comes first in a DOCX), from 1, and their index in the row: what
+ * `DocumentMeta.filledCells` keeps, so that `aggregate_table` knows the cells as Word wrote them.
+ * The first `MAX_META_CELLS` are listed, and `total` counts all. Undefined when none was filled.
+ */
+function filledLines(paragraphs: string[], filled: Array<{ text: number; cells: Array<[row: number, column: number]> }>): CellList | undefined {
+  if (filled.length === 0) return undefined;
+  const cells: Array<[number, number]> = [];
+  let total = 0;
+  let line = 1;
+  let next = 0;
+  for (const [index, text] of paragraphs.entries()) {
+    const entry = filled[next];
+    if (entry?.text === index) {
+      next++;
+      total += entry.cells.length;
+      for (const [row, column] of entry.cells) if (cells.length < MAX_META_CELLS) cells.push([line + row, column]);
+    }
+    let breaks = 0;
+    for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) breaks++;
+    line += breaks + 1;
+    if (next >= filled.length) break;
+  }
+  return total > 0 ? { cells, total } : undefined;
+}
 
 /** Speaker notes of a slide are written after this line. */
 export const SPEAKER_NOTES = "[Speaker notes]";

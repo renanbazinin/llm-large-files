@@ -57,9 +57,9 @@ describe("PowerPoint notes pages (finding 20)", () => {
 });
 
 describe("Word table rows (findings 21, 22)", () => {
-  it("keeps the text of a cell that continues a merged cell, and leaves an empty one empty", async () => {
+  it("keeps the text of a cell that continues a merged cell, and fills an empty one with the merge's label (0.99.15)", async () => {
     const table = `<w:tbl><w:tr>${cell("TopMerged", '<w:vMerge w:val="restart"/>')}${cell("R1")}</w:tr><w:tr>${cell("ContinuedText", "<w:vMerge/>")}${cell("R2")}</w:tr><w:tr><w:tc><w:tcPr><w:vMerge w:val="continue"/></w:tcPr><w:p/></w:tc>${cell("R3")}</w:tr></w:tbl>`;
-    expect(await docxText(await word(table))).toBe("| TopMerged | R1 |\n| ContinuedText | R2 |\n|  | R3 |");
+    expect(await docxText(await word(table))).toBe("| TopMerged | R1 |\n| ContinuedText | R2 |\n| TopMerged | R3 |");
   });
 
   it("keeps the columns of a row that starts or ends past grid columns (gridBefore, gridAfter)", async () => {

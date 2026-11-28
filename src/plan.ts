@@ -1,3 +1,4 @@
+import { partialCardLine, partialFrameNote } from "./partial-read.js";
 import { pageList } from "./quality.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
@@ -262,7 +263,8 @@ export function frameMark(id: string): string {
  */
 export function renderInline(meta: DocumentMeta, text: string, withId = false): string {
   const mark = frameMark(meta.id);
-  const note = readingNote(meta, true);
+  // A workbook read in part says so in its frame too (TXT-6, since 0.99.15).
+  const note = [readingNote(meta, true), partialFrameNote(meta)].filter(Boolean).join(", ");
   return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}, ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
 }
 
@@ -371,6 +373,10 @@ function qualityLines(meta: DocumentMeta, viewable: boolean): string[] {
   if (meta.pagesWithoutText?.length) out.push(`Pages without text (scans, photos or charts, whose content is not in the text): ${pageList(meta.pagesWithoutText)}.${look}`);
   if (meta.garbledPages?.length) out.push(`Pages whose text looks garbled, not to be relied on: ${pageList(meta.garbledPages)}.${look}`);
   if (meta.scripts?.length) out.push(`Written in: ${meta.scripts.map((share) => `${share.script} ${share.percent}%`).join(", ")}. Search in the language of the text.`);
+  // A workbook read in part: the card's promise that aggregate_table reads every row does not hold
+  // for the rows not read (TXT-6, since 0.99.15).
+  const partial = partialCardLine(meta);
+  if (partial) out.push(partial);
   return out;
 }
 

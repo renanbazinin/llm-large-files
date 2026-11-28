@@ -5,12 +5,17 @@ import { excelDate, formatKind } from "../src/xlsx.js";
 import { read, REL, RELS, rowsOf, S, workbook, zip } from "./xlsx-fixtures.js";
 
 describe("a row that names one long shared string many times (#0, #46)", () => {
-  it("is refused at the cell that passes the text limit, before the rest of the row is read", async () => {
-    // After the cells, a tag far longer than any Office file writes: it is reached only if the row
-    // is read past the limit. Each cell stands for 100,000 characters; the limit is 1,000,000.
+  it("keeps nothing of a row past the text limit: refused when no row is kept, read in part otherwise (0.99.15)", async () => {
+    // Each cell stands for 100,000 characters; the limit is 1,000,000. Past the cell that passes it
+    // the row is only counted (TXT-6): nothing more of it is held.
     const cells = '<c t="s"><v>0</v></c>'.repeat(1_000);
-    const bytes = await workbook(`<row r="1">${cells}<c r="${"A".repeat(70_000)}"/></row>`, { strings: [`${"x".repeat(100_000)} y`] });
-    await expect(read(bytes, 1_000_000)).rejects.toThrow(/more text than is kept from one file/);
+    const strings = [`${"x".repeat(100_000)} y`, "small"];
+    await expect(read(await workbook(`<row r="1">${cells}</row>`, { strings }), 1_000_000)).rejects.toThrow(/more text than is kept from one file/);
+    // A tag far longer than any Office file writes, after the cells, is still refused when the rest is counted.
+    await expect(read(await workbook(`<row r="1">${cells}<c r="${"A".repeat(70_000)}"/></row>`, { strings }), 1_000_000)).rejects.toThrow(/tag far longer/);
+    const { text, partial } = await read(await workbook(`<row r="1"><c t="s"><v>1</v></c></row><row r="2">${cells}</row><row r="3"><c t="s"><v>1</v></c></row>`, { strings }), 1_000_000);
+    expect(text.split("\n")).toEqual(["## Sheet 1: Data", "Columns: | A |", "Row 1: | small |", "[Not read: 2 more rows of this sheet, rows 2 to 3, past the most text kept from one file]"]);
+    expect(partial).toEqual({ sheets: [{ sheet: 1, rowsRead: 1, rowsNotRead: 2, firstRowNotRead: 2 }] });
   });
 
   it("counts a shared string against the limit once per row that names it, and reads a row that fits", async () => {

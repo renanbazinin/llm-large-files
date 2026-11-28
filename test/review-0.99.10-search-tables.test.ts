@@ -54,9 +54,11 @@ describe("header_rows of more rows than were held when the header was decided", 
   });
 
   it("decides the header of a short table where the table ends, and takes no row of the next one", async () => {
-    // Two sheets that the name given both fit: the first has its two header rows and nothing more.
+    // Two sheets: the first has its two header rows and nothing more. (Since 0.99.15 a name that
+    // both sheets' names hold is an error that lists them, TOOLS-4: the sheet is named in full.)
     const sheets = ["## Sheet 1: Data 2025", "Row 1: | Region | Sales |", "Row 2: |  | 2025 |", "", "## Sheet 2: Data 2026", "Row 1: | Region | Sales |", "Row 2: | North | 10 |"].join("\n");
-    const sheet = await aggregateTable(doc("xlsx", sheets), { table: "Data", headerRows: 2, metrics: ["count"] });
+    await expect(aggregateTable(doc("xlsx", sheets), { table: "Data", headerRows: 2, metrics: ["count"] })).rejects.toThrow('"Data" is part of the names of 2 sheets: 1: Data 2025, 2: Data 2026.');
+    const sheet = await aggregateTable(doc("xlsx", sheets), { table: "Data 2025", headerRows: 2, metrics: ["count"] });
     expect([sheet.table, sheet.columns, sheet.rowsRead, sheet.tables]).toEqual(["Sheet 1: Data 2025", ["Region", "Sales / 2025"], 0, 2]);
     const pipes = ["| Region | Sales |", "|  | 2025 |", "", "Some text.", "", "| Region | Sales |", "| North | 10 |"].join("\n");
     const first = await aggregateTable(doc("markdown", pipes), { table: "table", headerRows: 2, metrics: ["count"] });

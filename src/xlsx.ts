@@ -1,5 +1,6 @@
-import { officeReader, openOffice, type OfficeParts } from "./office.js";
-import { sliceWhole, wellFormed } from "./text.js";
+import { MAX_META_CELLS, MAX_PARTIAL_PARTS } from "./meta-fields.js";
+import { isMergedLabel, megabytes, MOST_OFFICE_CHARACTERS, officeReader, openOffice, UnpackLimitReached, type OfficeParts } from "./office.js";
+import { MAX_LINE_CHARACTERS, sliceWhole, wellFormed } from "./text.js";
 import type { Extractor } from "./types.js";
 import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml-stream.js";
 
@@ -34,6 +35,8 @@ const LAST_SERIAL = 2_958_465.99999;
 const MAX_COLUMN = 16_384;
 /** Written under the heading of a sheet with no value. */
 const NO_VALUES = "[No values on this sheet]";
+/** The most XML read from one file, whatever its size (src/office.ts). */
+const MAX_OFFICE_XML = 128 * 1024 * 1024;
 
 /** Number formats Excel has built in that show a date, a time, or both. */
 const BUILT_IN_DATES = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 57, 58]);
@@ -293,8 +296,10 @@ async function readSharedStrings(read: OfficeParts, part: string): Promise<strin
     },
     text(text) {
       if (!current || !inText || inPhonetic > 0) return;
+      // Held in memory, not kept: bounded as the text of a file is, whatever `maxTextBytes` keeps of
+      // it, since a sheet read in part may name any of them (0.99.15).
       characters += text.length;
-      if (characters > read.limits.maxCharacters) throw new Error("This XLSX holds more text than is kept from one file. Split it, and attach the part you need.");
+      if (characters > MOST_OFFICE_CHARACTERS) throw new Error("This XLSX holds more text than is read from one file. Split it, and attach the part you need.");
       current.push(text);
     },
   });
@@ -302,25 +307,85 @@ async function readSharedStrings(read: OfficeParts, part: string): Promise<strin
   return strings;
 }
 
-/** A cell as it is read: its type (`t`), style (`s`), cached value and formula. */
-type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[] };
+/**
+ * A cell as it is read: its type (`t`), style (`s`), cached value and formula. In a sheet's rows
+ * that are counted, not kept, only whether it holds a value (`filled`) and a shared string's number.
+ */
+type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean };
+
+/** A row of a sheet as it is read: its number in Excel, whether Excel hides it, and its cells from column `start` (A is 1). New in 0.99.15. */
+type SheetRow = { number: number; hidden: boolean; start: number; cells: string[] };
+
+/** A range of cells, by its first and last row and column. */
+type CellRange = { top: number; left: number; bottom: number; right: number };
+
+/** What the reader of a sheet finds besides the rows it keeps. New in 0.99.15. */
+type SheetFacts = {
+  /** The first column of `<dimension>`, when it gives a range that can be. */
+  dimensionStart: number | undefined;
+  /** The columns Excel hides (`<col min max hidden>`), as ranges of columns. */
+  hiddenColumns: Array<[from: number, to: number]>;
+  /** The range of the sheet's autoFilter, and the columns it filters by (`<filterColumn>`). */
+  autoFilter: { range: string; filtering: number[] } | undefined;
+  /** The merged ranges (`<mergeCell>`), which come after the rows. */
+  merges: CellRange[];
+  /** The rows with a value that were counted and not kept: how many, and the first and last. */
+  notRead: { rows: number; first: number | undefined; last: number | undefined };
+};
+
+/** What the reader of a sheet asks of the one who keeps the text. New in 0.99.15. */
+type RowSink = {
+  /** A row with a value, whole: false when it is not kept, and the rows after it are only counted. */
+  keep(row: SheetRow): boolean;
+  /** The characters the row being read holds so far: false when it cannot be kept. */
+  holding(characters: number): boolean;
+  /** Called at each row counted: throws to stop the count. */
+  counted?(): void;
+};
+
+/** The merged ranges of a sheet read, at most. Excel's own files have hundreds. */
+const MAX_MERGES = 100_000;
+/** The column ranges `<cols>` hides that are kept, at most. */
+const MAX_HIDDEN_RANGES = MAX_COLUMN;
+
+const isTrue = (value: string | undefined) => value === "1" || value === "true";
+
+/** A range of cells ("A2:A5"), in order, or undefined. */
+function rangeAt(reference: string | undefined): CellRange | undefined {
+  const [from, to] = (reference ?? "").split(":");
+  const start = cellAt(from);
+  const end = cellAt(to ?? from);
+  if (!start || !end) return undefined;
+  const range = { top: Math.min(start.row, end.row), left: Math.min(start.column, end.column), bottom: Math.max(start.row, end.row), right: Math.max(start.column, end.column) };
+  return range.right <= MAX_COLUMN ? range : undefined;
+}
 
 /**
- * Reads the rows of one sheet, a piece at a time, and gives each line of its section to `line`:
- * the `Columns:` line first (from the sheet's `dimension`, when it has one), then a line per row
- * that has a value. `holding` is told, as the row grows, how many characters the row being read
- * holds, to refuse it before it ends.
+ * Reads the rows of one sheet, a piece at a time. Each row with a value is offered to `sink.keep`,
+ * from the first, until one is not kept (or `sink.holding` says the row being read cannot be): from
+ * there on, the rows are only counted, as they are when `countOnly`. Its hidden columns, autoFilter
+ * and merged cells are read in either way. Empty rows are left out.
  */
-function sheetReader(workbook: Workbook, strings: string[], line: (text: string) => void, holding: (characters: number) => void): XmlStream {
-  let firstColumn = 1;
-  let wroteColumns = false;
+function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
+  const rows: SheetRow[] = [];
+  const facts: SheetFacts = { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } };
+  let counting = countOnly;
+  let inRow = false;
   let row: Map<number, string> | undefined;
+  /** In a row counted: whether it has a value. */
+  let rowFilled = false;
   let rowNumber = 0;
+  let rowHidden = false;
   /** The characters of the row being read: the text of its cells in the XML, and the shared strings they name. */
   let held = 0;
+  const toCounting = () => {
+    counting = true;
+    row = undefined;
+    rowFilled = true;
+  };
   const hold = (characters: number) => {
     held += characters;
-    holding(held);
+    if (!counting && !sink.holding(held)) toCounting();
   };
   let nextColumn = 1;
   let cell: CellReading | undefined;
@@ -328,15 +393,8 @@ function sheetReader(workbook: Workbook, strings: string[], line: (text: string)
   let reading: "value" | "formula" | "inline" | undefined;
   let inInline = false;
   let inPhonetic = 0;
-  const columns = (last: number) => {
-    if (wroteColumns) return;
-    wroteColumns = true;
-    const count = last - firstColumn + 1;
-    if (count <= 0) return;
-    line(count <= MAX_LISTED_COLUMNS
-      ? `Columns: | ${Array.from({ length: count }, (_, index) => columnName(firstColumn + index)).join(" | ")} |`
-      : `Columns: ${columnName(firstColumn)} to ${columnName(last)}`);
-  };
+  let inAutoFilter = false;
+  let inCustomView = 0;
   /** The value of a cell other than a shared string, as Excel shows it. */
   const valueOf = (reading: CellReading): string => {
     const raw = reading.value.join("");
@@ -360,35 +418,53 @@ function sheetReader(workbook: Workbook, strings: string[], line: (text: string)
     return numberText(number);
   };
   const local = (name: string) => name.slice(name.indexOf(":") + 1);
-  return new XmlStream({
+  const xml = new XmlStream({
     open(name, attributes: XmlAttributes, empty) {
       const tag = local(name);
       if (tag === "dimension") {
-        const [from, to] = (attributes.ref ?? "").split(":");
-        const start = cellAt(from);
-        const end = cellAt(to ?? from);
-        if (start && end && start.column <= end.column && end.column <= MAX_COLUMN) {
-          firstColumn = start.column;
-          columns(end.column);
-        }
+        const range = rangeAt(attributes.ref);
+        if (range) facts.dimensionStart = range.left;
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
-        nextColumn = firstColumn;
+        rowHidden = isTrue(attributes.hidden);
+        nextColumn = 1;
         held = 0;
-        row = new Map();
-        if (empty) row = undefined;
-      } else if (tag === "c" && row) {
+        rowFilled = false;
+        inRow = !empty;
+        row = inRow && !counting ? new Map() : undefined;
+      } else if (tag === "c" && inRow) {
         const at = cellAt(attributes.r);
         const column = at ? at.column : nextColumn;
         nextColumn = column + 1;
         // Past Excel's last column there is no cell: a row of millions of them is not kept.
-        cell = empty || column > MAX_COLUMN ? undefined : { column, type: attributes.t ?? "n", style: Number(attributes.s ?? 0), value: [], formula: [], inline: [] };
+        cell = empty || column > MAX_COLUMN ? undefined : { column, type: attributes.t ?? "n", style: Number(attributes.s ?? 0), value: [], formula: [], inline: [], filled: false };
       } else if (cell) {
         if (tag === "v" && !empty) reading = "value";
         else if (tag === "f" && !empty) reading = "formula";
         else if (tag === "is" && !empty) inInline = true;
         else if (tag === "rPh" && !empty) inPhonetic++;
         else if (tag === "t" && inInline && !empty) reading = "inline";
+      } else if (tag === "col") {
+        if (isTrue(attributes.hidden) && facts.hiddenColumns.length < MAX_HIDDEN_RANGES) {
+          const from = Math.max(1, Number(attributes.min) || 0);
+          const to = Math.min(MAX_COLUMN, Number(attributes.max) || from);
+          if (from <= to && from <= MAX_COLUMN) facts.hiddenColumns.push([from, to]);
+        }
+      } else if (tag === "customSheetView") {
+        // A view saved by name has a filter of its own, which is not the sheet's.
+        if (!empty) inCustomView++;
+      } else if (tag === "autoFilter" && inCustomView === 0 && !facts.autoFilter) {
+        const range = rangeAt(attributes.ref);
+        if (range) facts.autoFilter = { range: `${columnName(range.left)}${range.top}:${columnName(range.right)}${range.bottom}`, filtering: [] };
+        inAutoFilter = !empty && range !== undefined;
+      } else if (tag === "filterColumn" && inAutoFilter && facts.autoFilter) {
+        // The column by its place in the filter's range, from 0.
+        const first = rangeAt(facts.autoFilter.range)!.left;
+        const column = first + (Number(attributes.colId) || 0);
+        if (column <= MAX_COLUMN && facts.autoFilter.filtering.length < 1_024 && !facts.autoFilter.filtering.includes(column)) facts.autoFilter.filtering.push(column);
+      } else if (tag === "mergeCell" && facts.merges.length < MAX_MERGES) {
+        const range = rangeAt(attributes.ref);
+        if (range && (range.bottom > range.top || range.right > range.left)) facts.merges.push(range);
       }
     },
     close(name) {
@@ -399,38 +475,77 @@ function sheetReader(workbook: Workbook, strings: string[], line: (text: string)
         inInline = false;
       } else if (tag === "rPh") {
         if (inPhonetic > 0) inPhonetic--;
-      } else if (tag === "c" && cell && row) {
-        let text: string;
-        if (cell.type === "s") {
-          // A shared string counts at its length each time a cell names it, before the row keeps
-          // it: in a few bytes each, one row can name a string of a million characters thousands
-          // of times. It was made a cell's text when it was read, and is kept, not copied.
-          // The cell names it by its number, in digits. A cell without one (`<c t="s"></c>`, an
-          // empty `<v>`) is empty: read as a number, no digits are 0, the first string.
-          const index = cell.value.join("").trim();
-          text = /^\d+$/.test(index) ? strings[Number(index)] ?? "" : "";
-          hold(text.length);
-        } else {
-          text = cellText(valueOf(cell));
+      } else if (tag === "autoFilter") {
+        inAutoFilter = false;
+      } else if (tag === "customSheetView") {
+        if (inCustomView > 0) inCustomView--;
+      } else if (tag === "c" && cell) {
+        if (counting) {
+          if (cell.type === "s") {
+            const index = cell.value.join("").trim();
+            if (/^\d+$/.test(index) && (strings[Number(index)] ?? "") !== "") rowFilled = true;
+          } else if (cell.filled) {
+            rowFilled = true;
+          }
+        } else if (row) {
+          let text: string;
+          if (cell.type === "s") {
+            // A shared string counts at its length each time a cell names it, before the row keeps
+            // it: in a few bytes each, one row can name a string of a million characters thousands
+            // of times. It was made a cell's text when it was read, and is kept, not copied.
+            // The cell names it by its number, in digits. A cell without one (`<c t="s"></c>`, an
+            // empty `<v>`) is empty: read as a number, no digits are 0, the first string.
+            const index = cell.value.join("").trim();
+            text = /^\d+$/.test(index) ? strings[Number(index)] ?? "" : "";
+            hold(text.length);
+          } else {
+            text = cellText(valueOf(cell));
+          }
+          if (text !== "" && row) row.set(cell.column, text);
+          else if (text !== "" && counting) rowFilled = true;
         }
-        if (text !== "") row.set(cell.column, text);
         cell = undefined;
-      } else if (tag === "row" && row) {
-        if (row.size > 0) {
-          if (!wroteColumns) columns(Math.max(...row.keys()));
+      } else if (tag === "row" && inRow) {
+        inRow = false;
+        if (!counting && row && row.size > 0) {
+          let first = MAX_COLUMN;
           let last = 0;
-          for (const column of row.keys()) if (column > last) last = column;
+          for (const column of row.keys()) {
+            if (column < first) first = column;
+            if (column > last) last = column;
+          }
           const cells: string[] = [];
-          for (let column = Math.min(firstColumn, ...row.keys()); column <= last; column++) cells.push(row.get(column) ?? "");
-          line(`Row ${rowNumber}: | ${cells.join(" | ")} |`);
+          for (let column = first; column <= last; column++) cells.push(row.get(column) ?? "");
+          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells };
+          if (sink.keep(read)) rows.push(read);
+          else toCounting();
+        }
+        if (counting && rowFilled) {
+          facts.notRead.rows++;
+          facts.notRead.first ??= rowNumber;
+          facts.notRead.last = rowNumber;
+          sink.counted?.();
         }
         row = undefined;
       }
     },
     text(text) {
       if (!cell || reading === undefined) return;
+      if (counting) {
+        // Only whether the cell holds something, and a shared string's number, are kept.
+        if (cell.type === "s" && reading === "value") {
+          if (cell.value.length < 4) cell.value.push(text);
+        } else if (reading !== "inline" || inPhonetic === 0) {
+          if (/\S/.test(text)) cell.filled = true;
+        }
+        return;
+      }
       // What a row holds is counted before the row ends: one cell can be megabytes of text.
       hold(text.length);
+      if (counting) {
+        if (/\S/.test(text)) cell.filled = true;
+        return;
+      }
       if (reading === "inline") {
         if (inPhonetic === 0) cell.inline.push(text);
       } else {
@@ -438,6 +553,264 @@ function sheetReader(workbook: Workbook, strings: string[], line: (text: string)
       }
     },
   });
+  return { xml, rows, facts };
+}
+
+/** Written after the last row kept of a sheet read in part, and under the heading of a sheet not read. */
+const NOT_READ = "[Not read:";
+/** Starts the block of a sheet's notes and comments, after its rows. */
+const NOTES_HEADING = "Notes:";
+/** How long the rows of the sheets after a cut may be counted, in all; past it they are not counted. */
+const COUNT_LATER_MS = 5_000;
+/** The notes of one sheet kept, at most. */
+const MAX_NOTES = 10_000;
+/** The cells a sheet's merged ranges may fill, at most, all ranges together. */
+const MAX_FILL_STEPS = 4_000_000;
+
+/** Thrown to stop counting the rows of the sheets after a cut when their time is up. */
+class CountTimeUp extends Error {}
+
+/** The UTF-8 bytes of a text. */
+const bytesOf = (text: string) => Buffer.byteLength(text, "utf8");
+/**
+ * The line breaks ingest adds to a line it splits at 2,000 characters, at most: it cuts after a
+ * space near the end of each piece, so a piece has at least four fifths of them.
+ */
+const splitBreaks = (length: number) => (length > MAX_LINE_CHARACTERS ? Math.ceil(length / (MAX_LINE_CHARACTERS * 0.8)) : 0);
+
+/** A row's line, its cells written from column `first` (empty cells before its own first one). */
+function rowLine(row: SheetRow, first: number): string {
+  const lead = row.start > first ? `${Array.from({ length: row.start - first }, () => "").join(" | ")} | ` : "";
+  return `Row ${row.number}${row.hidden ? " (hidden)" : ""}: | ${lead}${row.cells.join(" | ")} |`;
+}
+
+/** The `Columns:` line of the columns `first` to `last`. */
+function columnsLine(first: number, last: number): string | undefined {
+  const count = last - first + 1;
+  if (count <= 0) return undefined;
+  return count <= MAX_LISTED_COLUMNS
+    ? `Columns: | ${Array.from({ length: count }, (_, index) => columnName(first + index)).join(" | ")} |`
+    : `Columns: ${columnName(first)} to ${columnName(last)}`;
+}
+
+/** Columns as a list of ranges: "D", "D, F to H". At most 50 ranges are named. */
+function columnRanges(columns: number[]): string {
+  const sorted = [...new Set(columns)].sort((left, right) => left - right);
+  const ranges: string[] = [];
+  for (let at = 0; at < sorted.length;) {
+    let end = at;
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end]! + 1) end++;
+    ranges.push(end === at ? columnName(sorted[at]!) : `${columnName(sorted[at]!)} to ${columnName(sorted[end]!)}`);
+    at = end + 1;
+  }
+  return ranges.length > 50 ? `${ranges.slice(0, 50).join(", ")}, …` : ranges.join(", ");
+}
+
+/**
+ * Fills vertical merges of labels (TOOLS-3, TXT-1, decision 38 M3): the cell a merged range
+ * starts with, when it holds a label (`isMergedLabel`), is written again in each row the range
+ * covers below it, in its own column; the other columns of a range are not filled, a number is
+ * never written again, nor is a cell that holds a value of its own. Ranges that overlap (Excel
+ * writes none) take the label of a cell as the file wrote it, never one filled. Gives the cells
+ * filled, by row and column.
+ */
+function fillMerges(rows: SheetRow[], merges: CellRange[]): Array<[row: SheetRow, column: number]> {
+  if (merges.length === 0 || rows.length === 0) return [];
+  const byNumber = new Map(rows.map((row) => [row.number, row]));
+  const last = rows.at(-1)!.number;
+  const written = (row: SheetRow | undefined, column: number) => (row && column >= row.start ? row.cells[column - row.start] ?? "" : "");
+  // The labels as the file wrote them, before any is filled.
+  const labels = merges.map((range) => {
+    const label = range.bottom > range.top ? written(byNumber.get(range.top), range.left) : "";
+    return isMergedLabel(label) ? label : undefined;
+  });
+  const filled: Array<[SheetRow, number]> = [];
+  const done = new Set<string>();
+  let steps = 0;
+  merges.forEach((range, index) => {
+    const label = labels[index];
+    if (label === undefined) return;
+    for (let number = range.top + 1; number <= Math.min(range.bottom, last); number++) {
+      if (++steps > MAX_FILL_STEPS) return;
+      const row = byNumber.get(number);
+      if (!row || written(row, range.left) !== "") continue;
+      const key = `${number}:${range.left}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      if (range.left < row.start) {
+        row.cells = [label, ...Array.from({ length: row.start - range.left - 1 }, () => ""), ...row.cells];
+        row.start = range.left;
+      } else {
+        while (row.start + row.cells.length <= range.left) row.cells.push("");
+        row.cells[range.left - row.start] = label;
+      }
+      filled.push([row, range.left]);
+    }
+  });
+  return filled;
+}
+
+/**
+ * The notes and comments of a sheet, as lines for its `Notes:` block: the threaded comments of
+ * Excel first, each `Note C3 (comment): …` and its replies `Note C3 (reply): …`, then the notes,
+ * `Note C3: …`. A threaded comment is also kept as a note, behind Excel's "[Threaded comment]"
+ * notice: that copy is left out when its comment is read, and its notice taken off otherwise.
+ * Empty when the sheet has none, or its parts cannot be read within the limits.
+ */
+async function readNotes(read: OfficeParts, part: string): Promise<string[]> {
+  const folder = part.slice(0, part.lastIndexOf("/"));
+  const file = part.slice(part.lastIndexOf("/") + 1);
+  const relationships = readRelationships(await read.small(`${folder}/_rels/${file}.rels`, undefined, true), folder);
+  let legacy: string | undefined;
+  let threaded: string | undefined;
+  for (const { target, type, external } of relationships.values()) {
+    if (external) continue;
+    if (/\/comments$/i.test(type)) legacy ??= target;
+    else if (/\/threadedComment$/i.test(type)) threaded ??= target;
+  }
+  const lines: string[] = [];
+  const commented = new Set<string>();
+  const add = (line: string) => {
+    if (lines.length < MAX_NOTES) lines.push(line);
+  };
+  const threadedXml = threaded ? await read.small(threaded, undefined, true) : undefined;
+  if (threadedXml) {
+    let current: { ref: string; reply: boolean; text: string[] } | undefined;
+    let inText = false;
+    readXml(threadedXml, {
+      open(name, attributes, empty) {
+        const tag = name.slice(name.indexOf(":") + 1);
+        if (tag === "threadedComment" && !empty) current = { ref: (attributes.ref ?? "").toUpperCase(), reply: attributes.parentId !== undefined, text: [] };
+        else if (tag === "text" && current && !empty) inText = true;
+      },
+      close(name) {
+        const tag = name.slice(name.indexOf(":") + 1);
+        if (tag === "text") inText = false;
+        else if (tag === "threadedComment" && current) {
+          const text = cellText(decodeEscapes(current.text.join("")));
+          if (cellAt(current.ref) && text) {
+            commented.add(current.ref);
+            add(`Note ${current.ref} (${current.reply ? "reply" : "comment"}): ${text}`);
+          }
+          current = undefined;
+        }
+      },
+      text(text) {
+        if (current && inText) current.text.push(text);
+      },
+    });
+  }
+  const legacyXml = legacy ? await read.small(legacy, undefined, true) : undefined;
+  if (legacyXml) {
+    let current: { ref: string; text: string[] } | undefined;
+    let inText = 0;
+    let inPhonetic = 0;
+    readXml(legacyXml, {
+      open(name, attributes, empty) {
+        const tag = name.slice(name.indexOf(":") + 1);
+        if (tag === "comment" && !empty) current = { ref: (attributes.ref ?? "").toUpperCase(), text: [] };
+        else if (tag === "rPh" && !empty) inPhonetic++;
+        else if (tag === "t" && current && !empty) inText++;
+      },
+      close(name) {
+        const tag = name.slice(name.indexOf(":") + 1);
+        if (tag === "t") inText = Math.max(0, inText - 1);
+        else if (tag === "rPh") inPhonetic = Math.max(0, inPhonetic - 1);
+        else if (tag === "comment" && current) {
+          const raw = decodeEscapes(current.text.join(""));
+          const notice = raw.trimStart().startsWith("[Threaded comment]");
+          if (cellAt(current.ref) && !(notice && commented.has(current.ref))) {
+            // Excel's notice, then "Comment:" and the comment, and "Reply:" before each reply.
+            const at = notice ? raw.search(/(^|\n)\s*Comment:/) : -1;
+            const text = cellText(notice ? (at === -1 ? raw.replace(/^\s*\[Threaded comment\]/, "") : raw.slice(at).replace(/^\s*Comment:/, "")) : raw);
+            if (text) add(`Note ${current.ref}: ${text}`);
+          }
+          current = undefined;
+        }
+      },
+      text(text) {
+        if (current && inText > 0 && inPhonetic === 0) current.text.push(text);
+      },
+    });
+  }
+  return lines;
+}
+
+/** A sheet as it was read, before its text is written. */
+type SheetRead = {
+  heading: string;
+  /** The rows read and held, and how many of them are kept: those after are not read. */
+  rows: SheetRow[];
+  keep: number;
+  facts: SheetFacts;
+  /** Whether every row of the sheet with a value is among `rows`, or counted in `facts.notRead`. */
+  counted: boolean;
+  /** Its notes, for a sheet read whole; undefined when they were not read. */
+  notes: string[] | undefined;
+  /** Notes the text had no room for. */
+  notesLeftOut: number;
+  /** The cells its merged ranges filled. */
+  filled: Array<[row: SheetRow, column: number]>;
+};
+
+/** The rows of a sheet that were not read: null when not all of them were counted. */
+const rowsNotRead = (sheet: SheetRead): number | null => (sheet.counted ? sheet.rows.length - sheet.keep + sheet.facts.notRead.rows : null);
+const firstNotRead = (sheet: SheetRead): number | undefined => (sheet.keep < sheet.rows.length ? sheet.rows[sheet.keep]!.number : sheet.facts.notRead.first);
+const lastNotRead = (sheet: SheetRead): number | undefined => sheet.facts.notRead.last ?? (sheet.keep < sheet.rows.length ? sheet.rows.at(-1)!.number : undefined);
+/** Whether rows of the sheet were not read, or may not have been. */
+const isPartial = (sheet: SheetRead) => rowsNotRead(sheet) !== 0;
+
+const count = (value: number) => value.toLocaleString("en-US");
+
+/** The line written where the rows of a sheet stop being read (TXT-6). */
+function notReadLine(sheet: SheetRead, why: string): string {
+  const missing = rowsNotRead(sheet);
+  const first = firstNotRead(sheet);
+  const last = lastNotRead(sheet);
+  if (sheet.keep > 0) {
+    if (missing === null) return `${NOT_READ} the rest of this sheet, after row ${count(sheet.rows[sheet.keep - 1]!.number)}, ${why}; its rows were not counted]`;
+    return `${NOT_READ} ${count(missing)} more ${missing === 1 ? "row" : "rows"} of this sheet, ${first === last ? `row ${count(first!)}` : `rows ${count(first!)} to ${count(last!)}`}, ${why}]`;
+  }
+  if (missing === null) return `${NOT_READ} this sheet, ${why}; its rows were not counted]`;
+  return `${NOT_READ} this sheet's ${count(missing)} ${missing === 1 ? "row" : "rows"} with values, ${first === last ? `row ${count(first!)}` : `rows ${count(first!)} to ${count(last!)}`}, ${why}]`;
+}
+
+/**
+ * The lines of a sheet's section after its heading, as kept: its `Columns:` line from the widest
+ * row kept, its rows, where its rows stop being read, its hidden columns, its autoFilter and its
+ * notes. `filled` gets the index among these lines of each row line with a cell filled, and the
+ * cell's index in its row.
+ */
+function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number, column: number]>): string[] {
+  const kept = sheet.rows.slice(0, sheet.keep);
+  if (kept.length === 0) return [isPartial(sheet) ? notReadLine(sheet, why) : NO_VALUES];
+  let first = sheet.facts.dimensionStart ?? 1;
+  let last = 0;
+  for (const row of kept) {
+    if (row.start < first) first = row.start;
+    if (row.start + row.cells.length - 1 > last) last = row.start + row.cells.length - 1;
+  }
+  const lines: string[] = [];
+  const columns = columnsLine(first, last);
+  if (columns) lines.push(columns);
+  const filledRows = new Map<SheetRow, number[]>();
+  for (const [row, column] of sheet.filled) filledRows.set(row, [...filledRows.get(row) ?? [], column]);
+  for (const row of kept) {
+    const at = filledRows.get(row);
+    if (at && filled) for (const column of at) filled.push([lines.length + 1, column - first]);
+    lines.push(rowLine(row, first));
+  }
+  if (isPartial(sheet)) lines.push(notReadLine(sheet, why));
+  const hidden: number[] = [];
+  for (const [from, to] of sheet.facts.hiddenColumns) for (let column = Math.max(from, first); column <= Math.min(to, last); column++) hidden.push(column);
+  if (hidden.length > 0) lines.push(`Hidden columns: ${columnRanges(hidden)}`);
+  const filter = sheet.facts.autoFilter;
+  if (filter) lines.push(`AutoFilter: ${filter.range}${filter.filtering.length > 0 ? `, filtering by ${filter.filtering.length === 1 ? "column" : "columns"} ${columnRanges(filter.filtering)}` : ""}`);
+  if (!isPartial(sheet) && sheet.notes && (sheet.notes.length > 0 || sheet.notesLeftOut > 0)) {
+    lines.push(NOTES_HEADING, ...sheet.notes);
+    if (sheet.notesLeftOut > 0) lines.push(`${NOT_READ} ${count(sheet.notesLeftOut)} more ${sheet.notesLeftOut === 1 ? "note" : "notes"}, past the most text kept from one file]`);
+  }
+  return lines;
 }
 
 export const xlsx: Extractor = async (bytes, input) => {
@@ -447,39 +820,165 @@ export const xlsx: Extractor = async (bytes, input) => {
   const read = officeReader(archive, "XLSX", bytes.byteLength, input);
   const workbook = await readWorkbook(read, Object.keys(archive.files));
   if (workbook.sheets.length === 0) throw new Error("This XLSX does not contain any sheets with cells.");
+  // A part that says it unpacks to more than is read from one file is refused before any of it is
+  // unpacked (TXT-6): its size is named, and nothing is read for seconds first.
+  for (const part of [workbook.sharedStrings, ...workbook.sheets.map((sheet) => sheet.part)]) {
+    const declared = part ? read.declaredSize(part) : undefined;
+    if (declared !== undefined && declared > read.unpackLimit) {
+      throw new Error(`This XLSX has a part that unpacks to ${megabytes(declared)} of XML, more than the ${megabytes(read.unpackLimit)} read from ${read.unpackLimit < MAX_OFFICE_XML ? "a file of its size" : "one file"}. Save the sheet you need as CSV, or split the workbook, and attach that.`);
+    }
+  }
   const strings = workbook.sharedStrings ? await readSharedStrings(read, workbook.sharedStrings) : [];
-  const sections: string[] = [];
   const tooMuch = () => new Error(read.limits.byTextLimit
     ? "This XLSX holds more text than is kept from one file. Split it, and attach the part you need."
     : "This XLSX holds more text than is read from one file. Split it, and attach the part you need.");
-  /** Counts a line of the text kept, and refuses the file past the limit. */
-  const kept = (text: string) => {
-    read.count.characters += text.length + 1;
-    if (read.count.characters > read.limits.maxCharacters) throw tooMuch();
+  // The text kept is counted in characters (the most held in memory) and in UTF-8 bytes with the
+  // line breaks ingest adds to long lines (the most kept, `maxTextBytes`), with a little room left
+  // for what ingest's cleaning may add. Past either, the rest is not read (TXT-6).
+  const maxBytes = read.limits.maxBytes ?? Number.POSITIVE_INFINITY;
+  const byteLimit = Number.isFinite(maxBytes) ? maxBytes - Math.min(4_096, Math.ceil(maxBytes / 1_000)) : Number.POSITIVE_INFINITY;
+  const charLimit = read.limits.maxCharacters;
+  /** Room kept free while rows are read, for the lines written after them. */
+  const reserve = Math.min(1_024, Math.floor(Math.min(byteLimit, charLimit) / 8));
+  let usedBytes = 0;
+  let usedCharacters = 0;
+  const fits = (characters: number, bytes: number) => usedCharacters + characters <= charLimit - reserve && usedBytes + bytes <= byteLimit - reserve;
+  const use = (characters: number, bytes: number) => {
+    usedCharacters += characters;
+    usedBytes += bytes;
   };
+  /** Why rows were not read: the text limit, or the most XML unpacked from one file. */
+  let why: string | undefined;
+  let countingSince: number | undefined;
+  const sheets: SheetRead[] = [];
   for (const [index, sheet] of workbook.sheets.entries()) {
     // The heading is text kept, as a row is: a workbook can have thousands of empty sheets.
     const heading = `## Sheet ${index + 1}: ${sheet.name.replace(/\s+/g, " ")}${sheet.hidden ? " (hidden sheet)" : ""}`;
-    kept(heading);
-    const lines: string[] = [];
-    const reader = sheetReader(workbook, strings, (text) => {
-      kept(text);
-      lines.push(text);
-    }, (characters) => {
-      if (read.count.characters + characters > read.limits.maxCharacters) throw tooMuch();
-    });
-    await read.stream(sheet.part, (piece) => reader.write(piece));
-    // A sheet with no value says so, rather than leaving its heading alone, or with its columns.
-    if (!lines.some((text) => text.startsWith("Row "))) {
-      for (const text of lines) read.count.characters -= text.length + 1;
-      lines.length = 0;
-      lines.push(NO_VALUES);
-      kept(NO_VALUES);
+    const headingBytes = bytesOf(heading) + 1 + (index > 0 ? 2 : 0);
+    if (why === undefined) {
+      if (fits(heading.length + 3, headingBytes)) use(heading.length + 3, headingBytes);
+      else why = "past the most text kept from one file";
     }
-    sections.push(`${heading}\n${lines.join("\n")}`);
+    const later = why !== undefined;
+    if (later) countingSince ??= Date.now();
+    const entry: SheetRead = { heading, rows: [], keep: 0, facts: { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } }, counted: false, notes: undefined, notesLeftOut: 0, filled: [] };
+    sheets.push(entry);
+    // The sheets after a cut are counted while the unpacking and the time allow; past that, not.
+    if (later && (read.spent() || Date.now() - countingSince! > COUNT_LATER_MS)) continue;
+    const reader = sheetReader(workbook, strings, {
+      keep(row) {
+        if (why !== undefined) return false;
+        const line = rowLine(row, Math.min(entry.facts.dimensionStart ?? 1, row.start));
+        const breaks = 1 + splitBreaks(line.length);
+        if (fits(line.length + breaks, bytesOf(line) + breaks)) {
+          use(line.length + breaks, bytesOf(line) + breaks);
+          return true;
+        }
+        why = "past the most text kept from one file";
+        return false;
+      },
+      holding(characters) {
+        if (why === undefined && fits(characters, characters)) return true;
+        why ??= "past the most text kept from one file";
+        return false;
+      },
+      ...(later ? { counted() { if (Date.now() - countingSince! > COUNT_LATER_MS) throw new CountTimeUp(); } } : {}),
+    }, later);
+    entry.facts = reader.facts;
+    entry.rows = reader.rows;
+    try {
+      await read.stream(sheet.part, (piece) => reader.xml.write(piece), { soft: true });
+      entry.counted = true;
+    } catch (error) {
+      if (error instanceof UnpackLimitReached) why ??= "past the most XML read from one file";
+      else if (!(error instanceof CountTimeUp)) throw error;
+    }
+    entry.facts = reader.facts;
+    entry.keep = entry.rows.length;
+    entry.filled = fillMerges(entry.rows, entry.facts.merges);
+    // The notes of a sheet read whole, while there is room for them.
+    if (!isPartial(entry) && entry.rows.length > 0 && !read.spent()) {
+      const notes = await readNotes(read, sheet.part);
+      entry.notes = [];
+      for (const [at, note] of notes.entries()) {
+        const breaks = 1 + splitBreaks(note.length);
+        const size = (at === 0 ? NOTES_HEADING.length + 1 : 0) + note.length + breaks;
+        const noteBytes = (at === 0 ? NOTES_HEADING.length + 1 : 0) + bytesOf(note) + breaks;
+        if (!fits(size, noteBytes)) {
+          entry.notesLeftOut = notes.length - at;
+          break;
+        }
+        use(size, noteBytes);
+        entry.notes.push(note);
+      }
+    }
     input?.onProgress?.({ done: index + 1, total: workbook.sheets.length, unit: "parts" });
   }
-  return { text: sections.join("\n\n"), pages: workbook.sheets.length };
+  if (why !== undefined && !sheets.some((sheet) => sheet.keep > 0)) {
+    // Nothing of the file could be kept: refused, as a file over the limits always was.
+    if (why.includes("XML")) throw new Error(read.unpackRefusal);
+    throw tooMuch();
+  }
+  // Written, then checked whole: the cells filled, the lines written after the rows and the
+  // empty cells before a row's own first one were not counted as the rows were read. While the text
+  // is past a limit, rows are left out from the end of the last sheet with rows kept; the sheets
+  // after it are then not read.
+  for (;;) {
+    const sections = sheets.map((sheet) => `${sheet.heading}\n${sheetLines(sheet, why ?? "past the most text kept from one file").join("\n")}`);
+    const text = sections.join("\n\n");
+    let excessCharacters = -charLimit;
+    let excessBytes = -byteLimit;
+    for (const line of text.split("\n")) {
+      const breaks = 1 + splitBreaks(line.length);
+      excessCharacters += line.length + breaks;
+      excessBytes += bytesOf(line) + breaks;
+    }
+    if (excessCharacters <= 0 && excessBytes <= 0) break;
+    why ??= "past the most text kept from one file";
+    const last = sheets.findLastIndex((sheet) => sheet.keep > 0);
+    if (last === -1) throw tooMuch();
+    const sheet = sheets[last]!;
+    // Every sheet after it is not read, whatever was read of it.
+    for (const after of sheets.slice(last + 1)) after.keep = 0;
+    // Rows left out from the end until what they took is gone, the line that says so counted.
+    let room = Math.max(excessCharacters, excessBytes) + 200;
+    let first = sheet.facts.dimensionStart ?? 1;
+    for (let at = 0; at < sheet.keep; at++) first = Math.min(first, sheet.rows[at]!.start);
+    while (sheet.keep > 0 && room > 0) {
+      const line = rowLine(sheet.rows[sheet.keep - 1]!, first);
+      room -= bytesOf(line) + 1 + splitBreaks(line.length);
+      sheet.keep--;
+    }
+  }
+  if (why !== undefined && !sheets.some((sheet) => sheet.keep > 0)) {
+    if (why.includes("XML")) throw new Error(read.unpackRefusal);
+    throw tooMuch();
+  }
+  // The text, with the line of each cell filled, and what was not read.
+  const filledCells: Array<[number, number]> = [];
+  let filledTotal = 0;
+  const sections: string[] = [];
+  let line = 1;
+  for (const sheet of sheets) {
+    const filled: Array<[number, number]> = [];
+    const lines = sheetLines(sheet, why ?? "past the most text kept from one file", filled);
+    filledTotal += filled.length;
+    for (const [at, column] of filled) if (filledCells.length < MAX_META_CELLS) filledCells.push([line + at, column]);
+    sections.push(`${sheet.heading}\n${lines.join("\n")}`);
+    line += lines.length + 2;
+  }
+  const partial = sheets.flatMap((sheet, index) => {
+    const missing = rowsNotRead(sheet);
+    if (missing === 0) return [];
+    const first = firstNotRead(sheet);
+    return [{ sheet: index + 1, rowsRead: sheet.keep, rowsNotRead: missing, ...(first !== undefined ? { firstRowNotRead: first } : {}) }];
+  });
+  return {
+    text: sections.join("\n\n"),
+    pages: workbook.sheets.length,
+    ...(filledTotal > 0 ? { filledCells: { cells: filledCells, total: filledTotal } } : {}),
+    ...(partial.length > 0 ? { partial: { sheets: partial.slice(0, MAX_PARTIAL_PARTS) } } : {}),
+  };
 };
 
 /** `decodeEscapes`, for tests. */

@@ -236,11 +236,13 @@ export type TotalHint = { line: number; kind: "formula" | "table" };
 export type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };
 
 /**
- * What of a document was not read (`DocumentMeta.partial`): each part cut short or left out, by
- * its number from 1 (a workbook's sheet), with the rows read and the rows not read (null when not
- * counted). New in 0.99.15.
+ * What of a workbook was not read (`DocumentMeta.partial`), when its text was past the most kept
+ * from one file: each sheet cut short or left out, by its number from 1, with the rows read (rows
+ * with a value, its header among them), the rows not read (null when they were not counted), and
+ * the first row not read, as Excel numbers it, when it is known. Holds no text of the file. New in
+ * 0.99.15.
  */
-export type PartialRead = { parts: Array<{ part: number; rowsRead: number; rowsNotRead: number | null }> };
+export type PartialRead = { sheets: Array<{ sheet: number; rowsRead: number; rowsNotRead: number | null; firstRowNotRead?: number }> };
 
 /** A value JSON can hold: what `DocumentMeta.appData` is made of. New in 0.10.2. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };

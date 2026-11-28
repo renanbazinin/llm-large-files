@@ -8,7 +8,7 @@ import type { CellList, DocumentMeta, ExtractedText, PartialRead, TableJoin, Tot
 export const MAX_META_CELLS = 4_096;
 /** The most lines `totalHints` and `tableJoins` list. */
 export const MAX_META_LINES = 4_096;
-/** The most parts `partial` lists. */
+/** The most sheets `partial` lists. */
 export const MAX_PARTIAL_PARTS = 4_096;
 /** The highest cell index a cell of a `CellList` may have (a row has at most 1,024 cells as a table is read). */
 const MAX_CELL_INDEX = 16_383;
@@ -60,15 +60,15 @@ function tableJoinsOf(given: unknown): TableJoin[] | undefined {
 
 function partialOf(given: unknown): PartialRead | undefined {
   if (typeof given !== "object" || given === null) return undefined;
-  const { parts } = given as { parts?: unknown };
-  if (!Array.isArray(parts) || parts.length === 0) return undefined;
-  const kept: PartialRead["parts"] = [];
-  for (const part of parts.slice(0, MAX_PARTIAL_PARTS)) {
-    const { part: number, rowsRead, rowsNotRead } = (part ?? {}) as { part?: unknown; rowsRead?: unknown; rowsNotRead?: unknown };
-    if (!isLine(number) || !isCount(rowsRead) || !(rowsNotRead === null || isCount(rowsNotRead))) return undefined;
-    kept.push({ part: number, rowsRead, rowsNotRead });
+  const { sheets } = given as { sheets?: unknown };
+  if (!Array.isArray(sheets) || sheets.length === 0) return undefined;
+  const kept: PartialRead["sheets"] = [];
+  for (const entry of sheets.slice(0, MAX_PARTIAL_PARTS)) {
+    const { sheet, rowsRead, rowsNotRead, firstRowNotRead } = (entry ?? {}) as { sheet?: unknown; rowsRead?: unknown; rowsNotRead?: unknown; firstRowNotRead?: unknown };
+    if (!isLine(sheet) || !isCount(rowsRead) || !(rowsNotRead === null || isCount(rowsNotRead)) || !(firstRowNotRead === undefined || isLine(firstRowNotRead))) return undefined;
+    kept.push({ sheet, rowsRead, rowsNotRead, ...(firstRowNotRead !== undefined ? { firstRowNotRead } : {}) });
   }
-  return { parts: kept };
+  return { sheets: kept };
 }
 
 /**
