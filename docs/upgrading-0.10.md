@@ -110,7 +110,12 @@ With both, the requests are still not 0.9's. These have no way back:
 - the `whole_file` hint of a `read_document` result cut short, and the `filter_note` of
   `aggregate_table`;
 - the declaration of `analyze_whole_document`, and the prompts of its part reads and merges (M8);
-- the card sizes "1.0M" and "1 MB".
+- the card sizes "1.0M" and "1 MB";
+- since 0.99.15, the tool arguments `include_prefixed` of `search_document` and
+  `include_total_rows`, `show_rows`, `join_pages` and `date_order` of `aggregate_table`, in every
+  request that declares those tools, the two corrected sentences of `aggregate_table`'s description
+  (its rows, its date filters) and "it reads every row it has" in the tool guide
+  ([From 0.99.14 to 0.99.15](./upgrading-0.99.md#from-09914-to-09915)).
 
 ## Behavior to check
 

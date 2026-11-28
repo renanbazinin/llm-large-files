@@ -657,7 +657,9 @@ Result:
 | `pages`, `continued_without_header` | optional | A PDF table read across pages ([below](#pdf-tables-across-pages)). New in 0.99.15. |
 | `older_version_note` | string, optional | The file was read by an older version of the library ([below](#files-read-by-an-older-version)). New in 0.99.15. |
 
-The fields of 0.99.15 come after those of 0.99.14, in the order of this table, each only when it
+The fields of 0.99.15 come after the other fields of 0.99.14 and before `note`, `groups` and
+`cite`, area by area: total rows, top rows, numbers (`dates_not_compared` among them), dates, the
+rows of a workbook (`coverage` first), PDF pages, then `older_version_note`. Each comes only when it
 has something to say: a result over a table that none of them applies to is what 0.99.14 returned.
 
 ```json
@@ -687,9 +689,15 @@ which has 6 sheets." or "Ambiguous sheet: the name given matches more than one o
 this workbook."; the model still gets them whole
 ([tool errors that quote the document](./events.md#tool-errors-that-quote-the-document)). `evidence` cites the header line and each
 group's lines, and since 0.99.15 the lines of `extreme_lines`, `top_rows` and the total rows. A
-result dropped to make room keeps its largest 30 groups, and since 0.99.15 its total rows, its
-printed total, how its dates were read, and what says its numbers leave rows out
-([`stubResult`](./ask.md#stubresultcall-result-hadfiles)).
+result dropped to make room keeps, besides `document`, `dropped: true` and its own note, `table`,
+`rows_matched`, `total_groups` and its first 30 groups, and since 0.99.15 `coverage`,
+`hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`,
+`date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`) and
+`printed_total_check` ([`stubResult`](./ask.md#stubresultcall-result-hadfiles)). It keeps no other
+field: not
+`possible_total_rows`, `top_rows`, the fields on numbers (`numbers_stored_as_text`,
+`formula_zeros_left_out`, `values_not_numbers`, …) or `dates_not_compared`. Its groups keep their
+values, so a column stored all as text still shows `sum: null`.
 
 A filter that orders a column (`>`, `>=`, `<`, `<=`) against a value that is not a number and
 names a column (its full name, the lower part of a joined header, or a letter when the filter's own
@@ -720,24 +728,36 @@ A row is a total when:
 - **or its label and the table say so.** The row's first cell with a value starts with סה"כ (in
   any of its spellings: סה״כ, סה''כ, סה'כ, סהכ, and with typographic quotes), סך הכל, סיכום, Total,
   Totals, Subtotal, Grand total, ends in "Total" ("Kansas Total", as Excel's Subtotal command
-  writes), or is "All" (pandas). "Totally Spies" and "Allianz" are not labels. Then:
-  - in a table with key columns (text columns the rows above fill), the row's key cells are empty,
-    and its label is the word alone, the word and a qualifier (כללי, לתשלום, general, due, a year,
-    a currency), or the word and a value of the rows it closes ("סה"כ צפון" after the rows of
-    צפון); or a number of the row is the sum of the rows above it. A row with no text at all is a
-    total when more than half of its numbers (ids and row numbers aside), a metric's among them,
-    are sums of the rows above it;
-  - in a narrow table, the label is exact, or a number of the row is the sum of the rows above it.
+  writes), or is "All" (pandas). "Totally Spies" and "Allianz" are not labels. The label is
+  exact when it is the word alone, the word and a qualifier (כללי, לתשלום, general, due, a year,
+  a currency), or the word and a value of the rows it closes ("סה"כ צפון" after the rows of
+  צפון; for "Kansas Total", "Kansas" must be a value of the rows above). Then:
+  - in a table with key columns (text columns other than the label's that 90% of the rows above
+    fill, from 2 rows on), at least one of the row's key cells is empty (any one, not all of
+    them), and its label is exact, or a number of the row is the sum of the rows above it, or the
+    label starts with a Hebrew total word (סה"כ, סך הכל, סיכום), whatever follows it: "סה"כ הוצאות
+    משרד" with an empty key cell is a total, where "Total office spend" with no sum is only a
+    possible one. A row with no text at all is a total when more than half of its numbers (ids and
+    row numbers aside), a metric's among them, are sums of the rows above it;
+  - in a narrow table (no key columns), the label is exact, or a number of the row is the sum of
+    the rows above it. "All" and "סיכום" alone are names too (a bundle, a summary task): they need
+    the sum;
+  - a label after a year or a date (`2024 | סה"כ | 300`), in any table: when the row's first cells
+    are numbers or dates, none of them in an id column, the label is the first cell after them
+    that does not start with a digit. It needs to be exact, or the sum; a row with neither is data.
 
   A sum matches within half a unit of the decimals it is written with, over the rows since the
-  last total, all the rows above, or the subtotals above. A cell filled from a merged cell above it
-  counts as empty.
+  last total, all the rows above, or the subtotals above; for a row with a total word, over 2 rows
+  or more under a Hebrew word and 3 or more under an English one. A cell filled from a merged cell
+  above it counts as empty.
 
 A row that only looks like a total stays in the metrics, and is listed in `possible_total_rows`:
 an average row (ממוצע, Average), a VAT row (מע"מ) or a carried-forward row; a label with no sum of
-the rows above in a narrow table ("Total Energies" with 350 after 100 and 250); a label on a row
-whose key cells are filled. A row whose amount happens to be the sum of 3 rows or more above it,
-with such a label, is taken for a total: it is listed with its values, so the model can see it.
+the rows above in a narrow table ("Total Energies" with 350 after 100 and 250, a sum of 2 rows
+only); an English label that is not exact, with an empty key cell and no sum; the word alone or
+with a qualifier on a row whose key cells are all filled. A row whose amount happens to be the sum
+of 3 rows or more above it, with such a label, is taken for a total: it is listed with its values,
+so the model can see it.
 
 ```json
 {
@@ -819,6 +839,9 @@ cells, so they reach events only inside the result, with `eventResults: true`.
 
 The text-stored numbers and formula zeros need a workbook uploaded with 0.99.15
 (`DocumentMeta.textNumberCells`, `formulaZeros`); in an older one they are numbers, as before.
+"Always reported" holds for the result the model gets: a result shortened later to make room keeps
+none of these fields, only its groups, where a column stored all as text still shows `sum: null`
+([above](#aggregate_table)).
 
 ### Dates
 
@@ -885,10 +908,12 @@ when a column it uses, or an ambiguous filter value on it, turns out to be in th
 | `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie`, `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
 | `date_filters` | Each filter value written day and month first, as `{ column, op, value, read_as, how }`: `read_as` is ISO (or null when it fits only the other order of a given order), and `how` says why, as "only day-first fits", "the same date either way", "month-first, as most of the column's dates prove", "…, the order the file was uploaded with", "…, the default: no date of the column shows the order". |
 | `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). |
-| `dates_not_compared`, `dates_not_compared_note` | Cells a date filter could not read, with samples. |
+| `dates_not_compared`, `dates_not_compared_note` | Cells a date filter could not read: `{ "<column>": { count, samples } }`, up to 3 samples as `{ line, value }`. |
 
-These fields name cells by their line, and quote only the model's own filter values. A shortened
-result keeps them.
+`date_order`, `date_filters` and `date_note` name cells by their line, and quote only the model's
+own filter values; a result shortened to make room keeps them. `dates_not_compared` quotes cells
+(its samples): it reaches events only inside the result, with `eventResults: true`, and a shortened
+result does not keep it.
 
 ### Workbooks
 
@@ -1668,8 +1693,9 @@ throws.
 | `pages` and `total_pages` (view_pages) | ` — got page 2` or ` — got pages 2-3` when the label does not end with the pages shown, else `""` |
 | anything else (an overview, a cut result) | `""` |
 
-Since 0.99.15 a count over a workbook read in part ends in `, partial`: a search with
-`partial_note`, an aggregate with `coverage.complete: false`, and a whole-file read with
+Since 0.99.15 a count over a workbook read in part ends in `, partial`: an exact or regex search
+with `partial_note` (a keyword search's ` — 3 passages` does not, though its result has
+`partial_note` too), an aggregate with `coverage.complete: false`, and a whole-file read with
 `file_read_in_part` (`, incomplete` and `, notes only` win over it). Steps never carry
 the new fields that quote cells: `forms`, total rows, top rows, samples.
 

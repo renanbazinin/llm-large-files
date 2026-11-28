@@ -2128,7 +2128,8 @@ with the code of its words ([`ingestErrorCodeOf`](#ingesterrorcodeofmessage)):
 - `Reading DOCX, PPTX and XLSX files needs the optional dependency "jszip".` (until 0.8.0: `Reading DOCX and PPTX files …`)
 - `This DOCX does not contain word/document.xml.`, `This PPTX does not contain any slides.`, `This XLSX does not contain xl/workbook.xml.` and `This XLSX does not contain any sheets with cells.`
 - `This XLSX has more than 2,097,152 different texts, more than a workbook holds. It may be built to exhaust the server, so it is not read.`
-- `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`maxTextBytes`; `… than is read from one file.` past 32 million characters)
+- `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`maxTextBytes`; `… than is read from one file.` past 32 million characters, or when its shared strings alone pass them; since 0.99.15 a workbook whose rows pass the limit is read in part, and this is said only when not one row fits)
+- `This XLSX has a part that unpacks to <n> MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` (new in 0.99.15, code `"too_much_text"`: the size the workbook's ZIP directory gives for its shared strings or a sheet, before any of it is unpacked; `… read from a file of its size.` when a small file's limit is lower than 128 MB)
 - `This DOCX unpacks to more than <n> MB, over 100 times its size. A file that grows that much is not read: it may be a zip bomb. Save it as text or PDF, and attach that.` (past the first 16 MB; `PPTX` for a presentation)
 - `This DOCX unpacks to more than 128 MB of XML, more than is read from one file. Save it as text or PDF, and attach that.`
 - `This PDF has <n> pages, more than the <m> read from one file. Split it, and attach the part you need.` (`maxPdfPages`, before any page is read)

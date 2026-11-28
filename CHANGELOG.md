@@ -50,11 +50,14 @@ search finds a Hebrew word with its prefixes and a number in its written forms; 
 
 Code written for 0.99.14 compiles, with one exception:
 
-- **`DocumentMeta` and `ExtractedText` have more optional keys:** `partial`, `filledCells`,
-  `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros` and `dateFormats`,
-  and on `DocumentMeta` also `dateOrder` and `tableProfile`. A `Record<keyof DocumentMeta, …>` fails
-  with TS2739. **What to do:** add the keys. A `DocumentMeta` or an `ExtractedText` built by hand
-  needs none of them: they are optional.
+- **Some types have more optional keys:** `DocumentMeta` and `ExtractedText` have `partial`,
+  `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros` and
+  `dateFormats`, and `DocumentMeta` also `dateOrder` and `tableProfile`; `LargeFilesOptions` and
+  `IngestInput` have `dateOrder`; the options of the adapters (`GeminiModelOptions`,
+  `GeminiOwnOptions`, `OpenAiCompatibleOptions`, `OpenAiResponsesOptions`, `AnthropicOptions`) have
+  `outputLimits`. A `Record<keyof DocumentMeta, …>` fails with TS2740 (TS2739 when fewer keys are
+  missing, TS2741 when one is, as for `LargeFilesOptions`). **What to do:** add the keys. A value of
+  these types built by hand needs none of them: they are optional.
 
 These changes in behavior may need a line in an application. The first three are the breaking
 defaults this version was planned with.
@@ -66,7 +69,7 @@ defaults this version was planned with.
   with its values, and checks the table's printed total against its rows. `rows_read` still counts
   them. **Who:** tests that pin an aggregate's numbers over a sheet with a total row. **What to do:**
   nothing in most apps. The model can pass `include_total_rows: true` to count them, as 0.99.14 did
-  ([Total and subtotal rows](./docs/reference/tools.md#total-and-subtotal-rows)).
+  ([Total and subtotal rows](docs/reference/tools.md#total-and-subtotal-rows)).
 - **Dates written day and month first are read as dates, in each column's own order, day first by
   default.** A filter, a `:month` group, `min`, `max` and `order_by: "key"` read `14/03/2026`,
   `14.03.2026` and `2.4.2026` as dates. A column whose cells show the order (`25/04/2026` fits only
@@ -74,14 +77,14 @@ defaults this version was planned with.
   columns of its table, then from the rest of the file. With no proof anywhere, `03/04/2026` is 3
   April. **Who:** a deployment whose users write month first (the United States). **What to do:**
   `createLargeFiles({ dateOrder: "month-first" })`, or `ingest({ dateOrder })` for a file whose order
-  you know ([Dates](./docs/reference/tools.md#dates)).
+  you know ([Dates](docs/reference/tools.md#dates)).
 - **Numbers a workbook stores as text are left out of its sums, as Excel's SUM leaves them out.**
   The result always says how many it left out, with samples and a note, so an amount column stored
   as text gives `sum: null` and `numbers_stored_as_text`, never a silent 0. The same goes for the
   cached zeros of formulas in a workbook that asks to be calculated when it is opened
   (`fullCalcOnLoad`, as XlsxWriter and openpyxl write). Only for workbooks uploaded with 0.99.15.
   **What to do:** nothing; a test that pins such a sum changes
-  ([Numbers](./docs/reference/tools.md#numbers)).
+  ([Numbers](docs/reference/tools.md#numbers)).
 - **Documents stored by an older version keep their text.** XLSX, DOCX and PDF documents ingested
   by 0.99.15 have `textVersion: 2` (and `result.sources[].textVersion` is 2 for them); other formats
   stay 1. `aggregate_table` and `read_document` add `older_version_note` to their result for a
@@ -99,26 +102,37 @@ defaults this version was planned with.
 - **The request bytes change.** The model is sent four new arguments of `aggregate_table`
   (`include_total_rows`, `show_rows`, `join_pages`, `date_order`), one of `search_document`
   (`include_prefixed`), two corrected sentences of `aggregate_table`, and " it has" in the tool
-  guide's table line. A provider's prompt cache misses once for each conversation. Files uploaded
-  with 0.99.15 also change what is sent: the card of a CSV file or a workbook gets a profile of its
-  tables, a workbook's text its new lines, a Word table its merged labels. **Who:** tests that pin
-  request bodies or `declarationsFor(names)`. **What to do:** record them again. In the library's
-  own evals, 94 of 96 recordings change at their first request; the tool results and texts that
-  change are listed in [Changed](#changed-what-works-differently).
+  guide's table line:
+  - `aggregate_table`'s description says "Its numbers are exact, as it reads every row it has (it
+    says when a file was read in part)", where it said "as it reads every row";
+  - its `filters` say "Numbers compare as numbers, dates as dates (ISO, or day and month in the
+    column's order), other text ignoring case.", where they said "ISO dates (2026-03-01) as text";
+  - the guide's line on tables says "use aggregate_table: it reads every row it has", where it said
+    "it reads every row".
+
+  The declarations of `search_document` and `aggregate_table` grow from 4,951 to 6,033 bytes of
+  JSON (1,082 more, about 300 tokens), and those of all six tools from 7,907 to 8,989, in each
+  request that declares them. A provider's prompt cache misses once for each conversation. Files
+  uploaded with 0.99.15 also change what is sent: the card of a CSV file or a workbook gets a
+  profile of its tables, a workbook's text its new lines, a Word table its merged labels. **Who:**
+  tests that pin request bodies or `declarationsFor(names)`. **What to do:** record them again. In
+  the library's own evals, 94 of 96 recordings change at their first request; the tool results and
+  texts that change are listed in [Changed](#changed-what-works-differently).
 - **A workbook with more text than `maxTextBytes` is read in part, not refused.** Its rows are kept
   up to the limit, a `[Not read: …]` line says where they stop, and `meta.partial` says what was not
   read; every tool and the card say so to the model. Before, it was refused with "This XLSX holds
   more text than is kept from one file" (code `"too_much_text"`). It is still refused when not one
   row fits, and at once when a part of it says, in its ZIP directory, that it unpacks to more than
   is read from one file (128 MB, less for a small file). **Who:** apps that counted on the refusal. **What to do:** read `meta.partial` to tell
-  the user ([A file read in part](./docs/reference/tools.md#a-file-read-in-part)).
+  the user ([A file read in part](docs/reference/tools.md#a-file-read-in-part)).
 - **More of a file reaches the model, and some of it without `onToolResult`.** The card of a CSV
   file or a workbook now names each column's commonest values and its smallest and largest, and a
   workbook's text holds its cell notes and comments. Tool results have new fields that quote cells:
-  `total_rows_left_out`, `top_rows`, `values_not_numbers_samples`, the samples of
-  `numbers_stored_as_text` and `values_not_compared`, the `forms` of a search, the
+  `total_rows_left_out`, `total_rows_counted` and `possible_total_rows` (labels and values),
+  `top_rows`, `values_not_numbers_samples`, the samples of `numbers_stored_as_text`,
+  `values_not_compared` and `dates_not_compared`, the `forms` of a search, the
   `running_header_example`, the overview's `tables`. **Who:** apps that mask data. A hook that masks
-  every string of a result, as the sample of [Security](./docs/security.md#tool-results-ontoolresult)
+  every string of a result, as the sample of [Security](docs/security.md#tool-results-ontoolresult)
   does, covers the new fields; one that masks named fields needs them added. Cards skip the hook:
   mask at ingest.
 
@@ -127,7 +141,7 @@ defaults this version was planned with.
 - **`LargeFilesOptions.dateOrder`** (`"day-first"`, the default, or `"month-first"`): the order
   `aggregate_table` falls back on for a date column that nothing proves. It never overrides a
   proof. Another value is a `TypeError` from `createLargeFiles`
-  ([reference](./docs/reference/library.md#largefilesoptions)).
+  ([reference](docs/reference/library.md#largefilesoptions)).
 
   ```ts
   import { createLargeFiles, FileDocumentStore } from "llm-large-files";
@@ -139,12 +153,12 @@ defaults this version was planned with.
 - **`IngestInput.dateOrder`**: the order of one file's dates, when your application knows it (a
   file of a system it knows, a user's own setting). Kept as `DocumentMeta.dateOrder`; every date
   column of the file is read in it, none is inferred, and the cells that fit only the other order
-  are reported ([reference](./docs/reference/library.md#ingestinput)).
+  are reported ([reference](docs/reference/library.md#ingestinput)).
 - **`aggregate_table` arguments** the model may pass: `include_total_rows`, `show_rows` (1 to 50:
   the rows with the largest value of the first metric, the smallest for `min`), `join_pages`
   (`false` reads each page of a PDF apart) and `date_order`. Its description tells the model to pass
   `date_order` only when the document or the user's question says how the dates are written, never
-  from the language of the question ([`aggregate_table`](./docs/reference/tools.md#aggregate_table)).
+  from the language of the question ([`aggregate_table`](docs/reference/tools.md#aggregate_table)).
 - **`aggregate_table` result fields**, each only when it has something to say:
   - total rows: `total_rows_left_out` (or `total_rows_counted`), `possible_total_rows`,
     `printed_total_check`, `total_rows_note`;
@@ -159,14 +173,14 @@ defaults this version was planned with.
   - PDF: `pages` and `continued_without_header` for a table joined across pages;
   - `older_version_note`.
 
-  The [tools reference](./docs/reference/tools.md#aggregate_table) lists each one.
+  The [tools reference](docs/reference/tools.md#aggregate_table) lists each one.
 - **`search_document`**: `include_prefixed` (count a Hebrew word's forms with a prefix that are
   often other words); new result fields `exact_form_lines`, `lines_with_all_forms`, `forms`,
   `forms_not_listed`, `forms_note`, `running_header_lines`, `running_header_example`,
   `running_header_note` and `partial_note`
-  ([Hebrew prefixes](./docs/reference/tools.md#hebrew-prefixes),
-  [Numbers in their written forms](./docs/reference/tools.md#numbers-in-their-written-forms),
-  [Running headers and footers](./docs/reference/tools.md#running-headers-and-footers)).
+  ([Hebrew prefixes](docs/reference/tools.md#hebrew-prefixes),
+  [Numbers in their written forms](docs/reference/tools.md#numbers-in-their-written-forms),
+  [Running headers and footers](docs/reference/tools.md#running-headers-and-footers)).
 - **`get_document_overview`**: `tables` (each table's lines, header and rows), `tables_total`,
   `lines_cut` and `partial`. **`read_document`**: `older_version_note`, and an end note for a file
   read in part. **`analyze_whole_document`**: `file_read_in_part`.
@@ -175,18 +189,18 @@ defaults this version was planned with.
   `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`,
   `formulaZeros`, `dateFormats` and `tableProfile`, and the public types `DateOrder`, `CellList`,
   `TotalHint`, `TableJoin`, `PartialRead` and `TableProfile`
-  ([`DocumentMeta`](./docs/reference/library.md#documentmeta)). No `metaVersion` change: 0.99.14
+  ([`DocumentMeta`](docs/reference/library.md#documentmeta)). No `metaVersion` change: 0.99.14
   ignores them.
 - **`ExtractedText`** takes the same fields but `dateOrder` and `tableProfile`, with lines of the extractor's own
   text, and the built-in PDF extractor returns `tableJoins` and `runningLines`. An extractor that
   wraps a built-in one and keeps its text passes them on
-  ([`ExtractedText`](./docs/reference/library.md#extractedtext)).
+  ([`ExtractedText`](docs/reference/library.md#extractedtext)).
 - **`createOutputLimits()` and an `outputLimits` option** on `gemini()`, `askGemini()`,
   `createGeminiGenerateText()`, `openAiCompatible()`, `openAiResponses()` and `anthropic()`
-  ([reference](./docs/reference/gemini.md#createoutputlimits)). A part read that a thinking model
+  ([reference](docs/reference/gemini.md#createoutputlimits)). A part read that a thinking model
   cut off is asked again with `THINKING_OUTPUT_TOKENS`, and later part reads start there. That was
   learned once per process, so one test that faked such a reply changed the requests of the tests
-  after it. Give each test its own memory ([Testing](./docs/guides/testing.md#part-reads-that-learn-a-limit)).
+  after it. Give each test its own memory ([Testing](docs/guides/testing.md#part-reads-that-learn-a-limit)).
   It is exported by `llm-large-files` and by each adapter's entry point.
 
 ### Changed: what works differently
@@ -204,7 +218,7 @@ defaults this version was planned with.
     are written with their own formula, where they were empty.
 - **A Word table's merged cells** (`w:vMerge`) carry the label of the merge's first cell.
 - **The card of a CSV file or a workbook** has a `Tables (each column: …)` block: each column's
-  type, its number of values, its smallest and largest, and its commonest values.
+  type, how many different values it has, its smallest and largest, and its commonest values.
 - **`aggregate_table`:**
   - an average is rounded to the input's decimals plus 2 (`1460.59090909091` is now `1460.59`), and
     a sum is exact;
@@ -229,10 +243,13 @@ defaults this version was planned with.
   - `section` comes from a list known to be complete, or is left out, and `table_headers` gives a
     table's real header rows, never a title line.
 - **`get_document_overview`** cuts long lines to fit, before it falls back to a cut JSON prefix.
-- **Steps** end in ", partial" for a search or an aggregate of a file read in part.
+- **Steps** end in ", partial" for an exact or regex search of a file read in part (one with
+  `partial_note`; a keyword search's step does not), an aggregate with `coverage.complete: false`,
+  and a whole-file read with `file_read_in_part`.
 - **In the library's evals**, 47 of 96 recordings get other tool results or texts, each from one of
-  the changes above: the budget workbook's `Columns:` line (12), the HR policy's merged labels (20),
-  table profiles on cards (14), the averages (2), a CSV file's header (1) and the overview (2).
+  the changes above (some recordings have two causes, so the counts add up to more than 47): the
+  budget workbook's `Columns:` line (12), the HR policy's merged labels (20), table profiles on
+  cards (14), the averages (2), a CSV file's header (1) and the overview (2).
 - **The evals** (for contributors): each case has its own memory of output limits. `npm run
   eval:replay` runs 8 cases at once by default (it ran one at a time, in the order of the cases),
   `--cases <id>` replays any case alone, and `--order reverse` runs them backwards. Two Gemini 3.8

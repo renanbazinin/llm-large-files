@@ -1638,9 +1638,14 @@ true }`, with no `callId`, since no tool call showed it.
 | `pages` | The pages it looked at (`view_pages`), or the pages those lines are on, where the tool said. |
 | `query` | What was searched for, or the task of a whole-file read. |
 | `mode` | `"keywords"`, `"exact"` or `"regex"`, for a search. |
-| `totalMatchingLines` | For an exact or regex search: how many lines match in the whole file, often more than were shown. |
+| `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
+
+"Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
+that is the part read: `whole` and `totalMatchingLines` do not say so, the document's
+[`DocumentMeta.partial`](./library.md#documentmeta) does (the model is told in the card and in each
+tool result).
 
 ```ts
 import { mergeRanges, type AskResult, type NumberRange } from "llm-large-files";

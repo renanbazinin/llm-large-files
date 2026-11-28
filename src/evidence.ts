@@ -23,9 +23,12 @@ export type Evidence = {
   query?: string;
   /** "keywords", "exact" or "regex", for a search. */
   mode?: string;
-  /** For an exact or regex search: how many lines match in the whole file. More than were shown, often. */
+  /**
+   * For an exact or regex search: how many lines match in the whole stored text of the file (for a
+   * workbook read in part, the part read: see `DocumentMeta.partial`). More than were shown, often.
+   */
   totalMatchingLines?: number;
-  /** True for a whole-file read: other model calls read every line, and the model saw their answer. */
+  /** True for a whole-file read: other model calls read every line stored, and the model saw their answer. */
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;

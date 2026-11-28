@@ -557,8 +557,10 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
 
 | Code of yours | The error | What to write |
 |---|---|---|
-| A `Record<keyof DocumentMeta, …>` | TS2739: `dateOrder`, `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`, `dateFormats` and `tableProfile` are missing | Add the keys. A `DocumentMeta` built by hand needs none of them: they are optional |
-| A `Record<keyof ExtractedText, …>` | TS2739: the same keys but `dateOrder` and `tableProfile` | Add the keys |
+| A `Record<keyof DocumentMeta, …>` | TS2740: `dateOrder`, `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`, `dateFormats` and `tableProfile` are missing | Add the keys. A `DocumentMeta` built by hand needs none of them: they are optional |
+| A `Record<keyof ExtractedText, …>` | TS2740: the same keys but `dateOrder` and `tableProfile` | Add the keys |
+| A `Record<keyof LargeFilesOptions, …>` or `Record<keyof IngestInput, …>` | TS2741: `dateOrder` is missing | Add the key |
+| A `Record<keyof …>` of an adapter's options (`GeminiModelOptions`, `GeminiOwnOptions`, `OpenAiCompatibleOptions`, `OpenAiResponsesOptions`, `AnthropicOptions`) | TS2741: `outputLimits` is missing | Add the key |
 
 ### Behavior to check in 0.99.15
 
@@ -593,8 +595,9 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
 - **Rolling deploys:** a 0.99.14 server that reads a workbook uploaded by 0.99.15 names only its
   sheet in a source, and its `aggregate_table` skips the rows Excel hides (`Row 12 (hidden):`).
   Finish the rollout before it matters ([Rolling deploys](#rolling-deploys)).
-- **The request bytes change:** new arguments of `aggregate_table` and `search_document`, two
-  corrected sentences, a word in the tool guide, a profile of the tables on the card of a CSV file
+- **The request bytes change:** new arguments of `aggregate_table` and `search_document` (their
+  declarations grow by 1,082 bytes, about 300 tokens), two corrected sentences, two words in the
+  tool guide ("it reads every row it has"), a profile of the tables on the card of a CSV file
   or a workbook, and the new lines of a workbook's text. Prompt caches miss once for each
   conversation. Record again the request bodies your tests pin.
 - **A workbook past `maxTextBytes` is read in part**, not refused; `meta.partial` says what was not
