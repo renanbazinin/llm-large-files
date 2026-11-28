@@ -17,8 +17,20 @@ import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml
  * files are. A cell holds the value Excel last computed for it (a formula without one is written
  * as `=` and the formula); a date as 2026-11-10 (with the time when it has one), an elapsed time
  * as its hours in total (36:00), a percentage as 12.5%, a number as Excel stores it, to 15
- * significant digits. Empty rows are left out. Nothing is cut short: every row of every sheet is
- * written, within the limits on text that every file has.
+ * significant digits. Empty rows are left out.
+ *
+ * Since 0.99.15 (XLSX text version 2):
+ * - the `Columns:` line covers the widest row, whatever `<dimension>` says (TXT-6);
+ * - a row Excel hides is written `Row 12 (hidden): | … |` (TXT-5);
+ * - the label of a merged range is written again in each row the range covers below it, in its
+ *   own column; numbers and merges across are not (TOOLS-3, `fillMerges`), and the cells filled are
+ *   listed in `filledCells`;
+ * - after a sheet's rows come, each only when the sheet has one: where its rows stop being read
+ *   ("[Not read: …]"), its hidden columns ("Hidden columns: D"), its autoFilter ("AutoFilter:
+ *   A1:D5"), and its notes and comments ("Notes:", then "Note C3: …"), so that no row line moves;
+ * - a workbook with more text than is kept from one file is read in part, not refused (TXT-6): its
+ *   rows are kept up to the limit, counted in UTF-8 bytes, and the rest are counted, not kept; a
+ *   later sheet keeps its heading, with a "[Not read: …]" line, and `partial` says what was not read.
  */
 
 /** The shared strings of a workbook, at most: Excel's rows (1,048,576) times two. */

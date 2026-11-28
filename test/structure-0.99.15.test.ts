@@ -11,7 +11,7 @@ import { extractText } from "../src/extract.js";
 import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
 import { renderCard, renderInline } from "../src/plan.js";
 import { SearchableDocument } from "../src/search.js";
-import { chooseSheet, isSheetLine, noSuchSheet } from "../src/table-rows.js";
+import { chooseSheet, isSheetLine, noSuchSheet, rowsResultFields } from "../src/table-rows.js";
 import { eventErrorTextOf, toolResultSummary } from "../src/tools.js";
 import type { DocumentFormat, DocumentMeta } from "../src/types.js";
 import { REL, RELS, S } from "./xlsx-fixtures.js";
@@ -391,8 +391,11 @@ describe("rows split at 2,000 characters (TOOLS-13)", () => {
     const meta = { wrappedLines: 1 };
     const result = await aggregateTable(doc("csv", csv, meta), { metrics: ["sum:Amount"] });
     expect([result.rowsRead, result.groups[0]!.values["sum:Amount"], result.rows]).toEqual([1, 20, { rowsNotJoined: 1 }]);
-    const { files } = await library("x.csv", new TextEncoder().encode("a,b\n1,2"));
-    expect(files).toBeDefined();
+    expect(rowsResultFields(result.rows, { format: "csv" } as DocumentMeta)).toEqual({ coverage: { complete: false, rows_not_read: 1, note: "1 row is longer than 2,000 characters, and could not be read whole, so it was left out of these numbers: tell the user so." } });
+    // A `| cell |` row of another document, by its last "|".
+    const pipes = ["| Text | Amount |", `| ${"q".repeat(1_995)} `, "| 9 |", "| b | 1 |"].join("\n");
+    const table = await aggregateTable(doc("docx", pipes, { wrappedLines: 1 }), { metrics: ["sum:Amount"] });
+    expect([table.rowsRead, table.groups[0]!.values["sum:Amount"], table.tables]).toEqual([2, 10, 1]);
   });
 });
 
