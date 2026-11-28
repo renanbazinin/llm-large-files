@@ -155,7 +155,7 @@ export async function runQuestion(options: { hookFor: (callId: string) => string
       if (options.fail) { hooks.onText?.(ANSWER.slice(0, 120)); return Object.assign(new Error("The connection was reset."), { status: 0, kind: "unreachable" }); }
       return says(ANSWER);
     },
-  ], { generateText: reader, contextTokens: options.tight ? 16_000 : 200_000 });
+  ], { generateText: reader, contextTokens: options.tight ? 15_800 : 200_000 });
   const removed = new Set<string>();
   const events: AskEvent[] = [];
   const asked: AskOptions = {

@@ -1,0 +1,366 @@
+// The tables of a document at a glance, new in 0.99.15:
+// - `get_document_overview` lists each table with its header and its number of rows, the tables of
+//   DOCX, PDF and other documents too (TOOLS-10), read from the stored text when it is called;
+// - the card of a CSV file or a workbook gives a profile of each table (S10): its rows, and for
+//   each column its type, how many values it has, its smallest and largest, and its commonest
+//   values. The profile is made once, at upload, and kept in `DocumentMeta.tableProfile`.
+// Both read the tables as `aggregate_table` does (src/table-rows.ts), and decide each header by its
+// rule (`headerRowsOf`). Both hold text of the document (column names, values): they reach the model
+// and, like the outline, an event only with `eventResults: true` (principle 9). A card skips
+// `onToolResult` (decision 14).
+import type { TimeSlicer } from "./pause.js";
+import { scanSource, type DocumentSource } from "./search.js";
+import { headerSplit, type HeaderRow } from "./search-sections.js";
+import { columnLetter } from "./table-columns.js";
+import { ISO_DATE } from "./table-dates.js";
+import { parseNumber, tidy } from "./table-numbers.js";
+import { csvSeparator, joinHeaderRows, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
+import { sliceWhole } from "./text.js";
+import type { DocumentFormat, TableProfile } from "./types.js";
+
+/** The rows held to decide a table's header, as `aggregate_table` holds them. */
+const HEADER_ROWS_HELD = 20;
+/** Tables and columns a profile describes, at most; the others are counted. */
+export const MAX_PROFILE_TABLES = 10;
+export const MAX_PROFILE_COLUMNS = 12;
+/** Columns of a table whose cells are read for a profile, at most: those past it are counted only. */
+const MAX_TRACKED_COLUMNS = 32;
+/** Distinct values told apart in a column: past it, the column has "more than" this many, and no commonest values. */
+const MAX_DISTINCT = 1_000;
+/** Commonest values kept for a column: all of them when it has at most `ALL_VALUES`, else `TOP_VALUES`. */
+const TOP_VALUES = 3;
+const ALL_VALUES = 5;
+/** A value, a column name or a table name of a profile is cut to this many characters. */
+const MAX_PROFILE_TEXT = 32;
+/** Tables an overview lists, at most. */
+const MAX_OVERVIEW_TABLES = 50;
+/** A header an overview gives is cut to this many characters. */
+const MAX_OVERVIEW_HEADER = 300;
+
+/** A table met while the text is read: where it is, its first rows (for its header), and its rows. */
+type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[] };
+
+/**
+ * Reads the tables of a document's stored text, line by line, as src/table-rows.ts reads them: a CSV
+ * file (its separator from its first 20 lines that are not blank, a quoted field across lines), the
+ * sheets of a workbook ("## Sheet N: name", then "Row N:" lines), or the runs of `| cell |` lines of
+ * any other document, the separator rows of Markdown skipped. `onRow` gets each row below a table's
+ * header, once the header is decided.
+ */
+class TableWalker {
+  readonly tables: WalkedTable[] = [];
+  private current?: WalkedTable;
+  private separator?: string;
+  private readonly firstLines: Array<{ text: string; line: number }> = [];
+  private open?: { fields: string[]; field: string; line: number; lines: number };
+
+  constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[]) => void) {}
+
+  line(text: string, line: number): void {
+    if (this.kind === "csv") this.csvLine(text, line);
+    else if (this.kind === "sheets") this.sheetLine(text, line);
+    else this.pipeLine(text, line);
+  }
+
+  end(): void {
+    if (this.kind === "csv") {
+      if (this.separator === undefined && this.firstLines.length > 0) this.startCsv();
+      if (this.open) {
+        const { fields, field, line } = this.open;
+        this.open = undefined;
+        this.row([...fields, field], line);
+      }
+    }
+    this.close();
+  }
+
+  private start(title: string, line: number): void {
+    this.close();
+    this.current = { index: this.tables.length, title, first: line, last: line, held: [], rows: 0 };
+    this.tables.push(this.current);
+  }
+
+  /** The header of the table read, decided from the rows held, and those rows below it given as rows. */
+  private decide(table: WalkedTable): void {
+    const { header, dataFrom } = headerSplit(table.held, this.kind);
+    table.header = header;
+    for (const row of table.held.slice(dataFrom)) this.data(table, row.cells);
+    table.held = [];
+  }
+
+  private close(): void {
+    const table = this.current;
+    if (table && !table.header) this.decide(table);
+    this.current = undefined;
+  }
+
+  private row(cells: string[], line: number): void {
+    const table = this.current;
+    if (!table) return;
+    table.last = line;
+    if (table.header) {
+      this.data(table, cells);
+      return;
+    }
+    table.held.push({ cells, line });
+    if (table.held.length >= HEADER_ROWS_HELD) this.decide(table);
+  }
+
+  private data(table: WalkedTable, cells: string[]): void {
+    table.rows++;
+    this.onRow?.(table, cells);
+  }
+
+  private sheetLine(text: string, line: number): void {
+    const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
+    if (sheet) {
+      this.start(`Sheet ${sheet[1]}: ${sheet[2]}`, line);
+      return;
+    }
+    const row = text.startsWith("Row ") ? sheetRowOf(text) : undefined;
+    if (row) this.row(cellsOf(row.cells), line);
+  }
+
+  private pipeLine(text: string, line: number): void {
+    const trimmed = text.trim();
+    if (!(trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|"))) {
+      this.close();
+      return;
+    }
+    if (!this.current) this.start(`table ${this.tables.length + 1}`, line);
+    if (!SEPARATOR_ROW.test(trimmed)) this.row(cellsOf(trimmed), line);
+  }
+
+  private csvLine(text: string, line: number): void {
+    if (this.separator === undefined) {
+      if (text.trim()) this.firstLines.push({ text, line });
+      if (this.firstLines.length >= 20) this.startCsv();
+      return;
+    }
+    this.csvRecord(text, line);
+  }
+
+  private startCsv(): void {
+    this.separator = csvSeparator(this.firstLines.map((entry) => entry.text));
+    this.start("the CSV file", this.firstLines[0]?.line ?? 1);
+    for (const entry of this.firstLines.splice(0)) this.csvRecord(entry.text, entry.line);
+  }
+
+  private csvRecord(text: string, line: number): void {
+    const open = this.open;
+    if (open) {
+      const split = splitCsvLine(text, this.separator!, open);
+      if (split.open && open.lines < MAX_RECORD_LINES) {
+        this.open = { fields: split.fields, field: split.field, line: open.line, lines: open.lines + 1 };
+        return;
+      }
+      this.open = undefined;
+      this.row(split.fields, open.line);
+      if (this.current) this.current.last = line;
+      return;
+    }
+    if (!text.trim()) return;
+    const split = splitCsvLine(text, this.separator!);
+    if (split.open) {
+      this.open = { fields: split.fields, field: split.field, line, lines: 1 };
+      return;
+    }
+    this.row(split.fields, line);
+  }
+}
+
+/**
+ * The cells of a `| a | b |` row, as `pipeCells` reads them, split with `split` when no cell holds
+ * an escaped "|": the profile reads every row of a sheet of 300,000 rows at upload.
+ */
+function cellsOf(row: string): string[] {
+  if (row.includes("\\")) return pipeCells(row);
+  const body = row.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells = body.split("|", MAX_COLUMNS);
+  for (let index = 0; index < cells.length; index++) cells[index] = cells[index]!.trim();
+  return cells;
+}
+
+/** The names of a table's columns, as `aggregate_table` names them: its header's, else a letter (a sheet) or "Column N". */
+function columnNames(table: WalkedTable, kind: TableKind, width: number): string[] {
+  const header = table.header && table.header.length > 0 ? joinHeaderRows(table.header.map((row) => row.cells)) : undefined;
+  return Array.from({ length: width }, (_, index) => header?.[index] || (!header && kind === "sheets" ? columnLetter(index + 1) : `Column ${index + 1}`));
+}
+
+/** What one column's cells tell, as they are read. */
+type ColumnStats = { filled: number; numbers: number; dates: number; min?: number; max?: number; minDate?: string; maxDate?: string; values: Map<string, { shown: string; count: number }>; capped: boolean };
+
+const newStats = (): ColumnStats => ({ filled: 0, numbers: 0, dates: 0, values: new Map(), capped: false });
+
+/** The currency a number may start with (as `parseNumber` reads it). */
+const CURRENCY_START = /^(?:[$€£¥₪₹]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח)/iu;
+
+/** A cell of a column of dates: ISO (2026-03-14), or day, month and year with / . or - (14/03/2026). */
+const DATE_CELL = /^(?:\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})$/;
+
+/** A cell that may be a number or a date: it starts with a digit, a sign, a bracket, a point, or a currency. */
+function mayBeNumber(cell: string): boolean {
+  const first = cell.charCodeAt(0);
+  if ((first >= 48 && first <= 57) || first === 43 || first === 45 || first === 40 || first === 46 || first === 0x2212) return true;
+  return "$€£¥₪₹UuEeGgIiNnש".includes(cell[0]!) && CURRENCY_START.test(cell);
+}
+
+/** A cell, trimmed and not empty, of a column. Its distinct values are told apart as written. */
+function addCell(stats: ColumnStats, cell: string): void {
+  stats.filled++;
+  if (!mayBeNumber(cell)) {
+    // Text: no number or date to read.
+  } else if (cell.length >= 6 && cell.length <= 19 && DATE_CELL.test(cell)) {
+    stats.dates++;
+    // Only ISO dates have an order as text; day-first and month-first ones are not compared here.
+    if (ISO_DATE.test(cell)) {
+      const day = cell.slice(0, 10);
+      if (stats.minDate === undefined || day < stats.minDate) stats.minDate = day;
+      if (stats.maxDate === undefined || day > stats.maxDate) stats.maxDate = day;
+    }
+  } else {
+    const number = parseNumber(cell);
+    if (number !== undefined) {
+      stats.numbers++;
+      if (stats.min === undefined || number < stats.min) stats.min = number;
+      if (stats.max === undefined || number > stats.max) stats.max = number;
+    }
+  }
+  if (stats.capped) return;
+  const known = stats.values.get(cell);
+  if (known) known.count++;
+  else if (stats.values.size >= MAX_DISTINCT) stats.capped = true;
+  else stats.values.set(cell, { shown: sliceWhole(cell, MAX_PROFILE_TEXT), count: 1 });
+}
+
+/** A column's profile from its cells: its type is that of 4 in 5 of its values, else "mixed". */
+function columnProfile(name: string, stats: ColumnStats): TableProfile["tables"][number]["columns"][number] {
+  const most = stats.filled * 0.8;
+  const type = stats.numbers >= most ? "number" : stats.dates >= most ? "date" : stats.numbers + stats.dates < stats.filled * 0.2 ? "text" : "mixed";
+  const top = type === "text" && !stats.capped
+    ? [...stats.values.values()].filter((value) => value.count > 1).sort((left, right) => right.count - left.count).slice(0, stats.values.size <= ALL_VALUES ? ALL_VALUES : TOP_VALUES).map((value): [string, number] => [value.shown, value.count])
+    : [];
+  return {
+    name: sliceWhole(name, MAX_PROFILE_TEXT),
+    type,
+    filled: stats.filled,
+    distinct: stats.values.size,
+    ...(stats.capped ? { distinctCapped: true } : {}),
+    ...(type === "number" && stats.min !== undefined ? { min: tidy(stats.min), max: tidy(stats.max!) } : {}),
+    ...(type === "date" && stats.minDate !== undefined ? { min: stats.minDate, max: stats.maxDate! } : {}),
+    ...(top.length > 0 ? { top } : {}),
+  };
+}
+
+/**
+ * The profile of the tables of a CSV file or a workbook, from its stored lines, for its card (S10):
+ * each table's rows below its header, and for each of its first `MAX_PROFILE_COLUMNS` columns with
+ * values, its type, filled cells, distinct values (told apart up to 1,000), smallest and largest
+ * (numbers, ISO dates) and commonest values (text with fewer than 1,000 values). Undefined for
+ * another format, or a file with no table. New in 0.99.15.
+ */
+export async function profileTables(lines: readonly string[], format: DocumentFormat, slicer?: TimeSlicer): Promise<TableProfile | undefined> {
+  if (format !== "csv" && format !== "xlsx") return undefined;
+  const kind = tableKindOf(format);
+  const stats = new Map<WalkedTable, ColumnStats[]>();
+  /** Columns past `MAX_TRACKED_COLUMNS` with a value, by table: counted, not profiled. */
+  const further = new Map<WalkedTable, Set<number>>();
+  const walker = new TableWalker(kind, (table, cells) => {
+    if (table.index >= MAX_PROFILE_TABLES) return;
+    let columns = stats.get(table);
+    if (!columns) stats.set(table, (columns = []));
+    for (let index = 0; index < cells.length; index++) {
+      const cell = cells[index]!.trim();
+      if (!cell) continue;
+      if (index >= MAX_TRACKED_COLUMNS) {
+        let wide = further.get(table);
+        if (!wide) further.set(table, (wide = new Set()));
+        wide.add(index);
+        continue;
+      }
+      while (columns.length <= index) columns.push(newStats());
+      addCell(columns[index]!, cell);
+    }
+  });
+  for (let index = 0; index < lines.length; index++) {
+    walker.line(lines[index]!, index + 1);
+    if (slicer && (index & 4095) === 4095) await slicer.maybePause();
+  }
+  walker.end();
+  if (walker.tables.length === 0) return undefined;
+  const tables = walker.tables.slice(0, MAX_PROFILE_TABLES).map((table) => {
+    const columns = stats.get(table) ?? [];
+    const width = Math.max(columns.length, table.header?.length ? joinHeaderRows(table.header.map((row) => row.cells)).length : 0);
+    const names = columnNames(table, kind, width);
+    const described = columns.flatMap((column, index) => (column.filled > 0 ? [{ index, column }] : []));
+    return {
+      table: sliceWhole(table.title, MAX_PROFILE_TEXT * 2),
+      rows: table.rows,
+      columns: described.slice(0, MAX_PROFILE_COLUMNS).map(({ index, column }) => columnProfile(names[index]!, column)),
+      ...(described.length + (further.get(table)?.size ?? 0) > MAX_PROFILE_COLUMNS ? { columnsNotProfiled: described.length + (further.get(table)?.size ?? 0) - MAX_PROFILE_COLUMNS } : {}),
+    };
+  });
+  return { tables, ...(walker.tables.length > MAX_PROFILE_TABLES ? { tablesNotProfiled: walker.tables.length - MAX_PROFILE_TABLES } : {}) };
+}
+
+/** A count as the card writes it: 1,240. */
+const formatCount = (count: number): string => count.toLocaleString("en-US");
+
+/** A number of a profile as the card writes it: as the cells write it, without thousands separators. */
+const shownNumber = (value: number | string): string => (typeof value === "number" ? String(value) : value);
+
+/**
+ * The lines of a card that give a profile (S10): a line for each table, its rows and its columns,
+ * as in "Sales: 1,240 rows; Date (date, 2026-01-01 to 2026-03-31), Region (text, 4 values: North
+ * ×412, South ×398), Amount (number, 12 to 48000)". A profile that is not of this shape gives none.
+ */
+export function profileLines(profile: TableProfile | undefined): string[] {
+  if (!profile || !Array.isArray(profile.tables) || profile.tables.length === 0) return [];
+  const out = ["Tables (each column: its type, how many different values, smallest to largest, commonest values):"];
+  for (const table of profile.tables) {
+    if (!table || !Array.isArray(table.columns)) return [];
+    const columns = table.columns.map((column) => {
+      const values = `${column.distinctCapped ? "over " : ""}${formatCount(column.distinct)} ${column.distinct === 1 && !column.distinctCapped ? "value" : "values"}`;
+      const range = column.min !== undefined && column.max !== undefined ? `, ${shownNumber(column.min)} to ${shownNumber(column.max)}` : "";
+      const top = column.top && column.top.length > 0 ? `: ${column.top.map(([value, count]) => `${value} ×${formatCount(count)}`).join(", ")}` : "";
+      return `${column.name} (${column.type}, ${values}${range}${top})`;
+    });
+    const more = table.columnsNotProfiled ? `, and ${table.columnsNotProfiled} more ${table.columnsNotProfiled === 1 ? "column" : "columns"}` : "";
+    out.push(`  ${table.table}: ${formatCount(table.rows)} ${table.rows === 1 ? "row" : "rows"}${columns.length > 0 ? `; ${columns.join(", ")}` : ""}${more}`);
+  }
+  if (profile.tablesNotProfiled) out.push(`  and ${profile.tablesNotProfiled} more ${profile.tablesNotProfiled === 1 ? "table" : "tables"}`);
+  return out;
+}
+
+/** A table as `get_document_overview` lists it (TOOLS-10). */
+export type OverviewTable = { table: string; lines: string; header?: string; rows: number };
+
+/**
+ * The tables of a document as `get_document_overview` lists them (TOOLS-10): the CSV file, each
+ * sheet of a workbook, each `| cell |` table of another document (DOCX, PDF, PPTX, HTML, Markdown),
+ * with its lines, its header's column names (left out when it has none) and its rows below the
+ * header. Read from the stored text, once, when the overview is asked for. Undefined for a format
+ * with no tables, or a document with none; `total` counts them all, past the 50 listed.
+ */
+export async function overviewTables(document: DocumentSource, signal?: AbortSignal): Promise<{ tables: OverviewTable[]; total: number } | undefined> {
+  const format = document.meta.format;
+  if (!["csv", "xlsx", "docx", "pptx", "pdf", "html", "markdown"].includes(format)) return undefined;
+  const kind = tableKindOf(format);
+  const walker = new TableWalker(kind);
+  await scanSource(document, (chunk) => {
+    const count = chunk.lines.lineCount;
+    for (let local = 1; local <= count; local++) walker.line(chunk.lines.line(local), chunk.firstLine + local - 1);
+  }, signal);
+  walker.end();
+  if (walker.tables.length === 0) return undefined;
+  const tables = walker.tables.slice(0, MAX_OVERVIEW_TABLES).map((table): OverviewTable => {
+    const header = table.header && table.header.length > 0 ? joinHeaderRows(table.header.map((row) => row.cells)).join(" | ") : undefined;
+    return {
+      table: kind === "pipes" ? `${table.title} of ${walker.tables.length}` : table.title,
+      lines: `${table.first}-${table.last}`,
+      ...(header ? { header: header.length > MAX_OVERVIEW_HEADER ? `${sliceWhole(header, MAX_OVERVIEW_HEADER)}…` : header } : {}),
+      rows: table.rows,
+    };
+  });
+  return { tables, total: walker.tables.length };
+}

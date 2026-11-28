@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { checkMetaVersion, checkOwner, checkStuck, formatDuration, heldBy, isTimeLimit, metaOf, OWNER_REQUIRED, readableMetaVersion, SCOPE_REQUIRED, storeCall, storeContext, watchStuck, type AccessRules } from "./access.js";
 import { buildLogProfileInSlices, buildOutlineInSlices, looksLikeLog } from "./analyze.js";
+import { profileTables } from "./table-profile.js";
 import { DocumentScopeError, DocumentStoreError, IngestError, isStoreWriteFailure, noteStoreWriteFailure, toIngestError } from "./errors.js";
 import { EventEmitter, eventErrorOf, newRunId, type EventError, type IngestEvent, type IngestStage } from "./events.js";
 import { detectFormat, extractorFor, extractText, isZip, namedFormat, sniffParts, SNIFFED_FIRST, SNIFFED_HEAD, SNIFFED_TAIL, SPEAKER_NOTES } from "./extract.js";
@@ -775,6 +776,7 @@ async function ingestFile(
   let measured: Awaited<ReturnType<typeof measureText>>;
   let outline: DocumentMeta["outline"];
   let logProfile: DocumentMeta["logProfile"];
+  let tableProfile: DocumentMeta["tableProfile"];
   let quality: TextQuality = {};
   let index: Awaited<ReturnType<typeof buildTextIndexInSlices>> | undefined;
   try {
@@ -895,6 +897,8 @@ async function ingestFile(
     // A PDF whose text gives fewer than 3 headings gets those of its type sizes, when 3 or more of them are found (0.10.0).
     if (format === "pdf") outline = await pdfOutline(outline, lines, headings, slicer);
     logProfile = format === "log" ? await buildLogProfileInSlices(lines, slicer) : undefined;
+    // The tables of a CSV file or a workbook, for its card (S10, since 0.99.15).
+    tableProfile = await profileTables(lines, format, slicer);
     quality = await measureQuality(lines, format, slicer);
     // The line index, so that the text can be read by range: a few bytes a line, built from the
     // UTF-8 bytes the store writes. Kept by any store that can keep it, even one this library
@@ -946,6 +950,7 @@ async function ingestFile(
     ...(keepOriginal ? { originalKept: true } : {}),
     outline,
     ...(logProfile ? { logProfile } : {}),
+    ...(tableProfile ? { tableProfile } : {}),
     ...quality,
     createdAt: created.toISOString(),
     // Never, for a time to live without end (or one that runs past what a date can hold).
