@@ -194,6 +194,15 @@ export type DocumentMeta = {
    */
   runningLines?: number[];
   /**
+   * For a PDF: the lines of the text that are a table row below a gap on its page (decision 39): a
+   * step from the row above more than twice the table's usual one, or the first row of a table the
+   * layout pass found right under another table. `aggregate_table` and `get_document_overview`
+   * start a new table at such a row when it repeats the header of the table above. Lines of the
+   * stored text, from 1, in order; the first `MAX_META_LINES` (4,096). Absent when there are none,
+   * and on documents from before 0.99.15. New in 0.99.15.
+   */
+  tableGaps?: number[];
+  /**
    * For a workbook: the cells whose value is a number stored as text, as [line, column], as in
    * `filledCells`. Excel's SUM leaves them out, and so does `aggregate_table`, which always says how
    * many it left out. The first `MAX_META_CELLS` (4,096) are listed, and `total` counts them all.
@@ -452,7 +461,7 @@ export type ExtractedText = {
   /**
    * What the built-in extractors of 0.99.15 find besides the text, kept as the `DocumentMeta`
    * fields of the same names: `partial` (XLSX), `filledCells` (XLSX, DOCX), `totalHints`,
-   * `textNumberCells`, `formulaZeros` and `dateFormats` (XLSX), and `tableJoins` and `runningLines` (PDF). Their lines are lines of
+   * `textNumberCells`, `formulaZeros` and `dateFormats` (XLSX), and `tableJoins`, `runningLines` and `tableGaps` (PDF). Their lines are lines of
    * `text`, from 1: `ingest` moves each down by the pieces of the lines split at 2,000 characters
    * before it, and keeps none of them when the text it stores does not have the same lines. An
    * extractor that wraps a built-in one passes them on. New in 0.99.15.
@@ -462,6 +471,7 @@ export type ExtractedText = {
   totalHints?: TotalHint[];
   tableJoins?: TableJoin[];
   runningLines?: number[];
+  tableGaps?: number[];
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
