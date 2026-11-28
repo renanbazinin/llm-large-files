@@ -296,7 +296,11 @@ export class SearchableDocument implements DocumentSource {
   }
 }
 
-export type LineMatch = { line: number; text: string; before?: string[]; after?: string[] };
+/**
+ * A matching line. `running_header` is true on a line of a running header or footer (FMT-31): it
+ * is not counted in `totalMatchingLines`, but in `GrepResult.running`. New in 0.99.15.
+ */
+export type LineMatch = { line: number; text: string; before?: string[]; after?: string[]; running_header?: true };
 
 export type GrepResult = {
   totalMatchingLines: number;
@@ -313,6 +317,12 @@ export type GrepResult = {
   first?: LineMatch;
   /** With `groupBy`: the matching lines counted by group. `matches` is then empty. */
   groups?: GroupResult;
+  /**
+   * The matching lines that are a running header or footer (`GrepOptions.runningLines`), counted
+   * apart: how many, and the first of them, marked `running_header`. None of them is in
+   * `totalMatchingLines`, `matches`, `last`, `first` or `groups`. Absent when there are none. New in 0.99.15 (FMT-31).
+   */
+  running?: { count: number; first: LineMatch };
 };
 
 export type GrepOptions = {
@@ -334,6 +344,12 @@ export type GrepOptions = {
   groupBy?: GroupBy;
   /** Exact mode: only where the text is a whole word, not part of a longer one. Letters of every script count. */
   wholeWord?: boolean;
+  /**
+   * The lines of a running header or footer (`DocumentMeta.runningLines`, a PDF's): the matches on
+   * them are counted apart, in `GrepResult.running`, so that a line repeated at the top of every
+   * page does not count once a page (FMT-31). New in 0.99.15.
+   */
+  runningLines?: readonly number[];
 };
 
 function clip(line: string, column: number): string {
@@ -635,6 +651,10 @@ class LineSearch {
   private readonly wordEnd: boolean = false;
   /** Exact mode, `wholeWord`: the needle where no word character but "_" touches it, a pattern that finds the candidates (see `find`). */
   private readonly wholeWords?: RegExp;
+  /** The lines of running headers and footers, whose matches are counted apart (FMT-31). */
+  private readonly running?: ReadonlySet<number>;
+  private runningCount = 0;
+  private runningFirst?: { line: number; column: number; text: string };
 
   constructor(query: string, private readonly settings: GrepOptions, private readonly lineCount: number) {
     if (!query) throw new Error("The search query is empty.");
@@ -667,6 +687,7 @@ class LineSearch {
     // Lines around matches are not shown when no match is.
     this.context = this.groups ? 0 : Math.max(0, Math.min(5, settings.contextLines));
     this.keep = this.context + this.newlines;
+    if (settings.runningLines && settings.runningLines.length > 0) this.running = new Set(settings.runningLines);
     this.fromLine = Math.max(1, Math.trunc(settings.fromLine ?? 1));
     this.toLine = Math.min(lineCount, Math.trunc(settings.toLine ?? lineCount));
     if (this.toLine < this.fromLine) this.done = true;
@@ -768,15 +789,18 @@ class LineSearch {
       }
       return match;
     };
-    if (this.groups) return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: [], groups: this.groups.result() };
+    // The matches on running headers and footers, counted apart, with the first of them (shown without the lines around it).
+    const first = this.runningFirst;
+    const running = first ? { running: { count: this.runningCount, first: { line: first.line, text: clip(first.text, first.column), running_header: true as const } } } : {};
+    if (this.groups) return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: [], groups: this.groups.result(), ...running };
     if (this.lastOnes) {
       // The first match comes without the lines around it, which were not read: shown as the matches
       // are, it came with a blank line for each of them ("2| "), as if the file had blank lines there.
       const first = this.firstHit && this.firstHit.line < (this.hits[0]?.line ?? 0) ? { first: { line: this.firstHit.line, text: clip(this.firstHit.text, this.firstHit.column) } } : {};
-      return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...first };
+      return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...first, ...running };
     }
     const last = this.last && !this.stoppedEarly ? { last: show(this.last) } : {};
-    return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...last };
+    return { totalMatchingLines: this.total, stoppedEarly: this.stoppedEarly, matches: this.hits.map(show), ...last, ...running };
   }
 
   /**
@@ -787,6 +811,12 @@ class LineSearch {
     if (line < this.fromLine) return;
     if (line > this.toLine) {
       this.done = true;
+      return;
+    }
+    // A running header or footer: counted apart, and not shown with the others (FMT-31).
+    if (this.running?.has(line)) {
+      this.runningCount++;
+      this.runningFirst ??= { line, column, text };
       return;
     }
     this.total++;

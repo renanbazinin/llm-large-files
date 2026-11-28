@@ -153,6 +153,14 @@ export type DocumentMeta = {
    */
   tableJoins?: TableJoin[];
   /**
+   * For a PDF: the lines of the text that are a running header or footer, a line found at the top
+   * or the bottom of 3 pages or more, or of 2 pages and at least half the pages, compared with its
+   * digits left out ("Page 1 of 9" is "Page 2 of 9"). Exact and regex searches count the matches on
+   * them apart (FMT-31). Lines of the stored text, from 1, in order; the first `MAX_META_LINES`
+   * (4,096). Absent when there are none, and on documents from before 0.99.15. New in 0.99.15.
+   */
+  runningLines?: number[];
+  /**
    * For a workbook: the cells whose value is a number stored as text, as [line, column], as in
    * `filledCells`. Excel's SUM leaves them out, and so does `aggregate_table`, which always says how
    * many it left out. The first `MAX_META_CELLS` (4,096) are listed, and `total` counts them all.
@@ -391,7 +399,7 @@ export type ExtractedText = {
   /**
    * What the built-in extractors of 0.99.15 find besides the text, kept as the `DocumentMeta`
    * fields of the same names: `partial` (XLSX), `filledCells` (XLSX, DOCX), `totalHints`,
-   * `textNumberCells` and `formulaZeros` (XLSX), and `tableJoins` (PDF). Their lines are lines of
+   * `textNumberCells` and `formulaZeros` (XLSX), and `tableJoins` and `runningLines` (PDF). Their lines are lines of
    * `text`, from 1: `ingest` moves each down by the pieces of the lines split at 2,000 characters
    * before it, and keeps none of them when the text it stores does not have the same lines. An
    * extractor that wraps a built-in one passes them on. New in 0.99.15.
@@ -400,6 +408,7 @@ export type ExtractedText = {
   filledCells?: CellList;
   totalHints?: TotalHint[];
   tableJoins?: TableJoin[];
+  runningLines?: number[];
   textNumberCells?: CellList;
   formulaZeros?: CellList;
 };

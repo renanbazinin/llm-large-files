@@ -544,7 +544,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     const isRow = trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 1;
     if (!isRow) {
       // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
-      if (inPipeTable && joins?.bridges(line)) return;
+      if (inPipeTable && joins?.bridges(line, chosen)) return;
       endTable();
       inPipeTable = false;
       chosen = false;

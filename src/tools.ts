@@ -189,6 +189,12 @@ function flag(value: unknown): boolean {
   return typeof value === "string" && /^\s*(?:true|1)\s*$/i.test(value);
 }
 
+/**
+ * Said with the matches on a PDF's running headers and footers, which an exact or regex search
+ * counts apart (FMT-31, since 0.99.15).
+ */
+const RUNNING_HEADER_NOTE = "running_header_lines are matches in a header or footer repeated on the pages, like running_header_example. They are not in total_matching_lines.";
+
 const INCOMPLETE_ANALYSIS = "Incomplete: the model's output limit was reached, so some relevant items are missing from this answer. Tell the user it is incomplete. For a complete list or an exact count, use search_document in exact or regex mode (it returns total_matching_lines), or ask about a narrower part of the file.";
 
 /** The note of a read that stopped merging at the question's limit on model requests (N12, new in 0.10.0). */
@@ -1248,6 +1254,8 @@ export function createDocumentTools(options: {
           ...(order === "last" ? { order } : {}),
           ...(groupBy ? { groupBy } : {}),
           ...(wholeWord && !regex ? { wholeWord } : {}),
+          // A PDF's running headers and footers: their matches are counted apart (FMT-31, since 0.99.15).
+          ...(Array.isArray(document.meta.runningLines) ? { runningLines: document.meta.runningLines } : {}),
         });
       };
       const result = await (regex ? inRegexTurn(grep) : grep());
@@ -1265,6 +1273,7 @@ export function createDocumentTools(options: {
         mode,
         ...searched,
         total_matching_lines: result.totalMatchingLines,
+        ...(result.running ? { running_header_lines: result.running.count, running_header_example: placed(result.running.first), running_header_note: RUNNING_HEADER_NOTE } : {}),
         ...(where.headers.length > 0 ? { table_headers: where.headers } : {}),
         // A workbook read in part: the counts cover the text read (TXT-6, since 0.99.15).
         ...partialField("partial_note", partialSearchNote(document.meta)),
