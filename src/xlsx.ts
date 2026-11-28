@@ -60,6 +60,23 @@ export function formatKind(code: string): ValueKind {
   return "number";
 }
 
+/**
+ * The order a custom date format writes the day and the month in, by number (dd/mm/yyyy is
+ * day-first, m/d/yy month-first), or undefined when it writes no such pair: a month by its name
+ * (d-mmm-yy), a weekday (dddd), minutes (h:mm) and quoted text or brackets are no proof. Read as
+ * part of what a workbook proves about the order of its dates written as text (decision 34). New
+ * in 0.99.15.
+ */
+export function dateFormatOrder(code: string): "day-first" | "month-first" | undefined {
+  if (formatKind(code) !== "date") return undefined;
+  // The date part of the format's first section: its time (from the first h or s) and minutes left out.
+  const bare = code.slice(0, 255).split(";")[0]!.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]*\]/g, "").toLowerCase().replace(/[hs].*$/, "");
+  const day = /(?<!d)d{1,2}(?!d)/.exec(bare);
+  const month = /(?<!m)m{1,2}(?!m)/.exec(bare);
+  if (!day || !month) return undefined;
+  return day.index < month.index ? "day-first" : "month-first";
+}
+
 /** The letters of a column number: 1 is A, 27 is AA. */
 export function columnName(column: number): string {
   let name = "";
@@ -80,8 +97,10 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
  * An Excel date serial as text. In the 1900 date system Excel counts 29 February 1900, which did
- * not exist, so serials from 61 on are one day off a plain count from 30 December 1899. In the
- * 1904 system (`date1904`) days count from 1 January 1904.
+ * not exist (Lotus 1-2-3's leap-year bug), so serials from 61 on are one day off a plain count from
+ * 30 December 1899. Serial 60 is that day: since 0.99.15 it is written as Excel shows it,
+ * 1900-02-29, which no reader of dates takes for a date, where 0.99.14 wrote 1900-03-01, the date
+ * of serial 61. In the 1904 system (`date1904`) days count from 1 January 1904, with no such day.
  */
 export function excelDate(serial: number, kind: "date" | "time", date1904 = false): string {
   // Rounded to the second first, then split into days and seconds: 23:59:59.6 is the next day's 00:00.
@@ -95,7 +114,7 @@ export function excelDate(serial: number, kind: "date" | "time", date1904 = fals
   const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, whole >= 61 ? 30 : 31);
   const date = new Date(base + whole * 86_400_000);
   if (Number.isNaN(date.getTime())) return String(serial);
-  const day = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  const day = !date1904 && whole === 60 ? "1900-02-29" : `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
   return seconds === 0 && kind === "date" ? day : `${day} ${time}`;
 }
 
@@ -167,6 +186,8 @@ type Workbook = {
   date1904: boolean;
   /** The kind of value each cell style (`s`) shows, by its index. */
   styles: ValueKind[];
+  /** The custom date formats the cell styles name, by the order they write day and month in (`dateFormatOrder`). */
+  dateFormats: { dayFirst: number; monthFirst: number } | undefined;
 };
 
 /**
@@ -226,23 +247,33 @@ async function readWorkbook(read: OfficeParts, names: string[]): Promise<Workboo
     },
   });
   const styles = related("styles", "xl/styles.xml");
-  return { sheets, sharedStrings: related("sharedStrings", "xl/sharedStrings.xml"), date1904, styles: readCellStyles(styles ? await read.small(styles) : undefined) };
+  return { sheets, sharedStrings: related("sharedStrings", "xl/sharedStrings.xml"), date1904, ...readCellStyles(styles ? await read.small(styles) : undefined) };
 }
 
-/** The kind of value each cell style shows, from the number format it names. */
-function readCellStyles(xml: string | undefined): ValueKind[] {
-  if (!xml) return [];
+/**
+ * The kind of value each cell style shows, from the number format it names; and the custom date
+ * formats the styles name, counted once each by the order they write day and month in.
+ */
+function readCellStyles(xml: string | undefined): Pick<Workbook, "styles" | "dateFormats"> {
+  if (!xml) return { styles: [], dateFormats: undefined };
   /** The kind of each custom format, worked out once: a workbook may name one in thousands of styles. */
   const custom = new Map<number, ValueKind>();
+  /** The order of each custom date format, and those a style names. */
+  const orders = new Map<number, "day-first" | "month-first">();
+  const named = new Set<number>();
   const styles: ValueKind[] = [];
   let inCellStyles = false;
   readXml(xml, {
     open(name, attributes) {
       const local = name.slice(name.indexOf(":") + 1);
-      if (local === "numFmt") custom.set(Number(attributes.numFmtId), formatKind(attributes.formatCode ?? ""));
-      else if (local === "cellXfs") inCellStyles = true;
+      if (local === "numFmt") {
+        custom.set(Number(attributes.numFmtId), formatKind(attributes.formatCode ?? ""));
+        const order = dateFormatOrder(attributes.formatCode ?? "");
+        if (order) orders.set(Number(attributes.numFmtId), order);
+      } else if (local === "cellXfs") inCellStyles = true;
       else if (inCellStyles && local === "xf") {
         const id = Number(attributes.numFmtId ?? 0);
+        if (orders.has(id)) named.add(id);
         const kind = custom.get(id);
         styles.push(kind !== undefined ? kind
           : BUILT_IN_DATES.has(id) ? "date"
@@ -255,7 +286,13 @@ function readCellStyles(xml: string | undefined): ValueKind[] {
       if (name.slice(name.indexOf(":") + 1) === "cellXfs") inCellStyles = false;
     },
   });
-  return styles;
+  let dayFirst = 0;
+  let monthFirst = 0;
+  for (const id of named) {
+    if (orders.get(id) === "day-first") dayFirst++;
+    else monthFirst++;
+  }
+  return { styles, dateFormats: dayFirst + monthFirst > 0 ? { dayFirst, monthFirst } : undefined };
 }
 
 /**
@@ -479,7 +516,7 @@ export const xlsx: Extractor = async (bytes, input) => {
     sections.push(`${heading}\n${lines.join("\n")}`);
     input?.onProgress?.({ done: index + 1, total: workbook.sheets.length, unit: "parts" });
   }
-  return { text: sections.join("\n\n"), pages: workbook.sheets.length };
+  return { text: sections.join("\n\n"), pages: workbook.sheets.length, ...(workbook.dateFormats ? { dateFormats: workbook.dateFormats } : {}) };
 };
 
 /** `decodeEscapes`, for tests. */

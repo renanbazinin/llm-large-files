@@ -62,11 +62,14 @@ export function resolveFilters(columns: string[], given: readonly FilterRequest[
 
 /**
  * Whether the cell `left` stands in `op` (`>`, `>=`, `<`, `<=`) to the cell `right` of the same
- * row, for a filter whose value names a column (`columnsNamedBy`): two numbers compare as numbers,
- * two texts (ISO dates among them) as text, ignoring case. A number and a text, or an empty cell,
+ * row, for a filter whose value names a column (`columnsNamedBy`): two dates in time order
+ * (`dated`, their order as `TableDates.compareCells` gives it, since 0.99.15), two numbers as
+ * numbers, two texts as text, ignoring case. A number and a text, or an empty cell,
  * never match: "n/a" is neither more nor less than 900.
  */
-function compareCells(left: string, right: string, op: FilterOp): boolean {
+function compareCells(left: string, right: string, op: FilterOp, dated?: number): boolean {
+  // Two dates (the dates area, TOOLS-2): in time order, each as its column reads it.
+  if (dated !== undefined) return op === ">" ? dated > 0 : op === ">=" ? dated >= 0 : op === "<" ? dated < 0 : dated <= 0;
   const leftKey = valueKey(left);
   const rightKey = valueKey(right);
   const leftNumber = parseNumber(left);
@@ -101,14 +104,16 @@ function compare(cell: string, filter: Filter, dates: TableDates | undefined): b
     case "not_contains": return !key.includes(filter.key);
     case "starts_with": return key.startsWith(filter.key);
   }
-  // Dates (the dates area, TOOLS-2): a cell and a value read as dates compare as dates. None today.
+  // Dates (the dates area, TOOLS-2): a value that is a date compares with the cell as dates, a date
+  // alone being the whole day; a cell that is no date then matches only "!=".
   const dated = dates?.compare(cell, filter.value, filter.column.index);
+  if (dated === null) return filter.op === "!=";
   if (dated !== undefined) return meets(dated, filter.op);
   // Numbers (the numbers area, TOOLS-8).
   const number = parseNumber(cell);
   // A cell that is not a number is neither more nor less than a number: "n/a" is not >= 900.
   if (filter.number !== undefined && number === undefined && filter.op !== "=" && filter.op !== "!=") return false;
-  // Two numbers compare as numbers; two ISO dates, and anything else, as text.
+  // Two numbers compare as numbers; anything else as text.
   const order = number !== undefined && filter.number !== undefined
     ? Math.sign(number - filter.number)
     : key === filter.key ? 0 : key < filter.key ? -1 : 1;
@@ -118,5 +123,8 @@ function compare(cell: string, filter: Filter, dates: TableDates | undefined): b
 /** Whether a row meets a filter: its cell against the value, or against its cell of the column the value names. */
 export function matchesFilter(row: readonly string[], filter: Filter, dates?: TableDates): boolean {
   const cell = (column: ColumnRef) => row[column.index] ?? "";
-  return filter.against ? compareCells(cell(filter.column), cell(filter.against), filter.op) : compare(cell(filter.column), filter, dates);
+  if (!filter.against) return compare(cell(filter.column), filter, dates);
+  const left = cell(filter.column);
+  const right = cell(filter.against);
+  return compareCells(left, right, filter.op, dates?.compareCells(left, filter.column.index, right, filter.against.index));
 }
