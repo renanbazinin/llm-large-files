@@ -7,7 +7,7 @@ import { DocumentTextError } from "./errors.js";
 import { sliceWhole } from "./text.js";
 import { columnOf, letterNumber, noSuchColumn, type ColumnRef } from "./table-columns.js";
 import type { TableDates } from "./table-dates.js";
-import { parseNumber, valueKey } from "./table-numbers.js";
+import { comparesAsText, parseNumber, valueKey } from "./table-numbers.js";
 
 export type FilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "contains" | "not_contains" | "starts_with" | "empty" | "not_empty";
 export const FILTER_OPS: readonly FilterOp[] = ["=", "!=", ">", ">=", "<", "<=", "contains", "not_contains", "starts_with", "empty", "not_empty"];
@@ -91,8 +91,14 @@ function meets(order: number, op: FilterOp): boolean {
   return false;
 }
 
+/**
+ * Told of a cell that a filter of order (`>`, `>=`, `<`, `<=`) with a number could not compare,
+ * because the cell is not a number ("n/a" > 8): for `values_not_compared` (since 0.99.15).
+ */
+export type NotComparable = (filter: Filter, cell: string) => void;
+
 /** Whether a cell meets a filter: a number when it is one, a date as `dates` reads it, or folded text. */
-function compare(cell: string, filter: Filter, dates: TableDates | undefined): boolean {
+function compare(cell: string, filter: Filter, dates: TableDates | undefined, notComparable: NotComparable | undefined): boolean {
   const key = valueKey(cell);
   switch (filter.op) {
     case "empty": return key === "";
@@ -106,17 +112,24 @@ function compare(cell: string, filter: Filter, dates: TableDates | undefined): b
   if (dated !== undefined) return meets(dated, filter.op);
   // Numbers (the numbers area, TOOLS-8).
   const number = parseNumber(cell);
-  // A cell that is not a number is neither more nor less than a number: "n/a" is not >= 900.
-  if (filter.number !== undefined && number === undefined && filter.op !== "=" && filter.op !== "!=") return false;
+  // A cell that is not a number is neither more nor less than a number: "n/a" is not >= 900. Since
+  // 0.99.15 such cells are counted, as `values_not_compared`.
+  if (filter.number !== undefined && number === undefined && filter.op !== "=" && filter.op !== "!=") {
+    notComparable?.(filter, cell);
+    return false;
+  }
+  // Since 0.99.15, = and != compare an identifier written with a leading zero as text: 012345678 is
+  // not 12345678, and 000123 is not 123.
+  const textual = (filter.op === "=" || filter.op === "!=") && comparesAsText(cell, filter.value);
   // Two numbers compare as numbers; two ISO dates, and anything else, as text.
-  const order = number !== undefined && filter.number !== undefined
+  const order = number !== undefined && filter.number !== undefined && !textual
     ? Math.sign(number - filter.number)
     : key === filter.key ? 0 : key < filter.key ? -1 : 1;
   return meets(order, filter.op);
 }
 
 /** Whether a row meets a filter: its cell against the value, or against its cell of the column the value names. */
-export function matchesFilter(row: readonly string[], filter: Filter, dates?: TableDates): boolean {
+export function matchesFilter(row: readonly string[], filter: Filter, dates?: TableDates, notComparable?: NotComparable): boolean {
   const cell = (column: ColumnRef) => row[column.index] ?? "";
-  return filter.against ? compareCells(cell(filter.column), cell(filter.against), filter.op) : compare(cell(filter.column), filter, dates);
+  return filter.against ? compareCells(cell(filter.column), cell(filter.against), filter.op) : compare(cell(filter.column), filter, dates, notComparable);
 }

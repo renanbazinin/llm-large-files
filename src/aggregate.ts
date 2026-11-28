@@ -206,6 +206,10 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     });
   };
 
+  // The line of the row being filtered, for the cells a filter could not compare (the numbers area).
+  let filteredLine = 0;
+  const notComparable = (filter: Filter, value: string) => numbers.notComparable(filter.column.name, value, filteredLine);
+
   const groupValue = (cell: string, column: ColumnRef): string => (column.datePart ? dates.groupKey(cell, column.datePart, column.index) : cell);
 
   /**
@@ -278,8 +282,9 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     // Every row, before the filters: the proof of each date column's order, and total rows (TOOLS-2, TOOLS-1).
     dates.observe(entry);
     if (totals?.leavesOut(entry)) return;
+    filteredLine = line;
     for (const filter of filters) {
-      if (!matchesFilter(row, filter, dates)) return;
+      if (!matchesFilter(row, filter, dates, notComparable)) return;
     }
     rowsMatched++;
     const cell = (column: ColumnRef) => row[column.index] ?? "";
@@ -322,7 +327,9 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         return;
       }
       if (!raw.trim()) return;
-      const number = numbers.read(raw, line, metric.column.index);
+      const number = numbers.read(raw, line, metric.column.index, metric.name, metric.op);
+      // Left out and reported by the numbers area: a number stored as text, a cached zero.
+      if (number === null) return;
       if (number === undefined) {
         // min and max of dates (or of any text) compare as text; sums and averages need numbers.
         const text = metric.op === "min" || metric.op === "max" ? dates.extreme(raw, metric.column.index) : undefined;
@@ -335,6 +342,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
           return;
         }
         notNumbers[index]!++;
+        numbers.notNumber(metric.name, raw, line);
         return;
       }
       group!.sums[index]!.add(number, raw);

@@ -82,10 +82,11 @@ describe("the hooks of src/table-*.ts", () => {
   });
 
   it("gives the decimals of a cell, and sums as 0.99.14 did", () => {
-    const cases: Array<[string, number | undefined]> = [["1,234.50", 2], ["12,5", 1], ["1,200", 0], ["₪4,750", 0], ["(1,200.5)", 1], ["1.234,56", 2], ["0.125", 3], ["12%", 0], ["1 234,5", 1], ["1.5e3", undefined], ["n/a", undefined]];
+    const cases: Array<[string, number | undefined]> = [["1,234.50", 2], ["12,5", 1], ["1,200", 0], ["₪4,750", 0], ["(1,200.5)", 1], ["1.234,56", 2], ["0.125", 3], ["12%", 0], ["1 234,5", 1], ["1.5e3", 0], ["1.2e-5", 6], ["n/a", undefined]];
     for (const [text, decimals] of cases) expect(decimalsOf(text), text).toBe(decimals);
     const sum = new NumberSum();
     expect([sum.sum(), sum.average()]).toEqual([null, null]);
+    // Added without their text, the numbers' decimals are not known: nothing is rounded to them (LP-6).
     for (const value of [0.1, 0.2, 1]) sum.add(value);
     expect([sum.sum(), sum.average(), sum.count]).toEqual([1.3, 0.433333333333333, 3]);
   });
