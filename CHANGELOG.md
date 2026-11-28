@@ -38,18 +38,149 @@ matter.
 
 ## 0.99.15 — not released yet
 
-What part reads learn about a model's output limit can now be kept apart: `createOutputLimits()`
-makes a memory of its own for the adapters given it with `outputLimits`. Apps change nothing: every
-adapter of a process still shares one memory by default. Tests and the library's own evals give each
-case its own memory, so that an eval case replays alone, in any order, or at the same time as others.
+Tables you can trust. `aggregate_table` leaves total rows out of its sums, reads the dates of each
+column in their own order, reads the negatives of Israeli ERP reports and the numbers Excel stores
+as text as Excel does, adds exactly, and reads a PDF table that runs across pages as one table.
+Workbooks are written as Excel shows them: merged labels filled, hidden rows marked, notes kept,
+formats named, and a workbook too large to keep whole is read in part instead of refused. Exact
+search finds a Hebrew word with its prefixes and a number in its written forms; and
+`createOutputLimits()` keeps what part reads learn about a model's output limit apart, for tests.
 
 ### Upgrading: what you need to change
 
-Nothing. Code written for 0.99.14 compiles as it is, and requests are the same: without
-`outputLimits`, every adapter shares one memory per process, as before.
+Code written for 0.99.14 compiles, with one exception:
+
+- **`DocumentMeta` and `ExtractedText` have more optional keys:** `partial`, `filledCells`,
+  `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros` and `dateFormats`,
+  and on `DocumentMeta` also `dateOrder` and `tableProfile`. A `Record<keyof DocumentMeta, …>` fails
+  with TS2739. **What to do:** add the keys. A `DocumentMeta` or an `ExtractedText` built by hand
+  needs none of them: they are optional.
+
+These changes in behavior may need a line in an application. The first three are the breaking
+defaults this version was planned with.
+
+- **Total and subtotal rows are left out of `aggregate_table`'s metrics.** A row labelled סה"כ,
+  סך הכל, Total, Subtotal, Grand total or "Kansas Total", or one the workbook marks with a SUM or
+  SUBTOTAL formula or as an Excel table's totals row, no longer counts in `count`, `sum`, `avg`,
+  `min`, `max`, `count_distinct`, `rows_matched` or the groups. The result lists each row left out,
+  with its values, and checks the table's printed total against its rows. `rows_read` still counts
+  them. **Who:** tests that pin an aggregate's numbers over a sheet with a total row. **What to do:**
+  nothing in most apps. The model can pass `include_total_rows: true` to count them, as 0.99.14 did
+  ([Total and subtotal rows](./docs/reference/tools.md#total-and-subtotal-rows)).
+- **Dates written day and month first are read as dates, in each column's own order, day first by
+  default.** A filter, a `:month` group, `min`, `max` and `order_by: "key"` read `14/03/2026`,
+  `14.03.2026` and `2.4.2026` as dates. A column whose cells show the order (`25/04/2026` fits only
+  day first) is read that way. A column with no such cell borrows the order from the other date
+  columns of its table, then from the rest of the file. With no proof anywhere, `03/04/2026` is 3
+  April. **Who:** a deployment whose users write month first (the United States). **What to do:**
+  `createLargeFiles({ dateOrder: "month-first" })`, or `ingest({ dateOrder })` for a file whose order
+  you know ([Dates](./docs/reference/tools.md#dates)).
+- **Numbers a workbook stores as text are left out of its sums, as Excel's SUM leaves them out.**
+  The result always says how many it left out, with samples and a note, so an amount column stored
+  as text gives `sum: null` and `numbers_stored_as_text`, never a silent 0. The same goes for the
+  cached zeros of formulas in a workbook that asks to be calculated when it is opened
+  (`fullCalcOnLoad`, as XlsxWriter and openpyxl write). Only for workbooks uploaded with 0.99.15.
+  **What to do:** nothing; a test that pins such a sum changes
+  ([Numbers](./docs/reference/tools.md#numbers)).
+- **Documents stored by an older version keep their text.** XLSX, DOCX and PDF documents ingested
+  by 0.99.15 have `textVersion: 2` (and `result.sources[].textVersion` is 2 for them); other formats
+  stay 1. `aggregate_table` and `read_document` add `older_version_note` to their result for a
+  document of an older version: "This file was read by an older version of the library, which did
+  not fill merged cells, mark hidden rows or show values as Excel formats them. Uploading it again
+  reads it as this version does." (for a DOCX "fill merged table cells", for a PDF "join tables that
+  run across pages"). The file is not read again. Old documents get the new totals, dates and number
+  rules; what needs the new metadata needs a new upload: merged labels, hidden rows, formats, PDF
+  joins and running lines, the workbook's formula marks of totals, and the text-stored numbers.
+  **What to do:** nothing; to read a file the new way, ask the user to upload it again.
+- **During a rolling deploy**, a 0.99.14 server that reads a workbook uploaded by 0.99.15 names
+  only its sheet in a source (its text is of a version 0.99.14 does not know), and its
+  `aggregate_table` skips the rows Excel hides, written `Row 12 (hidden):`. Finish the rollout
+  before it matters, or accept a few minutes of it.
+- **The request bytes change.** The model is sent four new arguments of `aggregate_table`
+  (`include_total_rows`, `show_rows`, `join_pages`, `date_order`), one of `search_document`
+  (`include_prefixed`), two corrected sentences of `aggregate_table`, and " it has" in the tool
+  guide's table line. A provider's prompt cache misses once for each conversation. Files uploaded
+  with 0.99.15 also change what is sent: the card of a CSV file or a workbook gets a profile of its
+  tables, a workbook's text its new lines, a Word table its merged labels. **Who:** tests that pin
+  request bodies or `declarationsFor(names)`. **What to do:** record them again. In the library's
+  own evals, 94 of 96 recordings change at their first request; the tool results and texts that
+  change are listed in [Changed](#changed-what-works-differently).
+- **A workbook with more text than `maxTextBytes` is read in part, not refused.** Its rows are kept
+  up to the limit, a `[Not read: …]` line says where they stop, and `meta.partial` says what was not
+  read; every tool and the card say so to the model. Before, it was refused with "This XLSX holds
+  more text than is kept from one file" (code `"too_much_text"`). It is still refused when not one
+  row fits, and at once when a part of it says, in its ZIP directory, that it unpacks to more than
+  is read from one file (128 MB, less for a small file). **Who:** apps that counted on the refusal. **What to do:** read `meta.partial` to tell
+  the user ([A file read in part](./docs/reference/tools.md#a-file-read-in-part)).
+- **More of a file reaches the model, and some of it without `onToolResult`.** The card of a CSV
+  file or a workbook now names each column's commonest values and its smallest and largest, and a
+  workbook's text holds its cell notes and comments. Tool results have new fields that quote cells:
+  `total_rows_left_out`, `top_rows`, `values_not_numbers_samples`, the samples of
+  `numbers_stored_as_text` and `values_not_compared`, the `forms` of a search, the
+  `running_header_example`, the overview's `tables`. **Who:** apps that mask data. A hook that masks
+  every string of a result, as the sample of [Security](./docs/security.md#tool-results-ontoolresult)
+  does, covers the new fields; one that masks named fields needs them added. Cards skip the hook:
+  mask at ingest.
 
 ### New: what you can add
 
+- **`LargeFilesOptions.dateOrder`** (`"day-first"`, the default, or `"month-first"`): the order
+  `aggregate_table` falls back on for a date column that nothing proves. It never overrides a
+  proof. Another value is a `TypeError` from `createLargeFiles`
+  ([reference](./docs/reference/library.md#largefilesoptions)).
+
+  ```ts
+  import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+  // A deployment whose users write dates month first: 03/04/2026 is March 4.
+  export const files = createLargeFiles({ store: new FileDocumentStore("./data/large-files"), dateOrder: "month-first" });
+  ```
+
+- **`IngestInput.dateOrder`**: the order of one file's dates, when your application knows it (a
+  file of a system it knows, a user's own setting). Kept as `DocumentMeta.dateOrder`; every date
+  column of the file is read in it, none is inferred, and the cells that fit only the other order
+  are reported ([reference](./docs/reference/library.md#ingestinput)).
+- **`aggregate_table` arguments** the model may pass: `include_total_rows`, `show_rows` (1 to 50:
+  the rows with the largest value of the first metric, the smallest for `min`), `join_pages`
+  (`false` reads each page of a PDF apart) and `date_order`. Its description tells the model to pass
+  `date_order` only when the document or the user's question says how the dates are written, never
+  from the language of the question ([`aggregate_table`](./docs/reference/tools.md#aggregate_table)).
+- **`aggregate_table` result fields**, each only when it has something to say:
+  - total rows: `total_rows_left_out` (or `total_rows_counted`), `possible_total_rows`,
+    `printed_total_check`, `total_rows_note`;
+  - the extreme's rows: `extreme_lines` on each group of a `min` or `max`, and `top_rows` with
+    `show_rows`;
+  - numbers: `values_not_numbers_samples`, `values_not_numbers_kinds`, `values_not_compared`,
+    `currencies`, `numbers_stored_as_text`, `formula_zeros_left_out`, `percent_note`;
+  - dates: `date_order` (the order of each column, its basis and its proof cells), `date_filters`
+    (how each filter value was read), `date_note`, `dates_not_compared`;
+  - workbooks: `hidden_rows_matched` and `without_hidden_rows`, `filter_active`, `coverage` for a
+    sheet read in part;
+  - PDF: `pages` and `continued_without_header` for a table joined across pages;
+  - `older_version_note`.
+
+  The [tools reference](./docs/reference/tools.md#aggregate_table) lists each one.
+- **`search_document`**: `include_prefixed` (count a Hebrew word's forms with a prefix that are
+  often other words); new result fields `exact_form_lines`, `lines_with_all_forms`, `forms`,
+  `forms_not_listed`, `forms_note`, `running_header_lines`, `running_header_example`,
+  `running_header_note` and `partial_note`
+  ([Hebrew prefixes](./docs/reference/tools.md#hebrew-prefixes),
+  [Numbers in their written forms](./docs/reference/tools.md#numbers-in-their-written-forms),
+  [Running headers and footers](./docs/reference/tools.md#running-headers-and-footers)).
+- **`get_document_overview`**: `tables` (each table's lines, header and rows), `tables_total`,
+  `lines_cut` and `partial`. **`read_document`**: `older_version_note`, and an end note for a file
+  read in part. **`analyze_whole_document`**: `file_read_in_part`.
+- **`DocumentMeta` fields**, all optional, which hold line numbers, column indexes and counts, never
+  text, but `tableProfile`: `dateOrder`,
+  `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`,
+  `formulaZeros`, `dateFormats` and `tableProfile`, and the public types `DateOrder`, `CellList`,
+  `TotalHint`, `TableJoin`, `PartialRead` and `TableProfile`
+  ([`DocumentMeta`](./docs/reference/library.md#documentmeta)). No `metaVersion` change: 0.99.14
+  ignores them.
+- **`ExtractedText`** takes the same fields but `dateOrder` and `tableProfile`, with lines of the extractor's own
+  text, and the built-in PDF extractor returns `tableJoins` and `runningLines`. An extractor that
+  wraps a built-in one and keeps its text passes them on
+  ([`ExtractedText`](./docs/reference/library.md#extractedtext)).
 - **`createOutputLimits()` and an `outputLimits` option** on `gemini()`, `askGemini()`,
   `createGeminiGenerateText()`, `openAiCompatible()`, `openAiResponses()` and `anthropic()`
   ([reference](./docs/reference/gemini.md#createoutputlimits)). A part read that a thinking model
@@ -60,11 +191,85 @@ Nothing. Code written for 0.99.14 compiles as it is, and requests are the same: 
 
 ### Changed: what works differently
 
+- **A workbook's text** (XLSX, text version 2):
+  - the `Columns:` line covers the widest row, whatever the sheet's `<dimension>` says, and names
+    each column whose number format changes what a person sees, with a made-up example:
+    `B: #,##0,,"M" (e.g. 12345678 shown 12M)`;
+  - a row Excel hides is written `Row 12 (hidden): | … |`;
+  - the label of a vertical merge is written again in each row it covers (never a number);
+  - after a sheet's rows: `Hidden columns: D`, `AutoFilter: A1:D5, filtering by column B`, and
+    `Notes:` with each note and threaded comment;
+  - an identifier format writes the cell as Excel shows it (`012345678`), a currency sign is written
+    with the number (`₪1200.5`), and the other cells of a shared formula that has no stored value
+    are written with their own formula, where they were empty.
+- **A Word table's merged cells** (`w:vMerge`) carry the label of the merge's first cell.
+- **The card of a CSV file or a workbook** has a `Tables (each column: …)` block: each column's
+  type, its number of values, its smallest and largest, and its commonest values.
+- **`aggregate_table`:**
+  - an average is rounded to the input's decimals plus 2 (`1460.59090909091` is now `1460.59`), and
+    a sum is exact;
+  - a sheet is chosen by its exact name first, ignoring case, then "Sheet N", then a number, then a
+    part of a name that only one sheet holds; a part that two sheets hold is an error that lists
+    them, where it read the first. Events, steps and SSE get "No such sheet in this workbook, which
+    has 6 sheets." or "Ambiguous sheet: …", with no sheet name;
+  - a PDF table joined across pages counts once, so a PDF's later tables are numbered one lower:
+    "table 2" may name another table than in 0.99.14;
+  - rows Excel hides are reported (`hidden_rows_matched`, `without_hidden_rows`); they stay in the
+    metrics, as Excel's SUM keeps them;
+  - a cell that is not a date never matches a date comparison but `!=`; it was compared as text;
+  - `=` and `!=` compare as text when the cell or the value starts with a zero.
+- **`search_document`:**
+  - `whole_word` on a Hebrew word also matches it with its prefixes (הוועד, ה"חוזה), and lists the
+    forms; the forms of a short word that are often other words (ועד for עד) are listed and left
+    out of the count;
+  - an exact search for a number also matches its written forms (12,500, 12500, ₪12,500.00,
+    12.500,00); with `whole_word` it matches that value only, so 12,500 no longer matches
+    12,500,000;
+  - in a PDF, a match on a running header or footer is counted apart from `total_matching_lines`;
+  - `section` comes from a list known to be complete, or is left out, and `table_headers` gives a
+    table's real header rows, never a title line.
+- **`get_document_overview`** cuts long lines to fit, before it falls back to a cut JSON prefix.
+- **Steps** end in ", partial" for a search or an aggregate of a file read in part.
+- **In the library's evals**, 47 of 96 recordings get other tool results or texts, each from one of
+  the changes above: the budget workbook's `Columns:` line (12), the HR policy's merged labels (20),
+  table profiles on cards (14), the averages (2), a CSV file's header (1) and the overview (2).
 - **The evals** (for contributors): each case has its own memory of output limits. `npm run
   eval:replay` runs 8 cases at once by default (it ran one at a time, in the order of the cases),
   `--cases <id>` replays any case alone, and `--order reverse` runs them backwards. Two Gemini 3.8
   Flash recordings, cleaning-sanctions and diary-planted-nothing, were made after another case had
   learned the limit: their replay starts from that state, read from their own first part read.
+
+### Fixed
+
+The offline table suite (`specs/04-tables`, 257 assertions) failed 158 assertions on 0.99.12, and
+fails none now.
+
+- **Total rows:** a sheet that ends in סה"כ 600 sums to 600, not 1,200, and its count and maximum
+  leave the total out too. A supplier named "Total Energies" whose amount is not a sum of the rows
+  above stays a row.
+- **Dates:** `>= 01/03/2026` matched every row, as the dates were compared as text; `min` and `max`
+  of day-first dates were null; `:month` grouped by the whole date; and a date-only filter left out
+  the cells of its last day that have a time (`<= 2026-03-31` now keeps `2026-03-31 17:30`).
+- **Numbers:** a ledger of credits written with a direction mark before the minus (`‏-100`) summed
+  to 500 instead of -734.5. U+2212, the en dash and a trailing minus (`1,234.50-`) are minus signs;
+  the em dash is not. A sum came out as 465469.050000001; it is exact. `= 123` matched `000123`.
+- **Workbooks:**
+  - most rows of a sheet with merged labels fell under an empty group key;
+  - a row longer than 2,000 characters was left out (`rows_read` 4 of 5, and its 400,000 missing
+    from the sum);
+  - "Sales" read the sheet "Sales Summary", and "2025" gave an error that did not list the sheets;
+  - a workbook of 300,000 rows was refused after 16 s; it is read up to the limit. A forged one whose
+    directory states a part of 191 MB is refused in 24 ms with its size, where it took 4 s to fail
+    with "Bug : uncompressed data size mismatch";
+  - the cells of a shared formula with no stored value vanished;
+  - in a workbook that asks to be calculated on opening, a date cell's cached 0 read 1899-12-31;
+  - Excel's serial 60, the 29 February 1900 Excel counts, was written 1900-03-01, the date of 61.
+- **PDF:** `aggregate_table` read only the first page of a table that runs across pages, and the
+  running header of each page doubled exact counts.
+- **Search:** "חוזה" as a whole word found 1 of the 5 lines that hold it. A hit in sheet 9 of a
+  workbook of 450 sheets was labelled sheet 8. `table_headers` named a CSV file's title line as its
+  header.
+- **Citations:** a cited row that Excel hides gets its quote and `seen: "shown"`.
 
 ## 0.99.14 — 2026-11-28
 

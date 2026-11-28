@@ -71,7 +71,7 @@ export type AggregateRequest = {
   limit?: number;
   /** `include_total_rows`: keep total rows in the metrics (TOOLS-1). Accepted since 0.99.15; read by the totals area. */
   includeTotalRows?: boolean;
-  /** `show_rows`: list the top rows of the first metric, 1 to `MAX_SHOW_ROWS` (TOOLS-5); 0 lists none. Accepted since 0.99.15, not declared yet. */
+  /** `show_rows`: list the top rows of the first metric, 1 to `MAX_SHOW_ROWS` (TOOLS-5); 0 lists none. New in 0.99.15. */
   showRows?: number;
   /** `join_pages`: false reads a PDF table page by page, not joined across pages (TOOLS-7). Accepted since 0.99.15. */
   joinPages?: boolean;

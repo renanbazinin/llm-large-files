@@ -517,7 +517,7 @@ export function aggregateRequest(args: Record<string, unknown>): AggregateReques
     orderBy: args.order_by === "key" ? "key" : "metric",
     limit: integer(args.limit, 50, 1, MAX_SHOWN_GROUPS),
     ...(args.header_rows !== undefined && args.header_rows !== null && args.header_rows !== "" ? { headerRows: integer(args.header_rows, 1, 0, 5) } : {}),
-    // Accepted since 0.99.15, not declared yet: each only when given, so a call without them keeps its key.
+    // New in 0.99.15: each only when given, so a call without them keeps its key.
     ...(given(args.include_total_rows) ? { includeTotalRows: flag(args.include_total_rows) } : {}),
     ...(given(args.show_rows) ? { showRows: integer(args.show_rows, 0, 0, MAX_SHOW_ROWS) } : {}),
     ...(given(args.join_pages) ? { joinPages: flag(args.join_pages) } : {}),

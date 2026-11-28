@@ -292,7 +292,8 @@ A question's requests can hold:
   planned again, and sent again, for every later question that names the document.
 - **A card for each document too large to send whole**: its name, ID, format, size, lines, pages
   and estimated tokens; for a log, its levels, time range and up to 8 message templates; up to 40
-  outline headings; and its first 25 lines.
+  outline headings; since 0.99.15, for a CSV file or a workbook, a profile of its tables (each
+  column's name, type, smallest and largest value, and commonest values); and its first 25 lines.
 - **Tool results**: excerpts of the text (search hits, line ranges, the first and last lines), each
   up to `toolResultCharacters` (24,000 characters by default); the answer of a whole-file read is a
   tool result too, up to 40,000 characters (or `toolResultCharacters` when that is larger).
@@ -403,6 +404,13 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   `{ reject }` or undefined, ends the question with that error or a `TypeError`, at once: the other
   calls of the turn stop, and no result of the turn reaches the model. A DLP service that is down
   stops the question; the model never gets the unchecked result.
+- **New fields quote cells (0.99.15).** `aggregate_table` results can hold `total_rows_left_out`,
+  `total_rows_counted` and `possible_total_rows` (labels and values), `top_rows` (whole rows),
+  `values_not_numbers_samples`, `numbers_stored_as_text`, `values_not_compared` and
+  `dates_not_compared` (samples of cells); `search_document` results `forms` (the forms a word or a
+  number was found in) and `running_header_example`; the overview `tables` (column names). A hook
+  that masks every string of a result, as the sample above does, masks them. One that masks named
+  fields, such as `matches[].text`, must add them.
 - **It sees the whole result.** The hook gets what the tool returned, before it is fitted to the
   room in the request. What it lets through is fitted then, a masked copy as the tool's own result
   would be: a copy larger than the room is cut, and is still marked `redacted: true`.
@@ -423,8 +431,10 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
 - **It sees tool results only.** The model gets other text of the files that no tool returns, and
   the hook does not see it:
   - a document small enough to be sent whole goes into the prompt as it is;
-  - the card of a searched document holds its first 25 lines, up to 40 outline headings, and for a
-    log up to 8 message templates;
+  - the card of a searched document holds its first 25 lines, up to 40 outline headings, for a
+    log up to 8 message templates, and since 0.99.15, for a CSV file or a workbook, the names of
+    its columns, their smallest and largest values, and the commonest values of each column of
+    text (up to 10 tables of 12 columns);
   - the parts of a whole-file read (`analyze_whole_document`) go to the model that reads them, in
     full, through `generateText`; only the read's answer is a tool result.
 
@@ -653,7 +663,11 @@ can write the mark. Not told apart, and read as text that shows:
 
 Speaker notes are read since 0.8.0, after a line `[Speaker notes]` under their slide, and so are
 the comments of a DOCX, under `# Comments`: they are text a reader of the slide show or the page
-does not see either. The marks count toward `maxTextBytes` and the limit of 32 million
+does not see either. Since 0.99.15 a workbook is marked the same way: a row Excel hides is
+`Row 12 (hidden):`, its hidden columns are named after the sheet's rows (`Hidden columns: D`),
+and its cell notes and comments are read, after a line `Notes:` (`Note C3: …`). The text of a
+hidden row or column was read before too, without a mark; the notes are new to the model. A hidden
+sheet has said ` (hidden sheet)` since 0.8.0. The marks count toward `maxTextBytes` and the limit of 32 million
 characters.
 
 ### Text files that were not UTF-8
@@ -1435,8 +1449,12 @@ What you log is your choice, and some of what the library hands you holds user d
   and 9 that address; now 0 and 0. With `eventResults` off, the error of a tool call that quotes
   the document is told without it in `tool.end`, the steps and SSE: `aggregate_table`'s column
   errors, which list a table's headers, say "No such column" or "Ambiguous column" with a count (33 of 42 synthetic
-  runs carried planted column names in 0.99.12, 0 now), and a `read_document` past the end of a
-  workbook names no sheet. The model, and `tool.end.result` with `eventResults: true`, get the
+  runs carried planted column names in 0.99.12, 0 now), a `read_document` past the end of a
+  workbook names no sheet, and since 0.99.15 a sheet `aggregate_table` cannot find is told as "No
+  such sheet in this workbook, which has 6 sheets." or "Ambiguous sheet: …", while the model gets
+  the list of sheets. The new fields of 0.99.15 that quote cells (total rows, top rows, samples,
+  forms) are inside the result, so they reach events only with `eventResults: true`; steps give
+  counts, and ", partial" for a file read in part. The model, and `tool.end.result` with `eventResults: true`, get the
   full message. A `LargeFiles` of your own whose tool set rebuilds its results loses this, and
   falls back to the full message in events.
 - **Errors in a whole-file read.** A model request of the read that failed is told to the model,

@@ -45,7 +45,7 @@ back to llm-large-files 0.5.0 must go back to unpdf 1 in the same command
 | `pdf` | `.pdf`, `application/pdf` | `unpdf`; `@cantoo/pdf-lib` for picture marks, the page check and `view_pages` | A `--- Page N ---` line before each page, tables rebuilt as rows of cells, a line for a page without text and for a page with a picture ([PDF text](#pdf-text)). |
 | `docx` | `.docx`, `.docm`, or the Word MIME type | `jszip` | The body, with headings as Markdown headings (`## 2.1 Rent`), list numbers as Word shows them and tables as rows of `\| cell \| cell \|  \|`; then the footnotes, endnotes, comments, headers and footers, in that order, each under a heading of its own. Text that Word hides comes after the text of its paragraph that shows, each of its lines starting `[Hidden text, not shown in the document]` ([DOCX and PPTX](#docx-and-pptx)). |
 | `pptx` | `.pptx`, `.pptm`, or the PowerPoint MIME type | `jszip` | `## Slide N` before each slide, in the order of the slide show, with its tables and its speaker notes after `[Speaker notes]`; `## Slide N (hidden, not shown in the slide show)` for a slide that the slide show skips, `[No text on this slide]` for a slide without text. |
-| `xlsx` | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, or the Excel MIME types | `jszip` | `## Sheet N: name` before each sheet, a `Columns: \| A \| B \|` line, then a line a row, `Row 12: \| East \| 2026-03-01 \| 1200.5 \|`, with the values Excel last computed, dates, times and percentages as Excel shows them. New in 0.8.0 ([XLSX and HTML](#xlsx-and-html)). |
+| `xlsx` | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, or the Excel MIME types | `jszip` | `## Sheet N: name` before each sheet, a `Columns: \| A \| B \|` line, then a line a row, `Row 12: \| East \| 2026-03-01 \| 1200.5 \|`, with the values Excel last computed, dates, times and percentages as Excel shows them; since 0.99.15 hidden rows marked, merged labels filled, formats named, and the notes of each sheet. New in 0.8.0 ([XLSX and HTML](#xlsx-and-html)). |
 | `html` | `.html`, `.htm`, `.xhtml`, `text/html`, `application/xhtml+xml` | | The text a browser shows: headings, lists, tables as rows of cells, `text (https://…)` for a link, the alt text of a picture; no scripts or styles. New in 0.8.0. |
 
 `detectFormat(name, mimeType)` picks the format: a known extension first, then the MIME type, then
@@ -197,7 +197,9 @@ file again.
   searched, and the document has an outline.
 - A table is a line a row, `| cell | cell |  |`, with its empty cells, as PDF tables are
   ([PDF tables](#pdf-tables)). A merged cell is followed by an empty cell for each column it
-  covers, so every row keeps its columns. Until 0.8.0 a table came out one cell per line.
+  covers, so every row keeps its columns. Until 0.8.0 a table came out one cell per line. Since
+  0.99.15 a cell that goes on a merge down (`w:vMerge`) carries the label of the merge's first
+  cell, so each row it covers keeps its label; a number stays in its first cell only. Documents stored before keep their text, and the tools say so.
 - Non-breaking hyphens and the characters of symbol fonts are kept: "555-0199" no longer reads
   "5550199".
 - The footnotes, endnotes, comments, headers and footers come after the body, each under its own
@@ -233,9 +235,15 @@ in the order of the workbook, is a section:
 
 ```text
 ## Sheet 1: Sales
-Columns: | A | B | C |
-Row 1: | Region | Date | Amount |
-Row 12: | East | 2026-03-01 | 1200.5 |
+Columns: | A | B | C: [$₪-40D] #,##0.00 (e.g. ₪1234.5678 shown ₪ 1,234.57) | D |
+Row 1: | Region | Date | Amount | Owner |
+Row 12: | East | 2026-03-01 | ₪1200.5 | Dana |
+Row 13 (hidden): | East | 2026-03-02 | ₪80 | Dana |
+Row 14: | West | 2026-03-02 | ₪310 | Avi |
+Hidden columns: D
+AutoFilter: A1:D14, filtering by column B
+Notes:
+Note C12: Includes the March refund.
 ```
 
 - A row keeps its number in the sheet, so an answer can name the row a person finds in Excel, and
@@ -247,6 +255,46 @@ Row 12: | East | 2026-03-01 | 1200.5 |
   significant digits. Shared and inline strings are both read.
 - Every row of every sheet is read, within `maxTextBytes`. A sheet past 52 columns lists them as
   `Columns: A to BZ`.
+
+Since 0.99.15 (text version 2; documents stored before keep their text, and the tools say so):
+
+- **The `Columns:` line** covers the widest row, whatever the sheet says of its size, and names the
+  number format of each column whose format changes what a person sees: scaling (`#,##0,,"M"`),
+  a currency, a percentage, an identifier mask, literal text (`0 "kg"`), hidden sections. Each
+  comes with an example of how Excel shows a made-up value, `(e.g. 12345678 shown 12M)`, never a
+  value of the sheet, so that a search does not find it twice. A column of mixed formats lists them,
+  with their row counts. Grouping and decimals alone (`#,##0.00`) are not named. The line stays
+  under 1,800 characters: examples go first, then the last columns' formats.
+- **Cells** keep their raw numbers, so sums do not change, with two exceptions. An identifier format
+  (zero padded, or with a literal between digits) writes the cell as Excel shows it: `012345678`,
+  `052-1234567`. A currency sign the tools read is written with the number, where the format puts
+  it: `₪1200.5`, `1200.5 ₪`.
+- **A row Excel hides** is `Row 13 (hidden): | … |`.
+- **A merged label** (a merge down a column, A2:A5) is written again in each row it covers, in its
+  own column. Never a number, never a formula Excel did not compute, never over a cell's own value,
+  never across. A label that would pass the limit on text is not written again, and the sheet says
+  so.
+- **After a sheet's rows**, each only when it applies, so that no row moves: `[Not read: …]` where
+  its rows stop being read, `Hidden columns: D` (or `B, D to F`), `AutoFilter: A1:D5` with
+  `, filtering by column B` when it filters (an Excel table's filter too), and `Notes:` with a line
+  for each note and threaded comment (`Note C3 (comment): …`, `Note C3 (reply): …`, `Note C3: …`),
+  at most 10,000 a sheet. Excel's legacy copy of a threaded comment ("[Threaded comment] Your
+  version of Excel…") is left out.
+- **Formulas:** the other cells of a shared formula that has no stored value are written with their
+  own formula (`=A3*3+$A$2`); they were empty. In a workbook that asks to be calculated when it is
+  opened (`fullCalcOnLoad`), a date cell whose stored value is 0 is written as its formula, not
+  1899-12-31.
+- **Dates:** Excel's serial 60, the 29 February 1900 that Excel counts, is written `1900-02-29`, as
+  Excel shows it (it was `1900-03-01`, the date of 61), and serial 0 is `1900-01-00`.
+- **A workbook past the limits on text** is read in part, not refused: its rows are kept up to the
+  limit, `[Not read: 895 more rows of this sheet, rows 2,107 to 3,001, past the most text kept from
+  one file]` is written where they stop, and each later sheet keeps its heading and a `[Not read: …]`
+  line ([A file read in part](../reference/tools.md#a-file-read-in-part)). It is refused only when
+  not one row fits, or at once when a part of it says, in its ZIP directory, that it unpacks to more
+  than is read from one file.
+- Beside the text, the extractor returns what `aggregate_table` needs: the cells filled from a
+  merge, the rows the workbook marks as totals, the numbers stored as text, the formula zeros, and
+  the date formats ([`DocumentMeta`](../reference/library.md#documentmeta)).
 
 An HTML page (`.html`, `.htm`) is read as the text a browser shows. Scripts, styles, forms' option
 lists and other content that is not read are dropped. Headings become Markdown headings, list
@@ -297,7 +345,8 @@ An application that wants other wording maps the codes itself
 | A DOCX or PPTX whose text passes `maxTextBytes`, when that is below 32 million | `This DOCX holds more than 10 MB of text, more than is kept from one file. Split it, and attach the part you need.` |
 | A DOCX or PPTX of more than 1,000,000 paragraphs with text, or of more than 1,000,000 paragraphs and table cells, empty ones included | `This DOCX has more than 1,000,000 paragraphs, more than a document holds. It may be built to exhaust the server, so it is not read.`, or `… paragraphs and table cells, …` |
 | An XLSX of more than 2,097,152 different texts | `This XLSX has more than 2,097,152 different texts, more than a workbook holds. It may be built to exhaust the server, so it is not read.` |
-| An XLSX whose text passes `maxTextBytes`, or 32 million characters | `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`… than is read from one file.` past 32 million characters) |
+| An XLSX of which not one row fits `maxTextBytes`, or 32 million characters. Since 0.99.15 a workbook with more text than that is read in part, not refused | `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`… than is read from one file.` past 32 million characters) |
+| An XLSX with a part that its ZIP directory says unpacks to more than is read from one file, refused before it is unpacked (since 0.99.15) | `This XLSX has a part that unpacks to 191 MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` |
 | A DOCX or PPTX with paragraphs nested more than 32 deep | `This DOCX nests paragraphs more than 32 deep, which no document does. It may be built to exhaust the server, so it is not read.` |
 | A DOCX or PPTX of more than 20,000 parts, counted the way JSZip will read them, whatever count the file gives | `This DOCX has more than 20,000 parts, more than an Office document has. It may be built to exhaust the server, so it is not read.` |
 | A DOCX or PPTX with more than 80,000 extra fields, or more than 8 MB of names, comments and extra-field data that JSZip would turn into text or go through byte by byte | `This DOCX lists its parts in a way that no Office program does: reading the list would take far more memory or time than an Office document needs. It may be built to exhaust the server, so it is not read.` |
@@ -476,6 +525,17 @@ text. All three default to `true`
 alone, `@cantoo/pdf-lib` still reads each PDF at ingest, for the page check, and the first PDF of a
 process loads it, in one block of about 0.4 s. With `pictures: false` and `checkPages: false`,
 ingest does not use it at all ([Deployment](./deployment.md#uploads-and-ingest)).
+
+**A table across pages.** Since 0.99.15 the extractor also decides which table at the bottom of a
+page goes on at the top of the next one: the same columns at the same places, nothing between but
+running headers, footers and a "continued" caption, the first part ending in the lower quarter of
+its page, and the next page starting with the same header or rows that fit the columns' types. It
+returns those joins beside the text, which does not change, and `aggregate_table` reads the two
+parts as one table. A join on the types alone is flagged, and the result gives the totals with and
+without it ([PDF tables across pages](../reference/tools.md#pdf-tables-across-pages)). It also
+returns the running headers and footers, which exact searches count apart
+([Running headers and footers](../reference/tools.md#running-headers-and-footers)). An extractor
+that wraps `createPdfExtractor()` and keeps its text passes `tableJoins` and `runningLines` on.
 
 ### PDF outline
 
@@ -1246,6 +1306,11 @@ What the library does with what you return:
   of them are found ([PDF outline](#pdf-outline)): each is looked for among the lines of its page,
   after the line `--- Page N ---`, by its text without spaces, past the `skip` lines of its page
   that read the same. New in 0.10.0.
+- `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`,
+  `formulaZeros` and `dateFormats`, what the built-in extractors find besides the text, become the
+  `DocumentMeta` fields of the same names, with their lines moved past split lines. An extractor
+  that wraps a built-in one and keeps its text passes them on; one that changes the lines leaves
+  them out ([`ExtractedText`](../reference/library.md#extractedtext)). New in 0.99.15.
 
 An error you throw is the answer to the upload. `ingest` throws it as an `IngestError` with the
 same message (and your error as `cause`), with the code its message gives

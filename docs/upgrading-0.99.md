@@ -4,7 +4,9 @@ This page takes an application from 0.10.x to 0.99.9. Read [Requirements](#requi
 [Does my code compile?](#does-my-code-compile) and
 [Owner checks are on by default](#owner-checks-are-on-by-default) first: most applications change
 one line, or none. Every change is in the [changelog](../CHANGELOG.md). Later 0.99 versions are at
-the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913). For 0.99.10 to 0.99.12, the
+the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913),
+[From 0.99.13 to 0.99.14](#from-09913-to-09914) and [From 0.99.14 to 0.99.15](#from-09914-to-09915).
+For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
 0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Versions 0.99.x
@@ -25,6 +27,7 @@ kept for one version in 0.10.0 are removed. Everything else is new and optional.
 - [New and optional](#new-and-optional)
 - [From 0.99.12 to 0.99.13](#from-09912-to-09913)
 - [From 0.99.13 to 0.99.14](#from-09913-to-09914)
+- [From 0.99.14 to 0.99.15](#from-09914-to-09915)
 
 ## Requirements
 
@@ -299,6 +302,11 @@ and apps whose database gives `version` back as text.
   - a stored round, with a `TypeError` that names its version. Since 0.99.9 this also comes from
     `geminiToolTurns`, `openAiToolTurns`, `anthropicToolTurns` and `compactToolTurns`
     ([Servers of two versions](./guides/deployment.md#servers-of-two-versions)).
+- **Text versions** (0.99.15). A document keeps the text the version that stored it wrote. A
+  0.99.14 server that reads an XLSX, DOCX or PDF uploaded by 0.99.15 (`textVersion: 2`) names only
+  its sheet, page or slide in a source, and its `aggregate_table` skips the rows Excel hides
+  (`Row 12 (hidden):`), which 0.99.14 does not read as rows. A 0.99.15 server reads the documents
+  of 0.99.14 as they are, and says that a new upload reads them better.
 
 ## New and optional
 
@@ -536,3 +544,75 @@ change is in the [changelog](../CHANGELOG.md).
 - **`llm-large-files/client`** for the browser, and **`result.lineTalk`** for your logs.
 - **The chatbot guide** stores chips per turn, mounts the preview route, and has a recipe for a
   group chat with no sources ([A chatbot in one page](./guides/chatbot.md#chips)).
+
+## From 0.99.14 to 0.99.15
+
+0.99.15 makes the numbers of tables right, and two of its defaults change answers on purpose:
+total rows are left out of sums, and dates written day and month first are read as dates, day
+first unless a column proves otherwise. What is stored keeps `metaVersion: 1` (its new fields are
+optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every change is in the
+[changelog](../CHANGELOG.md).
+
+### Types that changed
+
+| Code of yours | The error | What to write |
+|---|---|---|
+| A `Record<keyof DocumentMeta, …>` | TS2739: `dateOrder`, `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`, `dateFormats` and `tableProfile` are missing | Add the keys. A `DocumentMeta` built by hand needs none of them: they are optional |
+| A `Record<keyof ExtractedText, …>` | TS2739: the same keys but `dateOrder` and `tableProfile` | Add the keys |
+
+### Behavior to check in 0.99.15
+
+- **Total rows are left out of `aggregate_table`'s metrics**, and listed with their values. The
+  model can pass `include_total_rows: true` to count them
+  ([Total and subtotal rows](./reference/tools.md#total-and-subtotal-rows)). **Who:** tests that
+  pin an aggregate's numbers over a sheet with a total row.
+- **Dates are read in each column's order, day first by default.** For users who write month
+  first, set the fallback, or the order of a file you know:
+
+  ```ts
+  import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+  export const files = createLargeFiles({
+    store: new FileDocumentStore(process.env.DOCUMENTS_DIR!),
+    dateOrder: "month-first", // 03/04/2026 is March 4 when no cell of the file shows the order
+  });
+
+  // owner and bytes: from the upload. A system you know writes its exports day first.
+  await files.ingest({ name: "ledger.csv", bytes, owner, dateOrder: "day-first" });
+  ```
+
+  A cell that proves an order (`25/04/2026`) always wins over the fallback; an order given at
+  ingest, or by the model's `date_order`, wins over the cells ([Dates](./reference/tools.md#dates)).
+- **Numbers a workbook stores as text are left out of its sums**, as Excel's SUM leaves them out,
+  and always reported (`numbers_stored_as_text`), so an amount column stored as text never sums to
+  a silent 0 ([Numbers](./reference/tools.md#numbers)).
+- **Documents stored by 0.99.14 keep their text.** `aggregate_table` and `read_document` tell the
+  model, in `older_version_note`, that uploading the file again reads it as 0.99.15 does. Nothing
+  is read again. Merged labels, hidden rows, formats, PDF joins and the text-stored numbers need a
+  new upload.
+- **Rolling deploys:** a 0.99.14 server that reads a workbook uploaded by 0.99.15 names only its
+  sheet in a source, and its `aggregate_table` skips the rows Excel hides (`Row 12 (hidden):`).
+  Finish the rollout before it matters ([Rolling deploys](#rolling-deploys)).
+- **The request bytes change:** new arguments of `aggregate_table` and `search_document`, two
+  corrected sentences, a word in the tool guide, a profile of the tables on the card of a CSV file
+  or a workbook, and the new lines of a workbook's text. Prompt caches miss once for each
+  conversation. Record again the request bodies your tests pin.
+- **A workbook past `maxTextBytes` is read in part**, not refused; `meta.partial` says what was not
+  read ([A file read in part](./reference/tools.md#a-file-read-in-part)).
+- **With data loss prevention:** the card of a CSV file or a workbook names the commonest values of
+  its columns and their smallest and largest, a workbook's text holds its cell notes, and tool
+  results have new fields that quote cells. A hook that masks every string of a result covers them;
+  cards skip the hook ([Security](./security.md#tool-results-ontoolresult)).
+
+### New and optional in 0.99.15
+
+- **`dateOrder`** on `createLargeFiles` and `ingest`
+  ([`LargeFilesOptions`](./reference/library.md#largefilesoptions),
+  [`IngestInput`](./reference/library.md#ingestinput)).
+- **What the model can ask for:** `include_total_rows`, `show_rows`, `join_pages` and `date_order`
+  on `aggregate_table`, `include_prefixed` on `search_document`
+  ([`aggregate_table`](./reference/tools.md#aggregate_table)).
+- **Metadata** an application may read: `meta.partial` for a workbook read in part, and the table
+  fields of [`DocumentMeta`](./reference/library.md#documentmeta).
+- **`createOutputLimits()`**, for tests whose adapters must not share what part reads learned
+  ([Testing](./guides/testing.md#part-reads-that-learn-a-limit)).

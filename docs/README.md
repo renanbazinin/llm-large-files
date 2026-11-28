@@ -219,7 +219,7 @@ Each term links to the page that explains it. The defaults and limits are on tho
   **Limits**).
 - **Tools**: what the model calls to reach the documents: `search_document`, `read_document`,
   `get_document_overview`, `aggregate_table` (exact counts, sums and averages over the rows of a
-  CSV, a sheet or a table of a document), `analyze_whole_document` (a whole-file read) and
+  CSV, a sheet or a table of a document, total rows left out), `analyze_whole_document` (a whole-file read) and
   `view_pages` (the pages of a PDF whose original is kept). A tool set reaches only the documents
   it was made for. See
   [tools](./reference/tools.md).
@@ -326,7 +326,8 @@ and what was fixed.
 
 [Upgrading to 0.99](./upgrading-0.99.md) takes an application from 0.10.x to 0.99.9: owner checks on
 by default, the removed options, stored shapes across versions, the upload handlers, and what is new
-and optional.
+and optional; then each later 0.99 version, up to 0.99.15's tables (total rows left out of sums,
+dates read in each column's order, `dateOrder`).
 
 [Upgrading to 0.10](./upgrading-0.10.md) takes an application from 0.9.0 to 0.10.0: what no longer
 compiles, the one prompt-cache miss, behavior to check, the worked example of the 0.9 guide carried

@@ -222,8 +222,7 @@ export type LargeFilesOptions = {
    * no cell of the column, of another date column of its table or of the same file can be read only
    * one way (03/04/2026 can be either; 25/04/2026 only day-first). Defaults to "day-first". A
    * document ingested with `IngestInput.dateOrder` is read in that order instead. Another value is a
-   * TypeError. New in 0.99.15; until the dates of 0.99.15 land, it is checked and passed on, and
-   * changes no result.
+   * TypeError. New in 0.99.15.
    */
   dateOrder?: DateOrder;
   /** Clock override, for tests. */
@@ -380,8 +379,7 @@ export type IngestInput = {
    * system it knows, a user's own setting): `aggregate_table` then reads every date column of the
    * document in this order, infers none, and reports the cells that fit only the other order. Kept
    * as `DocumentMeta.dateOrder`. Another value is a TypeError; null is none. With `dedupe`, a
-   * document given back keeps its own. New in 0.99.15; until the dates of 0.99.15 land, it is kept
-   * and changes no result.
+   * document given back keeps its own. New in 0.99.15.
    */
   dateOrder?: DateOrder;
   /**

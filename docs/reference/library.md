@@ -131,6 +131,8 @@ type LargeFilesOptions = {
   storeTimeoutMs?: number; // new in 0.10.0
   maxStuckStoreCalls?: number; // new in 0.10.0
   sweepTimeoutMs?: number; // new in 0.10.0
+  onPreview?: PreviewHook; // new in 0.99.14
+  dateOrder?: DateOrder; // new in 0.99.15: "day-first" | "month-first"
   now?: () => Date;
 };
 ```
@@ -162,6 +164,7 @@ type LargeFilesOptions = {
 | `maxStuckStoreCalls` | `number` | half of `UV_THREADPOOL_SIZE` (4 when it is not set), at least 1: 2 by default, 16 with 32 threads | While this many calls of the process are stuck (past their time limit, and not ended), every new store call of this library fails at once, without calling the store, with a `DocumentStoreError` of code `"STORE_STUCK"` (status 503): an `ingest` fails at its first store call (operation `"write"`, or `"read"` for the look-up of an application's ID). The removal of what an ingest wrote, once writes that began under the limit end (its caller left, or they failed), still runs. The count is the process's, shared by every library: store calls past `storeTimeoutMs`, whether their caller timed out or left, the store calls of `ingest` past the time it gives them (`ingestTimeoutMs`, 2 minutes when it is 0), since 0.10.2 its own reads of a path upload (its `lstat` and format reads past that time, and the read of the file when `ingestTimeoutMs` is a time limit), and the upload handlers' calls to the disk past `uploadIdleTimeoutMs`. A call that ends within its limit never counts. `UV_THREADPOOL_SIZE` is read when the library is made, as libuv reads it: an empty value, 0, or one that does not start with digits is a pool of 1 thread, so a limit of 1. `Infinity` refuses nothing. New in 0.10.0. [Deployment](../guides/deployment.md#a-store-that-stops-answering). |
 | `sweepTimeoutMs` | `number` | 0 (no limit) | The most time one `sweep` may take, in milliseconds. Past it, `sweep` fails with a `DocumentStoreError` of operation `"sweep"` and code `"ETIMEDOUT"`, and the sweep goes on. A sweep never counts as a stuck call; while `maxStuckStoreCalls` calls are stuck, it is refused at once, as other store calls are. New in 0.10.0. |
 | `onPreview` | `PreviewHook` | none | What [`files.readLines`](#filesreadlinesid-range-access-options) shows when its call names no hook of its own: the same verdicts as `onToolResult`, so pass the function your questions pass there. It fails closed. Without it, the stored text is shown. New in 0.99.14. |
+| `dateOrder` | [`DateOrder`](#dateorder) | `"day-first"` | The order of day and month `aggregate_table` reads a date column in when nothing proves one: no cell of the column, of another date column of its table, or of the rest of the file can be read only one way (`03/04/2026` can be either; `25/04/2026` is only day first). It never overrides a proof, a document ingested with `IngestInput.dateOrder`, or the model's `date_order` argument. Set `"month-first"` for users who write dates as the United States does. Another value is a `TypeError`. [Dates](./tools.md#dates). New in 0.99.15. |
 | `now` | `() => Date` | `() => new Date()` | The clock, for tests. It dates `createdAt` and `expiresAt`, decides whether a document has expired, and is passed to the store's `sweep`. |
 
 Since 0.7.1, `ttlMs`, `maxUploadBytes`, `scannedPdfPages`, `cacheBytes`, `cacheSize`,
@@ -806,6 +809,7 @@ type IngestInput = {
   original?: { ref: string }; // new in 0.9.0
   appData?: object; // new in 0.10.2: a JSON object, kept as DocumentMeta.appData (AppData)
   dedupe?: boolean; // new in 0.10.2
+  dateOrder?: DateOrder; // new in 0.99.15
 };
 ```
 
@@ -826,6 +830,7 @@ The argument of [`files.ingest`](#filesingestinput).
 | `original` | `{ ref: string }` | none | Where your application keeps the uploaded file: `ref`, 1 to 1,024 characters, which your [`OriginalsReader`](#originalsreader) understands, such as a path under the folder of `fileOriginals`. When `keepOriginals` lists the format, the store keeps no copy (`putOriginal` is not called), and the metadata records `original: { ref, bytes, sha256 }`; `originalKept` is true. Without `originals` in the library: a `TypeError`. A format `keepOriginals` does not list records nothing. The ref is never sent to the model, nor in a summary. An event holds it only with `eventResults: true`, in the full plan of `run.finish` and `run.error` ([events](./events.md#documents-eventresults-and-eventresult)). The library never writes, moves or deletes that file: `delete` and `sweep` leave it. [Storage](../guides/storage.md#keeping-the-uploaded-files). New in 0.9.0. |
 | `appData` | `object` | none | Your application's own data about the document, kept as `DocumentMeta.appData` ([`AppData`](#documentmeta), JSON values): a JSON object (an interface type of yours fits), at most `MAX_APP_DATA_BYTES` (16,384) bytes as JSON in UTF-8, such as the ID of its row in your database or a label. It is copied through JSON, so what JSON leaves out (a function, `undefined`) is left out. Not an object (an array, a string), or something JSON cannot write (a `BigInt`, a loop): a `TypeError`; larger: a `RangeError`. `null` counts as none. Never sent to the model, nor in a summary; an event holds it only with `eventResults: true`, in the full plan of `run.finish` and `run.error`. Change it later with [`files.update`](#filesupdateid-changes-access). New in 0.10.2. |
 | `dedupe` | `boolean` | `false` | When the store already has a document of the same owner and scope whose file has the same SHA-256, and its text is still there, `ingest` gives back that document instead of storing another (H6): its ID, name and `appData` stay its own, and its expiry is counted again from now when the store has `patchMeta`; a document the store then says is gone (deleted meanwhile) is passed over. Its `createdAt` is before the call: an application that deletes what an ingest made when a later step fails must not delete this one. The file is read once to hash it, not extracted, and `ingest.finish` tells the document found. Never across owners or scopes. It reads the store's [`list`](#documentstore): a store without it is a `TypeError`; with `id` too, a `TypeError` (an application's ID names its own document). The document found is never removed for this ingest, even when its caller leaves or a listener throws. New in 0.10.2. |
+| `dateOrder` | [`DateOrder`](#dateorder) | none | The order of day and month of this file's dates, when your application knows it: a file of a system it knows, or a user's own setting. Kept as `DocumentMeta.dateOrder`: `aggregate_table` reads every date column of the document in this order, infers none, and reports the cells that fit only the other order (`values_not_dates`). The model's `date_order` argument still wins for its call. Another value is a `TypeError`; `null` counts as none. With `dedupe`, a document given back keeps its own. [Dates](./tools.md#dates). New in 0.99.15. |
 
 Guide: [web app](../guides/web-app.md).
 
@@ -2051,6 +2056,16 @@ type ExtractedText = {
   replacedCharacters?: number;
   file?: { bytes: number; sha256: string }; // new in 0.9.0
   headings?: Array<{ page: number; level: number; title: string; skip?: number }>; // new in 0.10.0
+  notesLines?: number[]; // new in 0.99.14
+  // New in 0.99.15, kept as the DocumentMeta fields of the same names:
+  partial?: PartialRead;
+  filledCells?: CellList;
+  totalHints?: TotalHint[];
+  tableJoins?: TableJoin[];
+  runningLines?: number[];
+  textNumberCells?: CellList;
+  formulaZeros?: CellList;
+  dateFormats?: { dayFirst: number; monthFirst: number };
 };
 ```
 
@@ -2063,8 +2078,20 @@ type ExtractedText = {
 | `file` | `{ bytes, sha256 } \| undefined` | What an extractor that reads paths read from `ExtractInput.path`: the size of the file, and its SHA-256 as 64 lowercase hex digits. Stored as `DocumentMeta.bytes` and `sha256`. Read only for an ingest from a path whose extractor read it; left out otherwise, and ignored in another shape. New in 0.9.0. |
 | `headings` | `{ page, level, title, skip? }[] \| undefined` | A PDF's headings, found from the size of its type: each line set larger than the body, with its page (from 1), its level (1 is the top) and its text as pdf.js gives it (the words of right-to-left text can run together), in the order of the text; and `skip`, when lines above it on its page read the same (a contents list, a running header), how many. The built-in PDF extractor returns them when it finds any ([PDF outline](../guides/pdfs.md#pdf-outline)). `ingest` looks for each among the lines of its page (after the line `--- Page N ---`, the pages counted from 1), comparing the text without its spaces and passing over the first `skip` lines that match, and makes those it finds the outline when the text's own rules find fewer than 3 headings and it finds 3 or more (see [`OutlineEntry`](#outlineentry)). Read for a PDF only: the first 10,000 entries, each with a page and a level that are whole numbers (the level from 1 to 6), a title of up to 1,000 characters, and a `skip` that is a whole number from 0 or none; other entries are skipped. An extractor that wraps the built-in one passes them on to keep that outline. New in 0.10.0. |
 
-The model is told of both, on the card and in the frame of a file sent whole (see
-[`PreparedContext`](#preparedcontext)).
+| `notesLines` | `number[] \| undefined` | A deck's speaker-notes markers: the line of `text`, from 1, of each `[Speaker notes]` line the extractor wrote before a slide's notes. Kept as `DocumentMeta.notesLines` when the stored text has the same lines. Read for a PPTX only. New in 0.99.14. |
+| `partial`, `filledCells`, `totalHints`, `textNumberCells`, `formulaZeros`, `dateFormats` | see [`DocumentMeta`](#documentmeta) | What the built-in XLSX extractor finds besides the text (`filledCells` also the DOCX one): what was not read, the cells filled from a merge, the rows marked as totals, the numbers stored as text, the formula zeros, the date formats. New in 0.99.15. |
+| `tableJoins`, `runningLines` | see [`DocumentMeta`](#documentmeta) | What the built-in PDF extractor finds besides the text: the tables that run on across pages, and the running headers and footers. New in 0.99.15. |
+
+The fields of 0.99.15 give lines of `text`, from 1, and columns from 0 (the index of a cell in its
+row). `ingest` checks each (a field of another shape is dropped whole), caps it, and moves its lines
+down by the pieces of the lines split at 2,000 characters before them; when the text it stores does
+not keep the lines, it keeps none of the line fields. An extractor that wraps a built-in one and
+keeps its text as it is passes them on; one that changes the lines leaves them out, and its
+documents are read as 0.99.14 read them. [`createIsolatedExtractors`](./node.md#createisolatedextractorsoptions)
+passes them through.
+
+The model is told of `encoding` and `replacedCharacters`, on the card and in the frame of a file
+sent whole (see [`PreparedContext`](#preparedcontext)).
 
 ### `defaultExtractors`
 
@@ -2079,9 +2106,9 @@ The built-in extractor of each format, used for every format you do not replace 
 |---|---|
 | `text`, `markdown`, `log`, `json`, `csv` | Decodes the bytes as UTF-8, or as UTF-16 when they start with a byte-order mark or look like little-endian UTF-16 without one. A file that is not valid UTF-8 is read as UTF-8 when it starts with a UTF-8 byte-order mark, when at least as many of its lines count as UTF-8 as count as not (a line counts as UTF-8 when it holds at least as many characters of more than one byte as characters that are not valid), or when at most one line in 200 is not UTF-8. Otherwise it is read in windows-1255, windows-1256, windows-1251, Shift_JIS or windows-1252 when its lines with letters fit one, its lines that are valid UTF-8 as UTF-8; and when none fits, as UTF-8, as 0.5.0 read it. Each character that is not valid in the encoding it is read in becomes U+FFFD. It returns `encoding` and `replacedCharacters` ([`ExtractedText`](#extractedtext)), and reads such a file a step at a time, with pauses for other requests. It never refuses a file for its encoding. It refuses gzip, ZIP and other binary files, and the Office files of before 2007 or with a password. See [Text encodings](../guides/pdfs.md#text-encodings). |
 | `pdf` | [`createPdfExtractor()`](#createpdfextractoroptions). Needs the optional dependency `unpdf`, in a version that runs on this Node, and `@cantoo/pdf-lib` to mark pages with pictures and to refuse a page that would hold the server. |
-| `docx` | The paragraphs of the main document first, one line each. A paragraph of a heading style (`Heading 1` to `Heading 6`, also in a Hebrew document, whose styles keep English names), of the `Title` style or with an outline level is a Markdown heading (`## 2.1 Rent`). A paragraph of a list starts with the number Word shows before it, in Word's formats (`2.1`, `(a)`, roman numerals, Hebrew letters and numerals, `-` for a bullet, lists that restart). A table is a line a row, `\| cell \| cell \|  \|`, its empty cells kept, and a merged cell followed by an empty cell for each column it covers. Non-breaking hyphens and the characters of symbol fonts are kept. Then the footnotes, endnotes, comments, headers and footers, in that order, each part under a heading of its own (`# Footnotes`, `# Endnotes`, `# Comments`, `# Header`, `# Footer`), with a blank line between parts; a header or footer whose text repeats one already read is left out. A text box is read once. The text of a run that Word hides (`<w:vanish/>`) comes after the text of its paragraph that shows, each of its lines starting with `[Hidden text, not shown in the document]`: a carriage return, a U+0085 or a line separator in it starts a new marked line, a line of more than about 1,950 characters is cut into marked pieces, and the text of a run inside a hidden run (the reading of a ruby) is marked too. The marks count toward the limits of text. Text hidden through a style is read as ordinary text. Needs the optional dependency `jszip`. Headings, numbers, tables and comments are new in 0.8.0: documents ingested before keep their text until they are uploaded again. |
+| `docx` | The paragraphs of the main document first, one line each. A paragraph of a heading style (`Heading 1` to `Heading 6`, also in a Hebrew document, whose styles keep English names), of the `Title` style or with an outline level is a Markdown heading (`## 2.1 Rent`). A paragraph of a list starts with the number Word shows before it, in Word's formats (`2.1`, `(a)`, roman numerals, Hebrew letters and numerals, `-` for a bullet, lists that restart). A table is a line a row, `\| cell \| cell \|  \|`, its empty cells kept, and a merged cell followed by an empty cell for each column it covers; since 0.99.15 (text version 2) a cell that goes on a merge down (`w:vMerge`) carries the label of the merge's first cell, unless it is a number. Non-breaking hyphens and the characters of symbol fonts are kept. Then the footnotes, endnotes, comments, headers and footers, in that order, each part under a heading of its own (`# Footnotes`, `# Endnotes`, `# Comments`, `# Header`, `# Footer`), with a blank line between parts; a header or footer whose text repeats one already read is left out. A text box is read once. The text of a run that Word hides (`<w:vanish/>`) comes after the text of its paragraph that shows, each of its lines starting with `[Hidden text, not shown in the document]`: a carriage return, a U+0085 or a line separator in it starts a new marked line, a line of more than about 1,950 characters is cut into marked pieces, and the text of a run inside a hidden run (the reading of a ruby) is marked too. The marks count toward the limits of text. Text hidden through a style is read as ordinary text. Needs the optional dependency `jszip`. Headings, numbers, tables and comments are new in 0.8.0: documents ingested before keep their text until they are uploaded again. |
 | `pptx` | One `## Slide N` section per slide, numbered in the order of the slide show (the list in `ppt/presentation.xml`; the part names when it has none), with its text, its tables as rows of `\| cell \| cell \|`, and its speaker notes after a line `[Speaker notes]`. `[No text on this slide]` for a slide without text. A slide that the slide show skips (`show="0"`) keeps its text, under `## Slide N (hidden, not shown in the slide show)`. `pages` is the number of slides. Needs `jszip`. Until 0.8.0 slides were numbered in the order of their part names, without tables or notes. |
-| `xlsx` | New in 0.8.0. Excel workbooks (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`). Each sheet, in the order of the workbook, is a section: `## Sheet 1: Sales` (with ` (hidden sheet)` for a hidden one), then a line `Columns: \| A \| B \| C \|` (`Columns: A to BZ` past 52 columns), then a line a row, `Row 12: \| East \| 2026-03-01 \| 1200.5 \|`, numbered as in Excel, its empty cells kept up to its last value. A cell holds the value Excel last computed (a formula without one is written as `=` and the formula); dates and times from their number formats (1900 and 1904 date systems), percentages as `12.5%`, numbers to 15 significant digits. Empty rows are left out, and a sheet without a value says `[No values on this sheet]`. Every row of every sheet is read, within the limits on text. `pages` is the number of sheets. Needs `jszip`. |
+| `xlsx` | New in 0.8.0. Excel workbooks (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`). Each sheet, in the order of the workbook, is a section: `## Sheet 1: Sales` (with ` (hidden sheet)` for a hidden one), then a line `Columns: \| A \| B \| C \|` (`Columns: A to BZ` past 52 columns), then a line a row, `Row 12: \| East \| 2026-03-01 \| 1200.5 \|`, numbered as in Excel, its empty cells kept up to its last value. A cell holds the value Excel last computed (a formula without one is written as `=` and the formula); dates and times from their number formats (1900 and 1904 date systems), percentages as `12.5%`, numbers to 15 significant digits. Empty rows are left out, and a sheet without a value says `[No values on this sheet]`. Every row of every sheet is read, within the limits on text. `pages` is the number of sheets. Needs `jszip`. Since 0.99.15 (text version 2): the `Columns:` line covers the widest row and names the formats that change what a person sees; a row Excel hides is `Row 12 (hidden):`; a vertical merge's label is written in each row it covers; `Hidden columns:`, `AutoFilter:` and `Notes:` lines follow a sheet's rows; an identifier format writes the cell as Excel shows it and a currency sign is written with the number; a workbook past the limits on text is read in part, with `[Not read: …]` lines, instead of refused ([XLSX and HTML](../guides/pdfs.md#xlsx-and-html)). |
 | `html` | New in 0.8.0. The text a browser shows: scripts, styles and other content that is not read are dropped; headings become Markdown headings, list items `- item` (or `1. item`), table rows `\| cell \| cell \|`, a link `text (https://…)`, a picture its alt text. A cell that spans columns or rows (`colspan`, `rowspan`) is followed by empty cells, so each row keeps its columns. Text the page hides (the `hidden` attribute, an inline `display: none` or `visibility: hidden`) is kept, each line marked `[Hidden text, not shown in the document]` as Word's hidden text is; hiding through a style sheet or a class is not seen. The title becomes a `#` heading when no heading of the page holds it; a `<title>` never closed names nothing, and the text after it is read as the page. Entities are decoded: `AT&amp;T` is found as "AT&T"; a name without its `;` only where HTML reads one in an attribute, and never before `=`, so `?a=1&copy=2` stays as written (since 0.99.10). The bytes are decoded as a text file's are, in an older encoding when it is not UTF-8, and binary files are refused the same way. |
 
 The messages they refuse a file with, which `ingest` throws as [`IngestError`](#ingesterror)s, each
@@ -2134,7 +2161,12 @@ writes each page as a line `--- Page N ---` followed by the page's text, and
 `[Picture on this page. This text cannot show it.]` under its page line. It returns the number of
 pages, and since 0.10.0 the lines set larger than the body as `headings`
 ([`ExtractedText`](#extractedtext)), which `ingest` makes the outline of a PDF whose text gives
-fewer than 3 headings, when it finds 3 or more of these.
+fewer than 3 headings, when it finds 3 or more of these. Since 0.99.15 it also returns
+`tableJoins`, the tables that run on from the bottom of a page to the top of the next, which
+`aggregate_table` reads as one ([PDF tables across pages](./tools.md#pdf-tables-across-pages)), and
+`runningLines`, the running headers and footers, which exact searches count apart
+([Running headers and footers](./tools.md#running-headers-and-footers)). The text itself is the
+same as in 0.99.14.
 It throws the PDF messages listed under [`defaultExtractors`](#defaultextractors).
 
 ```ts
@@ -2264,8 +2296,23 @@ type DocumentMeta = {
   pagesWithoutText?: number[]; // new in 0.8.1
   garbledPages?: number[]; // new in 0.8.1
   scripts?: Array<{ script: string; percent: number }>; // new in 0.8.1
+  lineSplits?: number[]; // new in 0.99.14
+  notesLines?: number[]; // new in 0.99.14
+  textVersion?: number; // new in 0.99.14
+  // New in 0.99.15:
+  dateOrder?: DateOrder;
+  partial?: PartialRead;
+  filledCells?: CellList;
+  totalHints?: TotalHint[];
+  tableJoins?: TableJoin[];
+  runningLines?: number[];
+  textNumberCells?: CellList;
+  formulaZeros?: CellList;
+  dateFormats?: { dayFirst: number; monthFirst: number };
+  tableProfile?: TableProfile;
   createdAt: string;
   expiresAt: string;
+  appData?: AppData; // new in 0.10.2
 };
 ```
 
@@ -2300,9 +2347,70 @@ browser instead.
 | `pagesWithoutText` | `number[]` or `undefined` | The pages of a PDF with no text at all (scans, photos, charts), up to 200. Absent when there are none, and on documents from before 0.8.1. The card names them, and points to `view_pages` when they can be looked at. New in 0.8.1. |
 | `garbledPages` | `number[]` or `undefined` | The pages of a PDF whose text looks garbled: of at least 40 characters, fewer than 3 in 10 letters or digits, or more than max(6, 3%) replacement characters (a font without a Unicode map). Up to 200. The card says not to rely on them. New in 0.8.1. |
 | `scripts` | `{ script, percent }[]` or `undefined` | The scripts of the text by their share of its letters, from its first 2 MB, those of 5% or more: "Latin", "Hebrew", "Arabic", "Cyrillic", "Greek", "CJK", "Devanagari", "Thai". Absent for a text in Latin letters alone, one with fewer than 200 letters, and documents from before 0.8.1. The card says "Written in: Hebrew 81%, Latin 19%. Search in the language of the text." New in 0.8.1. |
+| `lineSplits` | `number[] \| undefined` | The lines of the text that continue a line split at 2,000 characters, from 1 and in order: each piece after the first. A source names a log line, a CSV row or a workbook row by them, and since 0.99.15 `aggregate_table` joins a split row again. Absent when no line was split, past 4,096, and on documents from before 0.99.14. New in 0.99.14. |
+| `notesLines` | `number[] \| undefined` | For a deck: the line of each slide's `[Speaker notes]` marker, so that a source can tell a slide's notes from its text. New in 0.99.14. |
+| `textVersion` | `number \| undefined` | The version of the extractor's text for this format, 1 when absent: 1 for every format until 0.99.15, and since 0.99.15 2 for XLSX, DOCX and PDF. A source names only the sheet, page or slide of a document whose text is of a version newer than the library reading it knows, and `aggregate_table` and `read_document` say when it is older than the one this version writes ([Files read by an older version](./tools.md#files-read-by-an-older-version)). New in 0.99.14. |
+| `dateOrder` | [`DateOrder`](#dateorder) `\| undefined` | The order of day and month the application gave at ingest (`IngestInput.dateOrder`): every date column of the document is read in it. Absent when none was given. New in 0.99.15. |
+| `partial` | [`PartialRead`](#table-metadata) `\| undefined` | For a workbook read in part: each sheet cut short or not read, by its number, with its rows read and not read ([A file read in part](./tools.md#a-file-read-in-part)). Absent for a document read whole. New in 0.99.15. |
+| `filledCells` | [`CellList`](#table-metadata) `\| undefined` | The cells filled from a merged cell above them (a workbook, a Word table), so a total row is still told by its cells as the file wrote them. New in 0.99.15. |
+| `totalHints` | [`TotalHint[]`](#table-metadata) `\| undefined` | For a workbook: the rows the file marks as totals, by a SUM, SUBTOTAL or AGGREGATE formula or as the totals row of an Excel table ([Total and subtotal rows](./tools.md#total-and-subtotal-rows)). Up to 4,096. New in 0.99.15. |
+| `tableJoins` | [`TableJoin[]`](#table-metadata) `\| undefined` | For a PDF: the tables joined across pages ([PDF tables across pages](./tools.md#pdf-tables-across-pages)). Up to 4,096. New in 0.99.15. |
+| `runningLines` | `number[] \| undefined` | For a PDF: the lines of its running headers and footers, which exact searches count apart. Up to 4,096; past that, none are listed. New in 0.99.15. |
+| `textNumberCells` | [`CellList`](#table-metadata) `\| undefined` | For a workbook: the cells whose number is stored as text, which `aggregate_table` leaves out of sums, as Excel's SUM does, and always reports ([Numbers](./tools.md#numbers)). New in 0.99.15. |
+| `formulaZeros` | [`CellList`](#table-metadata) `\| undefined` | For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the formulas whose stored result is a 0 that may never have been calculated. New in 0.99.15. |
+| `dateFormats` | `{ dayFirst, monthFirst } \| undefined` | For a workbook: how many custom date formats of its styles write the day before the month by number, and how many the month first. Part of what the file proves about the order of a date column with no proof of its own. New in 0.99.15. |
+| `tableProfile` | [`TableProfile`](#table-metadata) `\| undefined` | For a CSV file or a workbook: its tables as the card describes them, made at upload ([The card](../how-it-works.md#the-card)). It holds text of the file (column names and values), as `outline` does. New in 0.99.15. |
 | `createdAt` | `string` | When it was ingested, as an ISO 8601 date. |
 | `expiresAt` | `string` | When it expires, as an ISO 8601 date: `createdAt` plus `ttlMs`, or [`NEVER_EXPIRES`](#never_expires). Since 0.10.2, [`files.touch`](#filestouchid-access) counts it again from the time of the call. |
 | `appData` | `AppData \| undefined` | Your application's own data about the document: a JSON object (`{ [key: string]: JsonValue }`) of at most `MAX_APP_DATA_BYTES` (16 KB) as JSON, set at ingest ([`IngestInput.appData`](#ingestinput)) or by [`files.update`](#filesupdateid-changes-access). The library keeps it with the metadata and does nothing else with it: never sent to the model, nor in a summary. An event holds it only with `eventResults: true`, in the full plan of `run.finish` and `run.error`. Absent when none was given. New in 0.10.2. |
+
+The fields of 0.99.15 but `tableProfile` hold line numbers, column indexes and counts, never text
+of the file. None changes `metaVersion`: 0.99.14 ignores them. Like the rest of the metadata, they
+reach events only in the full plan of `run.finish` and `run.error`, with `eventResults: true`.
+
+### `DateOrder`
+
+```ts
+type DateOrder = "day-first" | "month-first";
+```
+
+The order of the day and the month in a date written with both as numbers: `"day-first"` reads
+`03/04/2026` as 3 April (Israel, Europe), `"month-first"` as March 4 (the United States). Taken by
+[`LargeFilesOptions.dateOrder`](#largefilesoptions), [`IngestInput.dateOrder`](#ingestinput) and
+`DocumentMeta.dateOrder`. New in 0.99.15.
+
+### Table metadata
+
+```ts
+type CellList = {
+  cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>;
+  total: number;
+  unlisted?: number;
+};
+type TotalHint = { line: number; kind: "formula" | "table"; columns?: [from: number, to: number]; notSum?: true };
+type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };
+type PartialRead = { sheets: Array<{ sheet: number; rowsRead: number; rowsNotRead: number | null; firstRowNotRead?: number }> };
+type TableProfile = {
+  tables: Array<{
+    table: string;
+    rows: number;
+    columns: Array<{ name: string; type: "number" | "date" | "text" | "mixed"; filled: number; distinct: number; distinctCapped?: boolean; min?: number | string; max?: number | string; top?: Array<[string, number]> }>;
+    columnsNotProfiled?: number;
+    totalRowsLeftOut?: number;
+  }>;
+  tablesNotProfiled?: number;
+};
+```
+
+The types of the `DocumentMeta` fields of 0.99.15, all exported by `llm-large-files`. New in 0.99.15.
+
+| Type | What it holds |
+|---|---|
+| `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names. |
+| `TotalHint` | A row the file marks as a total: its line, `kind` (a `"formula"`, or the totals row of an Excel `"table"`), `columns` (the first and last index of the cells that mark it, or of the Excel table, so a table beside it is not marked), and `notSum` for a MAX, MIN or COUNT total, which is no printed sum. |
+| `TableJoin` | A PDF table joined across pages: `page`, where its second part starts; `lines`, the lines between the two parts; `flagged`, when the second part has no header of its own and the join rests on the column types. |
+| `PartialRead` | What of a workbook was not read: each sheet cut short or left out, by its number from 1, with `rowsRead` (rows with a value, its header among them), `rowsNotRead` (null when they were not counted) and `firstRowNotRead`, as Excel numbers it. |
+| `TableProfile` | The first 10 tables of a CSV file or a workbook, each with its rows below its header and its first 12 columns with values: a column's `type` is that of 4 in 5 of its values, else `"mixed"`; `filled`, its cells with a value; `distinct`, its different values up to 1,000 (`distinctCapped` past that); `min` and `max`, its smallest and largest number or ISO date; `top`, the commonest values of a column of text, each with how many cells hold it. `totalRowsLeftOut`, the total rows left out of `rows` and the columns. |
 
 ### `DocumentSummary`
 
