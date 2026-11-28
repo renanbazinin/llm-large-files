@@ -36,7 +36,7 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
-## 0.99.15 — not released yet
+## 0.99.15 — 2026-11-28
 
 Tables you can trust. `aggregate_table` leaves total rows out of its sums, reads the dates of each
 column in their own order, reads the negatives of Israeli ERP reports and the numbers Excel stores
