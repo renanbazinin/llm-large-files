@@ -35,7 +35,8 @@ describe("search", () => {
       note = typeof result.note === "string" ? result.note : undefined;
       if (!note || !outOfTime.test(note)) break;
     }
-    expect(note).toMatch(/^The scan stopped early; the total is a lower bound\. These are the last \d+ matching lines it found, in the order of the file\. There may be later ones, after line \d+: search again with from_line \d+\.$/);
+    // Under load a scan may stop after one match: "the last 1 matching line" (seen in 0.99.15).
+    expect(note).toMatch(/^The scan stopped early; the total is a lower bound\. These are the last \d+ matching lines? it found, in the order of the file\. There may be later ones, after line \d+: search again with from_line \d+\.$/);
   });
 
   it("checks a repeated group with \\w as it is compiled, for letters of every script", () => {

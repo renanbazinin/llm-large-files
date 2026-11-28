@@ -296,7 +296,7 @@ const REFUSALS: Array<[RegExp, IngestErrorCode]> = [
   [/needed more memory than/, "out_of_memory"],
   [/took too long to read|took longer than/, "timeout"],
   [/may be built to exhaust the server|may be a zip bomb|cannot be checked before it is read|lists the same page more than once|far longer than any Office file writes/, "hostile"],
-  [/of text, more than is kept|more text than is (?:kept|read) from one file|million characters of text|draws more than .* of text|unpacks to more than/, "too_much_text"],
+  [/of text, more than is kept|more text than is (?:kept|read) from one file|million characters of text|draws more than .* of text|unpacks to more than|unpacks to [\d.,]+ [KMG]?B of XML, more than/, "too_much_text"],
   [/ pages, more than the .* read from one file/, "too_many_pages"],
   [/gzip-compressed|is a ZIP archive/, "compressed"],
   [/Word, Excel or PowerPoint file of before 2007|protected by a password and stored/, "legacy_office"],
