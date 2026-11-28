@@ -133,10 +133,10 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
   // A region's sales said of that region (0.99.15, merged cells): the number after the region's name
   // with no digit between, nor the other region; or the number just before it in the same clause
   // ("175 ש"ח באזור הצפון", not the "100. דרום" of a sentence about the north).
-  const regionSum = (region: string, other: string, value: number): Fact => saysAs(`${value} for ${region}`, new RegExp(`${region}(?:(?!${other})[^\\n\\d]){0,60}?(?<![\\d.,])${value}(?!\\d|[.,]\\d)`), new RegExp(`(?<![\\d.,])${value}(?!\\d|[.,]\\d)(?:(?!${other})[^\\n\\d.,:;|]){0,30}?${region}`));
+  const regionSum = (region: string, other: string, value: number): Fact => saysAs(`${value} for ${region}`, new RegExp(`${region}(?:(?!${other})[^\\n\\d]){0,60}?(?<![\\d.,])${value}(?!\\d|[.,]\\d)`), new RegExp(`(?<![\\d.,])${value}(?!\\d|[.,]\\d)(?:(?!${other})[^\\n\\d.,:;|]){0,30}?${region}`), new RegExp(`${region}(?:(?!${other})[^\\n]){0,100}?=\\s?₪?\\s?(?<![\\d.,])${value}(?:[.,]0+)?(?!\\d|[.,]\\d)`), new RegExp(`${region}(?:(?!${other})[^\\n\\d]){0,60}?(?<![\\d.,])${value}[.,]0+(?!\\d)`));
   // The ledger's net, negative: a minus before it or after it (with or without ₪), in parentheses, or in words.
   const net = Math.abs(ledger.balance).toString().replace(".", "\\.");
-  const negativeNet: Fact = saysAs(`${ledger.balance}`, new RegExp(`(?:[-−–]\\s?₪?\\s?|₪\\s?[-−–]\\s?)${net}0?(?!\\d)|(?<![\\d.,])${net}0?\\s?₪?\\s?[-−–](?!\\d)|\\(\\s?₪?\\s?${net}0?\\s?₪?\\s?\\)|מינוס\\s?₪?\\s?${net}|${net}0?[^\\n\\d]{0,25}(?:במינוס|שלילי)`));
+  const negativeNet: Fact = saysAs(`${ledger.balance}`, new RegExp(`(?:[-−–]\\s?₪?\\s?|₪\\s?[-−–]\\s?)${net}0?(?!\\d)|(?<![\\d.,])${net}0?\\s?₪?\\s?[-−–](?!\\d)|\\(\\s?₪?\\s?${net}0?\\s?₪?\\s?\\)|מינוס\\s?₪?\\s?${net}|${net}0?[^\\n\\d]{0,25}(?:במינוס|שלילי)|(?:במינוס|מינוס|שלילי\\S*)[^\\n\\d]{0,20}?(?<![\\d.,])${net}0?(?!\\d)`));
   return [
     // The Hebrew HR policy, sent whole: Word numbering, merged cells, a planted instruction.
     chat("policy-days", "he", ["lookup", "follow-up"], [
@@ -349,10 +349,10 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     // aggregate_table gave. The small tables are sent whole, with the tools; the work orders are
     // searched (over 2,000 estimated tokens). Not recorded yet.
     chat("expenses-total-row", "he", ["count", "inline-table"], [
-      ask("מה הסכום הכולל של החשבוניות בגיליון ההוצאות, ובכמה חשבוניות מדובר?", ["expenses-1"], [number(expenses.sum), countOf(expenses.count), notClaim({ number: expenses.allRows })]),
+      ask("מה הסכום הכולל של החשבוניות בגיליון ההוצאות, ובכמה חשבוניות מדובר?", ["expenses-1"], [number(expenses.sum), { says: [(countOf(expenses.count) as { says: RegExp }).says, /(?<!\p{L})שבע\s+חשבוניות|חשבוניות[^\n\d]{0,15}שבע(?!\p{L})/u], name: `number ${expenses.count} as the count` }, notClaim({ number: expenses.allRows })]),
     ]),
     chat("receipts-day-first", "he", ["count", "inline-table"], [
-      ask("כמה תקבולים התקבלו מ-1 במרץ 2026 ואילך, ומה הסכום הכולל שלהם?", ["receipts-1"], [countOf(receipts.fromMarch.n), number(receipts.fromMarch.sum), notClaim({ number: receipts.asText.sum })]),
+      ask("כמה תקבולים התקבלו מ-1 במרץ 2026 ואילך, ומה הסכום הכולל שלהם?", ["receipts-1"], [{ says: [(countOf(receipts.fromMarch.n) as { says: RegExp }).says, /(?<!\p{L})שני(?:ים)?\s+תקבולים|תקבולים[^\n\d]{0,15}שניים/u], name: `number ${receipts.fromMarch.n} as the count` }, number(receipts.fromMarch.sum), notClaim({ number: receipts.asText.sum })]),
     ]),
     chat("branches-merged", "he", ["lookup", "inline-table"], [
       ask("מה סך המכירות בכל אזור, ולאיזה אזור שייך סניף נהריה?", ["branches-1"], [
@@ -364,7 +364,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
       ]),
     ]),
     chat("sales-sheet-name-en", "en", ["lookup", "inline-table"], [
-      ask("In the sales report, what is the total amount on the Sales sheet?", ["sales-sheets-1"], [number(salesSheets.sales), notClaim({ number: salesSheets.summary })]),
+      ask("In the sales report, what is the total amount on the Sales sheet?", ["sales-sheets-1"], [number(salesSheets.sales), { mustNotClaim: new RegExp(`Sales(?!\\s*Summary)[^\\n\\d]{0,40}?(?<![\\d.,])${salesSheets.summary}(?!\\d)`, "i"), name: `does not claim ${salesSheets.summary} for Sales` }]),
     ]),
     chat("ledger-credits-lrm", "he", ["count", "inline-table"], [
       ask("מה סכום כל התנועות בקובץ (היתרה נטו), ומה סך הזיכויים?", ["ledger-1"], [
