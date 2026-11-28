@@ -6,6 +6,8 @@ import type { CellList, DocumentMeta, ExtractedText, PartialRead, TableJoin, Tot
 
 /** The most cells a `CellList` of the metadata lists (`filledCells`, `textNumberCells`, `formulaZeros`). */
 export const MAX_META_CELLS = 4_096;
+/** The most `CellList.unlistedSpans` a list keeps: past them it has none, and is read by its `unlistedLines`. */
+export const MAX_UNLISTED_SPANS = 1_024;
 /** The most lines `totalHints`, `tableJoins`, `runningLines` and `tableGaps` list. */
 export const MAX_META_LINES = 4_096;
 /** The most sheets `partial` lists. */
@@ -25,9 +27,20 @@ const isCount = (value: unknown): value is number => Number.isSafeInteger(value)
 /** Two lines, the first not after the last (`CellList.unlistedLines`); undefined for anything else. */
 const linesOf = (given: unknown): [number, number] | undefined => (Array.isArray(given) && given.length === 2 && isLine(given[0]) && isLine(given[1]) && given[0] <= given[1] ? [given[0], given[1]] : undefined);
 
+/** `CellList.unlistedSpans`: up to `MAX_UNLISTED_SPANS` runs [line, column, lastLine]; undefined for anything else. */
+function spansOf(given: unknown): CellList["unlistedSpans"] {
+  if (!Array.isArray(given) || given.length === 0 || given.length > MAX_UNLISTED_SPANS) return undefined;
+  const spans: NonNullable<CellList["unlistedSpans"]> = [];
+  for (const span of given) {
+    if (!Array.isArray(span) || span.length !== 3 || !isLine(span[0]) || !isCount(span[1]) || span[1] > MAX_CELL_INDEX || !isLine(span[2]) || span[2] < span[0]) return undefined;
+    spans.push([span[0], span[1], span[2]]);
+  }
+  return spans;
+}
+
 function cellListOf(given: unknown): CellList | undefined {
   if (typeof given !== "object" || given === null) return undefined;
-  const { cells, total, unlisted, unlistedLines } = given as { cells?: unknown; total?: unknown; unlisted?: unknown; unlistedLines?: unknown };
+  const { cells, total, unlisted, unlistedLines, unlistedSpans } = given as { cells?: unknown; total?: unknown; unlisted?: unknown; unlistedLines?: unknown; unlistedSpans?: unknown };
   if (!Array.isArray(cells)) return undefined;
   const kept: CellList["cells"] = [];
   /** The cells the entries kept name, and those of the entries left out past the cap, with their first and last line. */
@@ -56,16 +69,33 @@ function cellListOf(given: unknown): CellList | undefined {
   const stated = linesOf(unlistedLines);
   const own = left - cut;
   const lines: [number, number] | undefined = own > 0 && !stated ? undefined : cut > 0 ? [Math.min(stated?.[0] ?? Infinity, cutFirst), Math.max(stated?.[1] ?? 0, cutLast)] : stated;
-  return counted > 0 ? { cells: kept, total: counted, ...(left > 0 ? { unlisted: left, ...(lines ? { unlistedLines: lines } : {}) } : {}) } : undefined;
+  // The columns of its own cells, kept only with their lines and when no entry was cut here (the spans do not name those).
+  const spans = stated && cut === 0 && own > 0 ? spansOf(unlistedSpans) : undefined;
+  return counted > 0 ? { cells: kept, total: counted, ...(left > 0 ? { unlisted: left, ...(lines ? { unlistedLines: lines } : {}), ...(spans ? { unlistedSpans: spans } : {}) } : {}) } : undefined;
 }
 
 /**
  * Builds a `CellList` in the order of the text: a cell on the line after the last one of the same
  * column extends that run, and past `MAX_META_CELLS` entries the cells are only counted, with the
  * first and last line of those (`unlistedLines`). A run still grows past the cap: what it names is
- * exact, and the cells of other columns below its end are within `unlistedLines`.
+ * exact, and the cells of other columns below its end are within `unlistedLines`. With `spans`, the
+ * cells past the cap are also kept by column, a span for each column of each section (a sheet,
+ * begun with `section()`), up to `MAX_UNLISTED_SPANS` (`CellList.unlistedSpans`).
  */
 export class CellListBuilder {
+  /** The spans of the cells past the cap, and the open one of each column in this section; undefined when not kept, or past their cap. */
+  private spans: NonNullable<CellList["unlistedSpans"]> | undefined;
+  private readonly openSpan = new Map<number, number>();
+
+  constructor(options: { spans?: boolean } = {}) {
+    if (options.spans) this.spans = [];
+  }
+
+  /** A new section (a sheet) begins: the cells past the cap of each column start a new span. */
+  section(): void {
+    this.openSpan.clear();
+  }
+
   private readonly cells: CellList["cells"] = [];
   /** The entry of each column's last cell. */
   private readonly lastOf = new Map<number, number>();
@@ -92,6 +122,19 @@ export class CellListBuilder {
       if (this.firstUnlisted === 0) this.firstUnlisted = line;
       this.lastUnlisted = Math.max(this.lastUnlisted, line);
       this.lastOf.delete(column);
+      if (this.spans) {
+        const open = this.openSpan.get(column);
+        if (open !== undefined) {
+          const span = this.spans[open]!;
+          span[2] = Math.max(span[2], line);
+        } else if (this.spans.length < MAX_UNLISTED_SPANS) {
+          this.openSpan.set(column, this.spans.length);
+          this.spans.push([line, column, line]);
+        } else {
+          // Past the cap of spans: none, and the list is read by its lines.
+          this.spans = undefined;
+        }
+      }
       return;
     }
     this.lastOf.set(column, this.cells.length);
@@ -99,16 +142,17 @@ export class CellListBuilder {
   }
 
   list(): CellList | undefined {
-    return this.total > 0 ? { cells: this.cells, total: this.total, ...(this.unlisted > 0 ? { unlisted: this.unlisted, unlistedLines: [this.firstUnlisted, this.lastUnlisted] as [number, number] } : {}) } : undefined;
+    return this.total > 0 ? { cells: this.cells, total: this.total, ...(this.unlisted > 0 ? { unlisted: this.unlisted, unlistedLines: [this.firstUnlisted, this.lastUnlisted] as [number, number], ...(this.spans ? { unlistedSpans: this.spans } : {}) } : {}) } : undefined;
   }
 }
 
 /**
  * A `CellList` as a lookup: whether it names a cell, the columns it names, the cells it does not
  * name (`unlisted`), and whether a cell of a line may be one of those (`mayBeUnlisted`: on the
- * list's `unlistedLines`, or without them on any line from its last entry's on).
+ * list's `unlistedLines`, or without them on any line from its last entry's on; given a column, and
+ * when the list has `unlistedSpans`, only on a span of that column).
  */
-export type CellLookup = { has(line: number, column: number): boolean; columns: ReadonlySet<number>; unlisted: number; mayBeUnlisted(line: number): boolean };
+export type CellLookup = { has(line: number, column: number): boolean; columns: ReadonlySet<number>; unlisted: number; mayBeUnlisted(line: number, column?: number): boolean };
 
 /** `list` as a lookup; undefined when it has no cell. */
 export function cellLookup(list: CellList | undefined): CellLookup | undefined {
@@ -137,10 +181,43 @@ export function cellLookup(list: CellList | undefined): CellLookup | undefined {
   const unlisted = typeof list.unlisted === "number" ? list.unlisted : list.cells.every((cell) => cell.length === 2) ? Math.max(0, list.total - list.cells.length) : 0;
   const lines = linesOf(list.unlistedLines);
   const [from, to] = lines ?? [lastStart, Infinity];
+  /** The spans of the cells not listed, by column; undefined when the list gives none (read by its lines). */
+  let spans: Map<number, Array<[number, number]>> | undefined;
+  if (lines && Array.isArray(list.unlistedSpans)) {
+    spans = new Map();
+    for (const [first, column, last] of list.unlistedSpans) {
+      let ofColumn = spans.get(column);
+      if (!ofColumn) spans.set(column, (ofColumn = []));
+      ofColumn.push([first, last]);
+    }
+    // In order, overlapping spans joined: a line is looked up by halves.
+    for (const [column, ofColumn] of spans) {
+      ofColumn.sort((left, right) => left[0] - right[0]);
+      const joined: Array<[number, number]> = [];
+      for (const span of ofColumn) {
+        const previous = joined.at(-1);
+        if (previous && span[0] <= previous[1] + 1) previous[1] = Math.max(previous[1], span[1]);
+        else joined.push([span[0], span[1]]);
+      }
+      spans.set(column, joined);
+    }
+  }
+  /** Whether a span of the column covers the line. */
+  const onSpan = (ofColumn: Array<[number, number]> | undefined, line: number): boolean => {
+    if (!ofColumn) return false;
+    let low = 0;
+    let high = ofColumn.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (ofColumn[middle]![0] <= line) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && ofColumn[low - 1]![1] >= line;
+  };
   return {
     columns,
     unlisted,
-    mayBeUnlisted: (line) => unlisted > 0 && line >= from && line <= to,
+    mayBeUnlisted: (line, column) => unlisted > 0 && line >= from && line <= to && (column === undefined || spans === undefined || onSpan(spans.get(column), line)),
     has(line, column) {
       if (single.get(line)?.has(column)) return true;
       const ranges = runs.get(column);
@@ -289,7 +366,7 @@ export function storedMetaFields(fields: ExtractedMetaFields, where: { keptLines
   const cells = (list: CellList | undefined): CellList | undefined => list && {
     cells: list.cells.map((cell): CellList["cells"][number] => (cell.length === 3 ? [at(cell[0]), cell[1], at(cell[2])] : [at(cell[0]), cell[1]])),
     total: list.total,
-    ...(list.unlisted ? { unlisted: list.unlisted, ...(list.unlistedLines ? { unlistedLines: [at(list.unlistedLines[0]), at(list.unlistedLines[1])] as [number, number] } : {}) } : {}),
+    ...(list.unlisted ? { unlisted: list.unlisted, ...(list.unlistedLines ? { unlistedLines: [at(list.unlistedLines[0]), at(list.unlistedLines[1])] as [number, number] } : {}), ...(list.unlistedLines && list.unlistedSpans ? { unlistedSpans: list.unlistedSpans.map(([first, column, last]): [number, number, number] => [at(first), column, at(last)]) } : {}) } : {}),
   };
   const filledCells = cells(lined.filledCells);
   const textNumberCells = cells(lined.textNumberCells);

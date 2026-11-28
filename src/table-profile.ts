@@ -255,8 +255,8 @@ function mayBeNumber(cell: string): boolean {
 /**
  * A cell, trimmed and not empty, of a column. Its distinct values are told apart as written.
  * `maybeText`: the cell may be a number the workbook stores as text that its list does not name
- * (past the 4,096-entry cap, `CellLookup.mayBeUnlisted`): a number is counted as one, and as one
- * that may be stored as text.
+ * (past the 4,096-entry cap, `CellLookup.mayBeUnlisted` for its line and column): a number is
+ * counted as one, and as one that may be stored as text.
  */
 function addCell(stats: ColumnStats, cell: string, maybeText = false): void {
   stats.filled++;
@@ -368,7 +368,7 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
       if (formulaZeros?.has(line, index)) continue;
       // A number stored as text is a filled cell and a value, out of the range (Excel's SUM leaves it out).
       if (textNumbers?.has(line, index)) addStoredAsText(columns[index]!, cell);
-      else addCell(columns[index]!, cell, textNumbers?.mayBeUnlisted(line) === true);
+      else addCell(columns[index]!, cell, textNumbers?.mayBeUnlisted(line, index) === true);
     }
     return true;
   }, meta);

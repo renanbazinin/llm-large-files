@@ -1484,13 +1484,15 @@ export const xlsx: Extractor = async (bytes, input) => {
   // The rows the workbook marks as totals, by their line in the text (TOOLS-1).
   const totalHints: TotalHint[] = [];
   // The cells of numbers stored as text, and the cached zeros of formulas (since 0.99.15).
-  const textNumbers = new CellListBuilder();
+  // Past the cap, the cells of numbers stored as text are kept by column and sheet too (`unlistedSpans`).
+  const textNumbers = new CellListBuilder({ spans: true });
   const formulaZeros = new CellListBuilder();
   const sections: string[] = [];
   let line = 1;
   for (const sheet of sheets) {
     const facts: SheetLineFacts = { filled: [], totals: [], textNumbers: [], formulaZeros: [] };
     const lines = sheetLines(sheet, why ?? "past the most text kept from one file", facts);
+    textNumbers.section();
     for (const [list, found] of [[filledCells, facts.filled], [textNumbers, facts.textNumbers], [formulaZeros, facts.formulaZeros]] as const) {
       // In the order of the text, line by line, as runs are built.
       found.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
