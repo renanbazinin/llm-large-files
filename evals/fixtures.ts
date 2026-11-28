@@ -356,6 +356,171 @@ async function invoicesWorkbook() {
   return { bytes: await workbook("חשבוניות", rows.join("")), facts: { late } };
 }
 
+// New in 0.99.15: the tables of the 0.99.15 bugs, as specs/04-tables of the roadmap research builds
+// them (gen-fixtures.mjs), one case each: a total row, day-first dates, merged label cells, two
+// similar sheet names, credits with a direction mark before the minus, and a row longer than 2,000
+// characters. The same rows, the same values; the answers are worked out here from them.
+
+/** A sheet's cells, row by row from row 1: a string, a number, or null for an empty cell. */
+type SheetRows = Array<Array<string | number | null>>;
+const columnLetter = (index: number) => String.fromCharCode(65 + index);
+const sheetData = (rows: SheetRows) => rows.map((cells, index) => {
+  const r = index + 1;
+  return `<row r="${r}">${cells.map((cell, column) => (cell === null ? "" : typeof cell === "number" ? number(`${columnLetter(column)}${r}`, cell) : inline(`${columnLetter(column)}${r}`, cell))).join("")}</row>`;
+}).join("");
+
+/** A workbook of several sheets, in order, each with its merged ranges. */
+function workbookOf(sheets: Array<{ name: string; rows: SheetRows; merges?: string[] }>) {
+  return zip({
+    "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`,
+    "_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<workbook ${S}><sheets>${sheets.map((sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join("")}</sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, index) => `<Relationship Id="rId${index + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`).join("")}</Relationships>`,
+    ...Object.fromEntries(sheets.map((sheet, index) => [
+      `xl/worksheets/sheet${index + 1}.xml`,
+      `<worksheet ${S}><sheetData>${sheetData(sheet.rows)}</sheetData>${sheet.merges?.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((ref) => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells>` : ""}</worksheet>`,
+    ])),
+  });
+}
+
+/**
+ * TOOLS-1: a Hebrew expense sheet (tools1-expenses.xlsx) of 7 invoices, two branch subtotals, a
+ * "Subtotal", a סה''כ כללי of 7,300 and an unlabelled 7,300 under the table. Suppliers named like
+ * totals ("Total Energies", 350, equal to the two rows above it; "סה״כ הובלות בע"מ"; "Subtotal
+ * Software", 3,650) are invoices. 0.99.14 summed every row: 29,200 over 12.
+ */
+async function expenses() {
+  const rows: Array<[invoice: string, date: string, supplier: string, description: string, amount: number, kind: "data" | "total"]> = [
+    ["1001", "05/01/2026", "Total Energies", "דלק לרכב", 350, "data"],
+    ["1002", "06/01/2026", "Totally Spies", "מוצרי פרסום", 1200, "data"],
+    ["1003", "07/01/2026", "חברת חשמל", "סה\"כ לתשלום מקדמה", 800, "data"],
+    ["", "", "סה\"כ סניף צפון", "", 2350, "total"],
+    ["1004", "08/01/2026", "סה״כ הובלות בע\"מ", "הובלה", 400, "data"],
+    ["1005", "09/01/2026", "Grand Total Cleaning", "ניקיון", 250, "data"],
+    ["1006", "10/01/2026", "סך הכל ציוד", "ציוד משרדי", 650, "data"],
+    ["", "", "סה״כ סניף דרום", "", 1300, "total"],
+    ["1007", "11/01/2026", "Subtotal Software", "רישיון", 3650, "data"],
+    ["", "", "Subtotal", "", 3650, "total"],
+    ["", "", "סה''כ כללי", "", 7300, "total"],
+    ["", "", "", "", 7300, "total"],
+  ];
+  const sheet: SheetRows = [["מס' חשבונית", "תאריך", "ספק", "תיאור", "סכום"], ...rows.map(([invoice, date, supplier, description, amount]) => [invoice || null, date || null, supplier || null, description || null, amount])];
+  const invoices = rows.filter((row) => row[5] === "data");
+  return {
+    bytes: await workbookOf([{ name: "הוצאות", rows: sheet }]),
+    facts: { count: invoices.length, sum: invoices.reduce((sum, row) => sum + row[4], 0), allRows: rows.reduce((sum, row) => sum + row[4], 0) },
+  };
+}
+
+/** TOOLS-2: Israeli receipts, dates day first (tools2-il.csv): 14/03 and 28/02 prove the order. 0.99.14 compared them as text. */
+function receipts() {
+  const rows: Array<[day: number, month: number, customer: string, amount: number]> = [[5, 2, "א", 100], [14, 3, "ב", 200], [2, 4, "ג", 300], [28, 2, "ד", 50]];
+  const date = (day: number, month: number) => `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/2026`;
+  const fromMarch = rows.filter(([, month]) => month >= 3);
+  // "01/03/2026" and after, as text: every row's text is past "01/03/2026".
+  const asText = rows.filter(([day, month]) => date(day, month) >= "01/03/2026");
+  return {
+    bytes: utf8(`${["תאריך,לקוח,סכום", ...rows.map(([day, month, customer, amount]) => `${date(day, month)},${customer},${amount}`)].join("\n")}\n`),
+    facts: { fromMarch: { n: fromMarch.length, sum: fromMarch.reduce((sum, row) => sum + row[3], 0) }, asText: { n: asText.length, sum: asText.reduce((sum, row) => sum + row[3], 0) } },
+  };
+}
+
+/**
+ * TOOLS-3: sales by branch (tools3-merged.xlsx), the region merged down its branches (A2:A5 צפון,
+ * A6:A8 דרום), a subtotal at the end of each region and a merged grand total; two more sheets of the
+ * fixture, merged over a number and over a two-row header. 0.99.14 lost the merged labels: עכו,
+ * נהריה and אילת fell under an empty region.
+ */
+async function branches() {
+  const sales: SheetRows = [["אזור", "סניף", "סכום"], ["צפון", "חיפה", 100], [null, "עכו", 50], [null, "נהריה", 25], [null, "סה\"כ צפון", 175], ["דרום", "אשדוד", 70], [null, "אילת", 30], [null, "סה\"כ דרום", 100], ["סה\"כ כללי", null, 275]];
+  const regions: Record<string, number> = {};
+  let region = "";
+  let branchRegion = "";
+  // What 0.99.14 put under an empty region: the rows under a merged label, with their subtotals and without.
+  const unlabelled = { branches: 0, withTotals: 0 };
+  for (const [label, branch, amount] of sales.slice(1, -1)) {
+    if (typeof label === "string") region = label;
+    else unlabelled.withTotals += Number(amount);
+    if (typeof branch !== "string" || branch.startsWith("סה\"כ")) continue;
+    if (label === null) unlabelled.branches += Number(amount);
+    regions[region] = (regions[region] ?? 0) + Number(amount);
+    if (branch === "נהריה") branchRegion = region;
+  }
+  return {
+    bytes: await workbookOf([
+      { name: "מכירות", rows: sales, merges: ["A2:A5", "A6:A8", "A9:B9"] },
+      { name: "כמויות", rows: [["פריט", "כמות"], ["א", 10], ["ב", null], ["ג", 5]], merges: ["B2:B3"] },
+      { name: "תקציב", rows: [["מחלקה", "רבעון 1", null, "רבעון 2", null], [null, "תקציב", "ביצוע", "תקציב", "ביצוע"], ["שיווק", 100, 90, 120, 130], ["פיתוח", 200, 210, 220, 250]], merges: ["A1:A2", "B1:C1", "D1:E1"] },
+    ]),
+    facts: { north: regions["צפון"]!, south: regions["דרום"]!, nahariya: { region: branchRegion }, emptyRegion: unlabelled.branches, emptyRegionWithTotals: unlabelled.withTotals },
+  };
+}
+
+/** TOOLS-4: six sheets (tools4-sheets.xlsx), "Sales Summary" before "Sales": 0.99.14 read "Sales Summary" when asked for "Sales". */
+async function salesSheets() {
+  const sheets: Array<[name: string, amount: number]> = [["Sales Summary", 999], ["Sales", 100], ["2", 222], ["2025", 2025], ["תקציב 2026", 50], ["תקציב 2027", 70]];
+  return {
+    bytes: await workbookOf(sheets.map(([name, amount]) => ({ name, rows: [["אזור", "סכום"], ["צפון", amount]] }))),
+    facts: { sales: sheets.find(([name]) => name === "Sales")![1], summary: sheets.find(([name]) => name === "Sales Summary")![1] },
+  };
+}
+
+/**
+ * TOOLS-8: a bank ledger (tools8-ledger.csv) whose credits are written as Israeli ERP reports write
+ * them: an LRM before the minus, U+2212, a trailing minus; and a debit between RLMs. 0.99.14 read
+ * only the plain 500: a sum of 500, no row under 0.
+ */
+function ledger() {
+  const LRM = "‎";
+  const RLM = "‏";
+  const rows: Array<[date: string, kind: string, written: string, value: number]> = [
+    ["2026-01-01", "זיכוי", `${LRM}-100`, -100],
+    ["2026-01-02", "זיכוי", "−200", -200],
+    ["2026-01-03", "זיכוי", "\"1,234.50-\"", -1234.5],
+    ["2026-01-04", "חיוב", "500", 500],
+    ["2026-01-05", "חיוב", `${RLM}300${RLM}`, 300],
+  ];
+  const credits = rows.filter((row) => row[3] < 0);
+  return {
+    bytes: utf8(`${["תאריך,תיאור,סכום", ...rows.map(([date, kind, written]) => `${date},${kind},${written}`)].join("\n")}\n`),
+    facts: { balance: rows.reduce((sum, row) => sum + row[3], 0), credits: { n: credits.length, sum: credits.reduce((sum, row) => sum + row[3], 0) }, plainOnly: 500 },
+  };
+}
+
+/**
+ * TOOLS-13: work orders (tools13-wide.xlsx) with a long Hebrew description, the amount and status
+ * after it. The rows' text lines are 58, 1,995, 2,600 and 6,500 characters long, then 44: the two
+ * longest are split at 2,000 characters, and 0.99.14's aggregate_table left them out (rows_read 3,
+ * a sum of 101,250.5). Over 2,000 estimated tokens, so a searched case reaches it with the tools.
+ */
+async function workOrders() {
+  const base = "תיאור ארוך של העבודה שבוצעה באתר הלקוח כולל פירוק, הובלה והתקנה מחדש של הציוד, ";
+  const fill = (length: number) => {
+    let text = "";
+    while (text.length < length) text += base;
+    return text.slice(0, length).replace(/[ ,]+$/, (tail) => "א".repeat(tail.length));
+  };
+  // The description, or the length of the row's whole text line ("Row N: | … |") it is padded to.
+  const orders: Array<[order: string, customer: string, description: string | number, amount: number, status: string]> = [
+    ["1001", "אלקטרה בע\"מ", "החלפת מזגן", 1200.5, "שולם"],
+    ["1002", "שופרסל", 1995, 100000, "שולם"],
+    ["1003", "בזק", 2600, 400000, "פתוח"],
+    ["1004", "עיריית חיפה", 6500, 250000.25, "שולם"],
+    ["1005", "פלאפון", "תיקון", 50, "פתוח"],
+  ];
+  const rows: SheetRows = [["מס' הזמנה", "לקוח", "תיאור", "סכום", "סטטוס"], ...orders.map(([order, customer, description, amount, status], index) => {
+    if (typeof description === "string") return [order, customer, description, amount, status];
+    const frame = `Row ${index + 2}: | ${order} | ${customer} |  | ${amount} | ${status} |`.length;
+    return [order, customer, fill(description - frame), amount, status];
+  })];
+  const short = orders.filter(([, , description]) => typeof description === "string" || description <= 2_000);
+  const total = (list: typeof orders) => Math.round(list.reduce((sum, row) => sum + row[3], 0) * 100) / 100;
+  return {
+    bytes: await workbookOf([{ name: "הזמנות", rows }]),
+    facts: { n: orders.length, sum: total(orders), order1004: orders.find(([order]) => order === "1004")![3], shortRowsOnly: total(short) },
+  };
+}
+
 // PowerPoint: a Hebrew quarterly review with a table whose title spans its columns.
 
 const P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
@@ -592,6 +757,9 @@ export type EvalFacts = Awaited<ReturnType<typeof buildFixtures>>["facts"];
 /** The files of the evals, and their facts. */
 export async function buildFixtures() {
   const [policyBytes, contractFile, budgetFile, salesFile, deckFile, invoicesWorkbookFile] = await Promise.all([policy(), contract(), budget(), sales(), deck(), invoicesWorkbook()]);
+  const [expensesFile, branchesFile, salesSheetsFile, workOrdersFile] = await Promise.all([expenses(), branches(), salesSheets(), workOrders()]);
+  const receiptsFile = receipts();
+  const ledgerFile = ledger();
   const ordersFile = orders();
   const invoicesFile = invoices();
   const logFile = serviceLog();
@@ -615,6 +783,13 @@ export async function buildFixtures() {
     { id: "statement-1", name: "דף חשבון ינואר.pdf", bytes: pdf("chrome-hebrew-statement.pdf") },
     // New in 0.10.0 (P1), for counts over a workbook sent whole.
     { id: "invoices-xlsx-1", name: "חשבוניות 2026.xlsx", bytes: invoicesWorkbookFile.bytes },
+    // New in 0.99.15, one for each bug of the tables: the fixtures of specs/04-tables.
+    { id: "expenses-1", name: "הוצאות ינואר 2026.xlsx", bytes: expensesFile.bytes },
+    { id: "receipts-1", name: "תקבולים 2026.csv", bytes: receiptsFile.bytes },
+    { id: "branches-1", name: "מכירות לפי סניפים.xlsx", bytes: branchesFile.bytes },
+    { id: "sales-sheets-1", name: "sales-report-2026.xlsx", bytes: salesSheetsFile.bytes },
+    { id: "ledger-1", name: "תנועות בחשבון ינואר.csv", bytes: ledgerFile.bytes },
+    { id: "work-orders-1", name: "הזמנות עבודה.xlsx", bytes: workOrdersFile.bytes },
     // Ingested, then deleted: a file the chat still lists.
     { id: "old-policy-1", name: "נוהל חופשות 2019.md", bytes: utf8("# נוהל חופשות 2019\n\nכל עובד במשרה מלאה זכאי ל-12 ימי חופשה בשנה.\n") },
   ];
@@ -635,6 +810,12 @@ export async function buildFixtures() {
       report: { northQ2: 135, centerMissing: "רבעון 2" },
       statement: { closing: 4167.9, electricity: 118, salary: 2400, salaryDate: "03/01" },
       invoicesWorkbook: invoicesWorkbookFile.facts,
+      expenses: expensesFile.facts,
+      receipts: receiptsFile.facts,
+      branches: branchesFile.facts,
+      salesSheets: salesSheetsFile.facts,
+      ledger: ledgerFile.facts,
+      workOrders: workOrdersFile.facts,
     },
   };
 }
