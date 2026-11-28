@@ -26,17 +26,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7249,
+   "inputTokens": 7540,
    "cachedInputTokens": 0,
    "outputTokens": 65,
    "thoughtTokens": 0,
-   "ms": 783,
+   "ms": 995,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 53,
+      "to": 53,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,11 +58,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9750,
-     "ms": 776,
+     "estimatedInputTokens": 10028,
+     "ms": 958,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7249,
+      "inputTokens": 7540,
       "cachedInputTokens": 0,
       "outputTokens": 65,
       "thoughtTokens": 0
@@ -62,7 +72,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, ו**לא נדרש** לכך אישור מנהל (policy-1 L53)."
+   "answer": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, ו**לא נדרש** לכך אישור מנהל ((policy-1 L53))."
   }
  ],
  "passed": true

@@ -1,0 +1,85 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "172a7b9dd39ff980",
+  "bytes": 167699,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "131962 chars #d39dfcb9"
+      },
+      {
+       "text": "38 chars #07483a4d"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"document_id\": \"invoices-1\",\"mode\": \"exact\",\"query\": \"1234,\",\"case_sensitive\": true},\"id\": \"call_12165454231517227365\"},\"thoughtSignature\": \"Eo0GCooGAVjVB3vNCfHj/8CeWpoozPMiSoGPWBs+EGDX2XG5fmNSx7B41R/46JKA+qgd9U2q/75tNPby4TJryVP3LaHh6OvY2YOWmgk3Tifk9IUxjwxugoEjeFjYHhxwt6jUy7eCxGafZcAIgekZz1ZLvC6yxXJHUD/f4grrZWeVk5a0bATcuA/NK6fTgnCNvNJfOp01hMBZxJ7wOk+L+YgWSAeBTejzsCaoBXfH+NqUlRHZjJ8MCVC00H/FBvAyLg96uPxCE/748VV/iCxAeXSAqJSj1PRX+YQ3PXsGE7CRVwNtSs88yc3LsETaJ05v5F+rOi8vAe8P27hicY+SsXgArnqVnRpxFh1WedlYoxvDgd3o7hTM5+U8xTSu9K5VPSXk/qvYiEGKgFa7sYSiYyl3wpBbX3QEIJHX5yMUuYH2TZkBM4OMm1cRkApwOOMLfLl6YK6Kc+5HUsT8t3y7jijQQTn/UxwFHjkcTQkdM5/L09ijgYpVR88s5MqfmI8KA6QICJZTlUclxd5O+uJS/S1KTzBWlniSy7Eq8yXgEp6cyYXMfebC5jHqUKqpFLmWEFfBALZuKRjYiTk5ajHDAajBN/ixhjITxCnQ6M9bDa/9pCsmKjsKZwQyuOD0lkQF+LHA/8LdPEKdN3o0ckHzHSP8PXfHVIxo1FGFR11+DU2esPM3poW3ROCU0ScdE41pijE0O418n+XSpwk9anKVhIEJA",
+   "SgykY6euCXpTF8WExzGdo9rq3mLPDs1r1/JnvBMLlqJA5RKn2TIGEF3pB7dRpL+d+cM1+DGb6Ez1m4n4qgvH+WT0hZABtlK8hLq0vhzH+aZh4hlyRtgESJfT8TTkKqVKg99LCQB1X+MfvtSeY6qwSXV+KFnFxrroLsb4TGclmHRZlS5ZmZ/X031GNKCFVtolVX03yIgMoI2Xp44UhcAsE0t6WMV91PH0Jj8w90sGKZBE4rYZfaftnKRw61dO0sckBAPeyJ0EW0dE3Kaap6u7ILz5u5oiAl1u1i3yQW+lehBWMo653SILgGIGuC/bg==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122491,\"candidatesTokenCount\": 43,\"totalTokenCount\": 122691,\"cachedContentTokenCount\": 1927,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122491}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1927}],\"thoughtsTokenCount\": 157,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"_TYLa873JOC0kdUP2rSkkAM\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122491,\"candidatesTokenCount\": 43,\"totalTokenCount\": 122691,\"cachedContentTokenCount\": 1927,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122491}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1927}],\"thoughtsTokenCount\": 157,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"_TYLa873JOC0kdUP2rSkkAM\"}\r\n\r\n"
+  ]
+ }
+}

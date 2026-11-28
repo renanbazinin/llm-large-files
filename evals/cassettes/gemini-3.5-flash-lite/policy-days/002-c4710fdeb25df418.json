@@ -1,0 +1,103 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c4710fdeb25df418",
+  "bytes": 28969,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "85 chars #1830197b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "275 chars #dca8f6d0"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "42 chars #c2674dd0"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7696,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7698,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7696}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa9zNDJ2Q3boP35afyQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מדיניות משאבי אנוש 2026, אם המנהל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7696,\"candidatesTokenCount\": 20,\"totalTokenCount\": 7716,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7696}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa9zNDJ2Q3boP35afyQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הישיר נעדר, הבקשה מאושרת על ידי מנהלת משאבי האנוש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7696,\"candidatesTokenCount\": 44,\"totalTokenCount\": 7740,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7696}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa9zNDJ2Q3boP35afyQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", **נועה ברק** (policy-1 L21).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7696,\"candidatesTokenCount\": 59,\"totalTokenCount\": 7755,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7696}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa9zNDJ2Q3boP35afyQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sxFYqaRkEJ3e78UddOywtr827cig2YlxKqJkOSRnBlZ2wJyWnVRUCbkBnCtz+1ZucgOPssHGh/eaOMv57+ZsTusxMoUfAp3DX86UaOCStWWgJp/iqUtwBUeoBm6FgkOvWtP9FhEp0+R/wEj57nXJdE8R0+3pUQtd4PYpn39tP+7n040vo+aG9J+IvjmBHX\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7696,\"candidatesTokenCount\": 59,\"totalTokenCount\": 7755,\"cachedContentTokenCount\": 4065,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7696}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4065}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa9zNDJ2Q3boP35afyQI\"}\r\n\r\n"
+  ]
+ }
+}

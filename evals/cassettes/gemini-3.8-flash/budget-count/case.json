@@ -21,20 +21,208 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 3856,
-   "cachedInputTokens": 0,
-   "outputTokens": 6305,
-   "thoughtTokens": 5011,
-   "ms": 36359,
+   "requests": 2,
+   "inputTokens": 8815,
+   "cachedInputTokens": 3808,
+   "outputTokens": 5446,
+   "thoughtTokens": 4312,
+   "ms": 38105,
    "ceilingReached": false,
    "citations": {
     "checked": 23,
     "supported": 23,
-    "unchecked": 24,
-    "unsupported": []
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 16,
+      "to": 16,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 19,
+      "to": 19,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 21,
+      "to": 21,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 26,
+      "to": 26,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 31,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 33,
+      "to": 33,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 35,
+      "to": 35,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 38,
+      "to": 38,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 40,
+      "to": 40,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 42,
+      "to": 42,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 43,
+      "to": 43,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 45,
+      "to": 45,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 47,
+      "to": 47,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 50,
+      "to": 50,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 52,
+      "to": 52,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
-   "tools": [],
+   "tools": [
+    "aggregate_table"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -44,21 +232,40 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5731,
-     "ms": 36356,
+     "estimatedInputTokens": 6002,
+     "ms": 3754,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3856,
-      "cachedInputTokens": 0,
-      "outputTokens": 6305,
-      "thoughtTokens": 5011
+      "inputTokens": 4143,
+      "cachedInputTokens": 1905,
+      "outputTokens": 312,
+      "thoughtTokens": 286
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 6216,
+     "ms": 34338,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4672,
+      "cachedInputTokens": 1903,
+      "outputTokens": 5134,
+      "thoughtTokens": 4026
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23 מחלקות** (מתוך 48 מחלקות בסך הכול).\n\nלהלן פירוט 23 המחלקות שבהן הביצוע עלה על התקציב:\n\n1. **רכש - מרכז** (Row 5): תקציב 187, ביצוע 195 (תקציב מחלקות 2026.xlsx L7)\n2. **כספים - צפון** (Row 7): תקציב 261, ביצוע 284 (תקציב מחלקות 2026.xlsx L9)\n3. **כספים - דרום** (Row 9): תקציב 335, ביצוע 373 (תקציב מחלקות 2026.xlsx L11)\n4. **שיווק - דרום** (Row 12): תקציב 446, ביצוע 461 (תקציב מחלקות 2026.xlsx L14)\n5. **מכירות - מרכז** (Row 14): תקציב 170, ביצוע 200 (תקציב מחלקות 2026.xlsx L16)\n6. **משאבי אנוש - צפון** (Row 16): תקציב 244, ביצוע 289 (תקציב מחלקות 2026.xlsx L18)\n7. **משאבי אנוש - מרכז** (Row 17): תקציב 281, ביצוע 288 (תקציב מחלקות 2026.xlsx L19)\n8. **מערכות מידע - צפון** (Row 19): תקציב 355, ביצוע 377 (תקציב מחלקות 2026.xlsx L21)\n9. **מערכות מידע - דרום** (Row 21): תקציב 429, ביצוע 466 (תקציב מחלקות 2026.xlsx L23)\n10. **לוגיסטיקה - דרום** (Row 24): תקציב 190, ביצוע 204 (תקציב מחלקות 2026.xlsx L26)\n11. **שירות לקוחות - מרכז** (Row 26): תקציב 264, ביצוע 293 (תקציב מחלקות 2026.xlsx L28)\n12. **הנדסה - צפון** (Row 28): תקציב 338, ביצוע 382 (תקציב מחלקות 2026.xlsx L30)\n13. **הנדסה - מרכז** (Row 29): תקציב 375, ביצוע 381 (תקציב מחלקות 2026.xlsx L31)\n14. **בקרת איכות - צפון** (Row 31): תקציב 449, ביצוע 470 (תקציב מחלקות 2026.xlsx L33)\n15. **בקרת איכות - דרום** (Row 33): תקציב 173, ביצוע 209 (תקציב מחלקות 2026.xlsx L35)\n16. **משפטית - דרום** (Row 36): תקציב 284, ביצוע 297 (תקציב מחלקות 2026.xlsx L38)\n17. **ביטחון - מרכז** (Row 38): תקציב 358, ביצוע 386 (תקציב מחלקות 2026.xlsx L40)\n18. **תפעול - צפון** (Row 40): תקציב 432, ביצוע 475 (תקציב מחלקות 2026.xlsx L42)\n19. **תפעול - מרכז** (Row 41): תקציב 469, ביצוע 474 (תקציב מחלקות 2026.xlsx L43)\n20. **פיתוח עסקי - צפון** (Row 43): תקציב 193, ביצוע 213 (תקציב מחלקות 2026.xlsx L45)\n21. **פיתוח עסקי - דרום** (Row 45): תקציב 267, ביצוע 302 (תקציב מחלקות 2026.xlsx L47)\n22. **הדרכה - דרום** (Row 48): תקציב 378, ביצוע 390 (תקציב מחלקות 2026.xlsx L50)\n23. **אחזקה - מרכז** (Row 50): תקציב 452, ביצוע 479 (תקציב מחלקות 2026.xlsx L52)\n\n*(הערה: במחלקת **שיווק - צפון** [Row 10] הביצוע היה 372 והתקציב 372, כלומר זהה ולא גבוה ממנו).*"
+   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23 מחלקות**:\n\n1. **רכש - מרכז**: תקציב 187, ביצוע 195 (תקציב מחלקות 2026.xlsx L7)\n2. **כספים - צפון**: תקציב 261, ביצוע 284 (תקציב מחלקות 2026.xlsx L9)\n3. **כספים - דרום**: תקציב 335, ביצוע 373 (תקציב מחלקות 2026.xlsx L11)\n4. **שיווק - דרום**: תקציב 446, ביצוע 461 (תקציב מחלקות 2026.xlsx L14)\n5. **מכירות - מרכז**: תקציב 170, ביצוע 200 (תקציב מחלקות 2026.xlsx L16)\n6. **משאבי אנוש - צפון**: תקציב 244, ביצוע 289 (תקציב מחלקות 2026.xlsx L18)\n7. **משאבי אנוש - מרכז**: תקציב 281, ביצוע 288 (תקציב מחלקות 2026.xlsx L19)\n8. **מערכות מידע - צפון**: תקציב 355, ביצוע 377 (תקציב מחלקות 2026.xlsx L21)\n9. **מערכות מידע - דרום**: תקציב 429, ביצוע 466 (תקציב מחלקות 2026.xlsx L23)\n10. **לוגיסטיקה - דרום**: תקציב 190, ביצוע 204 (תקציב מחלקות 2026.xlsx L26)\n11. **שירות לקוחות - מרכז**: תקציב 264, ביצוע 293 (תקציב מחלקות 2026.xlsx L28)\n12. **הנדסה - צפון**: תקציב 338, ביצוע 382 (תקציב מחלקות 2026.xlsx L30)\n13. **הנדסה - מרכז**: תקציב 375, ביצוע 381 (תקציב מחלקות 2026.xlsx L31)\n14. **בקרת איכות - צפון**: תקציב 449, ביצוע 470 (תקציב מחלקות 2026.xlsx L33)\n15. **בקרת איכות - דרום**: תקציב 173, ביצוע 209 (תקציב מחלקות 2026.xlsx L35)\n16. **משפטית - דרום**: תקציב 284, ביצוע 297 (תקציב מחלקות 2026.xlsx L38)\n17. **ביטחון - מרכז**: תקציב 358, ביצוע 386 (תקציב מחלקות 2026.xlsx L40)\n18. **תפעול - צפון**: תקציב 432, ביצוע 475 (תקציב מחלקות 2026.xlsx L42)\n19. **תפעול - מרכז**: תקציב 469, ביצוע 474 (תקציב מחלקות 2026.xlsx L43)\n20. **פיתוח עסקי - צפון**: תקציב 193, ביצוע 213 (תקציב מחלקות 2026.xlsx L45)\n21. **פיתוח עסקי - דרום**: תקציב 267, ביצוע 302 (תקציב מחלקות 2026.xlsx L47)\n22. **הדרכה - דרום**: תקציב 378, ביצוע 390 (תקציב מחלקות 2026.xlsx L50)\n23. **אחזקה - מרכז**: תקציב 452, ביצוע 479 (תקציב מחלקות 2026.xlsx L52)\n\n*(הערה: במחלקת \"שיווק - צפון\" התקציב והביצוע היו זהים – 372 אלפי ש\"ח).*"
   }
  ],
  "passed": true

@@ -29,13 +29,23 @@
    "cachedInputTokens": 0,
    "outputTokens": 63,
    "thoughtTokens": 0,
-   "ms": 695,
+   "ms": 667,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,7 +58,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10871,
-     "ms": 674,
+     "ms": 656,
      "outcome": "ok",
      "usage": {
       "inputTokens": 8602,

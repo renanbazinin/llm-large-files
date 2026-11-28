@@ -45,8 +45,8 @@
      "content": {
       "parts": [
        {
-        "text": "- **יום ראשון, 4 באוקטובר 2026 (שבוע 1):**\n  - התראת לחות בחדר השרתים בקומה 3: מים נוטפים מהתקרה מעל ארונות 4 עד 6 עקב פיצוץ צינור בקומה שמעל (L138).\n  - כיבוי ארונות 4 עד 6 והעברת השירותים שלהם לאתר המשני (L140).\n  - לאחר ייבוש ובדיקה, ארונות 4 עד 6 הודלקו מחדש והשירותים חזרו לאתר הראשי (L149).",
-        "thoughtSignature": "EpYBCpMBAWkUfROA6+9mV6BV56TT3WeZmCobqXB7z9ndLUdVsHXPSFejGBwPsnwayMUu0fJfNnTIeQ6daWn+HYRwO0MuwRfe/Lt2uCSHVYK4SY59ySLqMZA6CsSM8fgcChSc0QjO3ie326xzm8ey9wjlndidGhclZfIPKQtbBsHktQkrGYkV3M0i3hOBtkMTvWY4Ua3WyUVu"
+        "text": "- **שבוע 1 (1–8 באוקטובר 2026)**:\n  - שגרת משמרות (בדיקות שרתים, כיבוי אש, גנרטור, קלטות גיבוי, שרתי דואר, מיזוג, מצלמות, מסנני אוויר, משלוחי דיסקים, כבילה, לוחות חשמל, ניקיון, הודעות תחזוקה) התנהלה מדי יום.\n  - **אירוע חריג (יום ראשון, 4 באוקטובר 2026)**:\n    - **מתי התחיל**: 02:17 (L138) - התראת לחות בחדר השרתים בקומה 3: מים נוטפים מהתקרה מעל ארונות 4 עד 6 עקב פיצוץ צינור בקומה שמעל.\n    - **מה קרה**: ב-02:40 (L140) הוחלט לכבות את ארונות 4 עד 6 כדי להגן על הציוד, והשירותים שלהם הועברו לאתר המשני.\n    - **מתי הסתיים**: ב-07:40 (L149), אחרי ייבוש ובדיקה, ארונות 4 עד 6 הודלקו מחדש והשירותים חזרו לאתר הראשי.",
+        "thoughtSignature": "EpYBCpMBAVjVB3sKdAi2gwqGtYWvoKOuiuOvtg86NKCNA1HoKT+fciNyOOlnE2TvPkPiB5Dxa1Eeh7m7gA6FcmPLb73GWy5EXZiLdEh6eN2rnr0oWURr36I8/IRddL7DYXwOTe02TJ6GOK0ze2E4LetZGZpC6IjH6v1YVqAOFw3QfZKLzX6A4kdVxlzPk8LthuZLN5c1Quqs"
        }
       ],
       "role": "model"
@@ -57,25 +57,18 @@
    ],
    "usageMetadata": {
     "promptTokenCount": 12114,
-    "candidatesTokenCount": 159,
-    "totalTokenCount": 12273,
-    "cachedContentTokenCount": 8167,
+    "candidatesTokenCount": 327,
+    "totalTokenCount": 12441,
     "promptTokensDetails": [
      {
       "modality": "TEXT",
       "tokenCount": 12114
      }
     ],
-    "cacheTokensDetails": [
-     {
-      "modality": "TEXT",
-      "tokenCount": 8167
-     }
-    ],
     "serviceTier": "standard"
    },
    "modelVersion": "gemini-3.5-flash-lite",
-   "responseId": "E0cFa8KpIq-jkdUPn4euwAc"
+   "responseId": "2zYLa5-8LeTvxs0P-46MoAY"
   }
  }
 }

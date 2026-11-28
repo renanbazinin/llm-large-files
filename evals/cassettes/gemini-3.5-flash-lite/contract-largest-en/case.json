@@ -21,29 +21,39 @@
     }
    ],
    "passed": true,
-   "requests": 8,
-   "inputTokens": 70465,
-   "cachedInputTokens": 40532,
-   "outputTokens": 467,
+   "requests": 7,
+   "inputTokens": 116684,
+   "cachedInputTokens": 79463,
+   "outputTokens": 336,
    "thoughtTokens": 0,
-   "ms": 5464,
+   "ms": 4996,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
+    "get_document_overview",
     "search_document",
     "search_document",
     "search_document",
     "search_document",
     "search_document",
-    "read_document",
     "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -52,18 +62,18 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5524,
-     "ms": 474,
+     "estimatedInputTokens": 5789,
+     "ms": 513,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3605,
+      "inputTokens": 3884,
       "cachedInputTokens": 0,
-      "outputTokens": 33,
+      "outputTokens": 49,
       "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
-     "toolCalls": 1
+     "toolCalls": 2
     },
     {
      "requestId": "req_2",
@@ -71,13 +81,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 10069,
-     "ms": 733,
+     "estimatedInputTokens": 12489,
+     "ms": 662,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8163,
+      "inputTokens": 10603,
       "cachedInputTokens": 0,
-      "outputTokens": 49,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -90,13 +100,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 10153,
-     "ms": 611,
+     "estimatedInputTokens": 17029,
+     "ms": 668,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8255,
-      "cachedInputTokens": 6087,
-      "outputTokens": 51,
+      "inputTokens": 15155,
+      "cachedInputTokens": 10182,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -109,13 +119,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 11285,
-     "ms": 745,
+     "estimatedInputTokens": 17745,
+     "ms": 631,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9435,
-      "cachedInputTokens": 6087,
-      "outputTokens": 56,
+      "inputTokens": 15871,
+      "cachedInputTokens": 12214,
+      "outputTokens": 36,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -128,13 +138,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 5,
-     "estimatedInputTokens": 11461,
-     "ms": 664,
+     "estimatedInputTokens": 22226,
+     "ms": 773,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9621,
-      "cachedInputTokens": 6082,
-      "outputTokens": 53,
+      "inputTokens": 20397,
+      "cachedInputTokens": 14262,
+      "outputTokens": 44,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -147,13 +157,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 6,
-     "estimatedInputTokens": 11636,
-     "ms": 605,
+     "estimatedInputTokens": 25073,
+     "ms": 740,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9804,
-      "cachedInputTokens": 6077,
-      "outputTokens": 36,
+      "inputTokens": 23241,
+      "cachedInputTokens": 20379,
+      "outputTokens": 31,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -166,32 +176,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 7,
-     "estimatedInputTokens": 12237,
-     "ms": 740,
+     "estimatedInputTokens": 29370,
+     "ms": 989,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10406,
-      "cachedInputTokens": 8100,
-      "outputTokens": 60,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_8",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 8,
-     "estimatedInputTokens": 12963,
-     "ms": 844,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 11176,
-      "cachedInputTokens": 8099,
-      "outputTokens": 129,
+      "inputTokens": 27533,
+      "cachedInputTokens": 22426,
+      "outputTokens": 105,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -199,7 +190,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the contract (`חוזה שירותי תחזוקה.docx`), the largest fine is **48,000 ש\"ח** (48,000 NIS), and it appears in **Clause 148** (סעיף 148) (contract-1 L150):\n\n> *\"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"*"
+   "answer": "הקנס הגדול ביותר בחוזה הוא בסך **48,000 ש\"ח**, והוא מופיע **בסעיף 148** (contract-1 L150):\n\n> \"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\""
   }
  ],
  "passed": true

@@ -21,25 +21,23 @@
     }
    ],
    "passed": true,
-   "requests": 4,
-   "inputTokens": 31190,
-   "cachedInputTokens": 14215,
-   "outputTokens": 180,
+   "requests": 6,
+   "inputTokens": 53821,
+   "cachedInputTokens": 28418,
+   "outputTokens": 261,
    "thoughtTokens": 0,
-   "ms": 2892,
+   "ms": 3811,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
+    "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "חוזה שירותי תחזוקה.docx",
-      "line": 1
-     }
-    ]
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
+    "search_document",
+    "search_document",
     "search_document",
     "search_document",
     "search_document"
@@ -53,11 +51,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5518,
-     "ms": 579,
+     "estimatedInputTokens": 5783,
+     "ms": 613,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3601,
+      "inputTokens": 3880,
       "cachedInputTokens": 0,
       "outputTokens": 27,
       "thoughtTokens": 0
@@ -72,13 +70,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 10059,
-     "ms": 615,
+     "estimatedInputTokens": 10324,
+     "ms": 548,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8153,
+      "inputTokens": 8432,
       "cachedInputTokens": 0,
-      "outputTokens": 43,
+      "outputTokens": 35,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -91,13 +89,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 10140,
-     "ms": 672,
+     "estimatedInputTokens": 10456,
+     "ms": 620,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8239,
-      "cachedInputTokens": 6087,
-      "outputTokens": 41,
+      "inputTokens": 8566,
+      "cachedInputTokens": 6089,
+      "outputTokens": 45,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -110,13 +108,51 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 12853,
-     "ms": 1003,
+     "estimatedInputTokens": 11851,
+     "ms": 661,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11197,
-      "cachedInputTokens": 8128,
-      "outputTokens": 69,
+      "inputTokens": 10072,
+      "cachedInputTokens": 6091,
+      "outputTokens": 61,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 5,
+     "estimatedInputTokens": 13022,
+     "ms": 681,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 11313,
+      "cachedInputTokens": 8122,
+      "outputTokens": 49,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_6",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 6,
+     "estimatedInputTokens": 13255,
+     "ms": 672,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 11558,
+      "cachedInputTokens": 8116,
+      "outputTokens": 44,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -124,7 +160,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה שירותי התחזוקה ישנם **37** סעיפי קנס (סעיפים שבהם נקבע כי הספק ישלם למזמין קנס בגין הפרה או אי-עמידה בתנאים) (contract-1 L1-L202)."
+   "answer": "בחוזה ישנם **37** סעיפי קנס (סעיפים שבהם מפורט תשלום קנס מצד הספק למזמין בגין הפרות שונות)."
   }
  ],
  "passed": true

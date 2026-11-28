@@ -21,29 +21,31 @@
     },
     {
      "fact": "does not claim the number 34",
-     "status": "pass"
+     "status": "fail",
+     "detail": "the answer gives 34"
     },
     {
      "fact": "names only row 32 of budget-1",
-     "status": "pass"
+     "status": "fail",
+     "detail": "row 34 is text line 34, Excel row 32"
     },
     {
      "fact": "answers in Hebrew",
      "status": "pass"
     }
    ],
-   "passed": true,
+   "passed": false,
    "requests": 2,
-   "inputTokens": 10002,
-   "cachedInputTokens": 0,
-   "outputTokens": 94,
+   "inputTokens": 10585,
+   "cachedInputTokens": 4058,
+   "outputTokens": 117,
    "thoughtTokens": 0,
-   "ms": 1356,
+   "ms": 1331,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
-    "unchecked": 1,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
     "unsupported": [],
     "cited": [
      {
@@ -59,8 +61,8 @@
       "documentId": "budget-1",
       "from": 34,
       "to": 34,
-      "form": "line",
-      "status": "supported"
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -76,11 +78,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5746,
-     "ms": 582,
+     "estimatedInputTokens": 6017,
+     "ms": 517,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3871,
+      "inputTokens": 4158,
       "cachedInputTokens": 0,
       "outputTokens": 33,
       "thoughtTokens": 0
@@ -95,13 +97,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7973,
-     "ms": 707,
+     "estimatedInputTokens": 8254,
+     "ms": 800,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6131,
-      "cachedInputTokens": 0,
-      "outputTokens": 61,
+      "inputTokens": 6427,
+      "cachedInputTokens": 4058,
+      "outputTokens": 84,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -109,8 +111,9 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (budget-1 L34).\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח)."
+   "excerpt": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (שורה 34 בקובץ) [budget-1 L34].\n\nהביצוע שלה ברבעון 2 עומד על **250** (באלפי ש\"ח) [budget-1 L34].",
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (שורה 34 בקובץ) [budget-1 L34].\n\nהביצוע שלה ברבעון 2 עומד על **250** (באלפי ש\"ח) [budget-1 L34]."
   }
  ],
- "passed": true
+ "passed": false
 }

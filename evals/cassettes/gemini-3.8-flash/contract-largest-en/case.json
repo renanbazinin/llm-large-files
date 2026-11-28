@@ -21,20 +21,31 @@
     }
    ],
    "passed": true,
-   "requests": 5,
-   "inputTokens": 30104,
-   "cachedInputTokens": 16847,
-   "outputTokens": 1107,
-   "thoughtTokens": 848,
-   "ms": 18950,
+   "requests": 6,
+   "inputTokens": 39338,
+   "cachedInputTokens": 22533,
+   "outputTokens": 1631,
+   "thoughtTokens": 1296,
+   "ms": 21256,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
+    "search_document",
     "search_document",
     "search_document",
     "read_document",
@@ -49,13 +60,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5524,
-     "ms": 2712,
+     "estimatedInputTokens": 5789,
+     "ms": 2663,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3605,
+      "inputTokens": 3884,
       "cachedInputTokens": 0,
-      "outputTokens": 110,
+      "outputTokens": 109,
       "thoughtTokens": 70
      },
      "finish": "complete",
@@ -68,14 +79,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7847,
-     "ms": 4831,
+     "estimatedInputTokens": 7184,
+     "ms": 2598,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6158,
-      "cachedInputTokens": 3622,
-      "outputTokens": 140,
-      "thoughtTokens": 99
+      "inputTokens": 5455,
+      "cachedInputTokens": 2751,
+      "outputTokens": 75,
+      "thoughtTokens": 28
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -87,14 +98,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7930,
-     "ms": 2321,
+     "estimatedInputTokens": 8345,
+     "ms": 3334,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6347,
-      "cachedInputTokens": 4124,
-      "outputTokens": 60,
-      "thoughtTokens": 24
+      "inputTokens": 6710,
+      "cachedInputTokens": 4009,
+      "outputTokens": 198,
+      "thoughtTokens": 158
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -106,14 +117,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 8369,
-     "ms": 2244,
+     "estimatedInputTokens": 8427,
+     "ms": 2155,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6811,
-      "cachedInputTokens": 4318,
-      "outputTokens": 52,
-      "thoughtTokens": 16
+      "inputTokens": 6957,
+      "cachedInputTokens": 4678,
+      "outputTokens": 62,
+      "thoughtTokens": 26
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,21 +136,40 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 5,
-     "estimatedInputTokens": 8728,
-     "ms": 6830,
+     "estimatedInputTokens": 9028,
+     "ms": 6601,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7183,
-      "cachedInputTokens": 4783,
-      "outputTokens": 745,
-      "thoughtTokens": 639
+      "inputTokens": 7585,
+      "cachedInputTokens": 5532,
+      "outputTokens": 880,
+      "thoughtTokens": 844
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_6",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 6,
+     "estimatedInputTokens": 9344,
+     "ms": 3897,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8747,
+      "cachedInputTokens": 5563,
+      "outputTokens": 307,
+      "thoughtTokens": 170
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "הקנס הגבוה ביותר בחוזה הוא בסך **48,000 ש\"ח**, והוא מופיע ב**סעיף 148** (שורה 150):\n\n> **\"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"**"
+   "answer": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148** (line 150):\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n> *(For a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy.)*"
   }
  ],
  "passed": true

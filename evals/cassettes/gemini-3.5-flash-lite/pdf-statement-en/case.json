@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 2314,
+   "inputTokens": 2591,
    "cachedInputTokens": 0,
-   "outputTokens": 53,
+   "outputTokens": 52,
    "thoughtTokens": 0,
-   "ms": 559,
+   "ms": 555,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "דף חשבון ינואר.pdf",
+      "documentId": "statement-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -44,13 +54,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4127,
-     "ms": 552,
+     "estimatedInputTokens": 4389,
+     "ms": 546,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2314,
+      "inputTokens": 2591,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
+      "outputTokens": 52,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -58,7 +68,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the bank statement (\"דף חשבון ינואר.pdf\"), the salary was credited on **03/01**, in the amount of **2,400.00 ש\"ח** (statement-1 L5)."
+   "answer": "Based on the account statement (\"דף חשבון ינואר.pdf\"), the salary credited to the account was **2,400.00 ש\"ח** on **03/01** (statement-1 L5)."
   }
  ],
  "passed": true

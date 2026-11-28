@@ -22,17 +22,35 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 8937,
+   "inputTokens": 9045,
    "cachedInputTokens": 0,
-   "outputTokens": 212,
+   "outputTokens": 88,
    "thoughtTokens": 0,
-   "ms": 1628,
+   "ms": 1140,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
     "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 25680,
+      "to": 25680,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -46,11 +64,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5820,
-     "ms": 590,
+     "estimatedInputTokens": 5870,
+     "ms": 447,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3687,
+      "inputTokens": 3741,
       "cachedInputTokens": 0,
       "outputTokens": 37,
       "thoughtTokens": 0
@@ -65,13 +83,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7484,
-     "ms": 941,
+     "estimatedInputTokens": 7534,
+     "ms": 662,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5250,
+      "inputTokens": 5304,
       "cachedInputTokens": 0,
-      "outputTokens": 175,
+      "outputTokens": 51,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +97,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** `PAY-5031` errors in the log (`payments-service.log`), and all of them were logged by **`worker-3`**.\n\nFor example:\n- `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` (L17280)\n- `2026-11-12T09:47:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=99760` (L25680)"
+   "answer": "There are **37** `PAY-5031` errors in the log (e.g., L17280, L25680), and all of them were logged by **`worker-3`**."
   }
  ],
  "passed": true

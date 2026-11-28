@@ -1,0 +1,124 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "4e4253a6400d5bbd",
+  "bytes": 10388,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "515 chars #1bfdb283"
+      },
+      {
+       "text": "49 chars #dcbef1aa"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #30087dad",
+        "id": "25 chars #ac31a270"
+       },
+       "thoughtSignature": "204 chars #57157eef"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #ac31a270",
+        "response": "{4 keys} #622e16d7"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1074 chars #3c1bbabb"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "view_pages",
+       "description": "284 chars #fc39aebc",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #80d11510",
+        "required": "[2 items] #bfa97534"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2922,\"candidatesTokenCount\": 1,\"totalTokenCount\": 2923,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2922}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1zYLa9CODcaGxs0P5rvdkAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פי דף החשבון (statement-1 L6, L8):\\n\\n* **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2922,\"candidatesTokenCount\": 21,\"totalTokenCount\": 2943,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2922}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1zYLa9CODcaGxs0P5rvdkAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יתרת הסגירה** היא **4,167.90 ש\\\"ח**.\\n* הסכום ששולם לח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2922,\"candidatesTokenCount\": 50,\"totalTokenCount\": 2972,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2922}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1zYLa9CODcaGxs0P5rvdkAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ברת החשמל הוא **118.00 ש\\\"ח**.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2922,\"candidatesTokenCount\": 66,\"totalTokenCount\": 2988,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2922}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1zYLa9CODcaGxs0P5rvdkAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3t5YL3XeWmGDLGtFB1BdsbRjYXTvEdVAriSiF7Pt83Vg09lU7h1Gh9R4D4WwQFfZsWF0h7YGsdMHxtwgriGKAy1hDu/+0gRcZmZ1J3NzrbaAY3g2p8euvI0UrSZkZ+4ql2fxiCJFRlEGtMtFsQ/tDixswb/Nqjp4d4gMxUVfI5VkchkrLhzJLU93lgJrtDm\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2922,\"candidatesTokenCount\": 66,\"totalTokenCount\": 2988,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2922}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1zYLa9CODcaGxs0P5rvdkAI\"}\r\n\r\n"
+  ]
+ }
+}

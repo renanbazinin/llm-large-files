@@ -22,17 +22,51 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 140310,
-   "cachedInputTokens": 67961,
-   "outputTokens": 346,
-   "thoughtTokens": 236,
-   "ms": 8302,
+   "inputTokens": 140870,
+   "cachedInputTokens": 68238,
+   "outputTokens": 279,
+   "thoughtTokens": 162,
+   "ms": 7579,
    "ceilingReached": false,
    "citations": {
     "checked": 4,
     "supported": 4,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 13,
+      "to": 13,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 19,
+      "to": 19,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 25,
+      "to": 25,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -46,14 +80,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 80159,
-     "ms": 3352,
+     "estimatedInputTokens": 80420,
+     "ms": 4438,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70025,
+      "inputTokens": 70302,
       "cachedInputTokens": 0,
-      "outputTokens": 113,
-      "thoughtTokens": 59
+      "outputTokens": 119,
+      "thoughtTokens": 65
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -65,21 +99,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 80336,
-     "ms": 4845,
+     "estimatedInputTokens": 80597,
+     "ms": 3058,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70285,
-      "cachedInputTokens": 67961,
-      "outputTokens": 233,
-      "thoughtTokens": 177
+      "inputTokens": 70568,
+      "cachedInputTokens": 68238,
+      "outputTokens": 160,
+      "thoughtTokens": 97
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on `orders.csv`, there are **500** refunded orders, with a total amount of **$127,550.00** (orders.csv L7, L13, L19, L3001)."
+   "answer": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500 (e.g., orders.csv L7, L13, L19, L25)\n* **Total amount refunded:** $127,550.00"
   }
  ],
  "passed": true

@@ -26,18 +26,26 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 3862,
-   "cachedInputTokens": 0,
-   "outputTokens": 310,
-   "thoughtTokens": 226,
-   "ms": 4924,
+   "inputTokens": 4149,
+   "cachedInputTokens": 1905,
+   "outputTokens": 399,
+   "thoughtTokens": 307,
+   "ms": 6780,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 1,
     "unsupported": [],
     "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 1,
+      "to": 1,
+      "form": "row",
+      "status": "unchecked"
+     },
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
@@ -51,8 +59,8 @@
       "documentId": "budget-1",
       "from": 1,
       "to": 1,
-      "form": "row",
-      "status": "unchecked"
+      "form": "line",
+      "status": "supported"
      }
     ]
    },
@@ -66,21 +74,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5737,
-     "ms": 4896,
+     "estimatedInputTokens": 6008,
+     "ms": 6761,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3862,
-      "cachedInputTokens": 0,
-      "outputTokens": 310,
-      "thoughtTokens": 226
+      "inputTokens": 4149,
+      "cachedInputTokens": 1905,
+      "outputTokens": 399,
+      "thoughtTokens": 307
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי הגיליון (תקציב מחלקות 2026.xlsx L3, Row 1):\n\n* **כותרת הגיליון:** \"תקציב מחלקות 2026 (באלפי ש\"ח)\"\n* **יחידות הסכומים:** אלפי ש\"ח (אלפי שקלים חדשים)."
+   "answer": "על פי גיליון התקציב (Row 1, L3):\n\n* **כותרת הגיליון:** \"תקציב מחלקות 2026 (באלפי ש\"ח)\" (שם הגיליון עצמו הוא \"תקציב\", L1).\n* **יחידות הסכומים:** הסכומים מוצגים ב**אלפי ש\"ח**."
   }
  ],
  "passed": true

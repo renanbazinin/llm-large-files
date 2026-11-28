@@ -26,17 +26,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 7204,
+   "inputTokens": 8164,
    "cachedInputTokens": 0,
-   "outputTokens": 115,
+   "outputTokens": 122,
    "thoughtTokens": 0,
-   "ms": 1426,
+   "ms": 1248,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -50,11 +51,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5464,
-     "ms": 760,
+     "estimatedInputTokens": 5930,
+     "ms": 527,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3510,
+      "inputTokens": 3990,
       "cachedInputTokens": 0,
       "outputTokens": 61,
       "thoughtTokens": 0
@@ -69,13 +70,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5621,
-     "ms": 561,
+     "estimatedInputTokens": 6087,
+     "ms": 649,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3694,
+      "inputTokens": 4174,
       "cachedInputTokens": 0,
-      "outputTokens": 54,
+      "outputTokens": 61,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -83,7 +84,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ חשבוניות.csv נמצאו **750** חשבוניות בסטטוס 'באיחור'.\nהסכום הכולל שלהן הוא **18,714,659.5**."
+   "answer": "מספר החשבוניות בסטטוס **'באיחור'** הוא **750**, והסכום הכולל שלהן הוא **18,714,659.5** (מתוך קובץ `חשבוניות.csv`)."
   }
  ],
  "passed": true

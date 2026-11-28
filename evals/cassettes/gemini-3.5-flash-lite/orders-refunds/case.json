@@ -22,17 +22,43 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 140251,
+   "inputTokens": 140805,
    "cachedInputTokens": 67527,
-   "outputTokens": 96,
+   "outputTokens": 97,
    "thoughtTokens": 0,
-   "ms": 2416,
+   "ms": 2197,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
     "supported": 3,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 13,
+      "to": 13,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 19,
+      "to": 19,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -46,11 +72,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 80159,
-     "ms": 1391,
+     "estimatedInputTokens": 80420,
+     "ms": 1192,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70025,
+      "inputTokens": 70302,
       "cachedInputTokens": 0,
       "outputTokens": 54,
       "thoughtTokens": 0
@@ -65,13 +91,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80336,
-     "ms": 878,
+     "estimatedInputTokens": 80597,
+     "ms": 948,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70226,
+      "inputTokens": 70503,
       "cachedInputTokens": 67527,
-      "outputTokens": 42,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +105,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** refunded orders, and their total amount is **127,550.00** (orders.csv L7, L13, L19)."
+   "answer": "There are **500** refunded orders, and their total amount is **$127,550.00** (orders.csv L7, L13, L19)."
   }
  ],
  "passed": true

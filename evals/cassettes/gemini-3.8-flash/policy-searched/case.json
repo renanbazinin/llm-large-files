@@ -31,17 +31,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 8351,
-   "cachedInputTokens": 2474,
-   "outputTokens": 276,
-   "thoughtTokens": 180,
-   "ms": 5830,
+   "inputTokens": 8918,
+   "cachedInputTokens": 2751,
+   "outputTokens": 289,
+   "thoughtTokens": 178,
+   "ms": 7158,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 23,
+      "to": 23,
+      "form": "row",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "read_document"
@@ -55,14 +65,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5899,
-     "ms": 3180,
+     "estimatedInputTokens": 6163,
+     "ms": 4567,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3828,
+      "inputTokens": 4107,
       "cachedInputTokens": 0,
-      "outputTokens": 154,
-      "thoughtTokens": 120
+      "outputTokens": 155,
+      "thoughtTokens": 121
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -74,21 +84,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6519,
-     "ms": 2581,
+     "estimatedInputTokens": 6793,
+     "ms": 2566,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4523,
-      "cachedInputTokens": 2474,
-      "outputTokens": 122,
-      "thoughtTokens": 60
+      "inputTokens": 4811,
+      "cachedInputTokens": 2751,
+      "outputTokens": 134,
+      "thoughtTokens": 57
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. \n\n(ימים מעבר לכך אינם נצברים ואינם נפדים; שורה 23)."
+   "answer": "לפי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו (ימים מעבר לכך אינם נצברים ואינם נפדים) (מדיניות משאבי אנוש 2026.docx, שורה 23)."
   },
   {
    "turn": 2,
@@ -109,17 +119,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 9766,
-   "cachedInputTokens": 1801,
-   "outputTokens": 89,
+   "inputTokens": 11187,
+   "cachedInputTokens": 5874,
+   "outputTokens": 128,
    "thoughtTokens": 0,
-   "ms": 4729,
+   "ms": 7622,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 47,
+      "to": 47,
+      "form": "row",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -133,13 +153,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6596,
-     "ms": 2131,
+     "estimatedInputTokens": 6882,
+     "ms": 4961,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4477,
-      "cachedInputTokens": 1801,
-      "outputTokens": 29,
+      "inputTokens": 4779,
+      "cachedInputTokens": 2078,
+      "outputTokens": 48,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -152,13 +172,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7486,
-     "ms": 2569,
+     "estimatedInputTokens": 8658,
+     "ms": 2646,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5289,
-      "cachedInputTokens": 0,
-      "outputTokens": 60,
+      "inputTokens": 6408,
+      "cachedInputTokens": 3796,
+      "outputTokens": 80,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -166,7 +186,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, בהתאם לדיווח חודשי במערכת (שורה 47)."
+   "answer": "לפי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, בהתאם לדיווח חודשי במערכת (מדיניות משאבי אנוש 2026.docx, שורה 47)."
   }
  ],
  "passed": true

@@ -1,0 +1,112 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "6023b5ec77dd3c00",
+  "bytes": 12035,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3321 chars #175af96d"
+      },
+      {
+       "text": "37 chars #1cf8cc12"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #06c2a341",
+        "id": "call_4937208407025088206"
+       },
+       "thoughtSignature": "204 chars #06c3eb14"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "call_4937208407025088206",
+        "response": "{2 keys} #b1276ca1"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"aggregate_table\",\"args\": {\"metrics\": [\"sum:רבעון 1 / תקציב\"],\"filters\": [{\"column\": \"מחלקה\",\"value\": \"כספים - צפון\",\"op\": \"=\"}],\"document_id\": \"budget-1\"},\"id\": \"call_13364244222677092429\"},\"thoughtSignature\": \"EpYBCpMBAVjVB3topv4uG8idIAK/ccbkKvZEoaHUYHvNdqPD6vIekI8yVMQpKrpz9XG8CHfWLcWmwJNRdYD9BLp4ia0kqIS7CJFqHVmGGoG2A0LAZjFq03SKVTL261p74Z++hHd4Fyf7AayIxltscCdCMTtYUAQZ/CzvB9PTVhOFzePNehmkEoA8s/gMqdOvDPsaopqMMldz\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4296,\"candidatesTokenCount\": 64,\"totalTokenCount\": 4360,\"cachedContentTokenCount\": 2020,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4296}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2020}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-S8EY-YkdUPj9W2sQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4296,\"candidatesTokenCount\": 64,\"totalTokenCount\": 4360,\"cachedContentTokenCount\": 2020,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4296}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2020}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-S8EY-YkdUPj9W2sQ8\"}\r\n\r\n"
+  ]
+ }
+}

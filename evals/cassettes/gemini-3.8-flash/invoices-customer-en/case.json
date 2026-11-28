@@ -18,17 +18,139 @@
    ],
    "passed": true,
    "requests": 3,
-   "inputTokens": 367953,
-   "cachedInputTokens": 240552,
-   "outputTokens": 360,
-   "thoughtTokens": 159,
-   "ms": 9572,
+   "inputTokens": 368756,
+   "cachedInputTokens": 241089,
+   "outputTokens": 309,
+   "thoughtTokens": 108,
+   "ms": 9754,
    "ceilingReached": false,
    "citations": {
     "checked": 15,
     "supported": 15,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 229,
+      "to": 229,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 440,
+      "to": 440,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 651,
+      "to": 651,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 862,
+      "to": 862,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1073,
+      "to": 1073,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1284,
+      "to": 1284,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1495,
+      "to": 1495,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1706,
+      "to": 1706,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1917,
+      "to": 1917,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 2128,
+      "to": 2128,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 2339,
+      "to": 2339,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 2550,
+      "to": 2550,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 2761,
+      "to": 2761,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 2972,
+      "to": 2972,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table",
@@ -43,14 +165,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134211,
-     "ms": 4142,
+     "estimatedInputTokens": 134472,
+     "ms": 3734,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122208,
+      "inputTokens": 122485,
       "cachedInputTokens": 0,
-      "outputTokens": 116,
-      "thoughtTokens": 63
+      "outputTokens": 99,
+      "thoughtTokens": 46
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -62,14 +184,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 134383,
-     "ms": 2098,
+     "estimatedInputTokens": 134644,
+     "ms": 2634,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122467,
-      "cachedInputTokens": 120144,
-      "outputTokens": 65,
-      "thoughtTokens": 26
+      "inputTokens": 122727,
+      "cachedInputTokens": 120421,
+      "outputTokens": 71,
+      "thoughtTokens": 32
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -81,21 +203,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 135157,
-     "ms": 3212,
+     "estimatedInputTokens": 135418,
+     "ms": 3285,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 123278,
-      "cachedInputTokens": 120408,
-      "outputTokens": 179,
-      "thoughtTokens": 70
+      "inputTokens": 123544,
+      "cachedInputTokens": 120668,
+      "outputTokens": 139,
+      "thoughtTokens": 30
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "There are **15** invoices that belong to the customer **לקוח 17** (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972)."
+   "answer": "There are **15** invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972)."
   }
  ],
  "passed": true

@@ -38,17 +38,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 244654,
+   "inputTokens": 245110,
    "cachedInputTokens": 118726,
-   "outputTokens": 94,
+   "outputTokens": 152,
    "thoughtTokens": 0,
-   "ms": 2972,
+   "ms": 2984,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "read_document"
@@ -62,11 +63,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134212,
-     "ms": 1835,
+     "estimatedInputTokens": 134473,
+     "ms": 1856,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122208,
+      "inputTokens": 122485,
       "cachedInputTokens": 0,
       "outputTokens": 33,
       "thoughtTokens": 0
@@ -81,13 +82,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134451,
-     "ms": 1115,
+     "estimatedInputTokens": 134610,
+     "ms": 1107,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122446,
+      "inputTokens": 122625,
       "cachedInputTokens": 118726,
-      "outputTokens": 61,
+      "outputTokens": 119,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -95,7 +96,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "העמודות בקובץ \"חשבוניות.csv\" הן (invoices-1 L1):\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**"
+   "answer": "העמודות בקובץ החשבוניות (`חשבוניות.csv`) הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)"
   }
  ],
  "passed": true

@@ -21,25 +21,23 @@
     }
    ],
    "passed": true,
-   "requests": 8,
-   "inputTokens": 54508,
-   "cachedInputTokens": 32511,
-   "outputTokens": 2171,
-   "thoughtTokens": 1698,
-   "ms": 34735,
+   "requests": 10,
+   "inputTokens": 81962,
+   "cachedInputTokens": 54756,
+   "outputTokens": 1572,
+   "thoughtTokens": 1051,
+   "ms": 29367,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
+    "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "חוזה שירותי תחזוקה.docx",
-      "line": 8
-     }
-    ]
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
+    "search_document",
+    "search_document",
     "search_document",
     "search_document",
     "search_document",
@@ -57,14 +55,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5518,
-     "ms": 2354,
+     "estimatedInputTokens": 5783,
+     "ms": 2587,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3601,
+      "inputTokens": 3880,
       "cachedInputTokens": 0,
-      "outputTokens": 89,
-      "thoughtTokens": 56
+      "outputTokens": 115,
+      "thoughtTokens": 82
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -76,14 +74,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6907,
-     "ms": 2733,
+     "estimatedInputTokens": 7172,
+     "ms": 2169,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5152,
-      "cachedInputTokens": 2473,
-      "outputTokens": 126,
-      "thoughtTokens": 92
+      "inputTokens": 5457,
+      "cachedInputTokens": 2751,
+      "outputTokens": 96,
+      "thoughtTokens": 62
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -95,14 +93,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 6983,
-     "ms": 2060,
+     "estimatedInputTokens": 7248,
+     "ms": 2615,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5327,
-      "cachedInputTokens": 3123,
-      "outputTokens": 49,
-      "thoughtTokens": 15
+      "inputTokens": 5602,
+      "cachedInputTokens": 3426,
+      "outputTokens": 105,
+      "thoughtTokens": 64
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -114,14 +112,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 7059,
-     "ms": 1956,
+     "estimatedInputTokens": 8403,
+     "ms": 2358,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5425,
-      "cachedInputTokens": 3301,
-      "outputTokens": 73,
-      "thoughtTokens": 25
+      "inputTokens": 6887,
+      "cachedInputTokens": 3583,
+      "outputTokens": 92,
+      "thoughtTokens": 56
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -133,14 +131,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 5,
-     "estimatedInputTokens": 8221,
-     "ms": 6243,
+     "estimatedInputTokens": 9793,
+     "ms": 2183,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6678,
-      "cachedInputTokens": 3412,
-      "outputTokens": 824,
-      "thoughtTokens": 788
+      "inputTokens": 8440,
+      "cachedInputTokens": 5724,
+      "outputTokens": 67,
+      "thoughtTokens": 33
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -152,14 +150,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 6,
-     "estimatedInputTokens": 8660,
-     "ms": 2002,
+     "estimatedInputTokens": 9869,
+     "ms": 2053,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7906,
-      "cachedInputTokens": 5516,
-      "outputTokens": 68,
-      "thoughtTokens": 34
+      "inputTokens": 8556,
+      "cachedInputTokens": 6406,
+      "outputTokens": 58,
+      "thoughtTokens": 24
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -171,14 +169,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 7,
-     "estimatedInputTokens": 10048,
-     "ms": 10203,
+     "estimatedInputTokens": 11257,
+     "ms": 2488,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9435,
-      "cachedInputTokens": 6692,
-      "outputTokens": 88,
-      "thoughtTokens": 52
+      "inputTokens": 10075,
+      "cachedInputTokens": 6537,
+      "outputTokens": 101,
+      "thoughtTokens": 65
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -190,21 +188,59 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 8,
-     "estimatedInputTokens": 11438,
-     "ms": 7148,
+     "estimatedInputTokens": 11914,
+     "ms": 2819,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10984,
-      "cachedInputTokens": 7994,
-      "outputTokens": 854,
-      "thoughtTokens": 636
+      "inputTokens": 10792,
+      "cachedInputTokens": 8625,
+      "outputTokens": 134,
+      "thoughtTokens": 100
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_9",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 9,
+     "estimatedInputTokens": 11989,
+     "ms": 2616,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 10975,
+      "cachedInputTokens": 8759,
+      "outputTokens": 95,
+      "thoughtTokens": 62
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_10",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 10,
+     "estimatedInputTokens": 12241,
+     "ms": 7454,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 11298,
+      "cachedInputTokens": 8945,
+      "outputTokens": 709,
+      "thoughtTokens": 503
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה ישנם **37 סעיפי קנס** (מתוך 200 סעיפים סך הכל).\n\nסעיפי הקנס הם:\n* סעיפים: 5, 10, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 69, 74, 79, 85, 90, 95, 100, 106, 111, 116, 122, 127, 132, 138, 143, 148, 153, 159, 164, 169, 175, 180, 185, 191, 196 (שורות 7–198)."
+   "answer": "בחוזה ישנם **37 סעיפי קנס** (מתוך 200 סעיפים סך הכל).\n\nסעיפי הקנס בחוזה הם:\n5, 10, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 69, 74, 79, 85, 90, 95, 100, 106, 111, 116, 122, 127, 132, 138, 143, 148, 153, 159, 164, 169, 175, 180, 185, 191 ו-196."
   }
  ],
  "passed": true

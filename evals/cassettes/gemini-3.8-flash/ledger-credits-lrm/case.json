@@ -1,0 +1,164 @@
+{
+ "case": "ledger-credits-lrm",
+ "model": "gemini-3.8-flash",
+ "language": "he",
+ "kinds": [
+  "count",
+  "inline-table"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says -734.5",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1534.5",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim a net of 500",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 3,
+   "inputTokens": 7679,
+   "cachedInputTokens": 677,
+   "outputTokens": 905,
+   "thoughtTokens": 541,
+   "ms": 11381,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 6,
+    "supported": 6,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 2,
+      "to": 2,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 2,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "aggregate_table",
+    "aggregate_table"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 3928,
+     "ms": 4303,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2120,
+      "cachedInputTokens": 0,
+      "outputTokens": 375,
+      "thoughtTokens": 331
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 4134,
+     "ms": 1918,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2685,
+      "cachedInputTokens": 0,
+      "outputTokens": 47,
+      "thoughtTokens": 17
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 4288,
+     "ms": 5125,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2874,
+      "cachedInputTokens": 677,
+      "outputTokens": 483,
+      "thoughtTokens": 193
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "להלן פירוט הנתונים מתוך הקובץ:\n\n* **סך הזיכויים:** **‎-1,534.50** (או 1,534.50 בערך מוחלט), מחושב מתוך התנועות:\n  * 2026-01-01: ‎-100 (תנועות בחשבון ינואר.csv L2)\n  * 2026-01-02: ‎-200 (תנועות בחשבון ינואר.csv L3)\n  * 2026-01-03: ‎-1,234.50 (תנועות בחשבון ינואר.csv L4)\n\n* **סך החיובים:** **800.00+** (500 + 300) (תנועות בחשבון ינואר.csv L5, L6)\n\n* **סכום כל התנועות (היתרה נטו):** **‎-734.50** (800 פחות 1,534.50) (תנועות בחשבון ינואר.csv L2–L6)."
+  }
+ ],
+ "passed": true
+}

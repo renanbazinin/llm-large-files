@@ -1,0 +1,135 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "f80b3bf0ffb270a3",
+  "bytes": 13438,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "1693 chars #f62ddf81"
+      },
+      {
+       "text": "58 chars #af3d1e6c"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #4afcb754",
+        "id": "call_5423100752234906805"
+       },
+       "thoughtSignature": "204 chars #5e213514"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "call_5423100752234906805",
+        "response": "{9 keys} #5af102f4"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1980 chars #ba629a67"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Here is\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 2,\"totalTokenCount\": 3828,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" the average revenue per region, listed from highest to lowest average:\\n\\n1. **East**:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 21,\"totalTokenCount\": 3847,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 1,460.59 (22 rows)\\n2. **South**: 1,447.91\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 50,\"totalTokenCount\": 3876,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (293 rows)\\n3. **West**: 1,447.31 (29\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 74,\"totalTokenCount\": 3900,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"4 rows)\\n4. **Center**: 1,446.93 (295 rows)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 98,\"totalTokenCount\": 3924,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n5. **North**: 1,445.22 (295 rows)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 119,\"totalTokenCount\": 3945,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3vTLNlrfFnXduKQESNW0fe6LryfNCppY2KD9TRCzaB6EwAx0ZkateDDoXY39s9MKTbTbWizYu9FGAcLbrje3cQADZTrUiKoCLYK+LWUl+oIn7VZ0nMkIMAROEskvDoCI8QpJUf3O2lw8J7vlNENUJrZdYsArtNFcNviBaYeMBYKHrYhtQVtyp/hCroAfILZ\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3826,\"candidatesTokenCount\": 119,\"totalTokenCount\": 3945,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3826}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"0DYLa6nKD5y-vdIP5tLk-As\"}\r\n\r\n"
+  ]
+ }
+}

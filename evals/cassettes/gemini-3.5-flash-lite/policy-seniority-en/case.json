@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 3,
-   "inputTokens": 13415,
-   "cachedInputTokens": 2016,
-   "outputTokens": 95,
+   "inputTokens": 14322,
+   "cachedInputTokens": 4038,
+   "outputTokens": 118,
    "thoughtTokens": 0,
-   "ms": 2060,
+   "ms": 1617,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 31,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document",
@@ -47,11 +57,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5894,
-     "ms": 832,
+     "estimatedInputTokens": 6158,
+     "ms": 489,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3822,
+      "inputTokens": 4101,
       "cachedInputTokens": 0,
       "outputTokens": 28,
       "thoughtTokens": 0
@@ -66,12 +76,12 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6800,
-     "ms": 552,
+     "estimatedInputTokens": 7082,
+     "ms": 549,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4658,
-      "cachedInputTokens": 0,
+      "inputTokens": 4951,
+      "cachedInputTokens": 2020,
       "outputTokens": 34,
       "thoughtTokens": 0
      },
@@ -85,13 +95,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 7083,
-     "ms": 636,
+     "estimatedInputTokens": 7413,
+     "ms": 571,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4935,
-      "cachedInputTokens": 2016,
-      "outputTokens": 33,
+      "inputTokens": 5270,
+      "cachedInputTokens": 2018,
+      "outputTokens": 56,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -99,7 +109,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the HR policy (policy-1 L31), an employee with 8 or more years of seniority gets **24** vacation days per year."
+   "answer": "According to the 2026 Human Resources Policy (מדיניות משאבי אנוש 2026, L31), an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day)."
   }
  ],
  "passed": true

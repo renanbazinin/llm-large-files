@@ -30,17 +30,59 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7255,
+   "inputTokens": 7546,
    "cachedInputTokens": 0,
-   "outputTokens": 186,
+   "outputTokens": 184,
    "thoughtTokens": 0,
-   "ms": 892,
+   "ms": 928,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
+    "checked": 5,
+    "supported": 5,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 17,
+      "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 29,
+      "to": 29,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 31,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -52,13 +94,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9758,
-     "ms": 888,
+     "estimatedInputTokens": 10036,
+     "ms": 924,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7255,
+      "inputTokens": 7546,
       "cachedInputTokens": 0,
-      "outputTokens": 186,
+      "outputTokens": 184,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -66,7 +108,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית, כאשר מספר ימי החופשה עולה עם הוותק בהתאם לפירוט הבא:\n\n* **ותק של 1-4 שנים:** 18 ימי חופשה (policy-1 L28)\n* **ותק של 5 שנים:** 19 ימי חופשה (policy-1 L29)\n* **ותק של 6-7 שנים:** 21 ימי חופשה, כולל יום בחירה אחד (policy-1 L30)\n* **ותק של 8 שנים ומעלה:** 24 ימי חופשה (policy-1 L31)"
+   "answer": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית ((policy-1 L17). מספר ימי החופשה עולה עם הוותק בהתאם לטבלה הבאה:\n* **1–4 שנות ותק:** 18 ימים ((policy-1 L28)\n* **5 שנות ותק:** 19 ימים ((policy-1 L29)\n* **6–7 שנות ותק:** 21 ימים (כולל יום בחירה אחד) ((policy-1 L30)\n* **8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד) ((policy-1 L31)"
   },
   {
    "turn": 2,
@@ -87,17 +129,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7457,
-   "cachedInputTokens": 4064,
-   "outputTokens": 47,
+   "inputTokens": 7746,
+   "cachedInputTokens": 4066,
+   "outputTokens": 61,
    "thoughtTokens": 0,
-   "ms": 704,
+   "ms": 538,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -109,13 +161,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9973,
-     "ms": 702,
+     "estimatedInputTokens": 10250,
+     "ms": 536,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7457,
-      "cachedInputTokens": 4064,
-      "outputTokens": 47,
+      "inputTokens": 7746,
+      "cachedInputTokens": 4066,
+      "outputTokens": 61,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -123,7 +175,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (policy-1 L23)."
+   "answer": "על פי מדיניות משאבי אנוש 2026, ניתן להעביר לשנה הבאה עד 6 ימי חופשה שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים ((policy-1 L23)."
   }
  ],
  "passed": true

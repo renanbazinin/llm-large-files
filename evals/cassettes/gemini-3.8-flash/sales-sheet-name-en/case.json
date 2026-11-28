@@ -1,0 +1,83 @@
+{
+ "case": "sales-sheet-name-en",
+ "model": "gemini-3.8-flash",
+ "language": "en",
+ "kinds": [
+  "lookup",
+  "inline-table"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 100",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim 999 for Sales",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 1,
+   "inputTokens": 2344,
+   "cachedInputTokens": 0,
+   "outputTokens": 254,
+   "thoughtTokens": 214,
+   "ms": 3435,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 1,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "sales-report-2026.xlsx",
+      "documentId": "sales-sheets-1",
+      "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-report-2026.xlsx",
+      "documentId": "sales-sheets-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 4173,
+     "ms": 3429,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2344,
+      "cachedInputTokens": 0,
+      "outputTokens": 254,
+      "thoughtTokens": 214
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "On the **Sales** sheet (Sheet 2), the total amount is **100** (Row 2, `sales-report-2026.xlsx` L9)."
+  }
+ ],
+ "passed": true
+}

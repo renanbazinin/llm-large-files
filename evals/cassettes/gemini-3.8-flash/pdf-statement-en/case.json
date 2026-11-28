@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 2314,
+   "inputTokens": 2591,
    "cachedInputTokens": 0,
-   "outputTokens": 330,
-   "thoughtTokens": 272,
-   "ms": 4142,
+   "outputTokens": 259,
+   "thoughtTokens": 218,
+   "ms": 3681,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "דף חשבון ינואר.pdf",
+      "documentId": "statement-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -44,21 +54,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4127,
-     "ms": 4139,
+     "estimatedInputTokens": 4389,
+     "ms": 3679,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2314,
+      "inputTokens": 2591,
       "cachedInputTokens": 0,
-      "outputTokens": 330,
-      "thoughtTokens": 272
+      "outputTokens": 259,
+      "thoughtTokens": 218
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the bank statement (\"דף חשבון ינואר.pdf\", line 5):\n\n* **Amount credited:** 2,400.00 ILS (ש\"ח)\n* **Date:** January 3 (03/01)"
+   "answer": "A salary of **2,400.00 NIS** was credited to the account on **03/01** (דף חשבון ינואר.pdf L5)."
   }
  ],
  "passed": true

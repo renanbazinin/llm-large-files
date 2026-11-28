@@ -30,11 +30,11 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 6424,
+   "inputTokens": 7202,
    "cachedInputTokens": 0,
-   "outputTokens": 82,
+   "outputTokens": 83,
    "thoughtTokens": 0,
-   "ms": 1413,
+   "ms": 969,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -55,11 +55,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5063,
-     "ms": 621,
+     "estimatedInputTokens": 5440,
+     "ms": 478,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3132,
+      "inputTokens": 3521,
       "cachedInputTokens": 0,
       "outputTokens": 53,
       "thoughtTokens": 0
@@ -74,13 +74,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5205,
-     "ms": 757,
+     "estimatedInputTokens": 5582,
+     "ms": 469,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3292,
+      "inputTokens": 3681,
       "cachedInputTokens": 0,
-      "outputTokens": 29,
+      "outputTokens": 30,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -88,7 +88,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "סך ההכנסות של אזור East הוא **32,133**, ויש לו **22** שורות."
+   "answer": "סך ההכנסות של אזור **East** הוא **32,133**, ויש בו **22 שורות**."
   }
  ],
  "passed": true

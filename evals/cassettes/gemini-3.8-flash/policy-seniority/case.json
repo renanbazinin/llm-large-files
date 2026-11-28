@@ -26,17 +26,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7239,
+   "inputTokens": 7530,
    "cachedInputTokens": 0,
-   "outputTokens": 402,
-   "thoughtTokens": 316,
-   "ms": 4474,
+   "outputTokens": 410,
+   "thoughtTokens": 327,
+   "ms": 4950,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,21 +58,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 9740,
-     "ms": 4468,
+     "estimatedInputTokens": 10018,
+     "ms": 4927,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7239,
+      "inputTokens": 7530,
       "cachedInputTokens": 0,
-      "outputTokens": 402,
-      "thoughtTokens": 316
+      "outputTokens": 410,
+      "thoughtTokens": 327
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי טבלת ימי החופשה במסמך (סעיף 3.5), עובד עם ותק של 6 שנים (קטגוריית 6–7 שנים) זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד) (מדיניות משאבי אנוש 2026.docx L30)."
+   "answer": "לפי טבלת ימי החופשה שבסעיף 3.5, לעובד עם ותק של 6 שנים (קטגוריית 6–7 שנים) מגיעים **21 ימי חופשה** (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L30)."
   }
  ],
  "passed": true

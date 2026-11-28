@@ -1,0 +1,97 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7799361124524f33",
+  "bytes": 9402,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "506 chars #34a3b784"
+      },
+      {
+       "text": "88 chars #03da1ee5"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1067 chars #3333db2c"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "view_pages",
+       "description": "284 chars #fc39aebc",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #80d11510",
+        "required": "[2 items] #bfa97534"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי דוח ההכנסות:\\n\\n* **הכנסות אזור צפון ברבעון 2:** \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2568,\"candidatesTokenCount\": 25,\"totalTokenCount\": 2911,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2568}],\"thoughtsTokenCount\": 318,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"LTcLa42lCO65kdUPkM-MoAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"135 מיליון ש\\\"ח (דוח הכנסות.pdf L5).\\n* **הר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2568,\"candidatesTokenCount\": 49,\"totalTokenCount\": 2935,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2568}],\"thoughtsTokenCount\": 318,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"LTcLa42lCO65kdUPkM-MoAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בעון שבו חסר נתון לאזור מרכז:** רבעון 2 (דוח הכנסות.pdf\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2568,\"candidatesTokenCount\": 77,\"totalTokenCount\": 2963,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2568}],\"thoughtsTokenCount\": 318,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"LTcLa42lCO65kdUPkM-MoAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" L6).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2568,\"candidatesTokenCount\": 80,\"totalTokenCount\": 2966,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2568}],\"thoughtsTokenCount\": 318,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"LTcLa42lCO65kdUPkM-MoAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsMJCsAJAVjVB3sdyaZ3F0PFzy3o2CrBPhOFBGfmkUVT3km//OnArL129EeUrPMnWQv8nL2n9E5VeOUSM5Cemi2EdKVeyweO/TkK7yLWbAWMKloIvA3W7dyUZ8uyJbR3vBPQ0+opGTzlrK8YT79Hx5MqpajBVy4Fxs4+z71Z+o37TuyyZHcwSX5Aat3dyVye5zeAo37ZG0O33iLlESyN7D3DCf2nQc8adKfg1wsxUnlUsPWRaiTWg+vc/453asA8789rXh3nN3LFcTyjoR6cSBiTs4mVPAZ+O+f9Ugn9sbcnO85WgCnNstvs3Jo9D6c+6eSTg0ulmYrydlM+lSsvo6JesM83ri2JOvLEJSCKaHrLUVXo77WivDTIMjQR3wCIYD4lE6abIIKW159Bn9ajlao83a3V5U++Jj4SmQqsGRVhSCnhmaWl1Fy8KilBX/wBW8TcTRBlQNUdTTwW354X1/GBarRAdJGvl9F134x201x6DUCjorAB0fKyEmUevA+vX6SbuWT63CKglk7lg7XvzsvMLFl8/T0X0JP+/A+GxhoHQL5s91Kr6/qJBooFrXycu0RN9mTqA3qPC2ZIyfkQc1OvFoOQlFSBOq4QeTyphe5P1exliU2Zm6DHDkd+eEhjDfreSJwWgpTl4+ByG4FOzEBkoD5TLC6GeKU5dn77gYqAB8orPf7T7SkdWpxaqoBrtsCp0J9m6X6+sfKEMEE4aFnT99g0AMwAoZ2nEkhaYtpKArCBOFJReX4g7J0YF/JBFW4Wez58TlYysJraHhsWL/S6shsVO2jsVEvj2DQeiBWIIo65Slb6m96vf4diHJnzP9+gmT0YCR0BaY3oJKs2mymMAETes9Wv9MjliCiiP0196K8o1ogqXnJIsfzXrPDmewoEl3VqWk8r8yHqR8FSBmLEdAJX7xm8kGHBs5/Ksyc3/bXURHZr12+WB1oPc8mazdIHVWHvnV7gp14aa74RI1AFU1emGre/5+PR4//s2ukCu/WeijT6dnVkw0xqP7yD/oOfprxVC15DOe7UsCsJo2Opo9xgGf8xwoySiPPFMkXcRwdsIvb3j2mxWCWPaWY9q1COxloB/RqjGnvCTpJR4QOBuNCnEapZ2+vJzHYVrd4vdJFFlTDrXmMjNEvCdqn65oSx8Sn8we0kvA+SbbwFj0HAODHO14cyhHKoyDUP5/aw14U/VO9aG2MonD/K8Y9fhC3ojLInaJxlKnXtxmLgmcaPnWN1CUjjLnt/NelvFcWo+bhzvGUz+PvnH71jKU86cF5hrMtocMkRX6X",
+   "QGR4B0KD026eDwaFI3hDCYFu84+/EFCuMOnsOZz8oSdZo/vHdWGWe72+ylzswGH3BZYwGzwfZsjV0qbCc8sg17UqWsvF+0SiPcSN/Orjz7UO/Gp5kKBbNRX4nQwuwXzp8+nKLktMBasgp+8o4995YfnhhV4Z3OQDejaXR+vrTV45n8eZOniLmqFZlLS7BS/tBRsEeZEoaUcPcKd54Gxv1GsGOe/XpgyChC8k0YLHFcksRvMzyHsl8UZKZsXYoXqo9aFLU7jaEoNrFdiOqj0ny4vZXx1rBxy58OhnVeA3iDsTnSc/S22n1hMO7fENKBAhx+viScuoO21g6Ww==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2568,\"candidatesTokenCount\": 80,\"totalTokenCount\": 2966,\"cachedContentTokenCount\": 554,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2568}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 554}],\"thoughtsTokenCount\": 318,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"LTcLa42lCO65kdUPkM-MoAY\"}\r\n\r\n"
+  ]
+ }
+}

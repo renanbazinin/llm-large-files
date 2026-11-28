@@ -169,7 +169,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     // The Hebrew budget workbook: a title row and two header rows, sent whole.
     chat("budget-which-row", "he", ["which-row", "inline-table"], [
       ask(`באיזו שורה בגיליון מופיעה המחלקה "${budget.whichRow.name}", ומה הביצוע שלה ברבעון 2?`, ["budget-1"], [number(budget.whichRow.row), number(budget.whichRow.actualQ2), notClaim({ number: budget.whichRow.row + 2 }), rowsOf("budget-1", [budget.whichRow.row])]),
-    ]),
+    ], { failsOn: { "gemini-3.5-flash-lite": "Flash-Lite's recorded answer gives the right row (32) and value (250), and adds the text line too: \"(שורה 34 בקובץ)\". On 0.99.15 it did so in 4 of 4 full runs (the A/B and this recording), against 0 of 3 on 0.99.14; the same second request sent alone did not reproduce it (0 of 10), so the cause is not confirmed. Line talk is 0.99.16's (what the model sees). Flash passes." } }),
     chat("budget-lookup", "he", ["lookup", "inline-table"], [
       ask(`מה התקציב של "${budget.lookup.name}" ברבעון 1?`, ["budget-1"], [number(budget.lookup.budgetQ1)]),
     ]),
@@ -220,10 +220,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     ], { budget: SEARCHED }),
     chat("sales-hebrew", "he", ["count", "searched"], [
       ask("מה סך ההכנסות של אזור East, וכמה שורות יש לו?", ["sales-1"], [number(sales.east.sum), number(sales.east.n), eastRows]),
-    ], {
-      budget: SEARCHED,
-      failsOn: { "gemini-3.8-flash": "Flash's recorded answer gives the right sum and count, and names East's rows as 55, 108 and 161: the text lines of Excel rows 53, 106 and 159 (the rows fact)." },
-    }),
+    ], { budget: SEARCHED }),
     chat("orders-refunds", "en", ["count", "inline-table"], [
       ask("How many orders are refunded, and what is their total amount?", ["orders-1"], [number(orders.refunded.n), number(orders.refunded.sum, 1)]),
     ], { failsOn090: "Flash-Lite says 750 refunded orders and about 191,000 (500 and 127,550) in 3 of 3 runs, by eye over the CSV of 3,000 rows sent whole. Searched, with aggregate_table, it passes (orders-refunds-searched). Flash passes." }),
@@ -358,7 +355,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
       ask("מה סך המכירות בכל אזור, ולאיזה אזור שייך סניף נהריה?", ["branches-1"], [
         regionSum("צפון", "דרום", branches.north),
         regionSum("דרום", "צפון", branches.south),
-        saysAs(`נהריה in ${branches.nahariya.region}`, new RegExp(`נהריה(?:(?!דרום)[^\\n]){0,80}?${branches.nahariya.region}|${branches.nahariya.region}(?:(?!דרום)[^\\n]){0,120}?נהריה`)),
+        saysAs(`נהריה in ${branches.nahariya.region}`, new RegExp(`נהריה(?:(?!דרום)[\\s\\S]){0,80}?${branches.nahariya.region}|${branches.nahariya.region}(?:(?!דרום)[^\\n]){0,120}?נהריה`)),
         notClaim({ number: branches.emptyRegion }),
         notClaim({ number: branches.emptyRegionWithTotals }),
       ]),

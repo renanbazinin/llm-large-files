@@ -1,7 +1,8 @@
 // The eval `rows` fact (0.99.13): a correct number told with a wrong sheet row fails. Flash's
-// recorded sales-hebrew answer gave East's sum and count right, and named its rows as 55, 108 and
-// 161, the text lines of Excel rows 53, 106 and 159: no fact caught it, since a number fact matches
-// any number of the answer. And `failsOn`, the models whose recorded answer is known to fail a case.
+// sales-hebrew answer recorded for 0.99.13 gave East's sum and count right, and named its rows as
+// 55, 108 and 161, the text lines of Excel rows 53, 106 and 159: no fact caught it, since a number
+// fact matches any number of the answer. And `failsOn`, the models whose recorded answer is known
+// to fail a case.
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -70,7 +71,7 @@ describe("the rows fact", () => {
     expect(describeFact({ rows: { document: "budget-1", valid: [31, 32] } })).toBe("names only rows 31, 32 of budget-1");
   });
 
-  it("is on the five cases, with East's rows taken from the fixture, and failsOn names the two answers it fails", async () => {
+  it("is on the five cases, with East's rows taken from the fixture, and failsOn names the two answers it fails (0.99.15: Flash-Lite's budget-units and budget-which-row)", async () => {
     const { facts } = await buildFixtures();
     expect(facts.sales.east.rows).toEqual(EAST);
     const cases = evalCases(facts as EvalFacts);
@@ -83,7 +84,7 @@ describe("the rows fact", () => {
       "budget-units": { document: "budget-1", valid: [1] },
     });
     expect(Object.fromEntries(cases.filter((one) => one.failsOn).map((one) => [one.id, Object.keys(one.failsOn!)]))).toEqual({
-      "sales-hebrew": ["gemini-3.8-flash"],
+      "budget-which-row": ["gemini-3.5-flash-lite"],
       "budget-units": ["gemini-3.5-flash-lite"],
     });
   });
@@ -110,7 +111,7 @@ describe("the rows fact", () => {
         });
       }
     }
-    expect(failing.sort()).toEqual(["gemini-3.5-flash-lite/budget-units", "gemini-3.8-flash/sales-hebrew"]);
+    expect(failing.sort()).toEqual(["gemini-3.5-flash-lite/budget-units", "gemini-3.5-flash-lite/budget-which-row"]);
     expect(listed.sort()).toEqual(failing);
   }, 60_000);
 });

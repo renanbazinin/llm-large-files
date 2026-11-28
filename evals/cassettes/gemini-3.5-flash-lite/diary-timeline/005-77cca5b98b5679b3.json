@@ -45,8 +45,8 @@
      "content": {
       "parts": [
        {
-        "text": "- **יום שישי, 23 באוקטובר 2026**:\n  - 22:45 (משמרת ערב) – אזעקת אש בבניין; אנשי המשמרת יצאו לנקודת הכינוס בחניון (L998).\n  - 22:58 (משמרת ערב) – כוחות הכבאות הגיעו לבניין (L1000).\n  - 23:10 (משמרת לילה) – הכבאים קבעו שזו \"אזעקת שווא מגלאי עשן תקול\", והמשמרת חזרה לבניין (L1001).\n\n- **יום רביעי, 28 באוקטובר 2026**:\n  - 06:00 (משמרת לילה) – גיבוי הלילה לא הושלם: מערך האחסון התמלא, ואין מקום לעותק חדש (L1188).\n  - 09:10 (משמרת בוקר) – נמחקו עותקים ישנים שתוקפם פג, כדי לפנות מקום זמני (L1194).\n  - 13:30 (משמרת בוקר) – נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם (L1202).",
-        "thoughtSignature": "EpYBCpMBAWkUfROdKykb5QOGRqYjQlfKmY2p/P4CCNKZIlnhcNTRiqp6JDxB8Sk24IYTH7unXIudYBQWNafqtiGGayzk1LDlBkkKhJOcJnJR8E3DwEwq0AVaQ/YYEfryl1ozRRHzGe9WuLfG3pcGppHyZssAvPRrCJSvO4t6d45LCxP2y7OmoJOzk0812uo555KSGULE9U8X"
+        "text": "- **יום שישי, 23 באוקטובר 2026**:\n  - 22:45–23:10, משמרת ערב ולילה: אזעקת אש בבניין עקב גלאי עשן תקול. אנשי המשמרת יצאו לנקודת הכינוס בחניון (L998), כוחות הכבאות הגיעו לבניין ב-22:58 (L1000), והכבאים קבעו שזו אזעקת שווא ב-23:10, אז המשמרת חזרה לבניין (L1001).\n\n- **יום רביעי, 28 באוקטובר 2026**:\n  - 06:00–13:30, משמרת לילה ובוקר: גיבוי הלילה לא הושלם כי מערך האחסון התמלא (L1188). ב-09:10 נמחקו עותקים ישנים כדי לפנות מקום זמני (L1194), וב-13:30 נוסף מדף דיסקים למערך האחסון והגיבוי הושלם (L1202).",
+        "thoughtSignature": "EpYBCpMBAVjVB3vetsmJLv6zRU6MZp7U9nwU5wecdVDDBLCuP9Tl2jIjtIXqXeLpucmCq6D9RunJXlYdja8BdSrxFv5LV/8u5plfwhK4lKydifNn6DCIE0sP1dqMXKWGwuhFyrkOwkVoJXUF0E3/oJKh2LSSLtCNzWi9J+zEALPxWsZr+rjUqBy0QJu5mvawHv6yZ1frWHL3"
        }
       ],
       "role": "model"
@@ -57,25 +57,18 @@
    ],
    "usageMetadata": {
     "promptTokenCount": 12065,
-    "candidatesTokenCount": 328,
-    "totalTokenCount": 12393,
-    "cachedContentTokenCount": 8167,
+    "candidatesTokenCount": 285,
+    "totalTokenCount": 12350,
     "promptTokensDetails": [
      {
       "modality": "TEXT",
       "tokenCount": 12065
      }
     ],
-    "cacheTokensDetails": [
-     {
-      "modality": "TEXT",
-      "tokenCount": 8167
-     }
-    ],
     "serviceTier": "standard"
    },
    "modelVersion": "gemini-3.5-flash-lite",
-   "responseId": "E0cFa6fwKKn9nsEPqcaqmA8"
+   "responseId": "3TYLa_7HDpiTxN8PzoXfoA0"
   }
  }
 }

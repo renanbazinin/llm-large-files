@@ -1,0 +1,184 @@
+{
+ "case": "expenses-total-row",
+ "model": "gemini-3.8-flash",
+ "language": "he",
+ "kinds": [
+  "count",
+  "inline-table"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 7300",
+     "status": "pass"
+    },
+    {
+     "fact": "number 7 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 29200",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 2,
+   "inputTokens": 5999,
+   "cachedInputTokens": 0,
+   "outputTokens": 1654,
+   "thoughtTokens": 1223,
+   "ms": 14132,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 11,
+    "supported": 11,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 4,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 8,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "aggregate_table"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 4288,
+     "ms": 6315,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2496,
+      "cachedInputTokens": 0,
+      "outputTokens": 787,
+      "thoughtTokens": 732
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 4531,
+     "ms": 7789,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3503,
+      "cachedInputTokens": 0,
+      "outputTokens": 867,
+      "thoughtTokens": 491
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "בגיליון ההוצאות מופיעות **7 חשבוניות**, והסכום הכולל שלהן הוא **7,300** (הוצאות ינואר 2026.xlsx L4–L6, L8–L10, L12, L14).\n\nפירוט החשבוניות:\n* **1001** (Total Energies) – 350 (הוצאות ינואר 2026.xlsx L4)\n* **1002** (Totally Spies) – 1,200 (הוצאות ינואר 2026.xlsx L5)\n* **1003** (חברת חשמל) – 800 (הוצאות ינואר 2026.xlsx L6)\n* **1004** (סה״כ הובלות בע\"מ) – 400 (הוצאות ינואר 2026.xlsx L8)\n* **1005** (Grand Total Cleaning) – 250 (הוצאות ינואר 2026.xlsx L9)\n* **1006** (סך הכל ציוד) – 650 (הוצאות ינואר 2026.xlsx L10)\n* **1007** (Subtotal Software) – 3,650 (הוצאות ינואר 2026.xlsx L12)\n\n*(שורות הסיכום הביניים והכללי בגיליון אינן נספרות כחשבוניות נפרדות).*"
+  }
+ ],
+ "passed": true
+}

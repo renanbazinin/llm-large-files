@@ -45,8 +45,8 @@
      "content": {
       "parts": [
        {
-        "text": "- **יום ראשון, 11 באוקטובר 2026**:\n  - 14:05 (L462): לקוחות מדווחים שאתר ההזמנות אינו נטען. צוות הרשת מצא שנתב הליבה הראשי נתקע.\n  - 14:30 (L464): ניסיון לאתחל את נתב הליבה לא עזר.\n  - 15:20 (L466): נתב הליבה הוחלף בנתב הגיבוי, ואתר ההזמנות זמין שוב.",
-        "thoughtSignature": "EpYBCpMBAWkUfRMj8v6zw4nG8n/y9QNOi/clNj/LSHhmovnfZ9aPPkvdRNboXmtZJ7bnz71b1HHBT87zx0Sd/uFnE8YCt3OfTedJmxtDgIkUXPCOU1FFNQ8uF42hl6/C6NSnCApALkhTqjo2BGW3KOHM3vIo6O4MKWyray7Y5apKVNj7Z8Wv2uKW2RT2dwk//8f9Z4hb1BlS"
+        "text": "**שבוע 2 (המשך - 8 עד 15 באוקטובר 2026):**\n\n* **יום ראשון, 11 באוקטובר 2026 (תקלה באתר ההזמנות):**\n  * **14:05 (L462):** לקוחות מדווחים שאתר ההזמנות אינו נטען. צוות הרשת מצא שנתב הליבה הראשי נתקע.\n  * **14:30 (L464):** ניסיון לאתחל את נתב הליבה לא עזר.\n  * **15:20 (L466):** נתב הליבה הוחלף בנתב הגיבוי, ואתר ההזמנות זמין שוב.",
+        "thoughtSignature": "EpYBCpMBAVjVB3tPZBIGdL9r59p9Ia2SYcQSKI1BvwjeRNmFIoqfV3dKnJizbANHPGEYUydklPyoaQwJS7JDuD2VpXbgXru3kkgi0mAEJUDo4q3BWliEpTP1sS7q0bk9AYxIGMLKzdl0SzmgalKhydRhggYtqz/b6gv8e0QS/D90GxySKTRojzBMxYdLy7RShFQ75jXJTS1T"
        }
       ],
       "role": "model"
@@ -57,25 +57,18 @@
    ],
    "usageMetadata": {
     "promptTokenCount": 12147,
-    "candidatesTokenCount": 149,
-    "totalTokenCount": 12296,
-    "cachedContentTokenCount": 8167,
+    "candidatesTokenCount": 190,
+    "totalTokenCount": 12337,
     "promptTokensDetails": [
      {
       "modality": "TEXT",
       "tokenCount": 12147
      }
     ],
-    "cacheTokensDetails": [
-     {
-      "modality": "TEXT",
-      "tokenCount": 8167
-     }
-    ],
     "serviceTier": "standard"
    },
    "modelVersion": "gemini-3.5-flash-lite",
-   "responseId": "E0cFa7jVJ4yhkdUP1O3jqAc"
+   "responseId": "3TYLa4T9DfHbxs0PnNy28A4"
   }
  }
 }

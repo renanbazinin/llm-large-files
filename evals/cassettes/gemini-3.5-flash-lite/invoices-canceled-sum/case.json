@@ -22,17 +22,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 244636,
+   "inputTokens": 245190,
    "cachedInputTokens": 118726,
    "outputTokens": 106,
    "thoughtTokens": 0,
-   "ms": 2991,
+   "ms": 3040,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -46,11 +47,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134217,
-     "ms": 1803,
+     "estimatedInputTokens": 134478,
+     "ms": 1918,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122214,
+      "inputTokens": 122491,
       "cachedInputTokens": 0,
       "outputTokens": 55,
       "thoughtTokens": 0
@@ -65,11 +66,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134400,
-     "ms": 1039,
+     "estimatedInputTokens": 134661,
+     "ms": 1016,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122422,
+      "inputTokens": 122699,
       "cachedInputTokens": 118726,
       "outputTokens": 51,
       "thoughtTokens": 0

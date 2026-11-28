@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 244618,
+   "inputTokens": 245172,
    "cachedInputTokens": 118726,
-   "outputTokens": 85,
+   "outputTokens": 95,
    "thoughtTokens": 0,
-   "ms": 3157,
+   "ms": 3142,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -46,11 +56,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134216,
-     "ms": 1910,
+     "estimatedInputTokens": 134477,
+     "ms": 2045,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122214,
+      "inputTokens": 122491,
       "cachedInputTokens": 0,
       "outputTokens": 53,
       "thoughtTokens": 0
@@ -65,13 +75,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134380,
-     "ms": 1095,
+     "estimatedInputTokens": 134641,
+     "ms": 985,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122404,
+      "inputTokens": 122681,
       "cachedInputTokens": 118726,
-      "outputTokens": 32,
+      "outputTokens": 42,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +89,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ישנן **750** חשבוניות בסטטוס 'באיחור' בקובץ (חשבוניות.csv L4)."
+   "answer": "בקבצים ישנם **750** חשבוניות בסטטוס 'באיחור' (לדוגמה, שורות 4, 8, 12)."
   }
  ],
  "passed": true

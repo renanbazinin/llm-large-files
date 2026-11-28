@@ -25,17 +25,43 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7234,
+   "inputTokens": 7525,
    "cachedInputTokens": 0,
-   "outputTokens": 165,
+   "outputTokens": 157,
    "thoughtTokens": 0,
-   "ms": 1022,
+   "ms": 1237,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 33,
+      "to": 33,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 35,
+      "to": 35,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 39,
+      "to": 39,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -47,13 +73,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9734,
-     "ms": 1015,
+     "estimatedInputTokens": 10012,
+     "ms": 1234,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7234,
+      "inputTokens": 7525,
       "cachedInputTokens": 0,
-      "outputTokens": 165,
+      "outputTokens": 157,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -61,7 +87,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "להלן סיכום קצר של פרק ימי המחלה בנוהל (`מדיניות משאבי אנוש 2026.docx` L32-L40):\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה של 90 ימים (סעיף 4.1).\n* **אישור רפואי:** יש להמציא אישור רפואי החל מהיום השלישי להיעדרות (סעיף 4.2).\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה (סעיף 4.4)."
+   "answer": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים (L33).\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה (L39)."
   }
  ],
  "passed": true

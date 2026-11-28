@@ -27,15 +27,25 @@
    "requests": 1,
    "inputTokens": 8602,
    "cachedInputTokens": 0,
-   "outputTokens": 264,
-   "thoughtTokens": 198,
-   "ms": 4022,
+   "outputTokens": 536,
+   "thoughtTokens": 464,
+   "ms": 5589,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,20 +58,20 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10871,
-     "ms": 4004,
+     "ms": 5566,
      "outcome": "ok",
      "usage": {
       "inputTokens": 8602,
       "cachedInputTokens": 0,
-      "outputTokens": 264,
-      "thoughtTokens": 198
+      "outputTokens": 536,
+      "thoughtTokens": 464
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "הקנס על איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** (`חוזה שירותי תחזוקה.docx L65`)."
+   "answer": "הקנס בגין איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** של החוזה (חוזה שירותי תחזוקה.docx L65)."
   }
  ],
  "passed": true

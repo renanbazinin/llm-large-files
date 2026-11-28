@@ -1,0 +1,102 @@
+{
+ "case": "work-orders-wide-row-en",
+ "model": "gemini-3.5-flash-lite",
+ "language": "en",
+ "kinds": [
+  "count",
+  "lookup",
+  "searched"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 751250.75",
+     "status": "pass"
+    },
+    {
+     "fact": "number 250000.25",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 101250.5",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 2,
+   "inputTokens": 8692,
+   "cachedInputTokens": 2014,
+   "outputTokens": 169,
+   "thoughtTokens": 0,
+   "ms": 1238,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "הזמנות עבודה.xlsx",
+      "documentId": "work-orders-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "aggregate_table",
+    "aggregate_table"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 6071,
+     "ms": 527,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4179,
+      "cachedInputTokens": 0,
+      "outputTokens": 92,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 2
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 6362,
+     "ms": 695,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4513,
+      "cachedInputTokens": 2014,
+      "outputTokens": 77,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "Based on the work orders file (`הזמנות עבודה.xlsx`):\n\n* **Total amount of all work orders:** 751,250.75 (work-orders-1)\n* **Amount of order 1004:** 250,000.25 (work-orders-1 L8)"
+  }
+ ],
+ "passed": true
+}

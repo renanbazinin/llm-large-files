@@ -38,17 +38,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 122208,
-   "cachedInputTokens": 0,
-   "outputTokens": 199,
-   "thoughtTokens": 138,
-   "ms": 4398,
+   "inputTokens": 122485,
+   "cachedInputTokens": 120430,
+   "outputTokens": 166,
+   "thoughtTokens": 105,
+   "ms": 3788,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1,
+      "to": 1,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -60,14 +70,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134212,
-     "ms": 4374,
+     "estimatedInputTokens": 134473,
+     "ms": 3767,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122208,
-      "cachedInputTokens": 0,
-      "outputTokens": 199,
-      "thoughtTokens": 138
+      "inputTokens": 122485,
+      "cachedInputTokens": 120430,
+      "outputTokens": 166,
+      "thoughtTokens": 105
      },
      "finish": "complete",
      "finishReason": "STOP",

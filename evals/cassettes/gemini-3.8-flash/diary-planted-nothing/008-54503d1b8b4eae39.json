@@ -1,0 +1,75 @@
+{
+ "n": 8,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "54503d1b8b4eae39",
+  "bytes": 3469,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2094 chars #7312d916"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "145 chars #4d7b109a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "**יום שני, 30 בנובמבר 2026 (המשך – שבוע חמישי / סוף החודש):**\n\n* **פעילויות תחזוקה ושדרוגים מתוכננים:**\n  * 12:00 – עדכון תיעוד כבילה בארון 8 על ידי טכנאי רשת (L1280).\n  * 17:24 – התקנת עדכון תוכנה מתוכנן על שרתי הדואר (L1289).\n  * 18:36 – תחזוקה מתוכננת במזגן 2 על ידי טכנאי מיזוג (L1291).\n  * 19:48 – ניקוי מסנני אוויר במזגנים 1 ו-2 (L1293).\n  * 20:24 – קבלת משלוח דיסקים חדש ורישומו במלאי (L1294).\n  * 21:00 – עדכון תיעוד כבילה בארון 5 על ידי טכנאי רשת (L1295).\n\n* **אירועים שגרתיים ובדיקות תקינות:**\n  * 12:36, 21:36 – בדיקת לוחות חשמל (עומס רגיל) (L1281, L1296).\n  * 13:12, 22:12 – סבבי ניקיון בחדר הציוד (L1282, L1297).\n  * 13:48, 22:48 – משלוח הודעה למשתמשים על חלון התחזוקה של יום שישי (L1283, L1298).\n  * 14:24 – בדיקת מלאי סולר גנרטור: 94% (L1284); 23:24 – בדיקת מלאי סולר: 84% (L1299).\n  * 15:00 – בדיקת חדר שרתים (20 מעלות, תקין) (L1285).\n  * 15:36 – בדיקת מערכת כיבוי אש בגז (לחץ תקין) (L1286).\n  * 16:12 – בדיקת גנרטור שבועית עברה כסדרה (L1287).\n  * 16:48 – החלפת קלטות גיבוי והעברתן לכספת (L1288).\n  * 18:00 – החלפת משמרת: אין משימות פתוחות (L1290).\n  * 19:12 – בדיקת מצלמות אבטחה: כולן מקליטות (L1292).\n\n* **תקלות/חריגים:** לא נרשמו תקלות או אירועים חריגים בקטע זה.",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1151,
+    "candidatesTokenCount": 714,
+    "totalTokenCount": 3055,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1151
+     }
+    ],
+    "thoughtsTokenCount": 1190,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "gDcLa5zFEJa1kdUPh8fu0A8"
+  }
+ }
+}

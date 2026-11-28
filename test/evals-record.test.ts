@@ -21,6 +21,11 @@ import { runCase, type CaseRun, type QuestionRun } from "../evals/lib/runner.js"
 import { code, jobsOf, workflow } from "./workflows.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+/**
+ * A Google API key: "AIza" and 35 more of [0-9A-Za-z_-], 39 characters in all, not part of a longer
+ * run of key or base64 characters (a recorded thoughtSignature is base64, and can hold "AIza").
+ */
+const GOOGLE_API_KEY = /(?<![A-Za-z0-9+/_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])/;
 const folders: string[] = [];
 const folder = () => {
   const made = mkdtempSync(path.join(tmpdir(), "llf-cassette-"));
@@ -728,10 +733,28 @@ describe("the cassettes of the evals (evals/cassettes)", () => {
     const key = process.env.GEMINI_API_KEY;
     for (const file of filesOf(path.join(ROOT, "evals"))) {
       const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/AIza[0-9A-Za-z_-]{30,}/);
+      expect(text, file).not.toMatch(GOOGLE_API_KEY);
       expect(text, file).not.toMatch(/"(?:x-goog-api-key|authorization|api-key|x-api-key)": "(?!<redacted>)/i);
       expect(text, file).not.toMatch(/[?&]key=[^&"\s<]/);
       if (key) expect(text.includes(key), `${file} holds GEMINI_API_KEY`).toBe(false);
     }
+  });
+
+  it("find a Google API key by its shape, alone or in a JSON string, and not inside a base64 run (a thought signature)", () => {
+    // Built at run time, so that no key-shaped text is in the source.
+    const shaped = `${"AI"}za${"0123456789abcdefghijKLMNOPQRS_-tu".padEnd(35, "v")}`;
+    expect(shaped).toHaveLength(39);
+    expect(shaped).toMatch(GOOGLE_API_KEY);
+    expect(JSON.stringify({ headers: { "x-goog-api-key": shaped } }, null, 1)).toMatch(GOOGLE_API_KEY);
+    expect(`https://example.invalid/v1?key=${shaped}&alt=sse`).toMatch(GOOGLE_API_KEY);
+    // A 93-character run of base64 with "AIza" inside, as a recorded thoughtSignature holds one.
+    const signature = `Et0hCtohAVjVB3sW+pV0p/AI${"za"}${"Qx7Lm2Kp9Rt4Vw8Yz1Bc3Df5Gh6Jk0Np2Qs4Tu6Wx8Za1Cd3Ef5Gh7Ij9Kl0Mn2Op4Qr6St8Uv0Wx2Yz4Ab6Cd8Ef0Gh2Ij4Kl6Mn8"}/+Iup1h`;
+    expect(signature).not.toMatch(GOOGLE_API_KEY);
+    expect(JSON.stringify({ thoughtSignature: signature })).not.toMatch(GOOGLE_API_KEY);
+    // A key-shaped run longer than a key, or following base64 characters, is not one either.
+    expect(`${shaped}abc`).not.toMatch(GOOGLE_API_KEY);
+    expect(`x${shaped}`).not.toMatch(GOOGLE_API_KEY);
+    expect(`+${shaped}`).not.toMatch(GOOGLE_API_KEY);
+    expect(`/${shaped}`).not.toMatch(GOOGLE_API_KEY);
   });
 });

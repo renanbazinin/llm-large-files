@@ -1,0 +1,136 @@
+{
+ "case": "sales-sheet-name-en",
+ "model": "gemini-3.5-flash-lite",
+ "language": "en",
+ "kinds": [
+  "lookup",
+  "inline-table"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 100",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim 999 for Sales",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 4,
+   "inputTokens": 10331,
+   "cachedInputTokens": 0,
+   "outputTokens": 145,
+   "thoughtTokens": 0,
+   "ms": 1999,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "sales-report-2026.xlsx",
+      "documentId": "sales-sheets-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "aggregate_table",
+    "aggregate_table",
+    "aggregate_table"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 4173,
+     "ms": 430,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2344,
+      "cachedInputTokens": 0,
+      "outputTokens": 38,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4330,
+     "ms": 548,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2516,
+      "cachedInputTokens": 0,
+      "outputTokens": 38,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 4464,
+     "ms": 507,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2652,
+      "cachedInputTokens": 0,
+      "outputTokens": 38,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 4,
+     "estimatedInputTokens": 4616,
+     "ms": 498,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2819,
+      "cachedInputTokens": 0,
+      "outputTokens": 31,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "In the Sales sheet (Sheet 2), the total amount is 100 (sales-report-2026.xlsx L9)."
+  }
+ ],
+ "passed": true
+}

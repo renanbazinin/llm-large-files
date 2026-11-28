@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 4465,
+   "inputTokens": 5019,
    "cachedInputTokens": 0,
-   "outputTokens": 91,
+   "outputTokens": 63,
    "thoughtTokens": 0,
-   "ms": 1188,
+   "ms": 1023,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -46,11 +56,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 3875,
-     "ms": 546,
+     "estimatedInputTokens": 4136,
+     "ms": 488,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2027,
+      "inputTokens": 2304,
       "cachedInputTokens": 0,
       "outputTokens": 27,
       "thoughtTokens": 0
@@ -65,13 +75,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4291,
-     "ms": 622,
+     "estimatedInputTokens": 4552,
+     "ms": 521,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2438,
+      "inputTokens": 2715,
       "cachedInputTokens": 0,
-      "outputTokens": 64,
+      "outputTokens": 36,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +89,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "אחוז העמידה ביעד באזור הדרום ברבעון 3 היה **87%** (עם יעד של 900 אלפי ש\"ח וביצוע של 783 אלפי ש\"ח) (סקירה רבעונית.pptx L11)."
+   "answer": "אחוז העמידה ביעד באזור הדרום ברבעון 3 היה **87%** (סקירה רבעונית.pptx L11)."
   }
  ],
  "passed": true
