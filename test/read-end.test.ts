@@ -51,7 +51,7 @@ describe("read_document past the end of the file", () => {
     expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 14 })).toEqual({
       error: 'start_line 14 is past the end of the file, which has 13 lines. A line of a workbook is not its row: no sheet has a Row 14. Its sheets: sheet "מלאי", rows 1–1048 on lines 3–8; sheet "ישן", rows 1–8 on lines 12–13.',
     });
-    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 13 })).toEqual({ document: "מלאי.xlsx", lines: "13-13", total_lines: 13, text: "13| Row 8: | x | 1 |", note: "End of file." });
+    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 13 })).toEqual({ document: "מלאי.xlsx", lines: "13-13", section: "Sheet 2: ישן (hidden sheet)", total_lines: 13, text: "13| Row 8: | x | 1 |", note: "End of file." });
   });
 
   it("names a row in every sheet that has it", async () => {

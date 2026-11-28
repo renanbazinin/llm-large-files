@@ -298,8 +298,8 @@ function dateFormatsOf(given: unknown): DocumentMeta["dateFormats"] {
   return { dayFirst, monthFirst };
 }
 
-/** Direction marks and line breaks `removeInvisible` keeps, which a page label does not. */
-const LABEL_MARKS = /[\u200E\u200F\u061C\t\n\r]/g;
+/** Direction marks and line breaks `removeInvisible` keeps, which a page label does not, and the line and paragraph separators (since 0.99.16). */
+const LABEL_MARKS = /[\u200E\u200F\u061C\t\n\r\u2028\u2029]/g;
 
 /**
  * A PDF's page labels (`pageLabels`): [page, label] in page order, each page once. A label is cut to

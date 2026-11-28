@@ -119,17 +119,18 @@ async function bytesOf(units: Units | undefined): Promise<{ requests: string; pa
 }
 
 describe("a question with every unit off", () => {
-  it("sends what the same question sends with every unit on (no unit changes a byte yet)", async () => {
-    const on = await bytesOf(ALL_UNITS_ON);
+  it("sends what the same question sends with every unit on but those that read their switch (u3)", async () => {
+    // u3 reads its switch (test/u3-locators.test.ts, test/not-read-words.test.ts): left off here.
+    const on = await bytesOf({ ...ALL_UNITS_ON, u3: false });
     const off = await bytesOf(ALL_UNITS_OFF);
     const given = await bytesOf(undefined);
+    expect(given.requests).not.toBe(on.requests);
     // The question did what it is meant to: tools, a whole read, a stored round.
     expect(on.parts.length).toBeGreaterThan(2);
     expect(on.requests).toContain("analyze_whole_document");
     expect(on.requests).toContain('"text":"5| a\\n6| b"');
     expect(off.requests).toBe(on.requests);
     expect(off.parts).toEqual(on.parts);
-    expect(given.requests).toBe(on.requests);
     // The units reach the library's prepare and tools as the symbol option: every unit on when not given.
     expect(off.prepare).toEqual([ALL_UNITS_OFF]);
     expect(off.tools).toEqual([ALL_UNITS_OFF]);

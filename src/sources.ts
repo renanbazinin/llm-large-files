@@ -15,6 +15,8 @@
  * - `sheet`: a sheet of a workbook (its number from 1, and its name), when no row is certain: a
  *   total computed over the sheet, a heading line, or a row number that may be read two ways.
  * - `page`: a page of a PDF, counted from 1 (not the label printed on it). `toPage` for a range.
+ *   `pageLabel` and `toPageLabel`: the label printed on the page (or the last page of the range),
+ *   where the PDF gives one that is not the page's number (new in 0.99.16).
  * - `slide`: a slide of a deck, counted from 1. `notes: true` when the line is in its speaker notes.
  * - `section`: a part of a DOCX, HTML or Markdown file: its headings, from the top one, and the
  *   number written at the start of the cited line itself ("3.1", "5.", "(ב)").
@@ -26,7 +28,7 @@ export type SourceLocator =
   | { kind: "row"; sheetIndex?: number; sheet?: string; row: number; toRow?: number }
   | { kind: "cell"; sheetIndex: number; sheet?: string; row: number; column: string }
   | { kind: "sheet"; sheetIndex: number; sheet?: string }
-  | { kind: "page"; page: number; toPage?: number }
+  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string }
   | { kind: "slide"; slide: number; toSlide?: number; notes?: true }
   | { kind: "section"; headings?: string[]; numbering?: string }
   | { kind: "line"; line?: number; toLine?: number; time?: string }

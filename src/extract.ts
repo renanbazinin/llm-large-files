@@ -10,7 +10,7 @@ import { docx, pptx } from "./office.js";
 import { importPeer } from "./peers.js";
 import { RunningLines } from "./running-lines.js";
 import { decidePageJoins, type JoinPage, type TableShape } from "./table-joins.js";
-import { MAX_META_LINES } from "./meta-fields.js";
+import { MAX_META_LINES, MAX_PAGE_LABELS } from "./meta-fields.js";
 import { plural, utf8Bytes } from "./text.js";
 import type { DocumentFormat, ExtractedText, ExtractInput, ExtractProgress, Extractor } from "./types.js";
 
@@ -282,7 +282,8 @@ function joinShapes(boxes: readonly LayoutBox[], items: readonly PdfTextItem[], 
  *
  * Besides the text it returns, since 0.99.15, `tableJoins` (the tables it found to run on across
  * pages, for `aggregate_table`) and `runningLines` (the running headers and footers, which exact
- * searches count apart): lines of its text. An extractor of your own that wraps this one and keeps
+ * searches count apart): lines of its text; and since 0.99.16 `pageLabels`, the labels printed on
+ * pages that are not their number (pages, not lines). An extractor of your own that wraps this one and keeps
  * its text as it is passes both on; one that changes the lines leaves them out.
  */
 export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor {
@@ -413,8 +414,32 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
     looked.rethrow();
     const pages = texts.map((text, index) => `--- Page ${index + 1} ---\n${pictured?.[index] ? `${PICTURE_ON_PAGE}\n` : ""}${text ? ownLines(text) : PAGE_WITHOUT_TEXT}`);
     const headings = headingFinder.headings();
-    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}), ...pageFindings(texts, shapes, pictured, pageGaps) };
+    const pageLabels = await printedPageLabels(document);
+    signal?.throwIfAborted();
+    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}), ...pageFindings(texts, shapes, pictured, pageGaps), ...(pageLabels ? { pageLabels } : {}) };
   };
+}
+
+/**
+ * The labels a PDF prints on its pages (its /PageLabels: "i", "ii", "A-1"), from pdf.js, for the
+ * pages whose label is not their number: [page, label] in page order, at most `MAX_PAGE_LABELS`.
+ * Ingest cleans and cuts them (`DocumentMeta.pageLabels`). Undefined for a PDF without labels, or
+ * when they cannot be read: a label is never guessed. The text is not changed. New in 0.99.16 (FMT-10).
+ */
+async function printedPageLabels(document: { getPageLabels(): Promise<Array<string> | null> }): Promise<Array<[number, string]> | undefined> {
+  let labels: unknown;
+  try {
+    labels = await document.getPageLabels();
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(labels)) return undefined;
+  const differ: Array<[number, string]> = [];
+  for (let index = 0; index < labels.length && differ.length < MAX_PAGE_LABELS; index++) {
+    const label = labels[index];
+    if (typeof label === "string" && label !== "" && label !== String(index + 1)) differ.push([index + 1, label]);
+  }
+  return differ.length > 0 ? differ : undefined;
 }
 
 /**

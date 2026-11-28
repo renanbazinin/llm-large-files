@@ -21,6 +21,8 @@ import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
 import { READ_DECLARATION, readDocument, requestedLines, type ReadTool } from "./read-tool.js";
 import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-notes.js";
+import { createPlaces } from "./not-shown.js";
+import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
 import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
@@ -766,6 +768,8 @@ export function createDocumentTools(options: {
   units?: Units;
 }): ToolSet {
   const units = options.units ?? ALL_UNITS_ON;
+  // U3 (CIT-12, NOT-READ-WORDS): the locator tables of the documents searched, for the notes' words.
+  const places = createPlaces();
   const allowed = new Set(options.documentIds);
   const viewable = new Set(options.loadOriginal ? options.viewableIds ?? [] : []);
   const names = new Map<string, string>(Object.entries(options.names ?? {}));
@@ -851,7 +855,7 @@ export function createDocumentTools(options: {
     const parts = estimateParts(document.meta, options.budget);
     // Metadata that does not give its size (a record an application kept in part): as `canBeReadWhole`, not held back.
     if (Number.isFinite(parts) && (parts > options.budget.maxMapChunks || parts > requests)) return undefined;
-    return wholeFileHint(document.lineCount, start, shown, cut);
+    return wholeFileHint(document.lineCount, start, shown, cut, units.u3);
   };
   // When no limit is given with a call: three eighths of a request, so that two looks still fit.
   const defaultFileBytes = Math.floor((options.budget.maxRequestBytes - REQUEST_BYTES_MARGIN) * 3 / 8);
@@ -943,8 +947,9 @@ export function createDocumentTools(options: {
       const query = text(args.query, "query");
       const mode = args.mode === "exact" || args.mode === "regex" ? args.mode : "keywords";
       // Page numbers are added only for a PDF whose pages can be looked at: they are what
-      // view_pages takes. Everything else gets the results of 0.2.0 unchanged.
-      const paged = viewable.has(document.meta.id);
+      // view_pages takes. Everything else gets the results of 0.2.0 unchanged. With u3, every PDF
+      // gets them (FMT-07), and the printed label where it is not the page's number (FMT-10).
+      const paged = viewable.has(document.meta.id) || (units.u3 && document.meta.format === "pdf");
       const groupBy = groupByOf(args.group_by);
       const { fromLine, toLine, order, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
       const total = document.lineCount;
@@ -959,19 +964,32 @@ export function createDocumentTools(options: {
         const topK = integer(args.max_results, 5, 1, 10);
         const ranked = await rankSource(document, query, topK, signal, ranged ? range : undefined);
         const texts = await Promise.all(ranked.map((passage) => document.readLines(passage.from, passage.to)));
+        // U3: the section each passage starts in, the header rows of the tables they start inside,
+        // and the pieces of split lines they show.
+        const starts = units.u3 ? await Promise.all(ranked.map((passage, index) => placeOfStart(document, passage.from, texts[index]![0], signal))) : undefined;
+        const headers = starts ? [...new Map(starts.flatMap((start) => start.headers).map((header) => [header.line, header])).values()].sort((one, other) => one.line - other.line).slice(0, 5) : [];
+        const pieces = units.u3 && document.meta.format !== "xlsx" ? ranked.map((passage) => piecesIn(document.meta, passage.from, passage.to)) : undefined;
         return fit({
           document: document.meta.name,
           mode,
           ...searched,
+          ...(headers.length > 0 ? { table_headers: headers } : {}),
           passages: ranked.map((passage, index) => {
             const pages = paged ? document.pagesOfLines(passage.from, passage.to) : undefined;
+            const labels = units.u3 ? pageLabelsOf(document.meta, pages) : undefined;
+            const section = starts?.[index]!.section;
+            const continued = pieces?.[index] ?? [];
             return {
               lines: `${passage.from}-${passage.to}`,
               ...(pages ? { pages } : {}),
+              ...(labels ? { page_labels: labels } : {}),
+              ...(section ? { section } : {}),
               score: passage.score,
               text: numberLines(texts[index]!, passage.from),
+              ...(continued.length > 0 ? { continued_lines: continued } : {}),
             };
           }),
+          ...(pieces?.some((lines) => lines.length > 0) ? { continued_note: CONTINUED_NOTE } : {}),
           ...(ranked.length === 0 ? { note: "No passage contains these keywords. Try other words, synonyms, or exact mode." } : {}),
           // A workbook read in part: what was not read was not searched (TXT-6, since 0.99.15).
           ...partialField("partial_note", partialSearchNote(document.meta)),
@@ -1008,13 +1026,21 @@ export function createDocumentTools(options: {
       const result = await (regex ? inRegexTurn(grep) : grep());
       const shownMatches = [...(result.first ? [result.first] : []), ...result.matches, ...(result.last ? [result.last] : [])];
       const where = await locationsOf(document, shownMatches, signal);
+      // U3: a workbook hit's row, and where a piece of a split line starts (HL2).
+      const located = [...shownMatches, ...(result.running ? [result.running.first] : [])];
+      const rows = units.u3 ? await workbookRowsOf(document, located.map((match) => match.line), new Map(located.map((match) => [match.line, match.text]))) : undefined;
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
+        const label = units.u3 ? pageLabelOf(document.meta, page) : undefined;
         const section = where.section(match.line);
-        if (!page && !section) return match;
+        const row = rows?.get(match.line);
+        const continues = units.u3 && document.meta.format !== "xlsx" ? startOfPiece(document.meta, match.line) : undefined;
+        if (!page && !section && row === undefined && continues === undefined) return match;
         const { line, ...rest } = match;
-        return { line, ...(page ? { page } : {}), ...(section ? { section } : {}), ...rest };
+        return { line, ...(page ? { page } : {}), ...(label ? { page_label: label } : {}), ...(section ? { section } : {}), ...(row !== undefined ? { row } : {}), ...(continues !== undefined ? { continues_line: continues } : {}), ...rest };
       };
+      // U3 (NOT-READ-WORDS): the words of the places a note leaves out, for the formats that have them.
+      const placeOf = units.u3 && result.totalMatchingLines >= 2 && !result.groups ? await places.of(document, signal) : undefined;
       const base = {
         document: document.meta.name,
         mode,
@@ -1033,13 +1059,13 @@ export function createDocumentTools(options: {
       if (order === "last") {
         // The range a search for the lines after those found goes on in, when the scan stopped early.
         const rest = result.stoppedEarly ? { end: range.to, ...(toLine !== undefined ? { toLine: range.to } : {}) } : undefined;
-        return lastMatches({ ...base, order }, result.first ? placed(result.first) : undefined, matches, result.totalMatchingLines, limit, rest);
+        return lastMatches({ ...base, order }, result.first ? placed(result.first) : undefined, matches, result.totalMatchingLines, limit, rest, placeOf);
       }
       if (!result.stoppedEarly && result.totalMatchingLines >= 2) {
         // The last match is `last`, or, when every match is among the first ones, the last of them.
         return result.last
-          ? firstAndLastMatches(base, matches, placed(result.last), result.totalMatchingLines, limit)
-          : firstAndLastMatches(base, matches.slice(0, -1), matches.at(-1)!, result.totalMatchingLines, limit);
+          ? firstAndLastMatches(base, matches, placed(result.last), result.totalMatchingLines, limit, placeOf)
+          : firstAndLastMatches(base, matches.slice(0, -1), matches.at(-1)!, result.totalMatchingLines, limit, placeOf);
       }
       return fit({
         ...base,
@@ -1119,7 +1145,9 @@ export function createDocumentTools(options: {
       const document = await documentFor(args, signal);
       const request = aggregateRequest(args);
       const result = await aggregateTable(document, request, signal, { dateOrder: options.dateOrder ?? "day-first" });
-      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id), units), "groups", limit);
+      // U3: the rows of the lines the result lists, in a workbook or a CSV file.
+      const rows = units.u3 ? await aggregateRows(document, result, signal) : undefined;
+      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id), units, rows), "groups", limit);
     },
 
     async [TOOL_NAMES.analyze](args, limits, hooks, signal) {

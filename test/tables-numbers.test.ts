@@ -395,7 +395,7 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     expect(meta.formulaZeros).toEqual({ cells: [[5, 1]], total: 1 });
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount", "count", "min:Amount"] });
     // The row of the smallest amount (TOOLS-5) is the real 0 of line 6, not the cached zero left out.
-    expect(result.groups).toEqual([{ "sum:Amount": 400, count: 4, "min:Amount": 0, lines: [4, 5, 6], extreme_lines: { "min:Amount": [6] } }]);
+    expect(result.groups).toEqual([{ "sum:Amount": 400, count: 4, "min:Amount": 0, lines: [4, 5, 6], extreme_lines: { "min:Amount": [6] }, extreme_rows: { "min:Amount": [4] }, row_numbers: [2, 3, 4] }]);
     expect(result.formula_zeros_left_out).toEqual({ "sum:Amount": 1, "min:Amount": 1 });
     expect(result.formula_zeros_note).toMatch(/^This workbook asks Excel to calculate its formulas when it is opened/);
   });
@@ -423,7 +423,7 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     const meta = await files.ingest({ name: "x.xlsx", bytes: await book(sheet, { calcPr: '<calcPr fullCalcOnLoad="1"/>' }) });
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount", "count", "avg:Amount", "min:Amount"] });
     // The real 0 of row 7, past the array's range, is kept: it is the smallest amount.
-    expect(result.groups).toEqual([{ "sum:Amount": 30, count: 6, "avg:Amount": 10, "min:Amount": 0, lines: [4, 5, 6], extreme_lines: { "min:Amount": [9] } }]);
+    expect(result.groups).toEqual([{ "sum:Amount": 30, count: 6, "avg:Amount": 10, "min:Amount": 0, lines: [4, 5, 6], extreme_lines: { "min:Amount": [9] }, extreme_rows: { "min:Amount": [7] }, row_numbers: [2, 3, 4] }]);
     expect(result.formula_zeros_left_out).toEqual({ "sum:Amount": 3, "avg:Amount": 3, "min:Amount": 3 });
   });
 
@@ -453,7 +453,7 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "x.xlsx", bytes });
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount"] });
-    expect(result.groups).toEqual([{ "sum:Amount": 100, rows: 5, lines: [4, 5, 6] }]);
+    expect(result.groups).toEqual([{ "sum:Amount": 100, rows: 5, lines: [4, 5, 6], row_numbers: [2, 3, 4] }]);
     expect(result.numbers_stored_as_text).toEqual({ "sum:Amount": { count: 3, samples: [{ line: 5, value: "1,234.50" }, { line: 6, value: "00123" }, { line: 7, value: "10.00" }] } });
     expect(result.numbers_stored_as_text_note).toMatch(/^3 cells hold numbers that the workbook stores as text\. Excel's SUM leaves such cells out/);
     expect(result.values_not_numbers).toEqual({ "sum:Amount": 1 });
@@ -464,7 +464,7 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "t.xlsx", bytes: await book(`<row r="1">${text("Name", "A1")}${text("Amount", "B1")}</row>${rows}`) });
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount", "avg:Amount"] });
-    expect(result.groups).toEqual([{ "sum:Amount": null, "avg:Amount": null, rows: 4, lines: [4, 5, 6] }]);
+    expect(result.groups).toEqual([{ "sum:Amount": null, "avg:Amount": null, rows: 4, lines: [4, 5, 6], row_numbers: [2, 3, 4] }]);
     expect(result.numbers_stored_as_text).toMatchObject({ "sum:Amount": { count: 4 }, "avg:Amount": { count: 4 } });
     // Four cells, each read by two metrics: the note counts the cells (verification fixes, 0.99.15).
     expect(String(result.numbers_stored_as_text_note)).toMatch(/^4 cells hold numbers/);
