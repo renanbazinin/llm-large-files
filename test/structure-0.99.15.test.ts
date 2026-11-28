@@ -118,7 +118,9 @@ describe("merged cells (TOOLS-3, TXT-1, decision 38 M3)", () => {
     // Lines of the text, and the cell's index in its row: what the totals see as Excel wrote it.
     expect(filledCells).toEqual({ cells: [[5, 0], [6, 0], [8, 0]], total: 3 });
     const grouped = await (await library("s.xlsx", await xlsx([regions()]))).run("aggregate_table", { group_by: ["Region"], metrics: ["sum:Amount"], filters: [{ column: "Branch", op: "not_contains", value: "total" }] });
-    expect(Object.fromEntries((grouped.groups as Array<{ group: { Region: string }; "sum:Amount": number }>).map((group) => [group.group.Region, group["sum:Amount"]]))).toEqual({ North: 150, South: 100, "Grand total": 400 });
+    expect(Object.fromEntries((grouped.groups as Array<{ group: { Region: string }; "sum:Amount": number }>).map((group) => [group.group.Region, group["sum:Amount"]]))).toEqual({ North: 150, South: 100 });
+    // The grand total, its label alone in its row, is a total row: left out of the metrics and listed (TOOLS-1).
+    expect((grouped.total_rows_left_out as Array<{ line: number }>).map((row) => row.line)).toEqual([9]);
   });
 
   it("never writes a number, a formula left uncomputed, or a value over a cell's own", async () => {

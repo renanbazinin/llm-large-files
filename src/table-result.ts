@@ -9,6 +9,7 @@ import { datesResultFields } from "./table-dates.js";
 import { joinsResultFields } from "./table-joins.js";
 import { numbersResultFields } from "./table-numbers.js";
 import { rowsResultFields } from "./table-rows.js";
+import { topRowsResultFields } from "./table-top-rows.js";
 import { totalsResultFields } from "./table-totals.js";
 import { olderTextNote } from "./text-versions.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
@@ -17,7 +18,7 @@ import type { DocumentMeta, ToolResult } from "./types.js";
 const SHOWN_COLUMNS = 60;
 
 /**
- * The fields of the result that the areas of 0.99.15 add, in this order: total rows, numbers,
+ * The fields of the result that the areas of 0.99.15 add, in this order: total rows, top rows, numbers,
  * dates, rows (split, hidden, a file read in part), PDF tables joined across pages, then the note
  * that the file was read by an older version of the library (decision 10). Empty when none has
  * anything to say, as for every table 0.99.14 read.
@@ -26,6 +27,7 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
   const older = olderTextNote(meta);
   return {
     ...totalsResultFields(result.totals),
+    ...topRowsResultFields(result.top),
     ...numbersResultFields(result.numbers),
     ...datesResultFields(result.dates),
     ...rowsResultFields(result.rows, meta),
@@ -43,6 +45,8 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
     ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
     ...group.values,
     ...(group.values.count === undefined ? { rows: group.count } : {}),
+    // The rows that hold each minimum and maximum, to cite (TOOLS-5, since 0.99.15).
+    ...(group.extremes ? { extreme_lines: group.extremes } : {}),
     lines: group.lines,
   }));
   const shownColumns = result.columns.slice(0, SHOWN_COLUMNS);

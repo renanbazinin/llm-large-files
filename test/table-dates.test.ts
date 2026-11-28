@@ -305,13 +305,14 @@ describe("dates in filters, groups and order (TOOLS-2)", () => {
   });
 
   it("a cell that is no date matches a date only with !=", async () => {
-    const rows = ["date,amount", "14/03/2026,1", "n/a,2", ",3", "2026-03-20,4"];
+    // The row with no date holds 30, not 3: 3 is the sum of the two rows above, a total row (TOOLS-1).
+    const rows = ["date,amount", "14/03/2026,1", "n/a,2", ",30", "2026-03-20,4"];
     const after = await aggregateTable(csv(rows), { filters: [{ column: "date", op: ">=", value: "01/03/2026" }], metrics: ["sum:amount"] });
     expect(after.groups[0]!.values["sum:amount"]).toBe(5);
     const before = await aggregateTable(csv(rows), { filters: [{ column: "date", op: "<", value: "2026-03-01" }] });
     expect(before.rowsMatched).toBe(0);
     const other = await aggregateTable(csv(rows), { filters: [{ column: "date", op: "!=", value: "14/03/2026" }], metrics: ["sum:amount"] });
-    expect(other.groups[0]!.values["sum:amount"]).toBe(9);
+    expect(other.groups[0]!.values["sum:amount"]).toBe(36);
   });
 
   it("mixes ISO and day/month cells in one column, groups by year, and keeps a cell that is no date as its own key", async () => {

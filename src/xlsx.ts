@@ -1,7 +1,8 @@
 import { MAX_META_CELLS, MAX_PARTIAL_PARTS } from "./meta-fields.js";
 import { isMergedLabel, megabytes, MOST_OFFICE_CHARACTERS, officeReader, openOffice, UnpackLimitReached, type OfficeParts } from "./office.js";
+import { isTotalFormula } from "./table-totals.js";
 import { MAX_LINE_CHARACTERS, sliceWhole, wellFormed } from "./text.js";
-import type { Extractor } from "./types.js";
+import type { Extractor, TotalHint } from "./types.js";
 import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml-stream.js";
 
 /**
@@ -30,7 +31,11 @@ import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml
  *   A1:D5"), and its notes and comments ("Notes:", then "Note C3: …"), so that no row line moves;
  * - a workbook with more text than is kept from one file is read in part, not refused (TXT-6): its
  *   rows are kept up to the limit, counted in UTF-8 bytes, and the rest are counted, not kept; a
- *   later sheet keeps its heading, with a "[Not read: …]" line, and `partial` says what was not read.
+ *   later sheet keeps its heading, with a "[Not read: …]" line, and `partial` says what was not read;
+ * - the rows the workbook marks as totals are returned beside the text, as `totalHints` (lines of
+ *   the text): a row with a cell whose formula is a SUM, SUBTOTAL or AGGREGATE of the cells above it
+ *   in its column (`isTotalFormula`), and the totals row of an Excel table (`totalsRowCount` in
+ *   `xl/tables/tableN.xml`). The text itself does not change (TOOLS-1).
  */
 
 /** The shared strings of a workbook, at most: Excel's rows (1,048,576) times two. */
@@ -47,6 +52,10 @@ const LAST_SERIAL = 2_958_465.99999;
 const MAX_COLUMN = 16_384;
 /** Written under the heading of a sheet with no value. */
 const NO_VALUES = "[No values on this sheet]";
+/** The rows marked as totals (`totalHints`) a workbook lists, at most, as the metadata keeps them. */
+const MAX_TOTAL_HINTS = 4_096;
+/** The Excel tables of one sheet whose totals row is looked up, at most. */
+const MAX_SHEET_TABLES = 64;
 /** The most XML read from one file, whatever its size (src/office.ts). */
 const MAX_OFFICE_XML = 128 * 1024 * 1024;
 
@@ -363,7 +372,7 @@ async function readSharedStrings(read: OfficeParts, part: string): Promise<strin
 type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean };
 
 /** A row of a sheet as it is read: its number in Excel, whether Excel hides it, and its cells from column `start` (A is 1). New in 0.99.15. */
-type SheetRow = { number: number; hidden: boolean; start: number; cells: string[] };
+type SheetRow = { number: number; hidden: boolean; start: number; cells: string[]; total?: TotalHint["kind"] };
 
 /** A range of cells, by its first and last row and column. */
 type CellRange = { top: number; left: number; bottom: number; right: number };
@@ -415,7 +424,7 @@ function rangeAt(reference: string | undefined): CellRange | undefined {
  * there on, the rows are only counted, as they are when `countOnly`. Its hidden columns, autoFilter
  * and merged cells are read in either way. Empty rows are left out.
  */
-function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
+function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean, tableTotals: ReadonlySet<number> = new Set()): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
   const rows: SheetRow[] = [];
   const facts: SheetFacts = { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } };
   let counting = countOnly;
@@ -425,6 +434,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
   let rowFilled = false;
   let rowNumber = 0;
   let rowHidden = false;
+  /** Whether a cell of the row being read holds a SUM or SUBTOTAL of the cells above it (`isTotalFormula`, TOOLS-1). */
+  let totalFormula = false;
   /** The characters of the row being read: the text of its cells in the XML, and the shared strings they name. */
   let held = 0;
   const toCounting = () => {
@@ -476,6 +487,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
+        totalFormula = false;
         nextColumn = 1;
         held = 0;
         rowFilled = false;
@@ -552,6 +564,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
           }
           if (text !== "" && row) row.set(cell.column, text);
           else if (text !== "" && counting) rowFilled = true;
+          // The formula of a number tells a total row, though the cell is written with its value (TOOLS-1, 0.99.15).
+          if (!totalFormula && cell.type === "n" && cell.formula.length > 0) totalFormula = isTotalFormula(cell.formula.join(""), cell.column, rowNumber);
         }
         cell = undefined;
       } else if (tag === "row" && inRow) {
@@ -565,7 +579,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
           }
           const cells: string[] = [];
           for (let column = first; column <= last; column++) cells.push(row.get(column) ?? "");
-          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells };
+          const total = tableTotals.has(rowNumber) ? "table" : totalFormula ? "formula" : undefined;
+          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells, ...(total ? { total } : {}) };
           if (sink.keep(read)) rows.push(read);
           else toCounting();
         }
@@ -828,9 +843,9 @@ function notReadLine(sheet: SheetRead, why: string): string {
  * The lines of a sheet's section after its heading, as kept: its `Columns:` line from the widest
  * row kept, its rows, where its rows stop being read, its hidden columns, its autoFilter and its
  * notes. `filled` gets the index among these lines of each row line with a cell filled, and the
- * cell's index in its row.
+ * cell's index in its row; `totals` the index of each row line the workbook marks as a total (TOOLS-1).
  */
-function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number, column: number]>): string[] {
+function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number, column: number]>, totals?: Array<[line: number, kind: TotalHint["kind"]]>): string[] {
   const kept = sheet.rows.slice(0, sheet.keep);
   if (kept.length === 0) return [isPartial(sheet) ? notReadLine(sheet, why) : NO_VALUES];
   let first = sheet.facts.dimensionStart ?? 1;
@@ -847,6 +862,7 @@ function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number,
   for (const row of kept) {
     const at = filledRows.get(row);
     if (at && filled) for (const column of at) filled.push([lines.length + 1, column - first]);
+    if (row.total && totals) totals.push([lines.length + 1, row.total]);
     lines.push(rowLine(row, first));
   }
   if (isPartial(sheet)) lines.push(notReadLine(sheet, why));
@@ -862,12 +878,42 @@ function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number,
   return lines;
 }
 
+/**
+ * The rows of a sheet that are the totals row of an Excel table (a ListObject): the last
+ * `totalsRowCount` rows of the table's range, as `xl/tables/tableN.xml` records them. Excel writes
+ * `SUBTOTAL(109,[Amount])` there; the table part says so whatever the formula. New in 0.99.15.
+ */
+async function tableTotalRows(read: OfficeParts, sheetPart: string, names: ReadonlySet<string>): Promise<Set<number>> {
+  const rows = new Set<number>();
+  const slash = sheetPart.lastIndexOf("/");
+  const folder = sheetPart.slice(0, slash);
+  const relationshipsPart = `${folder}/_rels/${sheetPart.slice(slash + 1)}.rels`;
+  if (!names.has(relationshipsPart)) return rows;
+  const relationships = readRelationships(await read.small(relationshipsPart), folder);
+  let tables = 0;
+  for (const relationship of relationships.values()) {
+    if (relationship.external || !relationship.type.endsWith("/table") || !names.has(relationship.target)) continue;
+    if (++tables > MAX_SHEET_TABLES) break;
+    readXml(await read.small(relationship.target) ?? "", {
+      open(name, attributes) {
+        if (name !== "table" && !name.endsWith(":table")) return;
+        const count = Number(attributes.totalsRowCount ?? 0);
+        const end = cellAt((attributes.ref ?? "").split(":")[1]);
+        if (!end || !Number.isSafeInteger(count) || count < 1) return;
+        for (let row = Math.max(1, end.row - Math.min(count, 16) + 1); row <= end.row; row++) rows.add(row);
+      },
+    });
+  }
+  return rows;
+}
+
 export const xlsx: Extractor = async (bytes, input) => {
   input?.signal?.throwIfAborted();
   const archive = await openOffice(bytes, "XLSX");
   input?.signal?.throwIfAborted();
   const read = officeReader(archive, "XLSX", bytes.byteLength, input);
   const workbook = await readWorkbook(read, Object.keys(archive.files));
+  const partNames = new Set(Object.keys(archive.files));
   if (workbook.sheets.length === 0) throw new Error("This XLSX does not contain any sheets with cells.");
   // A part that says it unpacks to more than is read from one file is refused before any of it is
   // unpacked (TXT-6): its size is named, and nothing is read for seconds first.
@@ -914,6 +960,8 @@ export const xlsx: Extractor = async (bytes, input) => {
     sheets.push(entry);
     // The sheets after a cut are counted while the unpacking and the time allow; past that, not.
     if (later && (read.spent() || Date.now() - countingSince! > COUNT_LATER_MS)) continue;
+    // The totals rows of the sheet's Excel tables (TOOLS-1): only for a sheet whose rows may be kept.
+    const tableTotals = later ? new Set<number>() : await tableTotalRows(read, sheet.part, partNames);
     const reader = sheetReader(workbook, strings, {
       keep(row) {
         if (why !== undefined) return false;
@@ -932,7 +980,7 @@ export const xlsx: Extractor = async (bytes, input) => {
         return false;
       },
       ...(later ? { counted() { if (Date.now() - countingSince! > COUNT_LATER_MS) throw new CountTimeUp(); } } : {}),
-    }, later);
+    }, later, tableTotals);
     entry.facts = reader.facts;
     entry.rows = reader.rows;
     try {
@@ -1006,13 +1054,17 @@ export const xlsx: Extractor = async (bytes, input) => {
   // The text, with the line of each cell filled, and what was not read.
   const filledCells: Array<[number, number]> = [];
   let filledTotal = 0;
+  // The rows the workbook marks as totals, by their line in the text (TOOLS-1).
+  const totalHints: TotalHint[] = [];
   const sections: string[] = [];
   let line = 1;
   for (const sheet of sheets) {
     const filled: Array<[number, number]> = [];
-    const lines = sheetLines(sheet, why ?? "past the most text kept from one file", filled);
+    const totals: Array<[number, TotalHint["kind"]]> = [];
+    const lines = sheetLines(sheet, why ?? "past the most text kept from one file", filled, totals);
     filledTotal += filled.length;
     for (const [at, column] of filled) if (filledCells.length < MAX_META_CELLS) filledCells.push([line + at, column]);
+    for (const [at, kind] of totals) if (totalHints.length < MAX_TOTAL_HINTS) totalHints.push({ line: line + at, kind });
     sections.push(`${sheet.heading}\n${lines.join("\n")}`);
     line += lines.length + 2;
   }
@@ -1027,6 +1079,7 @@ export const xlsx: Extractor = async (bytes, input) => {
     pages: workbook.sheets.length,
     ...(filledTotal > 0 ? { filledCells: { cells: filledCells, total: filledTotal } } : {}),
     ...(partial.length > 0 ? { partial: { sheets: partial.slice(0, MAX_PARTIAL_PARTS) } } : {}),
+    ...(totalHints.length > 0 ? { totalHints } : {}),
     // The order of the workbook's custom date formats, as counts (TOOLS-2, since 0.99.15).
     ...(workbook.dateFormats ? { dateFormats: workbook.dateFormats } : {}),
   };
