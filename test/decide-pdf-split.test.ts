@@ -195,25 +195,24 @@ describe("what decision 39 leaves as it was", () => {
   });
 });
 
-describe("the label-row rule in other documents' | cell | tables (decision 39)", () => {
-  it("splits an HTML table at a row spanning the columns with a label, followed by the header again", async () => {
+describe("the label-row rule leaves other documents' | cell | tables as their markup gives them (decision 46)", () => {
+  it("keeps an HTML report in sections ('Region North', the header again, its rows) as one table, with its grand total", async () => {
     const cells = (tag: string, row: string[]) => `<tr>${row.map((cell) => `<${tag}>${cell}</${tag}>`).join("")}</tr>`;
-    const html = `<html><body><table>${cells("th", HEADER)}${CREDITS.map((row) => cells("td", row)).join("")}<tr><td colspan="3">Debits</td></tr>${cells("th", HEADER)}${DEBITS.map((row) => cells("td", row)).join("")}</table></body></html>`;
-    const { run } = await opened(new TextEncoder().encode(html), "statement.html");
-    const credits = await run("aggregate_table", { metrics: ["sum:Amount"] });
-    expect(credits).toMatchObject({ table: "table 1 of 2", rows_read: 3, tables_split: { after: { table: 2, by: "label_row" } } });
-    expect(first(credits)["sum:Amount"]).toBe(10262.4);
-    const debits = await run("aggregate_table", { metrics: ["sum:Amount"], table: 2 });
-    expect(debits).toMatchObject({ title: "Debits", rows_read: 3 });
-    expect(first(debits)["sum:Amount"]).toBe(7110.55);
+    const html = `<html><body><table>${["North", "South", "East"].map((region, index) => `<tr><td colspan="2">Region ${region}</td></tr>${cells("th", ["Client", "Amount"])}${cells("td", [`c${index}a`, "100"])}${cells("td", [`c${index}b`, "200"])}`).join("")}</table></body></html>`;
+    const { run } = await opened(new TextEncoder().encode(html), "report.html");
+    const result = await run("aggregate_table", { metrics: ["sum:Amount"] });
+    expect(result).toMatchObject({ table: "table 1 of 1", title: "Region North" });
+    expect(first(result)["sum:Amount"]).toBe(900);
+    expect(result.tables_split).toBeUndefined();
     const overview = await run("get_document_overview", {});
-    expect((overview.tables as unknown[]).length).toBe(2);
+    expect((overview.tables as unknown[]).length).toBe(1);
   });
 
-  it("splits a Markdown table the same way, and keeps a section row with no header after it", async () => {
+  it("keeps a Markdown table with a label row and the header again as one table, the header dropped as repeated", async () => {
     const text = ["| Item | Q1 |", "| --- | --- |", "| Revenue | 900 |", "| Operating |  |", "| Rent | 100 |", "| **Other** |  |", "| Item | Q1 |", "| Fees | 7 |"].join("\n");
     const source = new SearchableDocument({ meta: { id: "doc_a", name: "t.md", format: "markdown" } as DocumentMeta, text });
-    expect(await aggregateTable(source, { metrics: ["sum:Q1"] })).toMatchObject({ tables: 2, rowsRead: 3, groups: [{ values: { "sum:Q1": 1000 } }], rows: { split: { after: { table: 2, line: 6, by: "label_row" } } } });
-    expect(await aggregateTable(source, { metrics: ["sum:Q1"], table: 2 })).toMatchObject({ title: "**Other**", rowsRead: 1, groups: [{ values: { "sum:Q1": 7 } }] });
+    const result = await aggregateTable(source, { metrics: ["sum:Q1"] });
+    expect(result).toMatchObject({ tables: 1, repeatedHeaders: 1, groups: [{ values: { "sum:Q1": 1007 } }] });
+    expect(result.rows?.split).toBeUndefined();
   });
 });

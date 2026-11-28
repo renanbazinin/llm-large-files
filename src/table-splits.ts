@@ -1,23 +1,28 @@
-// Two tables with the same columns, one right under the other, in one run of `| cell |` rows
-// (decision 39, new in 0.99.15). The layout pass writes two such tables of one PDF page as one run,
-// the heading between them as a row ("| Debits |  |  |"); read as one table, they were summed
+// Two tables with the same columns, one right under the other, in one run of `| cell |` rows of a
+// PDF (decision 39, new in 0.99.15). The layout pass writes two such tables of one PDF page as one
+// run, the heading between them as a row ("| Debits |  |  |"); read as one table, they were summed
 // together, the second header dropped as a header repeated on a page. Now a new table starts where
 // a label-only row or a gap is followed by a repeated header:
-// - a label-only row: text in the first cell only, the other cells empty, and the text no number.
-//   The new table starts at that row, which `aggregate_table` then takes for its title;
+// - a label-only row: text in the first cell only, the other cells empty, and the text no number,
+//   or a year from 1900 to 2100 (decision 50). The new table starts at that row, which
+//   `aggregate_table` then takes for its title;
 // - a gap: a row the PDF extractor lists in `DocumentMeta.tableGaps`, a table row below a gap on its
-//   page (src/pdf-layout.ts: a step from the row above more than twice the table's usual one, or the
-//   first row of a table the layout pass found right under another one). Only PDFs have gaps: in
-//   other documents a blank line between two runs of rows already makes them two tables;
+//   page (src/pdf-layout.ts: a step from the row above at least twice the table's usual one, so one
+//   blank row is a gap, or the first row of a table the layout pass found right under another one).
+//   The repeated header itself may be the row below the gap, or the row after it: a heading in the
+//   gap that is not label-only (centered, "|  | Debits |  |", or with a date in another cell) is
+//   held as a label-only row is, and the new table starts at it when the header follows;
 // - a repeated header: a row equal (ignoring case and spaces) to a row of the header of the table
 //   above, as its header is decided by default (`headerSplit`'s rule; `header_rows` changes no
 //   table's number).
-// A label-only row with no repeated header after it stays a row of its table (the sections of a
-// P&L: Operating, Marketing), and a header repeated with neither before it is dropped as before (a
+// A row held with no repeated header after it stays a row of its table (the sections of a P&L:
+// Operating, Marketing), and a header repeated with neither before it is dropped as before (a
 // header repeated at a page break). The header right after the lines between two parts of a table
 // joined across pages (TOOLS-7) never starts one: the join decided that the table goes on.
+// PDF only (decision 46): HTML, DOCX, Markdown and PPTX tables keep the boundaries their markup
+// gives, so a report in sections (a "Region North" row, the header again, its rows) stays one table.
 // `aggregate_table` (src/table-rows.ts) and `get_document_overview` (src/table-profile.ts) read the
-// rows through this one class, so that they number the tables the same.
+// rows through this one class, made by `tableSplitterFor`, so that they number the tables the same.
 import { parseNumber, valueKey } from "./table-numbers.js";
 import { filledCells, hasNumber } from "./table-rows.js";
 import type { DocumentMeta } from "./types.js";
@@ -39,17 +44,25 @@ export type SplitEmit = (row: SplitRow, split?: TableSplit) => void;
 
 const rowKey = (cells: readonly string[]) => cells.map(valueKey).join("\u0000");
 
-/** A row with text in its first cell only, which is no number: a heading or a section's name. */
+/** A year a label-only row may hold (decision 50): four digits, from 1900 to 2100. */
+const YEAR = /^(?:19\d\d|20\d\d|2100)$/;
+
+/** A row with text in its first cell only, which is no number or is a year: a heading or a section's name. */
 export function isLabelRow(cells: readonly string[]): boolean {
   if (cells.length < 2) return false;
   const first = cells[0]!.trim();
-  return first !== "" && cells.every((cell, index) => index === 0 || cell.trim() === "") && parseNumber(first) === undefined;
+  return first !== "" && cells.every((cell, index) => index === 0 || cell.trim() === "") && (parseNumber(first) === undefined || YEAR.test(first));
 }
+
+/** The splitter of a document's `| cell |` tables: a PDF's only (decision 46). */
+export const tableSplitterFor = (meta: Pick<DocumentMeta, "format" | "tableGaps"> | undefined): TableSplitter | undefined =>
+  meta?.format === "pdf" ? new TableSplitter(meta) : undefined;
 
 /**
  * Reads the rows of the `| cell |` tables of a document one run at a time (the rows between two
  * lines that are no row), and says at which row a new table starts (see the head of this file).
- * A label-only row is held until the row after it says whether it starts a table.
+ * A label-only row, or a row below a gap that is no repeated header, is held until the row after it
+ * says whether it starts a table.
  */
 export class TableSplitter {
   private readonly gaps: ReadonlySet<number> | undefined;
@@ -57,8 +70,8 @@ export class TableSplitter {
   private held: string[][] = [];
   /** The keys of the rows of the table's header, once decided (empty: it has none). */
   private keys: Set<string> | undefined;
-  /** A label-only row, held until the next row. */
-  private label: SplitRow | undefined;
+  /** A label-only row, or a row below a gap, held until the next row, and what it splits by. */
+  private label: { row: SplitRow; by: SplitBy } | undefined;
   /** The rows before were the lines between two parts of a table joined across pages. */
   private bridged = false;
 
@@ -81,22 +94,23 @@ export class TableSplitter {
     if (label) {
       this.label = undefined;
       if (keys.has(key)) {
-        this.restart([label.cells, row.cells]);
-        emit(label, { line: label.line, by: "label_row" });
+        this.restart([label.row.cells, row.cells]);
+        emit(label.row, { line: label.row.line, by: label.by });
         emit(row);
         return;
       }
-      emit(label);
+      emit(label.row);
     }
     const bridged = this.bridged;
     this.bridged = false;
-    if (!bridged && keys.has(key) && this.gaps?.has(row.line)) {
+    const gap = !bridged && this.gaps?.has(row.line) === true;
+    if (gap && keys.has(key)) {
       this.restart([row.cells]);
       emit(row, { line: row.line, by: "gap" });
       return;
     }
-    if (isLabelRow(row.cells) && !keys.has(key)) {
-      this.label = row;
+    if (!keys.has(key) && (isLabelRow(row.cells) || gap)) {
+      this.label = { row, by: isLabelRow(row.cells) ? "label_row" : "gap" };
       return;
     }
     emit(row);
@@ -116,11 +130,11 @@ export class TableSplitter {
     this.bridged = false;
   }
 
-  /** Gives a label-only row held to the table it is in (at the end of a run or of the text). */
+  /** Gives a row held to the table it is in (at the end of a run or of the text). */
   flush(emit: SplitEmit): void {
     const label = this.label;
     this.label = undefined;
-    if (label) emit(label);
+    if (label) emit(label.row);
   }
 
   private restart(rows: string[][]): void {

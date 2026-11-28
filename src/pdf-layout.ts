@@ -56,11 +56,14 @@ const BLOCK_STEP_UP = 12;
 /** Lines of one wrapped cell are at most this far apart. */
 const WRAPPED_STEP = 1.55;
 /**
- * A step from one row of a table to the next more than this many times the table's usual step (the
- * median from the last line of a row to the first line of the next) is a gap between rows. It only
- * matters when the row below repeats the table's header: then a new table starts there (decision 39).
+ * A step from one row of a table to the next at least this many times the table's usual step (the
+ * median from the last line of a row to the first line of the next) is a gap between rows: one blank
+ * row of the same pitch is one. It only matters when the row below, or the row after it, repeats the
+ * table's header: then a new table starts there (decision 39).
  */
 const GAP_STEPS = 2;
+/** Points a step may fall short of `GAP_STEPS` times the usual one and still be a gap: rounding in the positions of the text. */
+const GAP_SLACK = 0.01;
 /** Lines that span several columns (a sub-heading inside a table) tolerated in a row. */
 const SPANNING_LINES = 2;
 /** A column of whole sentences (a page column, not a table column) has cells at least this long. */
@@ -805,7 +808,8 @@ function toTable(lines: Line[], grid: Grid, rightToLeft: boolean): Table {
 
 /**
  * The rows of a table that start below a gap (decision 39): the step from the last line of the row
- * above to their first line is more than `GAP_STEPS` times the median of those steps in the table.
+ * above to their first line is at least `GAP_STEPS` times the median of those steps in the table
+ * (one blank row of the same pitch, give or take `GAP_SLACK`).
  * Never the first row. A table of two rows has none.
  */
 function rowGaps(lines: Line[], firstLines: number[], lastLines: number[]): number[] {
@@ -813,7 +817,7 @@ function rowGaps(lines: Line[], firstLines: number[], lastLines: number[]): numb
   const steps = firstLines.slice(1).map((first, index) => lines[first]!.y - lines[lastLines[index]!]!.y);
   const usual = median(steps);
   if (!(usual > 0)) return [];
-  return steps.flatMap((step, index) => (step > GAP_STEPS * usual ? [index + 1] : []));
+  return steps.flatMap((step, index) => (step >= GAP_STEPS * usual - GAP_SLACK ? [index + 1] : []));
 }
 
 // ---------- The search ----------
@@ -954,7 +958,7 @@ export function layoutPageText(items: readonly PdfTextItem[], viewportTransform:
 /**
  * As `layoutPageText`, and also where the tables it found lie on the page (`tables`), and the rows
  * of its text that start below a gap (`gaps`, from 0, lines of `text` as it is returned, before any
- * trim): a table's row more than `GAP_STEPS` times the table's usual step below the row above it,
+ * trim): a table's row at least `GAP_STEPS` times the table's usual step below the row above it,
  * and the first row of a table written right under another one (the layout pass found two tables:
  * a step over `ROW_STEP` lines, or other columns). The text has no mark of them; `aggregate_table`
  * starts a new table at such a row when it repeats the header (decision 39, new in 0.99.15).

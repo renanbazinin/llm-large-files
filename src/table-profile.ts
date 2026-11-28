@@ -16,7 +16,7 @@ import { ISO_DATE } from "./table-dates.js";
 import { parseNumber, tidy } from "./table-numbers.js";
 import { cellLookup } from "./meta-fields.js";
 import { tableJoinsFor, type TableJoins } from "./table-joins.js";
-import { TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
+import { tableSplitterFor, type TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
 import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
 import { valueKey } from "./table-numbers.js";
 import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
@@ -64,14 +64,14 @@ class TableWalker {
 
   private readonly joiner: LineJoiner | undefined;
   private readonly joins: TableJoins | undefined;
-  /** A new `| cell |` table where a label-only row or a gap is followed by a repeated header, as `aggregate_table` reads them (decision 39). */
+  /** A new `| cell |` table of a PDF where a label-only row or a gap is followed by a repeated header, as `aggregate_table` reads them (decisions 39 and 46). */
   private readonly splitter: TableSplitter | undefined;
 
   /** `onRow` gets each row with its line, and returns false for a row it leaves out (a total row): not counted in `rows`. */
   constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[], line: number) => boolean, meta?: DocumentMeta) {
     this.joiner = meta ? new LineJoiner(meta) : undefined;
     this.joins = meta && kind === "pipes" ? tableJoinsFor(meta, undefined) : undefined;
-    this.splitter = kind === "pipes" ? new TableSplitter(meta) : undefined;
+    this.splitter = kind === "pipes" ? tableSplitterFor(meta) : undefined;
   }
 
   line(text: string, line: number): void {
