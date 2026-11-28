@@ -147,8 +147,9 @@ function tokensOf(section: string): Token[] | undefined {
       at = end;
       if (COLOURS.test(body)) continue;
       // A currency or a locale, as an LCID or a BCP-47 tag, with a calendar after a comma: [$₪-40D]
-      // and [$₪-he-IL] are ₪, [$-409] and [$-he-IL,8] are nothing.
-      const currency = /^\$([^-]*)(?:-(?:[0-9A-Fa-f]+|[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?(?:,[0-9A-Fa-f]+)?$/.exec(body);
+      // and [$₪-he-IL] are ₪, [$-409] and [$-he-IL,8] are nothing. A private-use tag too: Excel's
+      // euro formats write [$€-x-euro1] and [$€-x-euro2].
+      const currency = /^\$([^-]*)(?:-(?:[0-9A-Fa-f]+|[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*|[Xx](?:-[A-Za-z0-9]+)+))?(?:,[0-9A-Fa-f]+)?$/.exec(body);
       if (!currency) return undefined;
       if (currency[1]) tokens.push({ type: "literal", text: currency[1], ...(signOf(currency[1]) ? { sign: currency[1] } : {}) });
     } else if (char === "0" || char === "#" || char === "?") {

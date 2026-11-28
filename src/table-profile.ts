@@ -217,9 +217,9 @@ function columnNames(table: WalkedTable, kind: TableKind, width: number): string
 }
 
 /** What one column's cells tell, as they are read. */
-type ColumnStats = { filled: number; numbers: number; dates: number; storedAsText: number; min?: number; max?: number; minDate?: string; maxDate?: string; values: Map<string, { shown: string; count: number }>; capped: boolean };
+type ColumnStats = { filled: number; numbers: number; dates: number; storedAsText: number; maybeText: number; min?: number; max?: number; minDate?: string; maxDate?: string; values: Map<string, { shown: string; count: number }>; capped: boolean };
 
-const newStats = (): ColumnStats => ({ filled: 0, numbers: 0, dates: 0, storedAsText: 0, values: new Map(), capped: false });
+const newStats = (): ColumnStats => ({ filled: 0, numbers: 0, dates: 0, storedAsText: 0, maybeText: 0, values: new Map(), capped: false });
 
 /** The currency a number may start with (as `parseNumber` reads it). */
 const CURRENCY_START = /^(?:[$€£¥₪₹]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח|שקל)/iu;
@@ -234,8 +234,13 @@ function mayBeNumber(cell: string): boolean {
   return "$€£¥₪₹UuEeGgIiNnש".includes(cell[0]!) && CURRENCY_START.test(cell);
 }
 
-/** A cell, trimmed and not empty, of a column. Its distinct values are told apart as written. */
-function addCell(stats: ColumnStats, cell: string): void {
+/**
+ * A cell, trimmed and not empty, of a column. Its distinct values are told apart as written.
+ * `maybeText`: the cell may be a number the workbook stores as text that its list does not name
+ * (past the 4,096-entry cap, `CellLookup.mayBeUnlisted`): a number is counted as one, and as one
+ * that may be stored as text.
+ */
+function addCell(stats: ColumnStats, cell: string, maybeText = false): void {
   stats.filled++;
   if (!mayBeNumber(cell)) {
     // Text: no number or date to read.
@@ -251,6 +256,7 @@ function addCell(stats: ColumnStats, cell: string): void {
     const number = parseNumber(cell);
     if (number !== undefined) {
       stats.numbers++;
+      if (maybeText) stats.maybeText++;
       if (stats.min === undefined || number < stats.min) stats.min = number;
       if (stats.max === undefined || number > stats.max) stats.max = number;
     }
@@ -291,10 +297,12 @@ function columnProfile(name: string, stats: ColumnStats): TableProfile["tables"]
     filled: stats.filled,
     distinct: stats.values.size,
     ...(stats.capped ? { distinctCapped: true } : {}),
-    ...(type === "number" && stats.min !== undefined ? { min: tidy(stats.min), max: tidy(stats.max!) } : {}),
+    // A column whose numbers may be stored as text unlisted has no range: it may hold them (verification fixes).
+    ...(type === "number" && stats.min !== undefined && stats.maybeText === 0 ? { min: tidy(stats.min), max: tidy(stats.max!) } : {}),
     ...(type === "date" && stats.minDate !== undefined ? { min: stats.minDate, max: stats.maxDate! } : {}),
     ...(top.length > 0 ? { top } : {}),
     ...(stats.storedAsText > 0 ? { storedAsText: stats.storedAsText } : {}),
+    ...(stats.maybeText > 0 ? { storedAsTextUnlisted: true as const } : {}),
   };
 }
 
@@ -342,7 +350,7 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
       if (formulaZeros?.has(line, index)) continue;
       // A number stored as text is a filled cell and a value, out of the range (Excel's SUM leaves it out).
       if (textNumbers?.has(line, index)) addStoredAsText(columns[index]!, cell);
-      else addCell(columns[index]!, cell);
+      else addCell(columns[index]!, cell, textNumbers?.mayBeUnlisted(line) === true);
     }
     return true;
   }, meta);
@@ -388,7 +396,11 @@ export function profileLines(profile: TableProfile | undefined): string[] {
       const values = `${column.distinctCapped ? "over " : ""}${formatCount(column.distinct)} ${column.distinct === 1 && !column.distinctCapped ? "value" : "values"}`;
       const range = column.min !== undefined && column.max !== undefined ? `, ${shownNumber(column.min)} to ${shownNumber(column.max)}` : "";
       const top = column.top && column.top.length > 0 ? `: ${column.top.map(([value, count]) => `${value} ×${formatCount(count)}`).join(", ")}` : "";
-      const text = typeof column.storedAsText === "number" && column.storedAsText > 0 ? `, ${formatCount(column.storedAsText)} ${column.storedAsText === 1 ? "number" : "numbers"} stored as text` : "";
+      // Past the cap of the list, a count of numbers stored as text is a lower bound (verification fixes).
+      const listed = typeof column.storedAsText === "number" && column.storedAsText > 0 ? column.storedAsText : 0;
+      const text = column.storedAsTextUnlisted === true
+        ? listed > 0 ? `, at least ${formatCount(listed)} ${listed === 1 ? "number" : "numbers"} stored as text` : ", some may be numbers stored as text"
+        : listed > 0 ? `, ${formatCount(listed)} ${listed === 1 ? "number" : "numbers"} stored as text` : "";
       return `${column.name} (${column.type}, ${values}${range}${top}${text})`;
     });
     const more = table.columnsNotProfiled ? `, and ${table.columnsNotProfiled} more ${table.columnsNotProfiled === 1 ? "column" : "columns"}` : "";

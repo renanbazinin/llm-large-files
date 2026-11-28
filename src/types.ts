@@ -52,6 +52,12 @@ export type TableProfile = {
       top?: Array<[string, number]>;
       /** The cells of numbers the workbook stores as text: filled values, out of `min` and `max` (since 0.99.15's verification fixes). */
       storedAsText?: number;
+      /**
+       * True when some of the column's numbers may be stored as text and not listed, past the
+       * 4,096-entry cap of `textNumberCells`: `storedAsText` is then a lower bound, and the column
+       * has no `min` and `max` (since 0.99.15's verification fixes).
+       */
+      storedAsTextUnlisted?: true;
     }>;
     columnsNotProfiled?: number;
     /** Total and subtotal rows left out of `rows` and of the columns, as `aggregate_table` leaves them out (since 0.99.15's review). */

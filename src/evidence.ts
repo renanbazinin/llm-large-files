@@ -149,6 +149,23 @@ const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_i
 const AGGREGATE_COVERAGE_FIELDS = ["coverage", "hidden_rows_matched", "without_hidden_rows", "filter_active"] as const;
 /** The fields of an `aggregate_table` result on total rows that its stand-in keeps (since 0.99.15, TOOLS-1): at most 20 rows each. */
 const KEPT_TOTALS_FIELDS = ["total_rows_left_out", "total_rows_left_out_count", "total_rows_counted", "total_rows_counted_count", "printed_total_check"] as const;
+/**
+ * The fields of an `aggregate_table` result that say its numbers leave cells out as Excel's SUM does
+ * (numbers stored as text, cached zeros of formulas never calculated), kept by its stand-in
+ * (decision 45): their notes, which hold counts and no cell, and `formula_zeros_left_out`, a count
+ * per metric. `numbers_stored_as_text` is kept as its counts (`textNumberCounts`), its samples left out.
+ */
+const KEPT_NUMBERS_FIELDS = ["numbers_stored_as_text_note", "unlisted_text_numbers_note", "formula_zeros_left_out", "formula_zeros_note"] as const;
+
+/** `numbers_stored_as_text` without its samples (cells of the file): each metric's count. */
+function textNumberCounts(value: unknown): ToolResult | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const counts = Object.entries(value as Record<string, unknown>).flatMap(([metric, entry]) => {
+    const count = entry && typeof entry === "object" ? (entry as { count?: unknown }).count : undefined;
+    return typeof count === "number" ? [[metric, { count }] as const] : [];
+  });
+  return counts.length > 0 ? { numbers_stored_as_text: Object.fromEntries(counts) } : undefined;
+}
 
 /** The fields of `names` that `result` has, as they are. */
 const fieldsOf = (result: ToolResult, names: readonly string[]): ToolResult => Object.fromEntries(names.filter((name) => result[name] !== undefined).map((name) => [name, result[name]]));
@@ -223,6 +240,9 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.date_note === "string" ? { date_note: result.date_note } : {}),
         // What the table itself prints as its totals, and the rows left out as totals (since 0.99.15).
         ...fieldsOf(result, KEPT_TOTALS_FIELDS),
+        // Cells left out as Excel's SUM leaves them out, counted (decision 45): a sum of null stays explained.
+        ...textNumberCounts(result.numbers_stored_as_text),
+        ...fieldsOf(result, KEPT_NUMBERS_FIELDS),
         note: "This result was shown to you earlier and was shortened to make room: the largest groups are kept. Run aggregate_table again for the others.",
       };
     case TOOL_NAMES.analyze: {
