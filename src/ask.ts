@@ -2822,11 +2822,17 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           // A whole-file read read every line, from 1 to the last (CIT-9, 0.99.14): its entry says so,
           // so that `checkCitations` given this evidence marks a line past the end unsupported, as
           // `AskResult.citations` does. What its notes cite, and its parts that failed, go to the
-          // chips: from the read's own result, unless the hook replaced it.
+          // chips: from the read's own result, unless the hook replaced it. Since 0.99.16 the entry
+          // also gives the failed parts' lines and what became of the notes' citations (D20).
           if (shown?.whole === true && call.name === TOOL_NAMES.analyze) {
             const lines = metaOf(shown.documentId)?.lines;
             if (typeof lines === "number" && Number.isFinite(lines) && lines >= 1) shown = { ...shown, lines: [[1, Math.trunc(lines)]] };
-            if (!judged) tracker?.noteWholeRead(shown.documentId, readLinesOf(raw.result));
+            if (!judged) {
+              const read = readLinesOf(raw.result);
+              tracker?.noteWholeRead(shown.documentId, read);
+              if (read?.checked) shown = { ...shown, notesChecked: { kept: read.checked.kept, dropped: { ...read.checked.dropped }, converted: read.checked.converted } };
+              if (read && read.failed.length > 0) shown = { ...shown, failedParts: read.failed.map(([from, to]): [number, number] => [from, to]) };
+            }
           }
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
           const sent = { ...output.result, tool_turns_left: turnsLeft };

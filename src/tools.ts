@@ -209,10 +209,11 @@ const notesLeftOutNote = (leftOut: number, relevant: number): string =>
 
 /**
  * The note of a read whose parts could not all be read, even after their retries: its answer misses
- * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5).
+ * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5). Since 0.99.16 (u4,
+ * D21) it names the parts' places in words when each is certain, and never their lines.
  */
-const failedPartsNote = (failed: number, parts: number): string =>
-  `Incomplete: ${failed} of the ${parts} parts could not be read, so this answer misses what they hold. Tell the user it is incomplete.`;
+const failedPartsNote = (failed: number, parts: number, places?: readonly string[]): string =>
+  `Incomplete: ${failed} of the ${parts} parts could not be read${places?.length ? ` (${places.join("; ")})` : ""}, so this answer misses what they hold. Tell the user it is incomplete.`;
 
 /** The items a read that lists them shows in its result; `total_items` counts them all. */
 const MAX_SHOWN_ITEMS = 50;
@@ -1181,7 +1182,7 @@ export function createDocumentTools(options: {
       const notesCutShort = result.truncatedParts + result.truncatedMerges;
       const cutNote = notesCutShort ? " Some of them were cut off at the output limit, so they are incomplete: tell the user." : "";
       // Since 0.99.13 a read that lost parts says so in its note too, after any other (LOOP-5).
-      const failedNote = result.failedParts ? failedPartsNote(result.failedParts, result.parts) : "";
+      const failedNote = result.failedParts ? failedPartsNote(result.failedParts, result.parts, result.failedPlaces) : "";
       const otherNote = result.answerFailed !== undefined
         ? `The last step of this read, which writes one answer from the notes of the parts, failed (${result.answerFailed}). The answer is those notes: answer from them.${cutNote}`
         : result.answerSkipped

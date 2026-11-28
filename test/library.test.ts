@@ -262,7 +262,7 @@ describe("createLargeFiles", () => {
     let calls = 0;
     const flaky: GenerateText = async (request) => {
       calls++;
-      if (request.prompt.includes("part 1 of")) throw new Error("quota");
+      if (request.prompt.includes("This is part 1 of")) throw new Error("quota");
       return request.prompt.includes("<part>") ? "Some notes (L10)." : "FINAL";
     };
     const result = await files.tools([meta], { generate: flaky }).execute("analyze_whole_document", { document_id: meta.id, task: "summarize" });

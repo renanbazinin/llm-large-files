@@ -119,10 +119,15 @@ async function bytesOf(units: Units | undefined): Promise<{ requests: string; pa
 }
 
 describe("a question with every unit off", () => {
-  it("sends what the same question sends with every unit on (no unit changes a byte yet)", async () => {
-    const on = await bytesOf(ALL_UNITS_ON);
+  it("sends what the same question sends with every unit on but u4 (u4 changes the whole read's notes)", { timeout: 30_000 }, async () => {
+    const all = await bytesOf(ALL_UNITS_ON);
+    const on = await bytesOf({ ...ALL_UNITS_ON, u4: false });
     const off = await bytesOf(ALL_UNITS_OFF);
     const given = await bytesOf(undefined);
+    // u4: the later parts' "(L3)" is not in their part, and is taken out before the answer of the
+    // read (test/whole-read-notes.test.ts has its own pairs).
+    expect(all.parts).not.toEqual(on.parts);
+    expect(given.parts).toEqual(all.parts);
     // The question did what it is meant to: tools, a whole read, a stored round.
     expect(on.parts.length).toBeGreaterThan(2);
     expect(on.requests).toContain("analyze_whole_document");

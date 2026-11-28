@@ -11,6 +11,7 @@ import { answerInfoOf, askWithFiles, createLargeFiles, MemoryDocumentStore, stub
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { fakeFetch, serviceLog, utf8 } from "llm-large-files/testing";
 import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
+import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 
 type Body = Record<string, any>;
 type Golden = Array<{ key: string; text: string }>;
@@ -55,7 +56,10 @@ async function question(scenario: "ok" | "fail") {
     budget: { inlineTokens: 2000, mapChunkTokens: 20000 },
     retry: { sleep: async () => {} },
     onEvent: (event) => events.push(event),
-  });
+    // The bytes of 0.99.12 are those of every prompt unit off (0.99.16): u4 checks the part notes,
+    // which here cite lines of other parts (test/whole-read-notes.test.ts).
+    [UNITS]: ALL_UNITS_OFF,
+  } as Parameters<typeof askWithFiles>[0]);
   const tries: Record<number, number> = {};
   const bodies = fetch.sent.map((sent, index) => {
     const body = sent.body as Body;

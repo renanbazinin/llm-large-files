@@ -1314,7 +1314,7 @@
                 "role": "user",
                 "parts": [
                   {
-                    "text": "<notes>\n### Lines 1-119\nRequests answered in time (L1).\n\n### Lines 120-234\nRequests answered in time (L1).\n\n### Lines 235-300\nRequests answered in time (L1).\n</notes>\nThese notes cover all 3 parts of short.log. Parts with nothing relevant are omitted.\nTask: Summarize the log.\nWrite one complete answer to the task from these notes. Keep line citations. Point out contradictions or gaps."
+                    "text": "<notes>\n### Lines 1-119\nRequests answered in time (L1).\n\n### Lines 120-234\nRequests answered in time.\n\n### Lines 235-300\nRequests answered in time.\n</notes>\nThese notes cover all 3 parts of short.log. Parts with nothing relevant are omitted.\nTask: Summarize the log.\nWrite one complete answer to the task from these notes. Keep line citations. Point out contradictions or gaps."
                   }
                 ]
               }
