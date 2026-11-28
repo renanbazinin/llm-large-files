@@ -62,11 +62,17 @@ describe("the arguments 0.99.15 accepts before they are declared", () => {
     expect(toolCallKey("search_document", { ...base, include_prefixed: null })).toBe(before);
   });
 
-  it("answers a call that sends them as one that does not, until the areas read them", async () => {
+  it("answers a call that sends them as one that does not, but for the arguments an area reads", async () => {
     const csv = doc("csv", "Name,Amount\nA,100\nB,200\nTotal,300");
     const plain = await aggregateTable(csv, { metrics: ["sum:Amount"] });
-    expect(plain.groups[0]!.values).toEqual({ "sum:Amount": 600 });
-    expect(await aggregateTable(csv, { metrics: ["sum:Amount"], includeTotalRows: false, showRows: 2, joinPages: false, dateOrder: "month-first" })).toEqual(plain);
+    // The totals area leaves the row "Total" out, and include_total_rows keeps it (TOOLS-1).
+    expect(plain.groups[0]!.values).toEqual({ "sum:Amount": 300 });
+    expect((await aggregateTable(csv, { metrics: ["sum:Amount"], includeTotalRows: true })).groups[0]!.values).toEqual({ "sum:Amount": 600 });
+    expect(await aggregateTable(csv, { metrics: ["sum:Amount"], includeTotalRows: false, joinPages: false, dateOrder: "month-first" })).toEqual(plain);
+    // show_rows adds the top rows, and nothing else (TOOLS-5).
+    const shown = await aggregateTable(csv, { metrics: ["sum:Amount"], showRows: 2 });
+    expect({ ...shown, top: undefined }).toEqual(plain);
+    expect(shown.top?.rows.map((row) => row.line)).toEqual([3, 2]);
   });
 });
 

@@ -5,6 +5,7 @@ import { matchesFilter, resolveFilters, type Filter, type FilterOp, type FilterR
 import { tableJoinsFor, type JoinsReport } from "./table-joins.js";
 import { MetricNumbers, NumberSum, parseNumber, tidy, valueKey, type NumbersReport } from "./table-numbers.js";
 import { filledCells, hasNumber, joinHeaderRows, readTableRows, tableKindOf, type RowsReport, type TableRow } from "./table-rows.js";
+import { ExtremeLines, TopRows, type TopRowsReport } from "./table-top-rows.js";
 import { createTotalsClassifier, type TotalsClassifier, type TotalsReport } from "./table-totals.js";
 
 /**
@@ -70,7 +71,7 @@ export type AggregateRequest = {
   limit?: number;
   /** `include_total_rows`: keep total rows in the metrics (TOOLS-1). Accepted since 0.99.15; read by the totals area. */
   includeTotalRows?: boolean;
-  /** `show_rows`: list the top rows of the first metric, 1 to `MAX_SHOW_ROWS` (TOOLS-5). Accepted since 0.99.15; not read yet. */
+  /** `show_rows`: list the top rows of the first metric, 1 to `MAX_SHOW_ROWS` (TOOLS-5); 0 lists none. Accepted since 0.99.15, not declared yet. */
   showRows?: number;
   /** `join_pages`: false reads a PDF table page by page, not joined across pages (TOOLS-7). Accepted since 0.99.15. */
   joinPages?: boolean;
@@ -92,6 +93,8 @@ export type AggregateGroup = {
   values: Record<string, number | string | null>;
   /** The lines of the group's first rows. */
   lines: number[];
+  /** For each `min` and `max` metric, the lines of the rows that hold its value, every tied row up to 5 (TOOLS-5). New in 0.99.15. */
+  extremes?: Record<string, number[]>;
 };
 
 export type AggregateResult = {
@@ -122,6 +125,8 @@ export type AggregateResult = {
   compared?: Array<{ column: string; op: FilterOp; with: string }>;
   /** What the areas of 0.99.15 report, each only when it has something to say (src/table-*.ts). */
   totals?: TotalsReport;
+  /** `show_rows`: the top rows by the first metric (TOOLS-5). */
+  top?: TopRowsReport;
   dates?: DatesReport;
   numbers?: NumbersReport;
   joins?: JoinsReport;
@@ -129,7 +134,7 @@ export type AggregateResult = {
 };
 
 type Metric = { name: string; op: AggregateOp; column?: ColumnRef };
-type GroupState = { key: Record<string, string>; count: number; sums: NumberSum[]; minimums: Array<number | string | undefined>; maximums: Array<number | string | undefined>; distinct: Array<Set<string> | undefined>; lines: number[] };
+type GroupState = { key: Record<string, string>; count: number; sums: NumberSum[]; minimums: Array<number | string | undefined>; maximums: Array<number | string | undefined>; extremes: Array<ExtremeLines | undefined>; distinct: Array<Set<string> | undefined>; lines: number[] };
 
 /**
  * Reads the rows of one table and aggregates them. Throws an error the model can act on: no table,
@@ -164,6 +169,8 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   let groupColumns: ColumnRef[] = [];
   let metrics: Metric[] = [];
   let totals: TotalsClassifier | undefined;
+  let top: TopRows | undefined;
+  let topInOrder = false;
   const groups = new Map<string, GroupState>();
   let rowsRead = 0;
   let rowsMatched = 0;
@@ -196,13 +203,22 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       return { name: `${op}:${column.name}`, op, column };
     });
     notNumbers = metrics.map(() => 0);
+    if (request.showRows) {
+      const first = metrics[0]!;
+      const ranked = first.column && (first.op === "sum" || first.op === "avg" || first.op === "min" || first.op === "max");
+      top = new TopRows(request.showRows, ranked ? first.name : "the order of the table", ranked ? (first.op === "min" ? "min" : "max") : "table", columns);
+      topInOrder = !ranked;
+    }
     totals = createTotalsClassifier({
       meta: source.meta,
       kind,
       header: columns,
-      metricColumns: metrics.flatMap((metric) => (metric.column && metric.op !== "count_distinct" ? [metric.column.index] : [])),
+      metricColumns: metrics.flatMap((metric) => (metric.column ? [metric.column.index] : [])),
+      sumColumns: metrics.flatMap((metric) => (metric.column && metric.op === "sum" ? [metric.column.index] : [])),
       groupColumns: groupColumns.map((column) => column.index),
       includeTotalRows: request.includeTotalRows === true,
+      passes: (entry) => filters.every((filter) => matchesFilter(entry.cells, filter, dates)),
+      filtered: filters.length > 0,
     });
   };
 
@@ -297,6 +313,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         sums: metrics.map(() => new NumberSum()),
         minimums: metrics.map(() => undefined),
         maximums: metrics.map(() => undefined),
+        extremes: metrics.map((metric) => (metric.op === "min" || metric.op === "max" ? new ExtremeLines() : undefined)),
         distinct: metrics.map((metric) => (metric.op === "count_distinct" ? new Set<string>() : undefined)),
         lines: [],
       };
@@ -304,6 +321,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     }
     group.count++;
     if (group.lines.length < CITED_LINES) group.lines.push(line);
+    if (topInOrder) top!.offer(row, line, undefined);
     metrics.forEach((metric, index) => {
       if (!metric.column) return;
       const raw = cell(metric.column);
@@ -328,10 +346,14 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         const text = metric.op === "min" || metric.op === "max" ? dates.extreme(raw, metric.column.index) : undefined;
         if (text !== undefined) {
           const current = metric.op === "min" ? group!.minimums[index] : group!.maximums[index];
-          if (current === undefined || (typeof current === "string" && (metric.op === "min" ? text < current : text > current))) {
+          const replaced = current === undefined || (typeof current === "string" && (metric.op === "min" ? text < current : text > current));
+          if (replaced) {
             if (metric.op === "min") group!.minimums[index] = text;
             else group!.maximums[index] = text;
           }
+          // The row that holds the extreme is kept, to cite (TOOLS-5).
+          group!.extremes[index]?.note(line, replaced, text === current);
+          if (index === 0) top?.offer(row, line, text);
           return;
         }
         notNumbers[index]!++;
@@ -340,8 +362,14 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       group!.sums[index]!.add(number, raw);
       const minimum = group!.minimums[index];
       const maximum = group!.maximums[index];
-      if (minimum === undefined || (typeof minimum === "number" && number < minimum)) group!.minimums[index] = number;
-      if (maximum === undefined || (typeof maximum === "number" && number > maximum)) group!.maximums[index] = number;
+      const lower = minimum === undefined || (typeof minimum === "number" && number < minimum);
+      const higher = maximum === undefined || (typeof maximum === "number" && number > maximum);
+      if (lower) group!.minimums[index] = number;
+      if (higher) group!.maximums[index] = number;
+      // The row that holds the extreme is kept, to cite (TOOLS-5).
+      if (metric.op === "min") group!.extremes[index]!.note(line, lower, number === minimum);
+      else if (metric.op === "max") group!.extremes[index]!.note(line, higher, number === maximum);
+      if (index === 0) top?.offer(row, line, number);
     });
   };
 
@@ -364,6 +392,11 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       ? `No table ${JSON.stringify(String(wantedTable))} in this file: it has ${tableNumber} ${kind === "sheets" ? (tableNumber === 1 ? "sheet" : "sheets") : tableNumber === 1 ? "table" : "tables"}. Name a sheet or give a number from 1 to ${tableNumber}.`
       : "The table is empty.");
   }
+  /** The lines of each `min` and `max` metric's rows (TOOLS-5), when any. */
+  const extremesOf = (group: GroupState): Pick<AggregateGroup, "extremes"> => {
+    const extremes = metrics.flatMap((metric, index) => (group.extremes[index]?.lines.length ? [[metric.name, group.extremes[index]!.lines] as const] : []));
+    return extremes.length > 0 ? { extremes: Object.fromEntries(extremes) } : {};
+  };
   const results: AggregateGroup[] = [...groups.values()].map((group) => ({
     key: group.key,
     count: group.count,
@@ -376,6 +409,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       return [metric.name, extreme === undefined ? null : typeof extreme === "number" ? tidy(extreme) : extreme];
     })),
     lines: group.lines,
+    ...extremesOf(group),
   }));
   const firstMetric = metrics[0]!;
   const valueOf = (group: AggregateGroup) => {
@@ -410,6 +444,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     notNumbers: Object.fromEntries(metrics.flatMap((metric, index) => (notNumbers[index]! > 0 && (metric.op === "sum" || metric.op === "avg" || metric.op === "min" || metric.op === "max") ? [[metric.name, notNumbers[index]!]] : []))),
     ...(filters.some((filter) => filter.against) ? { compared: filters.flatMap((filter) => (filter.against ? [{ column: filter.column.name, op: filter.op, with: filter.against.name }] : [])) } : {}),
     ...(totalsReport ? { totals: totalsReport } : {}),
+    ...(top ? { top: top.report() } : {}),
     ...(datesReport ? { dates: datesReport } : {}),
     ...(numbersReport ? { numbers: numbersReport } : {}),
     ...(joinsReport ? { joins: joinsReport } : {}),

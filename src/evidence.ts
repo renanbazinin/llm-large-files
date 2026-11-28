@@ -102,11 +102,19 @@ export function evidenceOf(call: ToolCall, result: ToolResult): Evidence | undef
       return { ...withRanges(lines, []), whole: true, ...(typeof call.args.task === "string" ? { query: call.args.task } : {}) };
     }
     case TOOL_NAMES.aggregate: {
-      // The rows read are all of the table; what can be cited is the header and each group's first rows.
-      const groups = (Array.isArray(result.groups) ? result.groups : []) as Array<{ lines?: unknown }>;
-      const lines = groups.flatMap((group) => (Array.isArray(group.lines) ? group.lines.filter((line): line is number => typeof line === "number") : []));
+      // The rows read are all of the table; what can be cited is the header and each group's first
+      // rows, and since 0.99.15 the rows the result lists: those of each minimum and maximum
+      // (TOOLS-5), the top rows, and the total rows left out, possible or printed (TOOLS-1).
+      const numbers = (value: unknown): number[] => (Array.isArray(value) ? value.filter((line): line is number => typeof line === "number") : []);
+      const linesOf = (value: unknown): number[] => (Array.isArray(value) ? value.flatMap((entry) => (entry && typeof entry === "object" && typeof (entry as { line?: unknown }).line === "number" ? [(entry as { line: number }).line] : [])) : []);
+      const groups = (Array.isArray(result.groups) ? result.groups : []) as Array<{ lines?: unknown; extreme_lines?: unknown }>;
+      const lines = groups.flatMap((group) => [
+        ...numbers(group.lines),
+        ...(group.extreme_lines && typeof group.extreme_lines === "object" ? Object.values(group.extreme_lines).flatMap(numbers) : []),
+      ]);
+      const listed = [result.total_rows_left_out, result.total_rows_counted, result.possible_total_rows, result.printed_total_check, result.top_rows].flatMap(linesOf);
       const header = typeof result.header_line === "number" && result.header_line > 0 ? [result.header_line] : [];
-      return withRanges([...header, ...lines].map((line): NumberRange => [line, line]), []);
+      return withRanges([...header, ...lines, ...listed].map((line): NumberRange => [line, line]), []);
     }
     case TOOL_NAMES.view:
       return withRanges([], defined([rangeOf(result.pages)]));
@@ -130,6 +138,8 @@ const KEPT_ITEMS = 20;
  */
 const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short"] as const;
 const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short"] as const;
+/** The fields of an `aggregate_table` result on total rows that its stand-in keeps (since 0.99.15, TOOLS-1): at most 20 rows each. */
+const KEPT_TOTALS_FIELDS = ["total_rows_left_out", "total_rows_left_out_count", "total_rows_counted", "total_rows_counted_count", "printed_total_check"] as const;
 
 /** The fields of `names` that `result` has, as they are. */
 const fieldsOf = (result: ToolResult, names: readonly string[]): ToolResult => Object.fromEntries(names.filter((name) => result[name] !== undefined).map((name) => [name, result[name]]));
@@ -195,6 +205,8 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.rows_matched === "number" ? { rows_matched: result.rows_matched } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
         ...(Array.isArray(result.groups) ? { groups: result.groups.slice(0, KEPT_GROUPS) } : {}),
+        // What the table itself prints as its totals, and the rows left out as totals (since 0.99.15).
+        ...fieldsOf(result, KEPT_TOTALS_FIELDS),
         note: "This result was shown to you earlier and was shortened to make room: the largest groups are kept. Run aggregate_table again for the others.",
       };
     case TOOL_NAMES.analyze: {

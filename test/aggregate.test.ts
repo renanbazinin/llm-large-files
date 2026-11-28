@@ -34,8 +34,9 @@ describe("aggregateTable", () => {
     expect(result.columns).toEqual(["Region", "Month", "Customer", "Revenue"]);
     expect(result.rowsRead).toBe(6);
     expect(result.groups).toEqual([
-      { key: { Region: "East" }, count: 3, values: { count: 3, "sum:Revenue": 2500.5, "avg:Revenue": 833.5, "max:Revenue": 1200.5 }, lines: [2, 4, 6] },
-      { key: { Region: "West" }, count: 2, values: { count: 2, "sum:Revenue": 800, "avg:Revenue": 400, "max:Revenue": 900 }, lines: [3, 8] },
+      // The row of each maximum, to cite (TOOLS-5, since 0.99.15).
+      { key: { Region: "East" }, count: 3, values: { count: 3, "sum:Revenue": 2500.5, "avg:Revenue": 833.5, "max:Revenue": 1200.5 }, lines: [2, 4, 6], extremes: { "max:Revenue": [2] } },
+      { key: { Region: "West" }, count: 2, values: { count: 2, "sum:Revenue": 800, "avg:Revenue": 400, "max:Revenue": 900 }, lines: [3, 8], extremes: { "max:Revenue": [3] } },
       { key: { Region: "North" }, count: 1, values: { count: 1, "sum:Revenue": null, "avg:Revenue": null, "max:Revenue": null }, lines: [5] },
     ]);
     expect(result.notNumbers).toEqual({ "sum:Revenue": 1, "avg:Revenue": 1, "max:Revenue": 1 });
@@ -135,9 +136,10 @@ describe("a filter whose value names a column (0.10.0)", () => {
     const table = "Department,Total,Grade\nSales,10,A\nTotal,30,C\nSupport,20,B\n";
     // A summary row whose label is also a column's name.
     expect((await aggregateTable(doc("csv", table), { filters: [{ column: "Department", op: "!=", value: "Total" }] })).rowsMatched).toBe(2);
-    expect((await aggregateTable(doc("csv", table), { filters: [{ column: "Department", op: "contains", value: "total" }] })).rowsMatched).toBe(1);
+    // Since 0.99.15 the row "Total" is a total row, left out unless include_total_rows keeps it (TOOLS-1).
+    expect((await aggregateTable(doc("csv", table), { filters: [{ column: "Department", op: "contains", value: "total" }], includeTotalRows: true })).rowsMatched).toBe(1);
     // A letter is a value when the column is named by its name: grades from B on.
-    expect((await aggregateTable(doc("csv", table), { filters: [{ column: "Grade", op: ">=", value: "B" }] })).rowsMatched).toBe(2);
+    expect((await aggregateTable(doc("csv", table), { filters: [{ column: "Grade", op: ">=", value: "B" }], includeTotalRows: true })).rowsMatched).toBe(2);
     // A number is a value, even where years name the columns.
     expect((await aggregateTable(doc("pdf", "| Region | 2024 | 2025 |\n| East | 10 | 12 |\n| West | 5 | 6 |"), { filters: [{ column: "2025", op: ">", value: 2024 }] })).rowsMatched).toBe(0);
   });
