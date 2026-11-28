@@ -11,7 +11,8 @@ import type { DocumentFormat, DocumentMeta } from "./types.js";
  *   notes, values as Excel formats them, files read in part (`partial`), `filledCells`,
  *   `totalHints`, `textNumberCells` and `formulaZeros`;
  * - DOCX 2: the cells of a table's vertical merges filled down (`filledCells`);
- * - PDF 2: tables joined across pages (`tableJoins`), its text unchanged.
+ * - PDF 2: tables joined across pages (`tableJoins`) and the table rows below a gap on their page
+ *   (`tableGaps`, decision 39), its text unchanged.
  * src/locators.ts keeps its own table of the versions it knows (`KNOWN_TEXT_VERSIONS`), which a
  * test holds equal to this one: a format's version is raised there once its locators read the new text.
  */

@@ -16,6 +16,7 @@ import { ISO_DATE } from "./table-dates.js";
 import { parseNumber, tidy } from "./table-numbers.js";
 import { cellLookup } from "./meta-fields.js";
 import { tableJoinsFor, type TableJoins } from "./table-joins.js";
+import { TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
 import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
 import { valueKey } from "./table-numbers.js";
 import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
@@ -63,11 +64,14 @@ class TableWalker {
 
   private readonly joiner: LineJoiner | undefined;
   private readonly joins: TableJoins | undefined;
+  /** A new `| cell |` table where a label-only row or a gap is followed by a repeated header, as `aggregate_table` reads them (decision 39). */
+  private readonly splitter: TableSplitter | undefined;
 
   /** `onRow` gets each row with its line, and returns false for a row it leaves out (a total row): not counted in `rows`. */
   constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[], line: number) => boolean, meta?: DocumentMeta) {
     this.joiner = meta ? new LineJoiner(meta) : undefined;
     this.joins = meta && kind === "pipes" ? tableJoinsFor(meta, undefined) : undefined;
+    this.splitter = kind === "pipes" ? new TableSplitter(meta) : undefined;
   }
 
   line(text: string, line: number): void {
@@ -83,6 +87,7 @@ class TableWalker {
 
   end(): void {
     this.joiner?.flush((joined, at) => this.logical(joined, at));
+    this.splitter?.flush(this.pipeRow);
     if (this.kind === "csv") {
       if (this.separator === undefined && this.firstLines.length > 0) this.startCsv();
       if (this.open) {
@@ -152,13 +157,26 @@ class TableWalker {
     const trimmed = text.trim();
     if (!(trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|"))) {
       // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
-      if (this.current && this.joins?.bridges(line)) return;
+      if (this.current && this.joins?.bridges(line)) {
+        this.splitter?.bridge(this.pipeRow);
+        return;
+      }
+      this.splitter?.reset(this.pipeRow);
       this.close();
       return;
     }
     if (!this.current) this.start(`table ${this.tables.length + 1}`, line);
-    if (!SEPARATOR_ROW.test(trimmed)) this.row(cellsOf(trimmed), line);
+    if (SEPARATOR_ROW.test(trimmed)) return;
+    const cells = cellsOf(trimmed);
+    if (this.splitter) this.splitter.push({ cells, line, text: trimmed }, this.pipeRow);
+    else this.row(cells, line);
   }
+
+  /** A row of a `| cell |` table, and the new table that starts at it (decision 39). */
+  private readonly pipeRow = (row: SplitRow, at?: TableSplit): void => {
+    if (at) this.start(`table ${this.tables.length + 1}`, row.line);
+    this.row(row.cells, row.line);
+  };
 
   private csvLine(text: string, line: number): void {
     if (this.separator === undefined) {

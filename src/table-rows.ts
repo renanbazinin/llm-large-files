@@ -7,13 +7,16 @@
 // - `TableJoins` (src/table-joins.ts): the lines between two parts of a PDF table joined across
 //   pages, skipped so that the table goes on (TOOLS-7);
 // - `chooseTable`: the sheet or table a request names (TOOLS-4);
-// - `TableRow.hidden`: a workbook row the extractor marks "Row N (hidden):" (TXT-5).
+// - `TableRow.hidden`: a workbook row the extractor marks "Row N (hidden):" (TXT-5);
+// - `TableSplitter` (src/table-splits.ts): a new `| cell |` table where a label-only row or a gap is
+//   followed by a repeated header (decision 39).
 import { DocumentTextError } from "./errors.js";
 import type { DocumentMeta } from "./types.js";
 import { scanSource, type DocumentSource } from "./search.js";
 import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
 import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableJoins } from "./table-joins.js";
+import { splitResultFields, TableSplitter, type SplitReport, type SplitRow, type TableSplit } from "./table-splits.js";
 
 /** Columns a row may have, at most: past it, the rest are left out. */
 export const MAX_COLUMNS = 1_024;
@@ -486,6 +489,8 @@ export type RowsReport = {
   /** The columns the sheet's autoFilter filters by ("B, D"), when it has criteria. */
   filtering?: string;
   hidden?: { rows: number; visible: number; values: Record<string, number | string | null> };
+  /** The `| cell |` table read starts or ends where a new table starts in its run of rows (decision 39). */
+  split?: SplitReport;
 };
 
 /**
@@ -586,6 +591,7 @@ export function rowsResultFields(report: RowsReport | undefined, meta: DocumentM
     if (report?.filtering) fields.filter_active = report.filtering;
     fields.hidden_note = `${count(hidden.rows)} of the rows matched ${hidden.rows === 1 ? "is" : "are"} hidden in Excel ("(hidden)" in their line)${report?.filtering ? `, by the sheet's filter on column ${report.filtering}` : ""}. They are counted in the metrics, as Excel's SUM counts them; without_hidden_rows gives the numbers without them, as Excel shows them on the sheet (its status bar, SUBTOTAL). Say which one you give.`;
   }
+  Object.assign(fields, splitResultFields(report?.split));
   return fields;
 }
 
@@ -639,12 +645,39 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     if (chosen) sink.end();
   };
 
+  // Pipe tables: a new table where a label-only row or a gap is followed by a repeated header
+  // (decision 39), and the splits next to the table chosen, for the result.
+  const splitter = kind === "pipes" ? new TableSplitter(source.meta) : undefined;
+  const split: SplitReport = {};
+  const startPipeTable = () => {
+    tableNumber++;
+    chosen = sink.open() && chooseTable(wanted, tableNumber, `table ${tableNumber}`);
+    if (chosen) chosenTitle = `table ${tableNumber}`;
+  };
+  const pipeRow = (row: SplitRow, at?: TableSplit) => {
+    if (at) {
+      if (chosen) split.after = { table: tableNumber + 1, ...at };
+      endTable();
+      startPipeTable();
+      if (chosen) split.before = { table: tableNumber - 1, ...at };
+    }
+    if (!chosen) {
+      elsewhere?.(row.text);
+      return;
+    }
+    sink.row({ cells: row.cells, line: row.line });
+  };
+
   const pipeLine = (text: string, line: number) => {
     const trimmed = text.trim();
     const isRow = trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 1;
     if (!isRow) {
       // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
-      if (inPipeTable && joins?.bridges(line, chosen)) return;
+      if (inPipeTable && joins?.bridges(line, chosen)) {
+        splitter?.bridge(pipeRow);
+        return;
+      }
+      splitter?.reset(pipeRow);
       endTable();
       inPipeTable = false;
       chosen = false;
@@ -652,16 +685,15 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     }
     if (!inPipeTable) {
       inPipeTable = true;
-      tableNumber++;
-      chosen = sink.open() && chooseTable(wanted, tableNumber, `table ${tableNumber}`);
-      if (chosen) chosenTitle = `table ${tableNumber}`;
+      startPipeTable();
     }
-    if (!chosen) {
-      elsewhere?.(trimmed);
+    if (SEPARATOR_ROW.test(trimmed)) {
+      if (!chosen) elsewhere?.(trimmed);
       return;
     }
-    if (SEPARATOR_ROW.test(trimmed)) return;
-    sink.row({ cells: pipeCells(trimmed), line });
+    const row = { cells: pipeCells(trimmed), line, text: trimmed };
+    if (splitter) splitter.push(row, pipeRow);
+    else pipeRow(row);
   };
 
   // A workbook's sheet asked for is found by its name first (TOOLS-4): the names are known before
@@ -745,6 +777,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     for (let local = 1; local <= count; local++) joiner.push(chunk.lines.line(local), chunk.firstLine + local - 1, feedLine);
   }, signal);
   joiner.flush(feedLine);
+  splitter?.flush(pipeRow);
   if (kind === "csv" && separator === undefined && firstLines.length > 0) startCsv();
   if (kind === "csv" && open) {
     const started = open.line;
@@ -753,6 +786,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     sink.row({ cells: fields, line: started });
   }
   const joined = joiner.report();
-  const report: RowsReport | undefined = joined || chosenSheet !== undefined ? { ...joined, ...(chosenSheet !== undefined ? { sheet: chosenSheet } : {}), ...(filtering ? { filtering } : {}) } : undefined;
+  const splits = split.before || split.after ? { split } : {};
+  const report: RowsReport | undefined = joined || chosenSheet !== undefined || splits.split ? { ...joined, ...(chosenSheet !== undefined ? { sheet: chosenSheet } : {}), ...(filtering ? { filtering } : {}), ...splits } : undefined;
   return { kind, tables: tableNumber, title: chosenTitle, ...(report ? { report } : {}) };
 }

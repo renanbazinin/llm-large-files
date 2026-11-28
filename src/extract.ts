@@ -334,6 +334,8 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
     const geometry: PageGeometry[] = [];
     /** Each page's size and its highest and lowest tables, for the tables joined across pages (TOOLS-7). */
     const shapes: Array<Omit<JoinPage, "lines"> | undefined> = [];
+    /** Each page's table rows below a gap, as indexes of the lines of its text (decision 39). */
+    const pageGaps: number[][] = [];
     // The lines set larger than the body: the outline of a PDF whose text gives few headings (0.10.0).
     const headingFinder = new PdfHeadingFinder();
     /** The page objects read so far: a page tree that lists one page twice is refused. */
@@ -358,15 +360,24 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
       headingFinder.addPage(number, items);
       let text = "";
       let found: LayoutBox[] = [];
+      let gaps: number[] = [];
       if (tables) {
         try {
-          ({ text, tables: found } = layoutPage(items, transform));
+          ({ text, tables: found, gaps } = layoutPage(items, transform));
         } catch {
           // Unusual geometry must never lose a page: fall back to the plain order.
           text = plainPageText(items);
+          found = [];
+          gaps = [];
         }
       } else {
         text = plainPageText(items);
+      }
+      // The lines the trim takes off the top move the rows below a gap up.
+      if (gaps.length > 0) {
+        const lead = text.slice(0, text.length - text.trimStart().length);
+        const removed = lead.split("\n").length - 1;
+        gaps = gaps.map((line) => line - removed).filter((line) => line >= 0);
       }
       text = text.trim();
       if (text) hasText = true;
@@ -374,6 +385,7 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
       textBytes += utf8Bytes(text);
       if (textBytes > textLimit) throw tooMuchText();
       texts.push(text);
+      pageGaps.push(gaps);
       geometry.push({ view: page.view, transform, tables: found });
       try {
         shapes.push(found.length > 0 ? joinShapes(found, items, page.view, transform) : undefined);
@@ -401,18 +413,19 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
     looked.rethrow();
     const pages = texts.map((text, index) => `--- Page ${index + 1} ---\n${pictured?.[index] ? `${PICTURE_ON_PAGE}\n` : ""}${text ? ownLines(text) : PAGE_WITHOUT_TEXT}`);
     const headings = headingFinder.headings();
-    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}), ...pageFindings(texts, shapes, pictured) };
+    return { text: pages.join("\n\n"), pages: document.numPages, ...(headings.length > 0 ? { headings } : {}), ...pageFindings(texts, shapes, pictured, pageGaps) };
   };
 }
 
 /**
  * What a PDF's pages tell besides their text, as lines of the text the extractor returns (each
  * page is "--- Page N ---", the picture note when the page has one, then its text, and a blank line
- * before the next page): the tables that run on across pages (`tableJoins`, TOOLS-7) and the
- * running headers and footers (`runningLines`, FMT-31). The text itself is not changed.
+ * before the next page): the tables that run on across pages (`tableJoins`, TOOLS-7), the running
+ * headers and footers (`runningLines`, FMT-31), and the table rows below a gap on their page
+ * (`tableGaps`, decision 39: `gaps` gives each page's, as indexes of the lines of its text, as
+ * `layoutPage` finds them). The text itself is not changed.
  */
-export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omit<JoinPage, "lines"> | undefined>, pictured: readonly boolean[] | undefined): Pick<ExtractedText, "tableJoins" | "runningLines"> {
-  if (texts.length < 2) return {};
+export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omit<JoinPage, "lines"> | undefined>, pictured: readonly boolean[] | undefined, gaps?: ReadonlyArray<readonly number[]>): Pick<ExtractedText, "tableJoins" | "runningLines" | "tableGaps"> {
   const lines = texts.map((text) => (text ? text.split("\n") : []));
   // The line of the text where each page's own text starts.
   const starts: number[] = [];
@@ -422,6 +435,10 @@ export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omi
     starts.push(line + head);
     line += head + Math.max(1, lines[index]!.length) + 1;
   });
+  // Past the most lines kept, the rest are left out: those rows only lose the gap rule.
+  const tableGaps = (gaps ?? []).flatMap((page, index) => (index < texts.length ? page.filter((at) => at < lines[index]!.length).map((at) => starts[index]! + at) : [])).slice(0, MAX_META_LINES);
+  const gapped = tableGaps.length > 0 ? { tableGaps } : {};
+  if (texts.length < 2) return gapped;
   const running = new RunningLines(lines);
   const tableJoins = decidePageJoins(lines.map((page, index) => ({ lines: page, ...shapes[index] })), running)
     .slice(0, MAX_META_LINES)
@@ -430,7 +447,7 @@ export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omi
   // Past the most lines kept, none are: cut, the later pages' headers would be counted as matches
   // and the earlier ones' apart (since 0.99.15's review).
   const runningLines = found.length <= MAX_META_LINES ? found : [];
-  return { ...(tableJoins.length > 0 ? { tableJoins } : {}), ...(runningLines.length > 0 ? { runningLines } : {}) };
+  return { ...(tableJoins.length > 0 ? { tableJoins } : {}), ...(runningLines.length > 0 ? { runningLines } : {}), ...gapped };
 }
 
 export const defaultExtractors: Record<DocumentFormat, Extractor> = {
