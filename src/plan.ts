@@ -390,7 +390,7 @@ const SEARCH_LINES = [
   "- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.",
   "- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.",
 ];
-const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row, and its numbers are exact. Do not add numbers up from rows you read.";
+const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.";
 const READ_LINE = "- read_document reads a line range. Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";

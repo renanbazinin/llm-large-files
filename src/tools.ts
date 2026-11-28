@@ -74,6 +74,8 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         order: { type: "string", enum: ["first", "last"], description: "exact/regex only: \"last\" shows the last max_results matching lines (in file order) instead of the first. Defaults to \"first\"." },
         group_by: { type: "string", enum: [...GROUP_BY_VALUES], description: "exact/regex only: count the matching lines by group instead of showing them. \"capture\": by the text of the regex's first (group); \"minute\", \"hour\", \"day\": by the timestamp on the line; \"shape\": by the line with its numbers, IDs and quoted values taken out." },
         whole_word: { type: "boolean", description: "exact only: match the text only as a whole word, not inside a longer one. Defaults to false." },
+        // New in 0.99.15 (TOOLS-6, decisions 6 and 36). allow_prefixes stays undeclared.
+        include_prefixed: { type: "boolean", description: "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false." },
       },
       required: ["document_id", "query"],
     },
@@ -116,7 +118,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   },
   aggregate: {
     name: TOOL_NAMES.aggregate,
-    description: "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+    description: "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
     parameters: {
       type: "object",
       properties: {
@@ -126,7 +128,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         group_by: { type: "array", items: { type: "string" }, description: "Up to 3 columns to group the rows by. A date column may end in \":year\", \":month\" or \":day\": \"Date:month\"." },
         filters: {
           type: "array",
-          description: "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+          description: "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
           items: {
             type: "object",
             properties: {
@@ -140,6 +142,11 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         order_by: { type: "string", enum: ["metric", "key"], description: "\"metric\" (the default): the largest value of the first metric first; \"key\": by the values grouped by, in order (dates and months in time order)." },
         limit: { type: "integer", description: `Groups to show, up to ${MAX_SHOWN_GROUPS} (default 50).` },
         header_rows: { type: "integer", description: "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row." },
+        // New in 0.99.15 (decision 32): TOOLS-1, TOOLS-5, TOOLS-7 and TOOLS-2 (decision 35's wording).
+        include_total_rows: { type: "boolean", description: "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false." },
+        show_rows: { type: "integer", description: `Also list this many rows (up to ${MAX_SHOW_ROWS}): those with the largest value of the first metric's column, the smallest for min.` },
+        join_pages: { type: "boolean", description: "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true." },
+        date_order: { type: "string", enum: [...DATE_ORDERS], description: "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how." },
       },
       required: ["document_id"],
     },

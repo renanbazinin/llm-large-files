@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type DocumentStore } from "llm-large-files";
 import { fakeModel, says, serviceLog, utf8 } from "llm-large-files/testing";
+import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
 
 const CLOCK = () => new Date("2026-11-20T08:00:00.000Z");
 /** The SHA-256 of the first request of the question below, as 0.99.12 sent it (93,283 bytes). */
@@ -75,7 +76,8 @@ async function question(setup: Awaited<ReturnType<typeof library>>, documentIds 
     ...extra,
   });
   counts.counting = false;
-  const body = JSON.stringify(model.requests[0]);
+  // The parameters 0.99.15 declares are taken out, so the rest is compared with 0.99.12's bytes.
+  const body = JSON.stringify(withoutDeclaredIn09915(model.requests[0]));
   return { result, roundTrips: atFirst!.ticks, calls: atFirst!.calls, largestBatch: counts.largestBatch, sha256: createHash("sha256").update(body).digest("hex"), bytes: Buffer.byteLength(body) };
 }
 

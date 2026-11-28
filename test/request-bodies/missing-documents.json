@@ -87,6 +87,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -284,6 +288,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [

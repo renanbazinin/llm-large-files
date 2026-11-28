@@ -11,7 +11,7 @@
             "messages": [
               {
                 "role": "system",
-                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
+                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
               },
               {
                 "role": "user",
@@ -86,6 +86,10 @@
                       "whole_word": {
                         "type": "boolean",
                         "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                      },
+                      "include_prefixed": {
+                        "type": "boolean",
+                        "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                       }
                     },
                     "required": [
@@ -146,7 +150,7 @@
                 "type": "function",
                 "function": {
                   "name": "aggregate_table",
-                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                   "parameters": {
                     "type": "object",
                     "properties": {
@@ -174,7 +178,7 @@
                       },
                       "filters": {
                         "type": "array",
-                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                         "items": {
                           "type": "object",
                           "properties": {
@@ -223,6 +227,26 @@
                       "header_rows": {
                         "type": "integer",
                         "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                      },
+                      "include_total_rows": {
+                        "type": "boolean",
+                        "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                      },
+                      "show_rows": {
+                        "type": "integer",
+                        "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                      },
+                      "join_pages": {
+                        "type": "boolean",
+                        "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                      },
+                      "date_order": {
+                        "type": "string",
+                        "enum": [
+                          "day-first",
+                          "month-first"
+                        ],
+                        "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                       }
                     },
                     "required": [
@@ -280,7 +304,7 @@
             "messages": [
               {
                 "role": "system",
-                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
+                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
               },
               {
                 "role": "user",
@@ -374,6 +398,10 @@
                       "whole_word": {
                         "type": "boolean",
                         "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                      },
+                      "include_prefixed": {
+                        "type": "boolean",
+                        "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                       }
                     },
                     "required": [
@@ -434,7 +462,7 @@
                 "type": "function",
                 "function": {
                   "name": "aggregate_table",
-                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                   "parameters": {
                     "type": "object",
                     "properties": {
@@ -462,7 +490,7 @@
                       },
                       "filters": {
                         "type": "array",
-                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                         "items": {
                           "type": "object",
                           "properties": {
@@ -511,6 +539,26 @@
                       "header_rows": {
                         "type": "integer",
                         "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                      },
+                      "include_total_rows": {
+                        "type": "boolean",
+                        "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                      },
+                      "show_rows": {
+                        "type": "integer",
+                        "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                      },
+                      "join_pages": {
+                        "type": "boolean",
+                        "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                      },
+                      "date_order": {
+                        "type": "string",
+                        "enum": [
+                          "day-first",
+                          "month-first"
+                        ],
+                        "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                       }
                     },
                     "required": [
@@ -573,7 +621,7 @@
             "messages": [
               {
                 "role": "system",
-                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
+                "content": "Be brief.\n\nSome attached files are too large for your context: \"sales.csv\" (document_id sales-1); \"app.log\" (document_id log-1).\nYou see only a summary card for each. Read them through the tools:\n- search_document finds lines (exact or regex) or the most relevant passages (keywords).\n- To count or list what can be matched as text (a word, an ID, an error code, a log level, a pattern), use search_document in exact or regex mode: its total_matching_lines is exact.\n- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.\n- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.\n- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.\n- read_document reads a line range. Read around search hits before you rely on them.\n- get_document_overview returns the outline, log profile, and the start and end of a file.\n- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.\nYou have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.\nBase your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing."
               },
               {
                 "role": "user",
@@ -675,6 +723,10 @@
                       "whole_word": {
                         "type": "boolean",
                         "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                      },
+                      "include_prefixed": {
+                        "type": "boolean",
+                        "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                       }
                     },
                     "required": [
@@ -735,7 +787,7 @@
                 "type": "function",
                 "function": {
                   "name": "aggregate_table",
-                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                  "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                   "parameters": {
                     "type": "object",
                     "properties": {
@@ -763,7 +815,7 @@
                       },
                       "filters": {
                         "type": "array",
-                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                        "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                         "items": {
                           "type": "object",
                           "properties": {
@@ -812,6 +864,26 @@
                       "header_rows": {
                         "type": "integer",
                         "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                      },
+                      "include_total_rows": {
+                        "type": "boolean",
+                        "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                      },
+                      "show_rows": {
+                        "type": "integer",
+                        "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                      },
+                      "join_pages": {
+                        "type": "boolean",
+                        "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                      },
+                      "date_order": {
+                        "type": "string",
+                        "enum": [
+                          "day-first",
+                          "month-first"
+                        ],
+                        "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                       }
                     },
                     "required": [
@@ -949,6 +1021,10 @@
                       "whole_word": {
                         "type": "boolean",
                         "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                      },
+                      "include_prefixed": {
+                        "type": "boolean",
+                        "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                       }
                     },
                     "required": [
@@ -1250,6 +1326,10 @@
                       "whole_word": {
                         "type": "boolean",
                         "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                      },
+                      "include_prefixed": {
+                        "type": "boolean",
+                        "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                       }
                     },
                     "required": [

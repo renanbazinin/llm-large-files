@@ -230,6 +230,7 @@ name them.
 | `order` | `"first"` \| `"last"` | no | `"first"` | exact and regex: `"last"` shows the last `max_results` matching lines, in file order, in place of the first ones. New in 0.8.0. |
 | `group_by` | `"capture"` \| `"minute"` \| `"hour"` \| `"day"` \| `"shape"` | no | none | exact and regex: count the matching lines by group, and show none ([below](#counts-by-group-group_by)). `"capture"` needs mode `regex`. `order` and `context_lines` are ignored with it. New in 0.8.0. |
 | `whole_word` | boolean | no | `false` | exact only: match the text only as a whole word, not inside a longer one. Ignored in regex mode, where `\b` does it. New in 0.8.0. |
+| `include_prefixed` | boolean | no | `false` | Declared: "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false." New in 0.99.15. |
 
 With `from_line` or `to_line`, the counts are of the lines searched, and the result says which in
 `searched_lines` (`"1941-3000"`). In keywords mode, the passages ranked are those with at least one
@@ -481,10 +482,12 @@ in one. Its description, as the model sees it:
 > Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file:
 > a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word,
 > PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up
-> to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row:
-> use it instead of reading rows to add them up or count them. Columns are named as in the table's
-> header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows,
-> to cite.
+> to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row
+> it has (it says when a file was read in part): use it instead of reading rows to add them up or
+> count them. Columns are named as in the table's header row; a letter (C) or a number (3) works
+> too. Each group lists the lines of its first rows, to cite.
+
+Until 0.99.15 it said "as it reads every row", which a workbook read in part does not do.
 
 | Argument | Type | Required | Default | Meaning |
 |---|---|---|---|---|
@@ -492,10 +495,14 @@ in one. Its description, as the model sees it:
 | `table` | string | no | the first | A sheet's name or number in a workbook; a table's number in other files (1 is the first `\| cell \|` table). |
 | `metrics` | string[] | no | `["count"]` | `"count"`, or an operation and a column: `"sum:Revenue"`, `"avg:Price"`, `"min:Date"`, `"max:Amount"`, `"count_distinct:Customer"`. |
 | `group_by` | string[] | no | none | Up to 3 columns. A column of ISO dates may end in `:year`, `:month` or `:day` (`"Date:month"` groups 2026-03-14 under 2026-03). |
-| `filters` | `{ column, op, value }[]` | no | none | Rows kept: all must match. `op` is `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `not_contains`, `starts_with`, `empty` or `not_empty`. Two numbers compare as numbers, ISO dates and other text as text, ignoring case; a cell that is not a number is neither more nor less than a number. |
+| `filters` | `{ column, op, value }[]` | no | none | Rows kept: all must match. `op` is `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `not_contains`, `starts_with`, `empty` or `not_empty`. Two numbers compare as numbers; since 0.99.15 dates compare as dates (ISO, or day and month in the column's order), and the declaration says so (it said "ISO dates (2026-03-01) as text"); other text as text, ignoring case. A cell that is not a number is neither more nor less than a number. |
 | `order_by` | `"metric"` \| `"key"` | no | `"metric"` | The largest value of the first metric first, or the groups by their values, in order (months in time order). |
 | `limit` | integer | no | 50 | Groups shown, 1 to 200. |
 | `header_rows` | integer | no | found | The rows of the header, 0 to 5, below a title row. Leave it out: the header is found (below). |
+| `include_total_rows` | boolean | no | `false` | Declared: "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false." New in 0.99.15. |
+| `show_rows` | integer | no | none | Declared: "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min." New in 0.99.15. |
+| `join_pages` | boolean | no | `true` | Declared: "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true." New in 0.99.15. |
+| `date_order` | `"day-first"` \| `"month-first"` | no | read from the column | Declared: "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how." New in 0.99.15. |
 
 The tables it reads:
 
@@ -1047,7 +1054,8 @@ your own adds it to its system prompt). In short, it tells the model:
   (חוזה, not בחוזה) finds every form of it.";
 - since 0.8.1, when a searchable file may hold a table: "To add up, average, count or group the
   rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every
-  row, and its numbers are exact. Do not add numbers up from rows you read.";
+  row it has, and its numbers are exact. Do not add numbers up from rows you read." (until 0.99.15
+  "it reads every row");
 - to read around search hits before relying on them;
 - to use `analyze_whole_document` only when the task needs all of the file and cannot be done by
   matching text (a full summary, a timeline, items judged by meaning), and that it is slow, costly,

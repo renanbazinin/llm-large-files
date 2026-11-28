@@ -185,3 +185,37 @@ describe("alreadyShown", () => {
     expect(alreadyShown(search, { call: search, result: { ...found, redacted: true } })).toBeUndefined();
   });
 });
+
+describe("the parameters 0.99.15 declares (decision 32)", () => {
+  const [search, aggregate] = declarationsFor(["search_document", "aggregate_table"]) as Array<{ description: string; parameters: { properties: Record<string, { type: string; enum?: string[]; description?: string }> } }>;
+
+  it("declares include_total_rows, show_rows, join_pages and date_order on aggregate_table, after header_rows", () => {
+    const properties = aggregate!.parameters.properties;
+    expect(Object.keys(properties).slice(-5)).toEqual(["header_rows", "include_total_rows", "show_rows", "join_pages", "date_order"]);
+    expect(properties.include_total_rows!.type).toBe("boolean");
+    expect(properties.show_rows!.type).toBe("integer");
+    expect(properties.show_rows!.description).toContain("up to 50");
+    expect(properties.join_pages!.type).toBe("boolean");
+    expect(properties.date_order).toMatchObject({ type: "string", enum: ["day-first", "month-first"] });
+  });
+
+  it("says to pass date_order only on an explicit clue, never from the language of the question (decision 35)", () => {
+    const words = aggregate!.parameters.properties.date_order!.description!;
+    expect(words).toMatch(/^Pass it only when the document \(a header, a note\) or the user's question says how its dates are written/);
+    expect(words).toContain("never from the language of the question");
+    expect(words).toContain("read from the column's values");
+  });
+
+  it("no longer says that dates compare as text, nor that every row of a file read in part is read", () => {
+    expect(aggregate!.parameters.properties.filters!.description).not.toContain("as text");
+    expect(aggregate!.parameters.properties.filters!.description).toContain("dates as dates");
+    expect(aggregate!.description).toContain("it reads every row it has (it says when a file was read in part)");
+  });
+
+  it("declares include_prefixed on search_document, after whole_word, and not allow_prefixes", () => {
+    const properties = search!.parameters.properties;
+    expect(Object.keys(properties).slice(-2)).toEqual(["whole_word", "include_prefixed"]);
+    expect(properties.include_prefixed!.type).toBe("boolean");
+    expect(properties).not.toHaveProperty("allow_prefixes");
+  });
+});
