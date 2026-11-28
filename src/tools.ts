@@ -200,15 +200,18 @@ function flag(value: unknown): boolean {
 }
 
 /**
- * A boolean given by the model that is read only when it is one: true for what `flag` reads as on,
- * false for `false`, 0, "false" or "0" (in any case), and undefined for anything else, which is
- * then taken as not given. For `join_pages`, the one boolean on by default: read by `flag`, a
- * "yes" turned it off.
+ * A boolean given by the model that is read only when it is one: true for `true`, 1 and "true",
+ * "1", "yes", "on" or "y"; false for `false`, 0 and "false", "0", "no", "off" or "n" (trimmed, in
+ * any case); undefined for anything else, which is then taken as not given. For `join_pages`, the
+ * one boolean on by default: read by `flag`, a "yes" turned it off, and read by `flag` alone, a
+ * "no" turned it on (0.99.15's verification fixes).
  */
 function strictFlag(value: unknown): boolean | undefined {
-  if (flag(value)) return true;
+  if (value === true || value === 1) return true;
   if (value === false || value === 0) return false;
-  return typeof value === "string" && /^\s*(?:false|0)\s*$/i.test(value) ? false : undefined;
+  if (typeof value !== "string") return undefined;
+  if (/^\s*(?:true|1|yes|on|y)\s*$/i.test(value)) return true;
+  return /^\s*(?:false|0|no|off|n)\s*$/i.test(value) ? false : undefined;
 }
 
 /**
@@ -791,7 +794,8 @@ export function toolResultSummary(label: string, result: ToolResult): string {
     const groups = typeof result.total_groups === "number" ? ` in ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
     return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}${partial}`;
   }
-  if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}`;
+  // A keyword search of a file read in part says so too (decision 45).
+  if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}${partial}`;
   if (typeof result.rows_matched === "number") {
     const groups = typeof result.total_groups === "number" ? `, ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
     return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}${partial}`;

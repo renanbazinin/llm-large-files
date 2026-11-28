@@ -47,10 +47,11 @@ describe("the arguments 0.99.15 accepts before they are declared", () => {
     // join_pages is the one boolean on by default: read as the other flags are, "yes" turned it off.
     for (const value of [true, "true", " TRUE ", 1, "1"]) expect(aggregateRequest({ join_pages: value }), String(value)).toMatchObject({ joinPages: true });
     for (const value of [false, "false", "False", 0, "0"]) expect(aggregateRequest({ join_pages: value }), String(value)).toMatchObject({ joinPages: false });
-    for (const value of ["yes", "no", "on", 2, [], {}]) expect(aggregateRequest({ join_pages: value }), JSON.stringify(value)).toEqual({ orderBy: "metric", limit: 50 });
+    // "yes" and "on" are true, "no" and "off" false, since decision 45's rechecks (test/decide-results.test.ts).
+    for (const value of ["maybe", "t", 2, [], {}]) expect(aggregateRequest({ join_pages: value }), JSON.stringify(value)).toEqual({ orderBy: "metric", limit: 50 });
     // And keys as the call without it.
     const base = { document_id: "doc_a", metrics: ["sum:Amount"] };
-    expect(toolCallKey("aggregate_table", { ...base, join_pages: "yes" })).toBe(toolCallKey("aggregate_table", base));
+    expect(toolCallKey("aggregate_table", { ...base, join_pages: "maybe" })).toBe(toolCallKey("aggregate_table", base));
     // The other booleans are read as before: anything but true, "true" or 1 is off.
     expect(aggregateRequest({ include_total_rows: "yes" })).toMatchObject({ includeTotalRows: false });
   });

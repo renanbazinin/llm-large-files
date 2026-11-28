@@ -126,10 +126,12 @@ function readNumberOnce(raw: string): NumberReading | undefined {
   if (minus) negative = true;
   // A space (a no-break or a thin one too) or an apostrophe is read only between thousands: after
   // one to three digits, before each group of three. Taken out wherever it was, "2026 03 14" was
-  // the number 20260314, and a column of phone numbers was summed.
-  if (/[\s']/.test(text)) {
-    if (!/^\d{1,3}(?:[\s']\d{3})+(?:[.,]\d+)?$/.test(text)) return undefined;
-    text = text.replace(/[\s']/g, "");
+  // the number 20260314, and a column of phone numbers was summed. The apostrophe may be U+2019 or
+  // U+02BC, as Swiss amounts are written ("1’234.50", since 0.99.15); one before the digits
+  // ("'1500", Excel's mark of text) is no number.
+  if (/[\s'’ʼ]/.test(text)) {
+    if (!/^\d{1,3}(?:[\s'’ʼ]\d{3})+(?:[.,]\d+)?$/.test(text)) return undefined;
+    text = text.replace(/[\s'’ʼ]/g, "");
   }
   // Thousands never start with "0,": "0,500" is a half, with a decimal comma.
   if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(text)) text = text.replace(/,/g, "");

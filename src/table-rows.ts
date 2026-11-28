@@ -63,6 +63,8 @@ export const SEPARATOR_ROW = /^\|(?:\s*:?-{3,}:?\s*\|)+\s*$/;
 
 /** A sheet's heading, as src/xlsx.ts writes it: `## Sheet 2: Sales`, with " (hidden sheet)" after a hidden one. */
 export const SHEET_HEADING = /^## Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/;
+/** The mark after a hidden sheet's heading or name. */
+const HIDDEN_SHEET = / \(hidden sheet\)$/;
 
 /**
  * A workbook row line, as src/xlsx.ts writes it: `Row 7: | a | b |`, or from 0.99.15
@@ -165,8 +167,8 @@ export function noSuchSheet(sheets: number, ambiguous = false): string {
 
 /**
  * The number of the sheet a request names (TOOLS-4, decision 22), from the names of the sheets in
- * order: a sheet whose name is the one given, ignoring case; "Sheet N" (with its name after a colon,
- * or not); a number only when no sheet has that name ("2" is the sheet named "2" when there is one,
+ * order: a sheet whose name is the one given, ignoring case, with " (hidden sheet)" after it or not;
+ * "Sheet N" (with its name after a colon, or not); a number only when no sheet has that name ("2" is the sheet named "2" when there is one,
  * else the second); a part of a name only when exactly one sheet's name holds it. Otherwise an error
  * that lists the sheets as "N: name" for the model, and says only how many there are to events,
  * steps and SSE (`DocumentTextError`, principle 9). New in 0.99.15.
@@ -177,6 +179,10 @@ export function chooseSheet(wanted: string | number, names: string[]): number {
   const keys = names.map(valueKey);
   const exact = keys.indexOf(key);
   if (exact !== -1) return exact + 1;
+  // A name as aggregate_table's result gives it, with the mark of a hidden sheet after it (since
+  // 0.99.15's decision 45): found without the mark, when no sheet is named with it.
+  const unmarked = given.replace(/\s*\(hidden sheet\)$/i, "");
+  if (unmarked !== given && unmarked !== "") return chooseSheet(unmarked, names);
   const sheet = /^sheet\s*(\d+)\s*(?::\s*(.*))?$/i.exec(given);
   if (sheet) {
     const number = Number(sheet[1]);
@@ -706,7 +712,9 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     if (sheet) {
       endTable();
       tableNumber = Number(sheet[1]);
-      const title = `Sheet ${tableNumber}: ${sheet[2]}`;
+      // A hidden sheet keeps its mark in the result's table name (decision 45): with no sheet named,
+      // the first is read, hidden or not, and the result says it is hidden.
+      const title = `Sheet ${tableNumber}: ${sheet[2]}${HIDDEN_SHEET.test(text) ? " (hidden sheet)" : ""}`;
       chosen = sink.open() && tableNumber === wantedSheet;
       if (chosen) {
         chosenTitle = title;
