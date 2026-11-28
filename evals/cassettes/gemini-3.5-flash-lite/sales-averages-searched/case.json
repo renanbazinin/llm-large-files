@@ -34,17 +34,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 6607,
+   "inputTokens": 7340,
    "cachedInputTokens": 0,
-   "outputTokens": 163,
+   "outputTokens": 159,
    "thoughtTokens": 0,
-   "ms": 1194,
+   "ms": 1236,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -58,11 +59,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5057,
-     "ms": 476,
+     "estimatedInputTokens": 5434,
+     "ms": 453,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3125,
+      "inputTokens": 3514,
       "cachedInputTokens": 0,
       "outputTokens": 40,
       "thoughtTokens": 0
@@ -77,13 +78,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5404,
-     "ms": 690,
+     "estimatedInputTokens": 5727,
+     "ms": 761,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3482,
+      "inputTokens": 3826,
       "cachedInputTokens": 0,
-      "outputTokens": 123,
+      "outputTokens": 119,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -91,7 +92,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the sales data in `sales-2026.xlsx`, here is the average revenue per region:\n\n* **East:** 1,460.59 (22 transactions)\n* **South:** 1,447.91 (293 transactions)\n* **West:** 1,447.31 (294 transactions)\n* **Center:** 1,446.93 (295 transactions)\n* **North:** 1,445.22 (295 transactions)"
+   "answer": "Here is the average revenue per region, listed from highest to lowest average:\n\n1. **East**: 1,460.59 (22 rows)\n2. **South**: 1,447.91 (293 rows)\n3. **West**: 1,447.31 (294 rows)\n4. **Center**: 1,446.93 (295 rows)\n5. **North**: 1,445.22 (295 rows)"
   }
  ],
  "passed": true

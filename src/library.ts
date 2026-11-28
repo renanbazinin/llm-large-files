@@ -23,9 +23,11 @@ import type { ToolResultVerdict } from "./ask.js";
 import type { ToolCall } from "./model.js";
 import { versionToken } from "./version-token.js";
 import { createDocumentTools, TOOL_NAMES, type PageLookTurns } from "./tools.js";
+import { dateOrderOf, DEFAULT_DATE_ORDER } from "./table-dates.js";
 import type {
   AppData,
   Budget,
+  DateOrder,
   DocumentContext,
   DocumentFormat,
   DocumentMeta,
@@ -215,6 +217,14 @@ export type LargeFilesOptions = {
    * hook masked. It fails closed. Without it, `readLines` shows the stored text. New in 0.99.14.
    */
   onPreview?: PreviewHook;
+  /**
+   * The order of day and month `aggregate_table` reads a date column in when nothing proves one:
+   * no cell of the column, of another date column of its table or of the same file can be read only
+   * one way (03/04/2026 can be either; 25/04/2026 only day-first). Defaults to "day-first". A
+   * document ingested with `IngestInput.dateOrder` is read in that order instead. Another value is a
+   * TypeError. New in 0.99.15.
+   */
+  dateOrder?: DateOrder;
   /** Clock override, for tests. */
   now?: () => Date;
 };
@@ -364,6 +374,14 @@ export type IngestInput = {
    * New in 0.10.2.
    */
   appData?: object;
+  /**
+   * The order of day and month of this file's dates, when the application knows it (a file of a
+   * system it knows, a user's own setting): `aggregate_table` then reads every date column of the
+   * document in this order, infers none, and reports the cells that fit only the other order. Kept
+   * as `DocumentMeta.dateOrder`. Another value is a TypeError; null is none. With `dedupe`, a
+   * document given back keeps its own. New in 0.99.15.
+   */
+  dateOrder?: DateOrder;
   /**
    * When the store already has a document of the same owner and scope whose file has the same
    * SHA-256, and its text is there, give back that document instead of storing another: its name,
@@ -795,6 +813,9 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
   const ingestTimeoutMs = given(options.ingestTimeoutMs, DEFAULT_INGEST_TIMEOUT_MS);
   const now = options.now ?? (() => new Date());
   const { store } = options;
+  // The fallback order of dates with no proof (0.99.15): checked here, read by aggregate_table.
+  const dateOrder = options.dateOrder === undefined ? DEFAULT_DATE_ORDER : dateOrderOf(options.dateOrder);
+  if (dateOrder === undefined) throw new TypeError('dateOrder must be "day-first" or "month-first".');
   const cacheBytes = Math.max(0, numberOption("cacheBytes", options.cacheBytes, DEFAULT_CACHE_BYTES));
   /**
    * What every call must name (`requireOwner`, `requireScope`). Owners are required unless
@@ -1194,6 +1215,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
       // `aggregate_table` only when one may hold a table.
       tables: documents.some((meta) => TABLE_FORMATS.has(meta.format)),
+      dateOrder,
       ...rest,
     });
   }

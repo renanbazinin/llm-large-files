@@ -49,6 +49,9 @@ describe("IngestError codes", () => {
       ["This PDF is protected by a password, so it cannot be read. Open it, print it to a new PDF without the password, and attach that.", "encrypted"],
       ["This DOCX unpacks to more than 16 MB, over 100 times its size. A file that grows that much is not read: it may be a zip bomb. Save it as text or PDF, and attach that.", "hostile"],
       ["a.pdf holds more than 1 MB of text, more than is kept from one file. Split it, and attach the part you need.", "too_much_text"],
+      // The XLSX refusal of a part declared larger than is read (TXT-6, 0.99.15): its size, not "damaged".
+      ["This XLSX has a part that unpacks to 200 MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.", "too_much_text"],
+      ["This XLSX has a part that unpacks to 3.5 MB of XML, more than the 2 MB read from a file of its size. Save the sheet you need as CSV, or split the workbook, and attach that.", "too_much_text"],
       ["a.pdf took too long to read (more than 2 minutes). Split it, or save it as plain text, and attach that.", "timeout"],
       ['Reading PDF files needs the optional dependency "unpdf".', "missing_dependency"],
       ["Invalid PDF structure.", "unreadable"],

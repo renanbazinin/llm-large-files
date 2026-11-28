@@ -39,7 +39,12 @@ type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number
 type SentLine = { text: string; redacted: boolean };
 
 const LINE_PREFIX = /^\s*(\d{1,9})\| ?(.*)$/;
-const ROW_PREFIX = /^Row \d+: /;
+const ROW_PREFIX = /^Row \d+(?: \(hidden\))?: /;
+/** The Excel row a workbook line starts with ("Row 7: …", "Row 7 (hidden): …"), or undefined. */
+const rowNumberOf = (text: string): number | undefined => {
+  const found = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
+  return found ? Number(found[1]) : undefined;
+};
 
 export type SourceTrackerOptions = {
   documents: readonly DocumentMeta[];
@@ -351,7 +356,7 @@ export class SourceTracker {
     if (form === "line" && meta && to > meta.lines) return "past_end";
     if (form === "row" && meta?.format === "xlsx") {
       // A row of a workbook: shown when a line the model was sent starts with it.
-      for (const line of this.sent.get(documentId)?.values() ?? []) if (line.text.startsWith(`Row ${from}:`)) return "shown";
+      for (const line of this.sent.get(documentId)?.values() ?? []) if (rowNumberOf(line.text) === from) return "shown";
     }
     const ranges: Array<[number, number]> = [];
     for (const entry of this.options.evidence) {
@@ -383,10 +388,9 @@ export class SourceTracker {
     const locator = resolved.locators.length === 1 ? resolved.locators[0]! : undefined;
     if (!locator || locator.kind !== "row" || locator.toRow !== undefined) return undefined;
     // The sent line of that row, in its sheet when the locator names one.
-    const prefix = `Row ${locator.row}: `;
     const lines = this.lines.get(documentId);
     for (const [line, sent] of this.sent.get(documentId) ?? []) {
-      if (!sent.text.startsWith(prefix)) continue;
+      if (rowNumberOf(sent.text) !== locator.row) continue;
       if (lines && locator.sheetIndex !== undefined) {
         const tables = this.tables.get(documentId);
         if (tables && !sameSheet(this.lineSheet(documentId, line), locator.sheetIndex)) continue;

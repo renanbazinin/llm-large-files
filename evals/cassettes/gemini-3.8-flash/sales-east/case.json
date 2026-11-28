@@ -26,11 +26,11 @@
    ],
    "passed": true,
    "requests": 3,
-   "inputTokens": 101196,
-   "cachedInputTokens": 62543,
-   "outputTokens": 912,
+   "inputTokens": 102055,
+   "cachedInputTokens": 63104,
+   "outputTokens": 914,
    "thoughtTokens": 734,
-   "ms": 13470,
+   "ms": 13005,
    "ceilingReached": false,
    "citations": {
     "checked": 6,
@@ -81,8 +81,8 @@
      {
       "document": "sales-2026.xlsx",
       "documentId": "sales-1",
-      "from": 1168,
-      "to": 1168,
+      "from": 161,
+      "to": 161,
       "form": "line",
       "status": "supported"
      }
@@ -101,14 +101,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 38208,
-     "ms": 2707,
+     "estimatedInputTokens": 38469,
+     "ms": 3312,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 33207,
+      "inputTokens": 33484,
       "cachedInputTokens": 0,
-      "outputTokens": 100,
-      "thoughtTokens": 47
+      "outputTokens": 107,
+      "thoughtTokens": 54
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -120,14 +120,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 38387,
-     "ms": 2676,
+     "estimatedInputTokens": 38648,
+     "ms": 2884,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 33451,
-      "cachedInputTokens": 31146,
-      "outputTokens": 56,
-      "thoughtTokens": 22
+      "inputTokens": 33735,
+      "cachedInputTokens": 31423,
+      "outputTokens": 70,
+      "thoughtTokens": 30
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -139,21 +139,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 39339,
-     "ms": 8027,
+     "estimatedInputTokens": 39606,
+     "ms": 6787,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 34538,
-      "cachedInputTokens": 31397,
-      "outputTokens": 756,
-      "thoughtTokens": 665
+      "inputTokens": 34836,
+      "cachedInputTokens": 31681,
+      "outputTokens": 737,
+      "thoughtTokens": 650
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "For the **East** region in `sales-2026.xlsx`:\n\n* **Total Revenue:** **$32,133** (sales-2026.xlsx L55, L108, L161)\n* **Number of Rows:** **22** rows (sales-2026.xlsx L55, L108, L1168)"
+   "answer": "For the **East** region in `sales-2026.xlsx`:\n\n- **Number of East rows:** 22 (sales-2026.xlsx L55, L108, L161)\n- **Total Revenue:** $32,133 (sales-2026.xlsx L55, L108, L161)"
   }
  ],
  "passed": true

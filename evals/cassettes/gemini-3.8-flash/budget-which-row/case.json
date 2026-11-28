@@ -34,11 +34,11 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 3871,
+   "inputTokens": 4158,
    "cachedInputTokens": 0,
-   "outputTokens": 584,
-   "thoughtTokens": 483,
-   "ms": 6294,
+   "outputTokens": 507,
+   "thoughtTokens": 407,
+   "ms": 6705,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -82,21 +82,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5746,
-     "ms": 6279,
+     "estimatedInputTokens": 6017,
+     "ms": 6688,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3871,
+      "inputTokens": 4158,
       "cachedInputTokens": 0,
-      "outputTokens": 584,
-      "thoughtTokens": 483
+      "outputTokens": 507,
+      "thoughtTokens": 407
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב-**Row 32** (שורה 32 בגיליון) (`תקציב מחלקות 2026.xlsx` L34).\n\nנתוני השורה:\n* **ביצוע ברבעון 2:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח)."
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב-**Row 32** (שורה 32 בגיליון) (תקציב מחלקות 2026.xlsx L34).\n\nנתוני הביצוע שלה ברבעון 2 (עמודה E): **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח)."
   }
  ],
  "passed": true

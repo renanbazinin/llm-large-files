@@ -86,6 +86,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -121,7 +125,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -149,7 +153,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -198,6 +202,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -297,6 +321,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -332,7 +360,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -360,7 +388,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -409,6 +437,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -578,6 +626,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -613,7 +665,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -641,7 +693,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -690,6 +742,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -789,6 +861,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -824,7 +900,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -852,7 +928,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -901,6 +977,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -1000,6 +1096,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -1035,7 +1135,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -1063,7 +1163,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -1112,6 +1212,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -1211,6 +1331,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -1416,6 +1540,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -1557,6 +1685,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -1608,7 +1740,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -1636,7 +1768,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -1685,6 +1817,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -1840,6 +1992,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -1891,7 +2047,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -1919,7 +2075,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -1968,6 +2124,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -2126,6 +2302,10 @@
                     "whole_word": {
                       "type": "boolean",
                       "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                    },
+                    "include_prefixed": {
+                      "type": "boolean",
+                      "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                     }
                   },
                   "required": [
@@ -2177,7 +2357,7 @@
               },
               {
                 "name": "aggregate_table",
-                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -2205,7 +2385,7 @@
                     },
                     "filters": {
                       "type": "array",
-                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                      "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -2254,6 +2434,26 @@
                     "header_rows": {
                       "type": "integer",
                       "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                    },
+                    "include_total_rows": {
+                      "type": "boolean",
+                      "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                    },
+                    "show_rows": {
+                      "type": "integer",
+                      "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                    },
+                    "join_pages": {
+                      "type": "boolean",
+                      "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                    },
+                    "date_order": {
+                      "type": "string",
+                      "enum": [
+                        "day-first",
+                        "month-first"
+                      ],
+                      "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                     }
                   },
                   "required": [
@@ -2385,6 +2585,10 @@
                         "whole_word": {
                           "type": "boolean",
                           "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                        },
+                        "include_prefixed": {
+                          "type": "boolean",
+                          "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                         }
                       },
                       "required": [
@@ -2436,7 +2640,7 @@
                   },
                   {
                     "name": "aggregate_table",
-                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                     "parameters": {
                       "type": "object",
                       "properties": {
@@ -2464,7 +2668,7 @@
                         },
                         "filters": {
                           "type": "array",
-                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -2513,6 +2717,26 @@
                         "header_rows": {
                           "type": "integer",
                           "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                        },
+                        "include_total_rows": {
+                          "type": "boolean",
+                          "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                        },
+                        "show_rows": {
+                          "type": "integer",
+                          "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                        },
+                        "join_pages": {
+                          "type": "boolean",
+                          "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                        },
+                        "date_order": {
+                          "type": "string",
+                          "enum": [
+                            "day-first",
+                            "month-first"
+                          ],
+                          "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                         }
                       },
                       "required": [
@@ -2711,6 +2935,10 @@
                         "whole_word": {
                           "type": "boolean",
                           "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                        },
+                        "include_prefixed": {
+                          "type": "boolean",
+                          "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                         }
                       },
                       "required": [
@@ -2762,7 +2990,7 @@
                   },
                   {
                     "name": "aggregate_table",
-                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                     "parameters": {
                       "type": "object",
                       "properties": {
@@ -2790,7 +3018,7 @@
                         },
                         "filters": {
                           "type": "array",
-                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -2839,6 +3067,26 @@
                         "header_rows": {
                           "type": "integer",
                           "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                        },
+                        "include_total_rows": {
+                          "type": "boolean",
+                          "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                        },
+                        "show_rows": {
+                          "type": "integer",
+                          "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                        },
+                        "join_pages": {
+                          "type": "boolean",
+                          "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                        },
+                        "date_order": {
+                          "type": "string",
+                          "enum": [
+                            "day-first",
+                            "month-first"
+                          ],
+                          "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                         }
                       },
                       "required": [
@@ -2988,6 +3236,10 @@
                         "whole_word": {
                           "type": "boolean",
                           "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                        },
+                        "include_prefixed": {
+                          "type": "boolean",
+                          "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                         }
                       },
                       "required": [
@@ -3023,7 +3275,7 @@
                   },
                   {
                     "name": "aggregate_table",
-                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                     "parameters": {
                       "type": "object",
                       "properties": {
@@ -3051,7 +3303,7 @@
                         },
                         "filters": {
                           "type": "array",
-                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -3100,6 +3352,26 @@
                         "header_rows": {
                           "type": "integer",
                           "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                        },
+                        "include_total_rows": {
+                          "type": "boolean",
+                          "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                        },
+                        "show_rows": {
+                          "type": "integer",
+                          "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                        },
+                        "join_pages": {
+                          "type": "boolean",
+                          "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                        },
+                        "date_order": {
+                          "type": "string",
+                          "enum": [
+                            "day-first",
+                            "month-first"
+                          ],
+                          "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                         }
                       },
                       "required": [
@@ -3269,6 +3541,10 @@
                         "whole_word": {
                           "type": "boolean",
                           "description": "exact only: match the text only as a whole word, not inside a longer one. Defaults to false."
+                        },
+                        "include_prefixed": {
+                          "type": "boolean",
+                          "description": "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false."
                         }
                       },
                       "required": [
@@ -3304,7 +3580,7 @@
                   },
                   {
                     "name": "aggregate_table",
-                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+                    "description": "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
                     "parameters": {
                       "type": "object",
                       "properties": {
@@ -3332,7 +3608,7 @@
                         },
                         "filters": {
                           "type": "array",
-                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+                          "description": "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -3381,6 +3657,26 @@
                         "header_rows": {
                           "type": "integer",
                           "description": "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row."
+                        },
+                        "include_total_rows": {
+                          "type": "boolean",
+                          "description": "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false."
+                        },
+                        "show_rows": {
+                          "type": "integer",
+                          "description": "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min."
+                        },
+                        "join_pages": {
+                          "type": "boolean",
+                          "description": "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true."
+                        },
+                        "date_order": {
+                          "type": "string",
+                          "enum": [
+                            "day-first",
+                            "month-first"
+                          ],
+                          "description": "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how."
                         }
                       },
                       "required": [

@@ -431,9 +431,11 @@ export const MAX_LINE_SPLITS = 4_096;
  * Splits lines longer than `limit`, preferring a break after whitespace or punctuation near the
  * end of each piece. Minified JSON or a PDF paragraph becomes many addressable lines. `continued`
  * lists the lines of the result, from 1, that continue a line split (every piece after the first),
- * when there are some and no more than `MAX_LINE_SPLITS` (since 0.99.14).
+ * when there are some and no more than `MAX_LINE_SPLITS` (since 0.99.14). `pieces` lists them all,
+ * however many (since 0.99.15): ingest moves the lines of the metadata with it, and keeps only
+ * `continued`. There is at most one piece for every 1,600 characters of the text.
  */
-export function wrapLongLines(text: string, limit = MAX_LINE_CHARACTERS): { text: string; wrapped: number; continued?: number[] } {
+export function wrapLongLines(text: string, limit = MAX_LINE_CHARACTERS): { text: string; wrapped: number; continued?: number[]; pieces?: number[] } {
   // Most files have no long line: then the text is used as it is, without splitting and joining it.
   let longest = 0;
   let start = 0;
@@ -447,12 +449,10 @@ export function wrapLongLines(text: string, limit = MAX_LINE_CHARACTERS): { text
   let wrapped = 0;
   const lines = text.split("\n");
   const out: string[] = [];
-  let continued: number[] | undefined = [];
+  const pieces: number[] = [];
   const piece = (part: string, first: boolean) => {
     out.push(part);
-    if (first || !continued) return;
-    if (continued.length < MAX_LINE_SPLITS) continued.push(out.length);
-    else continued = undefined;
+    if (!first) pieces.push(out.length);
   };
   for (const line of lines) {
     if (line.length <= limit) {
@@ -475,7 +475,8 @@ export function wrapLongLines(text: string, limit = MAX_LINE_CHARACTERS): { text
     }
     piece(rest, false);
   }
-  return { text: out.join("\n"), wrapped, ...(continued && continued.length > 0 ? { continued } : {}) };
+  const continued = pieces.length > 0 && pieces.length <= MAX_LINE_SPLITS ? pieces : undefined;
+  return { text: out.join("\n"), wrapped, ...(continued ? { continued } : {}), ...(pieces.length > 0 ? { pieces } : {}) };
 }
 
 // Token cost of each kind of character, fitted to Gemini's countTokens on 60 texts (prose in
@@ -682,7 +683,7 @@ export async function prepareText(
   slicer: TimeSlicer,
   onProgress?: (done: number, total: number) => void,
   options: { keepsLines?: boolean } = {},
-): Promise<{ text: string; wrapped: number; lines: string[]; continued?: number[]; keptLines?: boolean }> {
+): Promise<{ text: string; wrapped: number; lines: string[]; continued?: number[]; pieces?: number[]; keptLines?: boolean }> {
   const start = raw.charCodeAt(0) === 0xfeff ? 1 : 0;
   const body = start === 1 ? raw.slice(1) : raw;
   const nextLines = breaksAtNextLine(body);
@@ -701,7 +702,7 @@ export async function prepareText(
   // Whether cleaning kept the lines of the text as extracted, each where it was (asked for a deck,
   // whose notes markers the extractor numbered): as many line breaks before as after.
   const keptLines = options.keepsLines ? (!changed || lineBreaks(cleaned) === lineBreaks(body)) : undefined;
-  const { text, wrapped, continued } = wrapLongLines(cleaned);
+  const { text, wrapped, continued, pieces } = wrapLongLines(cleaned);
   parts.length = 0;
   await slicer.maybePause();
   const lines: string[] = [];
@@ -712,7 +713,7 @@ export async function prepareText(
     for (const line of piece) lines.push(line);
     await slicer.maybePause();
   }
-  return { text, wrapped, lines, ...(continued ? { continued } : {}), ...(keptLines !== undefined ? { keptLines } : {}) };
+  return { text, wrapped, lines, ...(continued ? { continued } : {}), ...(pieces ? { pieces } : {}), ...(keptLines !== undefined ? { keptLines } : {}) };
 }
 
 /** How many line breaks a text has. */

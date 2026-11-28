@@ -1,0 +1,133 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "fcc5a671a4833c7f",
+  "bytes": 27886,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3097 chars #f64f792b"
+      },
+      {
+       "text": "46 chars #cd92bf53"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #0f09647a",
+        "id": "call_2622105964885648508"
+       },
+       "thoughtSignature": "204 chars #349a619c"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2622105964885648508",
+        "response": "{4 keys} #2ee93d52"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1994 chars #fe4f5730"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7250,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7252,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7250}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xTYLa4OXJtCz3boP163BgAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סעיף 3.4 בנוהל משאבי אנוש (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7250,\"candidatesTokenCount\": 19,\"totalTokenCount\": 7269,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7250}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xTYLa4OXJtCz3boP163BgAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"policy-1 L23), ניתן להעביר לשנה הבאה **עד 6 ימי חופשה**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7250,\"candidatesTokenCount\": 44,\"totalTokenCount\": 7294,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7250}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xTYLa4OXJtCz3boP163BgAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7250,\"candidatesTokenCount\": 66,\"totalTokenCount\": 7316,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7250}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xTYLa4OXJtCz3boP163BgAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3u0t9d5PFeCO3kSUg24R4unw7gPRZcsYJgoJjnSN0m0M9EsBcyrEdO5vgz2+Ifik9KestbJs7qWE21aKL3jJHNOiHi4MJsZwUJVEjuZEvNM3r/O7CfUUTmBzveHpnc9UboT815RWV7F95MuO2IN20GiZpYgKLsr+XS5dGizM1gNltpoXuNPcmNbLztUVqn/\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7250,\"candidatesTokenCount\": 66,\"totalTokenCount\": 7316,\"cachedContentTokenCount\": 2004,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7250}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2004}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xTYLa4OXJtCz3boP163BgAc\"}\r\n\r\n"
+  ]
+ }
+}

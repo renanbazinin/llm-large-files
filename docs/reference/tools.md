@@ -230,6 +230,7 @@ name them.
 | `order` | `"first"` \| `"last"` | no | `"first"` | exact and regex: `"last"` shows the last `max_results` matching lines, in file order, in place of the first ones. New in 0.8.0. |
 | `group_by` | `"capture"` \| `"minute"` \| `"hour"` \| `"day"` \| `"shape"` | no | none | exact and regex: count the matching lines by group, and show none ([below](#counts-by-group-group_by)). `"capture"` needs mode `regex`. `order` and `context_lines` are ignored with it. New in 0.8.0. |
 | `whole_word` | boolean | no | `false` | exact only: match the text only as a whole word, not inside a longer one. Ignored in regex mode, where `\b` does it. New in 0.8.0. |
+| `include_prefixed` | boolean | no | `false` | Declared: "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false." New in 0.99.15. |
 
 With `from_line` or `to_line`, the counts are of the lines searched, and the result says which in
 `searched_lines` (`"1941-3000"`). In keywords mode, the passages ranked are those with at least one
@@ -286,7 +287,10 @@ case, Greek final sigma as σ, curly quotes and primes as `'` and `"`, dashes an
 `-`, no-break and thin spaces as a space, Hebrew geresh, gershayim and maqaf as `'`, `"` and `-`,
 and full-width forms as ASCII. So "don't" finds "don’t", and צה"ל finds צה״ל (new in 0.8.0). With
 `whole_word`, a match must not touch a letter, mark, digit or `_` of any script where the text
-starts or ends with one.
+starts or ends with one. Since 0.99.15 a Hebrew word with `whole_word` also matches it after its
+prefix letters ([Hebrew prefixes](#hebrew-prefixes)), and a number matches its other written forms
+([Numbers in their written forms](#numbers-in-their-written-forms)). In a PDF, a match on a running
+header or footer is counted apart ([Running headers and footers](#running-headers-and-footers)).
 
 **`regex`** tests a JavaScript regular expression against each line on its own, so a match cannot
 span lines. It runs with the `i` flag unless `case_sensitive` is `true`, and with the `u` flag when
@@ -318,13 +322,17 @@ Results of `exact` and `regex`:
 | `searched_lines` | string, optional | With `from_line` or `to_line`: the lines searched, as `"1941-3000"`. The counts are of those lines. Keyword results have it too. New in 0.8.0. |
 | `total_matching_lines` | number | Every matching line in the file (or in `searched_lines`), not only those shown. This is the number to count with. |
 | `order` | `"last"`, optional | With `order: "last"` ([below](#the-last-matches-order-last)). |
-| `table_headers` | array, optional | When matches are rows of a table: the first row of each such table, as `{ line, text }`, up to 5: line 1 of a CSV file, the first row of each sheet of a workbook a match is in, the first row of each `\| cell \|` table elsewhere (looked for up to 20,000 lines above the match). Absent when no match is a row of a table, or the match is that first row. New in 0.8.1. |
+| `exact_form_lines`, `lines_with_all_forms` | number, optional | `whole_word` on a Hebrew word: the lines with the word as asked for, and the lines with any of its forms, counted or not ([Hebrew prefixes](#hebrew-prefixes)). New in 0.99.15. |
+| `forms`, `forms_not_listed`, `forms_note` | optional | The forms a Hebrew word or a number was found in, those on the most lines first ([Hebrew prefixes](#hebrew-prefixes), [Numbers in their written forms](#numbers-in-their-written-forms)). New in 0.99.15. |
+| `running_header_lines`, `running_header_example`, `running_header_note` | optional | A PDF: the matches on a running header or footer, counted apart from `total_matching_lines` ([Running headers and footers](#running-headers-and-footers)). New in 0.99.15. |
+| `table_headers` | array, optional | When matches are rows of a table: the header rows of each such table, as `{ line, text }`, up to 5 entries (looked for up to 20,000 lines above the match). Since 0.99.15 the header is found as `aggregate_table` finds it: a title row (one value over a row of more) is skipped, a header of two or three rows gives each row, and a table whose first row holds numbers has no header and gives none. A CSV file with a title line gives its line 2; until 0.99.15 it gave line 1, the title. Absent when no match is a row of a table, or the match is a header row. New in 0.8.1. |
+| `partial_note` | string, optional | A workbook read in part: "This file was read in part, as it holds more than is kept from one file: … The counts and lines found cover only the text read: say so when you answer from them." In every mode ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
 | `note` | string, optional | When more lines match than are shown: "N of the M matching lines are shown: the first K and the last (line L). To see the ones in between, search again with from_line F, or count them with group_by." ("the first and the last" when K is 1). Until 0.8.0 it ended "narrow the search." When the scan stopped (3 seconds past 1,000,000 lines, 3 seconds of a `whole_word` or `group_by` search, or a regex limit): "The scan stopped early; the total is a lower bound, and the last match in the file is not known." Or a size-limit note (below). Absent when every match is shown. |
 | `next_from_line` | number, optional | When matches between the first ones and the last one are not shown: the line after the last of the first ones (F above). A search with `from_line` set to it shows the ones after. Absent when every match is shown, when the scan stopped early, with `order: "last"` and with `group_by`. New in 0.8.0. |
 | `matches` | array | The first `max_results` matching lines, in file order, then the last matching line of the file when it is not among them. A scan that stopped early shows no last line, since it did not reach the end. With `order: "last"`, the last `max_results` matching lines, in file order. |
 | `matches[].line` | number | The line number. |
 | `matches[].page` | number, optional | The page of the line, for a PDF whose pages can be shown. |
-| `matches[].section` | string, optional | The heading of the outline above the line, up to 80 characters: "2.1 Rent", "Sheet 2: Sales". Absent for logs, JSON and CSV files, and for a document with no outline. New in 0.8.1. |
+| `matches[].section` | string, optional | The heading of the outline above the line, up to 80 characters: "2.1 Rent", "Sheet 2: Sales". Since 0.99.15 it comes only from a list known to be complete: a workbook's sheets and a deck's slides, and the headings of another document when its outline holds fewer than 400 (past that the outline is sampled). It is left out when not known: until 0.99.15 a hit in sheet 9 of a workbook of 450 sheets was labelled sheet 8. Absent for logs, JSON and CSV files, and for a document with no outline. New in 0.8.1. |
 | `matches[].text` | string | The line. A line longer than 400 characters is cut to 400 around the match, with `…` where it was cut. |
 | `matches[].before`, `matches[].after` | string[], optional | With `context_lines` above 0: the lines around the match, as `"1202\| text"`, each cut to 400 characters. |
 
@@ -469,7 +477,90 @@ Results of `keywords`:
 | `passages[].pages` | string, optional | `"37"` or `"37-38"`, for a PDF whose pages can be shown. |
 | `passages[].score` | number | The BM25 score, rounded to two decimals. |
 | `passages[].text` | string | The passage's lines, numbered (`"412\| text"`), one a line. |
+| `partial_note` | string, optional | A workbook read in part, as in exact and regex mode. New in 0.99.15. |
 | `note` | string, optional | The no-passage note, or the size-limit note. |
+
+### Hebrew prefixes
+
+New in 0.99.15. Hebrew joins some short words to the word after them, as letters: ו (and), ה (the),
+ב (in), ל (to), מ (from), ש (that), כ (as), כש (when). In 0.99.14 `whole_word` found the bare word
+only: "חוזה" found 1 of the 5 lines of a lease that hold it. Now an exact search with
+`whole_word: true` whose query starts with a Hebrew letter also matches the word after these
+letters, in the order Hebrew stacks them (ו, then ש, then כש, מש or לכש, then ה, ב, כ, ל, מ or מה),
+with a quote after them (ה"חוזה) and the doubled ו of a word that starts with ו (הוועד for ועד). A
+few rare stacks (כב, ככ, מב, מל) are not matched. The rule is the library's own, with no word list.
+
+Some prefixed forms are other words: ועד (a committee) is not ו and עד (until). So what counts in
+`total_matching_lines` depends on the length of the query's first word:
+
+| The query's first word | What `total_matching_lines` counts |
+|---|---|
+| 1 or 2 Hebrew letters (עד, כל, אם, ים) | The bare word only. Its forms with a prefix are listed, with `counted: false`. |
+| 3 letters (ספר) | Every form but those whose prefix ends in a bare מ (מספר, ומספר); מה counts. |
+| 4 letters or more, or an acronym (ש"ח) | Every form. |
+
+`include_prefixed: true` counts every form: `total_matching_lines` is then `lines_with_all_forms`.
+`allow_prefixes: false`, which the model is not told of, finds the bare word only, as 0.99.14 did,
+with none of the fields below. Regex mode does not change (`\b` keeps its meaning), nor do keyword
+mode and whole words of other scripts.
+
+| Field | Meaning |
+|---|---|
+| `exact_form_lines` | The lines with the word as asked for. |
+| `lines_with_all_forms` | The lines with any form of it, counted or not. |
+| `forms` | `[{ form, lines, line_count?, counted? }]`: the forms found, those on the most lines first, at most 20. `lines` lists the first 10 lines of each, and `line_count` is there when it has more. `counted: false` marks a form left out of `total_matching_lines`. |
+| `forms_not_listed` | How many forms were found past the 20 listed. |
+| `forms_note` | Only when a form was left out: "The forms with counted: false (ועד, בעד, שעד) are often other words, not "עד" with a prefix: they are left out of total_matching_lines, and lines_with_all_forms counts them." |
+
+A plain exact search (no `whole_word`, no `group_by`) of a Hebrew word counts what it counted
+before, every line that holds the text, and adds `forms` when some line holds it after a prefix:
+the form each line was counted for, so the forms add up to the total. "חוזה" in a lease gives 21
+lines, in forms such as החוזה and לחוזה.
+
+### Numbers in their written forms
+
+New in 0.99.15. An exact search whose query is a number also finds the same value written another
+way, read as `aggregate_table` reads a cell: 12,500 finds 12500, ₪12,500.00, 12.500,00, 12 500,
+12'500, the Hebrew locale's form with its direction marks and no-break space, ב12,500, and -12,500,
+12,500- and (12,500): the sign is not compared, and `forms` shows it. A query is a number when it
+is digits, with `,`, `.`, `'` or a space between groups, an optional sign or brackets, and an
+optional currency (₪ $ € £ ש"ח NIS ILS USD EUR GBP). Not a number: `PAY-5031`, `03-1250012`,
+`12%`, `0`, an exponent, and digits with a leading zero (`00123`), an identifier, which is matched
+as text.
+
+- With `whole_word`, the value only: 12,500 no longer matches 12,500,000 or 12,500.50, as it did in
+  0.99.14. A run of digits that is not one number is read part by part (2026 in 1.5.2026).
+- Without it, the substring hits it always had (412500 for 12500), and the value's forms: nothing
+  that matched in 0.99.14 stops matching. A hit inside another value (500 in 1,500) is counted, and
+  not listed in `forms`.
+- In a CSV file, a comma outside quotes ends a cell: `INV-1,12,500,paid` (12 and 500) is not 12,500,
+  and a quoted `"12,500"` is.
+- An ambiguous form is read as `aggregate_table` reads it: 12.500 is 12.5.
+- `forms` is there only when a line matched in a form other than the query as written: a search for
+  41877 in a CSV file of orders returns what 0.99.14 returned, byte for byte.
+
+The search reads only the digits around each place where the value's last digits appear, so it
+stays linear: 22.7 MB of ledger lines that each hold those digits several times took 1.3 to 1.6 s,
+against 0.3 s for a word.
+
+### Running headers and footers
+
+New in 0.99.15. A PDF prints its running header or footer on each page ("Confidential", "Page 3 of
+9"), and an exact count of a word in it counted it once a page. The PDF extractor now finds such
+lines: a line among the first or last 6 lines of a page that is at the edge of 3 pages or more, or
+of 2 pages and half the pages, compared with its page number left out ("Page 1 of 9" is "Page 2 of
+9", "עמוד 3 מתוך 9" is "עמוד 4 מתוך 9"; "Invoice 1001" is not "Invoice 1002"). Table rows never
+count. In exact and regex mode, with or without `group_by`, a match on such a line is left out of
+`total_matching_lines`, the matches, the last match and the groups, and counted apart:
+
+| Field | Meaning |
+|---|---|
+| `running_header_lines` | How many matches are on running lines. |
+| `running_header_example` | The first of them: `{ line, page?, section?, text, running_header: true }`. |
+| `running_header_note` | "running_header_lines are matches in a header or footer repeated on the pages, like running_header_example. They are not in total_matching_lines." |
+
+Only PDFs uploaded with 0.99.15 have these lines (`DocumentMeta.runningLines`). Keyword search does
+not change, and the step still says "N matching lines", without them.
 
 ## `aggregate_table`
 
@@ -481,36 +572,49 @@ in one. Its description, as the model sees it:
 > Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file:
 > a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word,
 > PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up
-> to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row:
-> use it instead of reading rows to add them up or count them. Columns are named as in the table's
-> header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows,
-> to cite.
+> to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row
+> it has (it says when a file was read in part): use it instead of reading rows to add them up or
+> count them. Columns are named as in the table's header row; a letter (C) or a number (3) works
+> too. Each group lists the lines of its first rows, to cite.
+
+Until 0.99.15 it said "as it reads every row", which a workbook read in part does not do.
 
 | Argument | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `document_id` | string | yes | | The document. |
-| `table` | string | no | the first | A sheet's name or number in a workbook; a table's number in other files (1 is the first `\| cell \|` table). |
+| `table` | string | no | the first | A sheet's name or number in a workbook ([Workbooks](#workbooks) says how a sheet is chosen); a table's number in other files (1 is the first `\| cell \|` table). |
 | `metrics` | string[] | no | `["count"]` | `"count"`, or an operation and a column: `"sum:Revenue"`, `"avg:Price"`, `"min:Date"`, `"max:Amount"`, `"count_distinct:Customer"`. |
-| `group_by` | string[] | no | none | Up to 3 columns. A column of ISO dates may end in `:year`, `:month` or `:day` (`"Date:month"` groups 2026-03-14 under 2026-03). |
-| `filters` | `{ column, op, value }[]` | no | none | Rows kept: all must match. `op` is `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `not_contains`, `starts_with`, `empty` or `not_empty`. Two numbers compare as numbers, ISO dates and other text as text, ignoring case; a cell that is not a number is neither more nor less than a number. |
+| `group_by` | string[] | no | none | Up to 3 columns. A date column may end in `:year`, `:month` or `:day` (`"Date:month"` groups 2026-03-14 and 14/03/2026 under 2026-03; until 0.99.15, ISO dates only). |
+| `filters` | `{ column, op, value }[]` | no | none | Rows kept: all must match. `op` is `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `not_contains`, `starts_with`, `empty` or `not_empty`. Two numbers compare as numbers; since 0.99.15 dates compare as dates (ISO, or day and month in the column's order), and the declaration says so (it said "ISO dates (2026-03-01) as text"); other text as text, ignoring case. A cell that is not a number is neither more nor less than a number. |
 | `order_by` | `"metric"` \| `"key"` | no | `"metric"` | The largest value of the first metric first, or the groups by their values, in order (months in time order). |
 | `limit` | integer | no | 50 | Groups shown, 1 to 200. |
 | `header_rows` | integer | no | found | The rows of the header, 0 to 5, below a title row. Leave it out: the header is found (below). |
+| `include_total_rows` | boolean | no | `false` | Declared: "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false." New in 0.99.15. |
+| `show_rows` | integer | no | none | Declared: "Also list this many rows (up to 50): those with the largest value of the first metric's column, the smallest for min." New in 0.99.15. |
+| `join_pages` | boolean | no | `true` | Declared: "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true." New in 0.99.15. |
+| `date_order` | `"day-first"` \| `"month-first"` | no | read from the column | Declared: "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how." New in 0.99.15. |
 
 The tables it reads:
 
 - **A CSV or TSV file:** the whole file. The separator is found from the first lines (comma,
   semicolon, tab or `|`); quoted fields may hold separators, quotes and line breaks. Its first line
   is the header, or its second when the first holds one value only (a title).
-- **A sheet of a workbook**, as the XLSX extractor writes it (`Row 7: | a | b |`). Its header is
+- **A sheet of a workbook**, as the XLSX extractor writes it (`Row 7: | a | b |`, and since 0.99.15
+  `Row 7 (hidden): | a | b |` for a row Excel hides). Its header is
   the rows above its first row with a number, up to 3, joined column by column with " / " ("Q1 /
   January"), a header cell left empty by a merged cell taking the one to its left; a year (1900 to
   2100) in a header row is a name. A first row with one value over rows of more is a title, left
-  out. A first row of numbers means no header: the columns are named by their letters.
+  out. A first row of numbers means no header: the columns are named by their letters. The lines
+  after a sheet's rows (`Hidden columns:`, `AutoFilter:`, its notes) are not rows
+  ([Workbooks](#workbooks)).
 - **A `| cell |` table** of a DOCX, PPTX, PDF, HTML or Markdown file: a run of such lines, numbered
   in the order of the file. Its header is found as for a sheet; a Markdown separator row is
   skipped, and a row the same as the header, found again inside the table (a PDF repeats it on each
-  page), is not a row.
+  page), is not a row; since 0.99.15, each row of a header of two or three rows. A PDF table that
+  runs across pages is one table ([PDF tables across pages](#pdf-tables-across-pages)).
+- **A row split at 2,000 characters**, as ingest splits every long line, is read whole again since
+  0.99.15. Until then the row was left out: a sheet of 5 rows gave `rows_read` 4, and its 400,000
+  was missing from the sum.
 
 A column is named as in the header (case and spaces ignored), by its letter (`C`) or number (`3`),
 or by the lower part of a joined header ("הכנסות" for "פברואר / הכנסות") when only one column has
@@ -519,28 +623,46 @@ named one only in a sheet with no header. Numbers are read as people write them:
 `$ 12.00`, `12%` (12), `1 234`, `12,5` (a decimal comma), `1.234,56`. A space, a no-break space or
 an apostrophe is read only between thousands (`1 234 567`, `1'234.5`): since 0.99.10 digits spaced
 another way, a date or a phone number (`2026 03 14`, `052 123 4567`), are not a number, and
-`(-100)` is -100 (it was 100). A sum or average leaves out
-cells that are not numbers, and says how many (`values_not_numbers`); `min` and `max` of ISO dates
-compare them as text. Up to 10,000 groups are counted one by one; rows of further groups are
-counted in `other_rows`.
+`(-100)` is -100 (it was 100). Since 0.99.15 also direction marks, more minus signs and a trailing
+minus, as [Numbers](#numbers) says. A sum or average leaves out
+cells that are not numbers, and says how many (`values_not_numbers`), with samples since 0.99.15.
+`min` and `max` of a date column give its earliest and latest date, in ISO form
+([Dates](#dates)). Total and subtotal rows are left out of every metric
+([Total and subtotal rows](#total-and-subtotal-rows)). Up to 10,000 groups are counted one by one;
+rows of further groups are counted in `other_rows`.
 
 Result:
 
 | Field | Type | Meaning |
 |---|---|---|
 | `document` | string | The file name. |
-| `table` | string | The table read: "the CSV file", "Sheet 2: Sales", "table 3 of 5". |
+| `table` | string | The table read: "the CSV file", "Sheet 2: Sales", "table 3 of 5". A hidden sheet's name ends in " (hidden sheet)" since 0.99.15: "Sheet 1: Lookup (hidden sheet)", whether the call named it or it was read as the first sheet ([Workbooks](#workbooks)). |
 | `tables_in_file` | number, optional | Sheets or tables in the file, when more than one. |
 | `header_line` | number | The line of the header's last row (0 with no header). |
 | `header_rows`, `title` | optional | The header's rows, when not one, and a title row left out. |
 | `columns` | string[] | The column names, up to 60. |
 | `rows_read`, `rows_matched` | number | The table's rows, and those the filters kept. |
 | `total_groups` | number, optional | Groups found, with `group_by`. |
-| `groups` | array | One entry a group: `group` (the value of each group-by column, as its first row writes it), each metric by its name (`count`, `"sum:Revenue"`: null when no row of the group had a number there), `rows` when `count` was not asked, and `lines`, the lines of its first 3 rows. |
+| `groups` | array | One entry a group: `group` (the value of each group-by column, as its first row writes it), each metric by its name (`count`, `"sum:Revenue"`: null when no row of the group had a number there), `rows` when `count` was not asked, since 0.99.15 `extreme_lines` for a `min` or `max` ([below](#the-rows-of-a-minimum-or-a-maximum)), and `lines`, the lines of its first 3 rows. |
 | `note` | string, optional | "N of the M groups are shown…", when `limit` cut them. |
 | `cite` | string, optional | For a table sent whole (`ToolOptions.inline`), when a group was found: how to cite the lines listed, with the file's name, as "Cite the lines listed in your answer, like (orders-2026.csv L5, L10, L15)." Over a table shown in full, Flash-Lite answered with the count alone. Its last field. New in 0.10.0. |
 | `filter_note` | string, optional | A filter whose value names a column, compared with that column's cell in each row: "Each row's \"Q1 / Actual\" was compared with its own \"Q1 / Budget\" (>), as the filter's value names that column." New in 0.10.0. |
 | `values_not_numbers`, `other_rows`, `repeated_header_rows`, `irregular_rows` | optional | Cells left out of a metric, rows of groups past 10,000, header rows found again inside the table, and rows with values past the header's columns (a sign that the header was read wrong). |
+| `total_rows_left_out`, `total_rows_counted`, `possible_total_rows`, `printed_total_check`, `total_rows_note` | optional | The total and subtotal rows of the table ([below](#total-and-subtotal-rows)). New in 0.99.15. |
+| `top_rows_by`, `top_rows`, `top_rows_note` | optional | With `show_rows` ([below](#the-rows-of-a-minimum-or-a-maximum)). New in 0.99.15. |
+| `values_not_numbers_samples`, `values_not_numbers_kinds`, `values_not_compared`, `currencies`, `numbers_stored_as_text`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `percent_note` | optional | What the numbers of the metrics left out, mixed or read in percent points ([Numbers](#numbers)). New in 0.99.15. |
+| `date_order`, `date_filters`, `date_note`, `dates_not_compared` | optional | How the dates were read ([Dates](#dates)). New in 0.99.15. |
+| `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `hidden_note` | optional | Rows matched that Excel hides ([Workbooks](#workbooks)). New in 0.99.15. |
+| `tables_split` | object, optional | A PDF: the table read was split from the table above or below it, in one run of `\| cell \|` rows: `{ before?, after?, note }` ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)). New in 0.99.15. |
+| `coverage` | object, optional | `{ complete: false, rows_not_read, first_row_not_read?, note }`: rows of the table that were not read ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
+| `pages`, `continued_without_header` | optional | A PDF table read across pages ([below](#pdf-tables-across-pages)). New in 0.99.15. |
+| `older_version_note` | string, optional | The file was read by an older version of the library ([below](#files-read-by-an-older-version)). New in 0.99.15. |
+
+The fields of 0.99.15 come after the other fields of 0.99.14 and before `note`, `groups` and
+`cite`, area by area: total rows, top rows, numbers (`dates_not_compared` among them), dates, the
+rows of a workbook (`coverage` first, `tables_split` after the hidden rows), PDF pages, then
+`older_version_note`. Each comes only when it
+has something to say: a result over a table that none of them applies to is what 0.99.14 returned.
 
 ```json
 {
@@ -559,13 +681,29 @@ Result:
 ```
 
 Errors say what to change: "No column \"Profit\" in this table. Its columns are: …", "\"הכנסות\"
-names 3 columns of this table: …. Name one of them in full.", "No table \"Budget\" in this file: it
-has 3 sheets…", "This file has no table to aggregate…". Since 0.99.13 the errors that list the
+names 3 columns of this table: …. Name one of them in full.", "No sheet \"nope\" in this workbook.
+Its sheets are: 1: Sales Summary, 2: Sales, …. Name one of them, or give its number." (since
+0.99.15, up to 60 sheets), "This file has no table to aggregate…". Since 0.99.13 the errors that list the
 table's columns reach events, steps and SSE as "No such column in this table, which has 6
 columns." or "Ambiguous column: the name given matches 3 of the 6 columns of this table." (for a filter's value: "the value of a filter matches 2 of the 6 columns"), with no
-column name; the model still gets them whole
+column name, and since 0.99.15 the errors that list its sheets as "No such sheet in this workbook,
+which has 6 sheets." or "Ambiguous sheet: the name given matches more than one of the 6 sheets of
+this workbook."; the model still gets them whole
 ([tool errors that quote the document](./events.md#tool-errors-that-quote-the-document)). `evidence` cites the header line and each
-group's lines; a result dropped to make room keeps its largest 30 groups.
+group's lines, and since 0.99.15 the lines of `extreme_lines`, `top_rows` and the total rows. A
+result dropped to make room keeps, besides `document`, `dropped: true` and its own note, `table`,
+`rows_matched`, `total_groups` and its first 30 groups, and since 0.99.15 `coverage`,
+`hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`,
+`date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`),
+`printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "sum:Amount": { "count": 4 }
+}`, without the samples, which quote cells), `numbers_stored_as_text_note`,
+`unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split`
+(its table and line numbers and its fixed note, which quote no cell)
+([`stubResult`](./ask.md#stubresultcall-result-hadfiles)). It keeps no other field: not
+`possible_total_rows`, `top_rows`, `values_not_numbers` and its samples, `dates_not_compared`,
+`pages` or `continued_without_header` (its `table` still says "table 1 of 2"). Its
+groups keep their values, so a column stored all as text still shows `sum: null`, now with the
+count and the note that say why.
 
 A filter that orders a column (`>`, `>=`, `<`, `<=`) against a value that is not a number and
 names a column (its full name, the lower part of a joined header, or a letter when the filter's own
@@ -577,6 +715,466 @@ several columns is an error that names them. Before, the value was compared as t
 matched no row, and said nothing of why. `=`, `!=` and the text filters keep a value that is also a
 column's name as a value ("Department" != "Total"). The description the model sees does not
 mention it: the models write such filters unasked.
+
+### Total and subtotal rows
+
+New in 0.99.15. A sheet that ends in a row "סה"כ | | 600" summed to 1,200 in 0.99.14: the total
+was added to the rows it totals, and `count` and `max` counted it too. Now total and subtotal rows
+are left out of every metric (`count`, `sum`, `avg`, `min`, `max`, `count_distinct`), of
+`rows_matched` and of the groups, before the filters. `rows_read` still counts them. With
+`include_total_rows: true` they are counted, as in 0.99.14, and still listed.
+
+A row is a total when:
+
+- **the workbook marks it** (an XLSX uploaded with 0.99.15): a cell of the row holds a SUM,
+  SUBTOTAL or AGGREGATE of two or more cells of its own column above it (or below, for a total at
+  the top), or a structured reference to an Excel table's column (`SUBTOTAL(109,[Amount])`); or the
+  row is the totals row of an Excel table. A row total (`SUM(B5:D5)`), a running balance in another
+  column, an average and a formula over another sheet are not marks;
+- **or its label and the table say so.** The row's first cell with a value starts with סה"כ (in
+  any of its spellings: סה״כ, סה''כ, סה'כ, סהכ, and with typographic quotes), סך הכל, סיכום, Total,
+  Totals, Subtotal, Grand total, ends in "Total" ("Kansas Total", as Excel's Subtotal command
+  writes), or is "All" (pandas). "Totally Spies" and "Allianz" are not labels. The label is
+  exact when it is the word alone, the word and a qualifier (כללי, לתשלום, general, due, a year,
+  a currency), or the word and a value of the rows it closes ("סה"כ צפון" after the rows of
+  צפון; for "Kansas Total", "Kansas" must be a value of the rows above). Then:
+  - in a table with key columns (text columns other than the label's that 90% of the rows above
+    fill, from 2 rows on), at least one of the row's key cells is empty (any one, not all of
+    them), and its label is exact, or a number of the row is the sum of the rows above it, or the
+    label starts with a Hebrew total word (סה"כ, סך הכל, סיכום), whatever follows it: "סה"כ הוצאות
+    משרד" with an empty key cell is a total, where "Total office spend" with no sum is only a
+    possible one. A row with no text at all is a total when more than half of its numbers (ids and
+    row numbers aside), a metric's among them, are sums of the rows above it;
+  - in a narrow table (no key columns), the label is exact, or a number of the row is the sum of
+    the rows above it. "All" and "סיכום" alone are names too (a bundle, a summary task): they need
+    the sum;
+  - a label after a year or a date (`2024 | סה"כ | 300`), in any table: when the row's first cells
+    are numbers or dates, none of them in an id column, the label is the first cell after them
+    that does not start with a digit. It needs to be exact, or the sum; a row with neither is data.
+
+  A sum matches within half a unit of the decimals it is written with, over the rows since the
+  last total, all the rows above, or the subtotals above; for a row with a total word, over 2 rows
+  or more under a Hebrew word and 3 or more under an English one. A cell filled from a merged cell
+  above it counts as empty.
+
+A row that only looks like a total stays in the metrics, and is listed in `possible_total_rows`:
+an average row (ממוצע, Average), a VAT row (מע"מ) or a carried-forward row; a label with no sum of
+the rows above in a narrow table ("Total Energies" with 350 after 100 and 250, a sum of 2 rows
+only); an English label that is not exact, with an empty key cell and no sum; the word alone or
+with a qualifier on a row whose key cells are all filled. A row whose amount happens to be the sum
+of 3 rows or more above it, with such a label, is taken for a total: it is listed with its values,
+so the model can see it.
+
+```json
+{
+  "document": "expenses.csv",
+  "table": "the CSV file",
+  "header_line": 1,
+  "columns": ["Supplier", "Region", "Amount"],
+  "rows_read": 4,
+  "rows_matched": 3,
+  "total_rows_left_out": [{ "line": 5, "label": "סה\"כ", "values": { "Amount": "600" }, "why": "a total label, its key cells empty" }],
+  "printed_total_check": [{ "column": "Amount", "line": 5, "printed": 600, "rows_add_to": 600, "match": true }],
+  "total_rows_note": "1 total or subtotal row was left out of the metrics and rows_matched (rows_read counts them). include_total_rows: true counts them.",
+  "groups": [{ "sum:Amount": 600, "count": 3, "lines": [2, 3, 4] }]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `total_rows_left_out` | The total rows that pass the filters, at most 20: `{ line, label?, values, why }`. `label` is the cell of the total word; `values` are the row's cells of the metrics' columns as written (for `count` alone, its number cells, up to 8), cut to 80 characters; `why` is a short reason: "a total label, its key cells empty", "a SUM or SUBTOTAL formula", "the totals row of an Excel table", "the sum of the rows above, with no label". `total_rows_left_out_count` counts them past 20. |
+| `total_rows_counted` | In its place with `include_total_rows: true` (and `total_rows_counted_count`). |
+| `possible_total_rows` | Rows that look like a total and were counted, in the same shape, at most 20 (and `possible_total_rows_count`). |
+| `printed_total_check` | For each `sum` column, when a total row (not a subtotal) prints a number there: `{ column, line, printed, rows_add_to, match, over? }`. `rows_add_to` adds every row of the table that is not a total, before the filters, leaving out what Excel's SUM leaves out; `match` allows half a unit of the printed decimals. `over` says "all rows of the table, before the filters" when the call has filters, or "the rows Excel shows, without the hidden ones" for an Excel table's `SUBTOTAL(109)`. A MAX or COUNT total is not checked. |
+| `total_rows_note` | One sentence for each kind of row listed. |
+
+The labels and values are text of the document: they reach events only inside the result, with
+`eventResults: true`, and the step still says "N rows". Documents stored before 0.99.15 get the
+label rules; the formula and Excel-table marks need a new upload. The rows are told apart in one
+pass, at about 15% more time over a CSV file of 100,000 to 200,000 rows.
+
+### The rows of a minimum or a maximum
+
+New in 0.99.15. A `min` or `max` cited the lines of its group's first 3 rows, so "who earns the
+most" named someone else. Each group of a call with `min:` or `max:` metrics now has
+`extreme_lines`, as `{ "max:Pay": [3, 5] }`: the lines of the rows that hold the value, each tied
+row up to 5 (for a date column, its earliest or latest). `lines` does not change.
+
+`show_rows: N` (1 to 50) lists rows too: `top_rows_by`, and `top_rows` as
+`[{ line, cells: { "<column>": "<cell>" } }]`, the N rows matched with the largest value of the
+first metric's column (the smallest for `min`), ties in the order of the table, over all groups.
+For a first metric with no column (`count`, `count_distinct`) they are the first N rows matched, and
+`top_rows_by` says "the order of the table". Total rows left out are never top rows. A row shows
+its cells with a value, at most 30, each cut to 120 characters; past about 12,000 characters the
+list stops, with `top_rows_note`: "Only the first N rows fit: ask for fewer rows, or filter."
+
+### Numbers
+
+Since 0.99.15 a cell is read as a number as a person reads it, in more of the ways files write it:
+
+- **Direction marks** (LRM, RLM, ALM, the embeddings and isolates) are ignored anywhere in a cell,
+  in numbers and in group keys and `=` filters. "‏-100" is -100, the Hebrew locale's currency form
+  "‏‎-1,234.50 ‏₪" is -1,234.5, and "שולם" with an RLM is one group with "שולם". In 0.99.14 a ledger
+  of credits written so summed to 500 instead of -734.5.
+- **Minus signs**: U+2212, the hyphens U+2010 to U+2012, the en dash, and the full-width and small
+  forms are a minus. The em dash is not: "—100" is not a number, and "—" alone is nothing. A
+  trailing minus is a minus ("1,234.50-", "1,234.50 ₪-"), and "(100-)" is -100.
+- **More currencies**: `US$`, `C$`, `A$`, `CAD`, `AUD`, `JPY`, `￥`, and a currency or `%` outside
+  brackets (`₪(1,234.50)`, `(100)%`). `0,500` is 0.5.
+- **Typographic apostrophes between thousands**: U+2019 (’) and U+02BC (ʼ) are read as the ASCII
+  apostrophe is, the Swiss way: `1’234.50` is 1234.5, `12’345’678` is 12345678. Each is read only
+  between a group of 1 to 3 digits and groups of exactly 3, so `1’23`, `12’3456` and `1500'` are
+  not numbers, and `'1500` (Excel's text mark written into the value) stays text, reported in
+  `values_not_numbers`. In a workbook, a text cell `1’234.50` is a number stored as text.
+- **Leading zeros**: `=` and `!=` compare as text when the cell or the value starts with a zero
+  before a digit: `= 123` no longer matches "000123". "0.5" is still a number.
+- **Exact sums**: each number is added as a whole number of its written decimals, so 5,000 amounts
+  in cents give 2,499,249.5 (not 2,499,249.49999996), and a sum has the most decimals of any cell.
+  An average is that sum over the count, rounded half away from zero to the cells' decimals plus 2,
+  at most 15 significant digits: avg(1, 2) is 1.5, avg(1, 2, 2) is 1.67, avg(0.1, 0.2, 0.2) is
+  0.167. `min` and `max` are values of cells, as before.
+
+What a metric left out, or mixed, the result says, each field only when it applies. They quote
+cells, so they reach events only inside the result, with `eventResults: true`.
+
+| Field | When, and what it holds |
+|---|---|
+| `values_not_numbers_samples` | With `values_not_numbers`: up to 3 cells for each metric, as `{ line, value }`, cut to 40 characters. |
+| `values_not_numbers_kinds` | A sentence: how many of those cells are formulas with no value (`=…`) and how many are times or durations (`36:00`, which are not summed). |
+| `values_not_compared`, `values_not_compared_note` | An order filter with a number (`>`, `>=`, `<`, `<=`) met cells that are not numbers ("n/a" > 8): `{ "<column>": { count, samples } }`. |
+| `currencies`, `currencies_note` | A sum or average added amounts in more than one currency: the cells of each sign, `{ "₪": 2, "$": 1 }`. ILS, NIS and ש"ח count as ₪, USD as $, EUR as €, GBP as £. Counted per row, so a filter that keeps one currency's rows reports nothing; with `group_by`, the note says in how many groups. |
+| `numbers_stored_as_text`, `numbers_stored_as_text_note` | A workbook: cells that hold a number the workbook stores as text ("1,234.50" typed as text, "00123", a text result of a formula). They are left out of `sum`, `avg`, `min` and `max`, as Excel's SUM leaves them out, and always reported, with `{ "<metric>": { count, samples } }` and the note "N cells hold numbers that the workbook stores as text. Excel's SUM leaves such cells out, and so did this metric: say so in your answer, and add them only if the user wants them counted." An amount column stored all as text gives `sum: null` and this field, never a silent 0. N counts each cell once, however many metrics read it. They are not counted in `values_not_numbers`. |
+| `unlisted_text_numbers_note` | The workbook stores more numbers as text than were listed at upload (4,096 runs of cells): those past the list were counted as numbers, and the note says how many. It is given when a metric read a number in a column, and on a line, where such a cell may be: the workbook keeps, for each column of each sheet with cells past the list, the first and last line of those cells (`CellList.unlistedSpans`), so a column or a sheet of real numbers gets no note, even between them. A list without those spans (past 1,024 of them, or from an extractor of your own) is read by its lines alone: every column between the first and the last line of the cells not listed gets the note. |
+| `formula_zeros_left_out`, `formula_zeros_note` | A workbook that asks to be calculated when it is opened (`fullCalcOnLoad`, as XlsxWriter and openpyxl write): a formula's stored 0 may never have been calculated, so it is left out, and counted for each metric. That includes every cell of an array formula's range, which holds the formula in its first cell only. Other stored values of formulas are kept. |
+| `percent_note` | A metric read cells written with `%`: they are in percent points (12.5% is 12.5). When the same metric also read plain numbers, it says how many of each, since 0.125 is not 12.5%. |
+
+The text-stored numbers and formula zeros need a workbook uploaded with 0.99.15
+(`DocumentMeta.textNumberCells`, `formulaZeros`); in an older one they are numbers, as before.
+"Always reported" holds for a result shortened later to make room too: it keeps the counts of
+`numbers_stored_as_text` (without its samples), its notes, `formula_zeros_left_out` and
+`formula_zeros_note`, and none of the other fields of this table ([above](#aggregate_table)).
+
+### Dates
+
+New in 0.99.15. One reader of dates serves filters, `:year`, `:month` and `:day` groups, `min`,
+`max`, `order_by: "key"` and a filter whose value names another column ("Shipped" > "Ordered").
+In 0.99.14 only ISO dates were dates: `>= 01/03/2026` matched every row, as the cells were compared
+as text, `min` and `max` of such a column were null, and a `:month` group was keyed by the whole
+date.
+
+- **What is a date:** ISO and other year-first forms (`2026-03-14`, `2026/03/14`, `2026.03.14`),
+  with a time and a zone, which is ignored; and day and month first (`14/03/2026`, `14.03.2026`,
+  `14-03-2026`, `2.4.2026`, `01.03.26`), with the same separator twice, a year of 2 or 4 digits, and
+  a time (`HH:MM`, seconds, AM and PM). Direction marks around a date are ignored. Not dates: two
+  parts (`14.03` stays a number), a year of 1 or 3 digits, mixed separators, month names, and a day
+  the calendar does not have (`31/04/2026`, `29/02/2025`, and Excel's `1900-02-29`). A two-digit
+  year follows Excel's rule: 00 to 29 are 2000 to 2029, 30 to 99 are 1930 to 1999.
+- **YY-MM-DD with dashes** (`26-03-14`, `24-12-31`): two digits, a dash, two digits, a dash, two
+  digits, which could be year first, as DuckDB first guesses. They are read day and month first,
+  never year first, and prove no order. One that fits only day first (`24-12-31` is 24 December
+  2031) is read so, and `date_note` says that it could also be year-month-day: "2 cells of
+  "Created" could also be year-month-day with a year of 2 digits (24-12-31): they were read day,
+  month, year, and prove no order; if the file writes the year first, these dates are wrong: say so
+  in your answer." Under month first given (`date_order`, or the order of the upload), which they
+  do not fit, they are no dates, counted in `values_not_dates`, and the sentence says they were not
+  read. One that fits day and month both ways (`05-03-07`) is an ambiguous cell like any other, read
+  in the column's order (day first by default), with no such sentence. One that fits neither
+  (`99-03-01`) is no date.
+- **Groups:** `:year` gives `2026`, `:month` `2026-03`, `:day` `2026-03-14`, whatever the form. A
+  cell that is not a date is a key of its own. `order_by: "key"` on a date column sorts by date.
+- **`min` and `max`** give ISO: `2026-03-14`, or `2026-03-14 09:30` for a date with a time.
+- **Filters:** a value that reads as a date is read in the column's order. A date alone is the whole
+  day: against `2026-03-31`, the cell `2026-03-31 17:30` is equal, so `<=` keeps it and `>` does
+  not (in 0.99.14 a range lost its last day). A month (`2026-03`) or a year (`2026`) is the period:
+  `=` keeps its days, `>=` starts on its first day, `<=` ends on its last. A cell that is not a date
+  never matches a date comparison but `!=`; those cells are counted in `dates_not_compared`, with
+  samples.
+
+**The order of day and month** is decided for each column, from all its rows, hidden and total rows
+included, before the filters. A cell such as `25/04/2026` proves day first, `04/25/2026` month first;
+`05/05/2026` is the same either way, and ISO proves nothing. In this order:
+
+1. **Given:** the `date_order` argument of the call, else the order the file was uploaded with
+   ([`IngestInput.dateOrder`](./library.md#ingestinput)). Nothing is inferred then: a cell that
+   fits only the other order is not a date (counted in `values_not_dates`), and a filter value that
+   fits only the other order is compared as text.
+2. **The column's own proof.** When its cells prove both orders, the order is `"conflict"`: each
+   proof cell is read the only way it fits, and the ambiguous ones by the order most proof cells
+   show. A tie, as many proof cells of each order, counts as no proof (decision 53): the
+   ambiguous cells are read by the order borrowed, as in step 3, and the entry keeps
+   `order: "conflict"`, `tie: true` and the counts.
+3. **Borrowed**, when the column proves nothing or ties: from the other date columns of the same table,
+   then from the rest of the file (the columns of its other tables and sheets, and the custom date
+   formats a workbook's styles name, `dd/mm/yyyy` or `mm/dd/yyyy`, as one lender). **Each lends the
+   order it decided by majority**, not the sum of its cells: a column of 3 cells that fit only
+   day first and 1 typo that fits only month first lends day first (until the 0.99.15 build's
+   review, the typo stopped the lending). Only a date column lends in the table (80% of its values
+   that start with a digit are dates, not all with a two-digit year); the other tables count only
+   cells that are wholly a date with a four-digit year. **A column with as many proof cells of
+   each order decides no order:** it lends nothing and blocks nothing, and the next lender decides
+   (the other columns of the table, then the file); with only such columns, the fallback is used,
+   and `date_note` says that the other dates show both orders equally (decision 54).
+   **When two lenders decide opposite orders, nothing is borrowed:** the fallback is used, and the
+   result says so in `borrow_conflict`. **The table wins over the file:** an order borrowed from
+   the table is kept when other tables of the file decide the opposite order, and the result flags
+   it in `file_disagrees` and `date_note`. **The borrowing column names its lenders** in
+   `borrowed_from`, with how many of each lender's cells fit only the other order (its typos,
+   read the only way they fit, as any proof cell is) and their first lines, and `date_note` says
+   so when the borrowing column has cells that fit both orders. Those cells are not in
+   `values_not_dates`, which is for cells that do not fit an order given. When the call also uses
+   the lending column, its own entry reports them too (`order: "conflict"`, its `month_first` or
+   `day_first`, and the sentence that the column mixes orders).
+4. **The fallback:** [`LargeFilesOptions.dateOrder`](./library.md#largefilesoptions),
+   `"day-first"` by default, said with `assumed: true`.
+
+A call that uses no date does no date work. A call reads the table a second time, never a third,
+when a column it uses, or an ambiguous filter value on it, turns out to be in the other order.
+
+```json
+{
+  "document": "orders.csv",
+  "table": "the CSV file",
+  "header_line": 1,
+  "columns": ["Order", "Date", "Amount"],
+  "rows_read": 4,
+  "rows_matched": 3,
+  "date_order": { "Date": { "order": "day-first", "ambiguous_read_as": "day-first", "basis": "column", "proof_cells": 2, "ambiguous_cells": 1, "day_first": { "cells": 2, "lines": [3, 5] }, "assumed": false } },
+  "date_filters": [{ "column": "Date", "op": ">=", "value": "01/04/2026", "read_as": "2026-04-01", "how": "day-first, as the column's dates prove" }],
+  "groups": [{ "count": 3, "min:Date": "2026-04-03", "max:Date": "2026-05-05", "extreme_lines": { "min:Date": [2], "max:Date": [4] }, "lines": [2, 3, 4] }]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `date_order` | For each date column the call used whose dates are written day and month first: `order` (`"day-first"`, `"month-first"` or `"conflict"`), `ambiguous_read_as`, `basis` (`"argument"`, `"forced"`, `"column"`, `"table"`, `"file"` or `"fallback"`), `proof_cells` and `ambiguous_cells`, `day_first` and `month_first` (`{ cells, lines }`, up to 3 lines of proof), `assumed`, and when they apply `tie` (`true` on a column with as many proof cells of each order, `order` `"conflict"`; since such a column borrows, its `basis` may be `"table"` or `"file"` too), `borrow_conflict` (`{ from, day_first_cells, month_first_cells }`, when lenders decide opposite orders: `from` is `"table"` or `"file"`, and the cells are the proof cells of the lenders that decide an order; a tied column is no lender and is not counted), `borrowed_from` and `lenders_not_listed` (below), `file_disagrees` (`{ order, tables?, date_formats? }`, on a column that borrowed from its table while other tables of the file decide the opposite `order`: `tables` are their numbers, sheet numbers in a workbook, left out when only the workbook's custom date formats decide it, and `date_formats: true` when those formats decide it; numbers only, no name or cell), `two_digit_years` and `values_not_dates`. A column of ISO dates only has no entry; a column whose name is taken twice is named with its letter, `"Date (C)"`. |
+| `borrowed_from`, `lenders_not_listed` | On a column whose order was borrowed (`basis` `"table"` or `"file"`): the columns it was borrowed from, all of which decide that order, at most 3, those with the most cells that fit only the other order first (the workbook's date formats by their formats of the other order), then in table and column order; `lenders_not_listed` counts the others. Each is `{ column, other_order_cells, lines? }` for a column of this table, by its name as `columns` gives it; `{ table, column, other_order_cells, lines? }` for a column of another table of the file, by the table's number (the sheet's in a workbook) and the column's number from 1, as other tables' headers are not shown to the model; or `{ date_formats: true, other_order_formats }` for the workbook's custom date formats. `other_order_cells` counts the lender's cells that fit only the other order (0 for a clean lender), and `lines` gives the first 3 of them, lines of the stored text. Names of this table's header, numbers and lines only: no cell text. New in 0.99.15: `"borrowed_from": [{ "column": "Shipped", "other_order_cells": 1, "lines": [5] }]`. |
+| `date_filters` | Each filter value written day and month first, as `{ column, op, value, read_as, how }`: `read_as` is ISO (or null when it fits only the other order of a given order), and `how` says why, as "only day-first fits", "the same date either way", "month-first, as most of the column's dates prove", "…, the order the file was uploaded with", "…, the default: no date of the column shows the order". |
+| `date_note` | One sentence for each column whose order was assumed (with ambiguous cells), in conflict, or tied: "No date of "Date" or of this file shows whether it is day/month or month/day, so its dates were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." When the only other dates of the table and file tie too (decision 54): "The other dates of this table and file show both orders equally, so the dates of "Date" were read day/month, the default; if the file uses month/day dates, these dates are wrong: say so in your answer." A tied column with cells that fit both says where their order came from (decision 53): "Column "Ordered" has as many cells that fit only day/month as only month/day (1 each), so the 1 that fit both were read day/month, as the other date columns of this table prove; say so in your answer if it depends on them." ("as the other dates of this file prove"; or "the default", with ", as the other date columns of this table prove both orders" when lenders decide opposite orders, ", as the other dates of this table and file show both orders equally too" when they tie). With an order given, one for a column whose cells fit only the other order: how many were not read as dates (`values_not_dates`). Values that look year first with a two-digit year (`26-03-01`) prove no order, and a further sentence says so: that they were read day, month, year, or, under month-first given, which they do not fit, that they were not read as dates (they are counted in `values_not_dates`). With `file_disagrees`, for a column with ambiguous cells: "Column "Ordered" was read day/month, as the other date columns of this table prove, but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." ("sheets 2 and 4", "tables 2, 3 and 4"; with the formats, "…, and the workbook's date formats, are month/day", or alone "the workbook's date formats are month/day"). For a borrowed order whose lenders have cells that fit only the other order, on a column with cells that fit both: "Column "Ordered" was read day/month, borrowed from column "Shipped" of this table, whose dates are mostly day/month, but 1 of its cells fits only month/day (line 5); if the answer depends on these dates, say so." ("columns "Shipped" and "Paid" of this table", "column 2 of sheet 2 of this file", "table 3" in a PDF; "(lines 8 and 9)", "(first lines 18, 19 and 20)" when some of those lines are not listed). On a tied column, or one whose file disagrees, those lenders are named in its one sentence instead: "Column "Ordered" was read day/month, as column "Shipped" of this table proves (though 1 of its cells fits only month/day, line 6), but most dates of sheet 2 of this file that show the order are month/day; if the answer depends on these dates, say so." It comes before the one on two-digit years; none for a clean lender, or for the workbook's formats. |
+| `dates_not_compared`, `dates_not_compared_note` | Cells a date filter could not read: `{ "<column>": { count, samples } }`, up to 3 samples as `{ line, value }`. |
+
+`date_order`, `date_filters` and `date_note` name cells by their line, and quote only the model's
+own filter values; a result shortened to make room keeps them. `dates_not_compared` quotes cells
+(its samples): it reaches events only inside the result, with `eventResults: true`, and a shortened
+result does not keep it.
+
+### Workbooks
+
+Since 0.99.15 a workbook is read as Excel shows it (text version 2 of XLSX):
+
+- **A sheet by its name.** `table` names a sheet by its exact name, ignoring case; then as
+  "Sheet N" (with its name after a colon, or not); then by number, only when no sheet has that name
+  ("2" is the sheet named "2" when there is one); then by a part of a name of 3 characters or more,
+  only when exactly one sheet's name holds it. In 0.99.14 "Sales" read the sheet "Sales Summary",
+  and a part two sheets held read the first of them. Now the model gets the sheets:
+  `"תקציב" is part of the names of 2 sheets: 5: תקציב 2026, 6: תקציב 2027. Name one of them in full, or give its number.`
+- **A hidden sheet** is read as any other: with no `table`, the first sheet is read, hidden or not.
+  Whenever the sheet read is hidden, the result's `table` ends in " (hidden sheet)"
+  (`"Sheet 1: Lookup (hidden sheet)"`), as the workbook's text heads it, so the model can tell the
+  user: when it was read as the first sheet, and also when the call named it. A sheet is found by its name with the
+  mark or without it: `Lookup`, `Sheet 1: Lookup` and `Lookup (hidden sheet)` all name it. The mark
+  is taken off only when no sheet has the text given as its own name.
+- **Hidden rows** are written `Row 12 (hidden): | … |`. They stay in the metrics, as Excel's SUM
+  counts them. When a row matched is hidden, the result has `hidden_rows_matched`,
+  `without_hidden_rows` (`{ rows, values }`: the count, sum, average, minimum and maximum of the
+  rows matched that Excel shows, all groups together), `filter_active` (the column of the sheet's
+  filter, when it filters) and `hidden_note`, which asks the model to say which number it gives.
+- **Merged cells:** the label of a merge down a column (A2:A5) is written again in each row it
+  covers, so a group by that column keeps its rows; in 0.99.14 most of them fell under an empty
+  key. Never a number, a formula Excel did not compute, or over a cell's own value, and never
+  across. The cells filled are kept in `DocumentMeta.filledCells`, so a total row is still told by
+  its cells as the file wrote them. A Word table's merged cells (`w:vMerge`) are filled the same
+  way.
+- **After a sheet's rows**, each only when it applies, so that no row moves: `Hidden columns: D`
+  (or `B, D to F`), `AutoFilter: A1:D5` and `, filtering by column B` when it filters, and
+  `Notes:` with a line for each note and threaded comment (`Note C3 (comment): …`). Search finds
+  them; they are not rows.
+- **Formats** on the `Columns:` line: a column whose number format changes what a person sees gets
+  its code and a made-up example, `B: #,##0,,"M" (e.g. 12345678 shown 12M)`, and a column of
+  mixed formats lists them with their row counts. The cells keep their raw numbers, so sums do not
+  change, but for two cases: an identifier format writes the cell as Excel shows it
+  (`012345678`, `052-1234567`), and a currency sign is written with the number (`₪1200.5`), which
+  `currencies` counts. A currency bracket may name its locale by an LCID (`[$₪-40D]`), a BCP-47
+  tag (`[$₪-he-IL]`) or Excel's private tag of its Euro formats (`[$€-x-euro1]`,
+  `[$€-x-euro2]`: `€ 1,200.50`).
+
+### A file read in part
+
+New in 0.99.15. A workbook with more text than `maxTextBytes`, which 0.99.14 refused, is read up
+to the limit: its rows are kept while they fit, `[Not read: 895 more rows of this sheet, rows 2,107
+to 3,001, past the most text kept from one file]` is written where they stop, and each later sheet
+keeps its heading and a `[Not read: …]` line with its rows counted (or not counted, past the time
+and unpacking limits). [`DocumentMeta.partial`](./library.md#documentmeta) lists what was not read.
+Every tool says so, each only for such a file:
+
+- `aggregate_table` on a sheet cut short: `coverage: { complete: false, rows_not_read,
+  first_row_not_read, note }`, where `rows_read + rows_not_read` is the sheet's data rows and the
+  note asks the model to tell the user. A sheet not read at all is an error: "Sheet 2 was not read:
+  the file holds more than is kept from one file, and the reading stopped before this sheet (it has
+  5 rows with values). Tell the user it was not read; …".
+- `search_document`: `partial_note`, in every mode.
+- `read_document`: `note: "End of the text kept, not of the file. …"` in place of "End of file.".
+- `get_document_overview`: `partial`. `analyze_whole_document`: `file_read_in_part: true`, and a
+  note.
+- The card says "Read in part. … Counts, sums and searches cover only the rows read: say so when
+  you answer from them.", and the frame of a file sent whole says "read in part, see the [Not read]
+  lines". Steps end in ", partial".
+
+`coverage` also says when CSV records longer than 2,000 characters could not be joined (past the
+4,096 splits ingest records): "N rows are longer than 2,000 characters, and could not be read
+whole, so they were left out of these numbers: tell the user so."
+
+### PDF tables across pages
+
+New in 0.99.15. In 0.99.14 `aggregate_table` read only the first page of a table that runs across
+pages. The PDF extractor now decides at upload which table at the bottom of a page goes on at the
+top of the next, and `aggregate_table` reads the two as one table: `rows_read` counts both, the
+header repeated on the next page is dropped, `tables_in_file` counts it once, and the result has
+`pages: [1, 2]`. So a PDF's later tables are numbered one lower than in 0.99.14. The join needs:
+
+- nothing between the two parts but running headers and footers, and captions that say the table
+  goes on ("continued", "cont'd", "carried forward", "המשך", "יתרה להעברה");
+- the same number of columns, aligned within 2% of the page's width, on pages of one size;
+- the first part ending in the lower quarter of its page;
+- the next page starting with the same header, or with rows (up to 3) whose cells fit the first
+  part's column types (date, number or text).
+
+A join made on the column types alone may join two tables that only look alike: an unrelated table
+with the same columns, at the same places, of the same types, and with no header. No geometry tells
+them apart, so the result gives both answers in `continued_without_header`:
+
+- without `group_by`: `{ pages: [2], rows_by_page: { "1": 40, "2": 10 }, without_continuation: { pages: [1], rows_read, rows_matched, values }, note }`,
+  where `without_continuation` is the same call over the rows before the page joined that way;
+- with `group_by`: `{ pages: [2], note }`, and the note points to `join_pages: false`.
+
+`join_pages: false` reads each page's table apart, as 0.99.14 did. It is read as a flag: `true`,
+1, `"true"`, `"1"`, `"yes"`, `"on"` and `"y"` are true; `false`, 0, `"false"`, `"0"`, `"no"`,
+`"off"` and `"n"` are false (a string trimmed, in any case); anything else (2, 0.5, `""`,
+`"maybe"`, `null`, a list) is taken as not given, so the join stays on. The other boolean arguments
+take only `true`, 1, `"true"` and `"1"` as true. Never joined: a table with its
+own header, a heading between the two, columns at other places, a table that ends mid-page, a page
+of another size, and text extracted with `tables: false`. PDFs stored before 0.99.15 are read page
+by page. The join is kept beside the text (`DocumentMeta.tableJoins`); the text itself does not
+change.
+
+### Two tables in one run of rows
+
+New in 0.99.15 (decision 39). Two tables with the same columns, one under the other on a PDF page,
+are written by the layout pass as one run of `| cell |` rows, with the heading between them as a
+row (`| Debits |  |  |`). Until the 0.99.15 build's review they were read as one table and summed
+together: the second header was dropped as a header repeated on a page, and only
+`repeated_header_rows: 1` hinted at it. Now a new table starts where **a label row is followed
+by a repeated header, or a repeated header comes below a gap**:
+
+- **A label row** has exactly one filled cell, in any column (`| Debits |  |  |`, or centered,
+  `|  | Debits |  |`), and that cell's text is no number, or a year from 1900 to 2100
+  (`| 2025 |  |`; decisions 50 and 52). Followed by a repeated header, it starts the new table, gap
+  or no gap, so `aggregate_table` takes it for the new table's `title` (`"title": "Debits"`,
+  `"title": "2025"`); the table above ends on the row before it. One filled cell holding an amount
+  or another number (`|  |  | 10,262.40 |`, `| 12345 |  |`) is no label row.
+- **A gap** is a row listed in `DocumentMeta.tableGaps`. When that row repeats the header, the new
+  table starts at it. When the row right under it repeats the header, the new table starts at that
+  header, and the row below the gap stays a row of the table above. **A row with two or more filled
+  cells never starts a table** (decision 52): a Total row, a data row, or a heading with a date or
+  a number in another cell (`| Debits |  | 2026 |`) set off by a gap stays in the table above, and
+  so does a data row below a wide step with no header after it. The gap counts only for the row
+  right under the row below it, and not across the lines between two parts of a table joined
+  across pages. `by` is `"gap"` for a split at a repeated header, and for a label row whose first
+  cell is empty below a gap (a centered heading); it is `"label_row"` for any other label row,
+  below a gap or not. The stored text has no mark of a gap; the layout pass lists two kinds of
+  rows at upload:
+  - inside one table found on the page, a row whose step from the row above, baseline to baseline
+    (the last line of the row above to the first line of this one), is at least twice the table's
+    usual step, the median of those steps (with 0.01 pt of slack for rounding), so one blank row of
+    the same pitch is a gap. Never the first row, and never in a table of fewer than 3 rows; a table
+    of even rows has none. Rows 16 pt apart, then the next header 32 pt below, is one: 32 pt is
+    within the 4 font sizes that keep rows in one table;
+  - the first row of a table the layout pass found on its own and wrote right under another table,
+    with no other text between them (a step over 4 font sizes, or other columns).
+
+  The list holds lines of the stored text, from 1, at most 4,096 (rows past that keep the label
+  rule only). A PDF stored before 0.99.15 has none: the label rule still applies to it.
+- **A repeated header** is a row equal to a row of the header of the table above, ignoring case
+  and spaces, as the header is found by default (a title row left out, then the rows above the first
+  row with a number, up to 3). `header_rows` changes no split and no table's number.
+
+A label row with no repeated header after it stays a row of its table: the sections of a P&L
+(Operating, Marketing), or a `| Subtotal |  |` row. A header repeated with neither before it is
+dropped as before, and counted in `repeated_header_rows`. At a page break inside a table joined
+across pages ([above](#pdf-tables-across-pages)), the header right after the lines between the two
+parts never starts a table, and a label row just before the break stays in the table above, so a
+joined table that repeats its header on each page reads as before. Tables with different headers
+written as one run are not split.
+
+**PDF only** (decision 46). HTML, DOCX, Markdown and PPTX tables keep the boundaries their markup
+gives: a report in sections (a `<td colspan="3">Region North</td>` row, the header again, its
+rows) stays one table, its repeated headers dropped and counted in `repeated_header_rows` as
+before, and its grand total whole. `DocumentMeta.tableGaps` listed on a document that is no PDF
+are ignored. CSV files and workbooks are not affected.
+
+`aggregate_table` and `get_document_overview` read the rows the same way, so they number the
+tables the same: `tables_in_file` counts both, and the overview's `lines` of the table above end on
+the row before the table below starts. The result of the table read says where it was split:
+
+```json
+"tables_split": {
+  "after": { "table": 2, "line": 8, "by": "label_row" },
+  "note": "Line 8 starts table 2 (a row with text in one cell only, then this table's header again), so its rows were read as another table and are not in these numbers. Call again with table: 2 for them."
+}
+```
+
+`before: { table, line, by }` says the table read starts at `line`, split from table `table` above
+it; `after` says table `table` below starts at `line`. `by` is `"label_row"` or `"gap"` ("this
+table's header again, below a gap on the page"). For `before` the note reads "This table starts at
+line 8 (a row with text in one cell only, then table 1's header again), so it was read apart
+from table 1 above it, whose rows are not in these numbers." The field holds line and table numbers
+and the library's words, never a cell; the label reaches the model only as the `title` of the table
+below. A result shortened to make room keeps it whole (decision 49).
+
+### Files read by an older version
+
+New in 0.99.15. The text of a document is written once, at upload. An XLSX, DOCX or PDF stored by an
+older version keeps its text: merged cells not filled, hidden rows not marked, formats not named,
+tables not joined. `aggregate_table` and `read_document` then add `older_version_note`: "This file
+was read by an older version of the library, which did not fill merged cells, mark hidden rows or
+show values as Excel formats them. Uploading it again reads it as this version does." (for a DOCX,
+"fill merged table cells"; for a PDF, "join tables that run across pages"). The file is not read
+again. The note holds no text of the file. The rules of totals, dates and numbers apply to old
+documents too, except what needs a record 0.99.15 makes at upload: the workbook's formula marks of
+totals, its numbers stored as text and formula zeros, and a PDF's joins and running lines.
+
+### Known limits
+
+What `aggregate_table` of 0.99.15 does not do, each said here so that an answer can be checked:
+
+- **YY-MM-DD cells that fit day and month both ways** (`05-03-07`) are ambiguous cells, read in the
+  column's order, and get no sentence that they could be year first; only those that fit day first
+  alone (`24-12-31`) do ([Dates](#dates)).
+- **Numbers stored as text past the list.** A workbook lists the first 4,096 runs of cells that hold
+  numbers stored as text. The cells past them are summed as numbers, and the result says so in
+  `unlisted_text_numbers_note`; the sum Excel's SUM gives, without them, cannot be worked out from
+  the result. The card says "at least N numbers stored as text" (or "some may be numbers stored
+  as text") for a column that may hold such a cell, with no smallest and largest; the workbook
+  records which columns those are, so the other columns keep their range ([Numbers](#numbers)).
+- **Array formulas with rows out of order** (which Excel never writes): at least the last 4,096
+  array ranges dropped as the rows passed them are remembered, and count again once a row number
+  goes down. A cached zero inside a range dropped before those is summed. From that row on, the
+  cap of 4,096 counts the ranges kept then and those added after, not the remembered ones. In a
+  workbook that asks to be calculated when it is opened, a row that has a cached zero still pays
+  for the ranges whose first or last row was crossed since the last row that had one: 4,096 ranges
+  and 4,000 rows whose numbers alternate far apart (3, 500000, 4, 500001, …), each with a cached
+  zero, took about 14 to 17 s on a loaded machine, against 4 s for plain formulas. A row with no
+  cached zero costs nothing, and a workbook not calculated when opened keeps no ranges.
+- **Two same-column tables with nothing between them**: with neither a label row nor a gap,
+  the second header right under the last row at the usual step, they are read as one table, with
+  `repeated_header_rows: 1`. Only the label row right above the repeated header starts the new
+  table: of two label rows, the upper one stays a row of the table above
+  ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)).
+- **A heading with text or a number in two cells** (`| Debits |  | 2026 |`) is read as a row, as
+  any row with two or more filled cells is (decision 52): it stays a row of the table above, which
+  counts it, and its 2026 is summed there as an amount. Below a gap, the new table starts at the
+  header under it, with the plain header and no `title`; with no gap, the header under it is dropped
+  as repeated and the two tables are read as one. A heading in one cell only (centered or not) is
+  the new table's `title`.
 
 ## `read_document`
 
@@ -631,7 +1229,8 @@ Gemini 3.5 Flash-Lite and 3.8 Flash read a contract they were asked to summarize
 | `text` | string | The lines, numbered (`"1200\| text"`), one a line. |
 | `text_cut` | `true`, optional | The one line shown was cut: its end is missing. |
 | `next_start_line` | number, optional | The first line not shown, when the file goes on. |
-| `note` | `"End of file."`, optional | Instead of `next_start_line`, when the last line shown is the file's last. |
+| `note` | `"End of file."`, optional | Instead of `next_start_line`, when the last line shown is the file's last. For a workbook read in part (since 0.99.15): "End of the text kept, not of the file. This file was read in part, …" ([A file read in part](#a-file-read-in-part)). |
+| `older_version_note` | string, optional | The file was read by an older version of the library: uploading it again reads it as this version does ([Files read by an older version](#files-read-by-an-older-version)). After `note` and `next_start_line`. New in 0.99.15. |
 | `whole_file` | string, optional | "Only N lines fit here. To read all M lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document." ("Only 1 line fits here" for one; "Not even one line fits here: the text of line N is cut." when `text_cut` is `true`), on a read cut short of its range by the size limit when the file can be read whole (see above). New in 0.10.0. |
 
 ```json
@@ -680,6 +1279,9 @@ The description the model sees:
 | `log_profile` | [`LogProfile`](./library.md#logprofile), optional | For a log: the count of each level, the first and last timestamps, and up to 15 problems (WARN, ERROR and FATAL message shapes: `template`, `level`, `count`, `firstLine`), FATAL first, then ERROR, then WARN, the most frequent first within each. |
 | `first_lines` | string | The first 30 lines, numbered. |
 | `last_lines` | string | The last 20 lines, numbered; `""` when the file has 30 lines or fewer. |
+| `tables` | array, optional | Each table of the file, as `aggregate_table` reads it: `{ table, lines, header?, rows }`, with `table` "the CSV file", "Sheet 2: Sales" or "table 3 of 5", `lines` "from-to", `header` the column names joined with " \| " (cut at 300 characters; left out for a table with none), and `rows` the rows below the header. PDF joins, split lines, repeated headers and two tables of a PDF split from one run of rows ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)) count as there. At most 50, with `tables_total` past that. Not for logs, JSON or plain text. New in 0.99.15. |
+| `partial` | string, optional | A workbook read in part: what was not read ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
+| `lines_cut` | string, optional | "Lines longer than N characters are cut here; read_document shows them whole.": the result did not fit, so its first and last lines were cut (to 1,000 characters, then less, then fewer lines), and then the headers of `tables` and the number of tables (20, then 10), before the outline is cut or the result falls back to a cut JSON prefix. In 0.99.14 a result over its room fell back to the prefix. New in 0.99.15. |
 | `outline` | string[] | One entry a heading: `"L12 Title"`, with two more spaces before the title for each level below the shallowest heading (`"L40   Install"`). It is the outline stored at ingest: at most 400 headings. When a file has more, the outline keeps its top-level headings alone if there are 20 or more of them, and all its headings otherwise. With 20 to 400 top-level headings, each one is kept once, in order. More than 400 are cut to 400, taken at even steps across the file (see [`OutlineEntry`](./library.md#outlineentry)). Cut from its end to fit the cap. |
 
 ## `analyze_whole_document`
@@ -760,6 +1362,7 @@ that number is (since 0.10.0; before, a number of 2 or more let it try again).
 | `note` | string, optional | With `notes_only`: "The last step of this read, which writes one answer from the notes of the parts, failed (REASON). The answer is those notes: answer from them.", or "This read reached the question's limit on model requests before its last step, which writes one answer from the notes of the parts. The answer is those notes: answer from them.", plus "Some of them were cut off at the output limit, so they are incomplete: tell the user." when some were. With `notes_left_out`: "Incomplete: this read reached the question's limit on model requests before it could combine the notes of every part, so the notes of N of the M relevant parts are not in this answer. Tell the user it is incomplete." and the same pointer to exact search as below. Otherwise, when notes or the answer were cut short: "Incomplete: the model's output limit was reached, so some relevant items are missing from this answer. Tell the user it is incomplete. For a complete list or an exact count, use search_document in exact or regex mode (it returns total_matching_lines), or ask about a narrower part of the file." With `parts_that_failed` (since 0.99.13), after any of these: "Incomplete: F of the M parts could not be read, so this answer misses what they hold. Tell the user it is incomplete." |
 | `answer` | string | The answer. When no part held anything relevant: "No part of NAME contained anything relevant to: TASK", with the count of parts that could not be read, if any. |
 | `answer_shortened` | string, optional | "The rest of this answer did not fit in the room left in this conversation." The answer was cut at its end, which then reads `…`. |
+| `file_read_in_part` | `true`, optional | The file is a workbook read in part, so the answer covers only the text read; the note says so ([A file read in part](#a-file-read-in-part)). A read that lists items has it too. New in 0.99.15. |
 
 ```json
 { "document": "novel.txt", "parts_read": 4, "parts_with_relevant_content": 3, "answer": "Ada appears first in chapter 2 (L412) ..." }
@@ -1047,7 +1650,8 @@ your own adds it to its system prompt). In short, it tells the model:
   (חוזה, not בחוזה) finds every form of it.";
 - since 0.8.1, when a searchable file may hold a table: "To add up, average, count or group the
   rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every
-  row, and its numbers are exact. Do not add numbers up from rows you read.";
+  row it has, and its numbers are exact. Do not add numbers up from rows you read." (until 0.99.15
+  "it reads every row");
 - to read around search hits before relying on them;
 - to use `analyze_whole_document` only when the task needs all of the file and cannot be done by
   matching text (a full summary, a timeline, items judged by meaning), and that it is slow, costly,
@@ -1243,11 +1847,18 @@ throws.
 | `error` | ` — failed:` and the error, as in ` — failed: Unknown tool “do_magic”.` Since 0.99.13, for a result the tool set returned whose error quotes the document (a column error of `aggregate_table`, a `read_document` past the end of a workbook), the library's words instead: ` — failed: No such column in this table, which has 6 columns.` A copy of such a result is told as it is |
 | `total_matching_lines` (exact, regex) | ` — 1,203 matching lines` (numbers in en-US form), ` — 1 matching line` for one. With `total_groups` (`group_by`): ` — 214 matching lines in 3 groups`, ` in 1 group` for one |
 | `passages` (keywords) | ` — 5 passages`, ` — 1 passage` for one |
+| `rows_matched` (aggregate) | ` — 1,250 rows`, ` — 1 row` for one, then `, 5 groups` with `total_groups` |
 | `total_items` and `parts_read` (a whole-file read that lists items, since 0.10.0) | ` — 37 items in 5 parts` (` — 1 item in 1 part` for one), then `, 2 not counted` with `unverified_items`, and `, incomplete` with `parts_failed` or `parts_cut_short` |
 | `parts_read` (whole-file read) | ` — 9 parts, 3 relevant` (` — 1 part, 1 relevant` for one), then `, notes only` with `notes_only`, or `, incomplete` with `parts_that_failed` (since 0.99.13), `notes_cut_short`, `notes_left_out` (since 0.10.0) or `answer_cut_short` |
 | `lines` and `total_lines` (read) | ` — got 1200-1342` when the label does not end with the lines shown, else `""` |
 | `pages` and `total_pages` (view_pages) | ` — got page 2` or ` — got pages 2-3` when the label does not end with the pages shown, else `""` |
 | anything else (an overview, a cut result) | `""` |
+
+Since 0.99.15 a count over a workbook read in part ends in `, partial`: a search with
+`partial_note`, in every mode (` — 1,203 matching lines, partial`, and for a keyword search
+` — 3 passages, partial`), an aggregate with `coverage.complete: false`, and a whole-file read with
+`file_read_in_part` (`, incomplete` and `, notes only` win over it). Steps never carry
+the new fields that quote cells: `forms`, total rows, top rows, samples.
 
 ```ts
 import { toolResultSummary } from "llm-large-files";

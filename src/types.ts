@@ -28,6 +28,45 @@ export type LogProfile = {
 };
 
 /**
+ * A profile of the tables of a CSV file or a workbook, made at upload and given on its card (S10):
+ * the first 10 tables, each with its rows below its header and its first 12 columns with values.
+ * A column's `type` is that of 4 in 5 of its values ("number", "date", "text"), else "mixed";
+ * `distinct` counts its different values up to 1,000 (`distinctCapped` past that); `min` and `max`
+ * are its smallest and largest number, or ISO date; `top`, the commonest values of a column of
+ * text, with how many cells hold each; `storedAsText`, the cells of numbers a workbook stores as
+ * text, counted as numbers for the type and left out of `min` and `max`. It holds text of the document, as `outline` does: an event
+ * has it only with `eventResults: true`. New in 0.99.15.
+ */
+export type TableProfile = {
+  tables: Array<{
+    table: string;
+    rows: number;
+    columns: Array<{
+      name: string;
+      type: "number" | "date" | "text" | "mixed";
+      filled: number;
+      distinct: number;
+      distinctCapped?: boolean;
+      min?: number | string;
+      max?: number | string;
+      top?: Array<[string, number]>;
+      /** The cells of numbers the workbook stores as text: filled values, out of `min` and `max` (since 0.99.15's verification fixes). */
+      storedAsText?: number;
+      /**
+       * True when some of the column's numbers may be stored as text and not listed, past the
+       * 4,096-entry cap of `textNumberCells`: `storedAsText` is then a lower bound, and the column
+       * has no `min` and `max` (since 0.99.15's verification fixes).
+       */
+      storedAsTextUnlisted?: true;
+    }>;
+    columnsNotProfiled?: number;
+    /** Total and subtotal rows left out of `rows` and of the columns, as `aggregate_table` leaves them out (since 0.99.15's review). */
+    totalRowsLeftOut?: number;
+  }>;
+  tablesNotProfiled?: number;
+};
+
+/**
  * Where a document belongs, from the widest part to the narrowest: `[userId, chatId]`. 1 to 8
  * segments, each 1 to 256 UTF-16 units, with no control characters, no "/" or "\", and none of them
  * "." or "..". A scope that breaks these rules is a `DocumentScopeError`. New in 0.9.0.
@@ -109,10 +148,88 @@ export type DocumentMeta = {
   notesLines?: number[];
   /**
    * The version of the extractor's text for this format, 1 when absent. A source names only the
-   * sheet, page or slide of a document whose text is of a version newer than this library knows.
-   * New in 0.99.14 (1 for every format).
+   * sheet, page or slide of a document whose text is of a version newer than this library knows,
+   * and `aggregate_table` and `read_document` say when it is older than the one this library writes
+   * (`TEXT_VERSIONS`): uploading the file again reads it as this version does. New in 0.99.14 (1
+   * for every format); since 0.99.15, 2 for XLSX, DOCX and PDF.
    */
   textVersion?: number;
+  /**
+   * The order of day and month this document's dates are read in, as the application gave it at
+   * ingest (`IngestInput.dateOrder`): `aggregate_table` then reads every date column of it in this
+   * order, and infers none. Absent when none was given: each column's own dates decide. New in 0.99.15.
+   */
+  dateOrder?: DateOrder;
+  /**
+   * For a document read in part (a sheet past the limit on the text kept): what was not read. Each
+   * part cut short or left out, by its number (a sheet's, from 1), with how many of its rows were
+   * read and how many were not (null when they were not counted). Absent for a document read whole,
+   * and on documents from before 0.99.15. New in 0.99.15.
+   */
+  partial?: PartialRead;
+  /**
+   * The cells of the stored text filled from a merged cell above them (a vertical merge of a label
+   * in a workbook or a Word table), as [line, column]: the line of the text, from 1, and the cell's
+   * index in its row, from 0. So a total row is still told by its cells as the file wrote them. The
+   * first `MAX_META_CELLS` (4,096) are listed. Absent when none was filled, and on documents from
+   * before 0.99.15. New in 0.99.15.
+   */
+  filledCells?: CellList;
+  /**
+   * For a workbook: the lines of rows the file itself marks as totals, because a cell of the row
+   * holds a SUM, SUBTOTAL or AGGREGATE formula ("formula"), or the row is the totals row of an Excel
+   * table ("table"). Up to `MAX_META_LINES` (4,096). Absent when there are none, and on documents
+   * from before 0.99.15. New in 0.99.15.
+   */
+  totalHints?: TotalHint[];
+  /**
+   * For a PDF: the tables the extractor joined across pages, each where the second part begins: its
+   * page, the lines of the text between the two parts (from the line after the first part's last row
+   * to the line before the second part's first row), and `flagged` when the second part has no
+   * header of its own, so the join rests on the column types (`continued_without_header`). Up to
+   * `MAX_META_LINES` (4,096). Absent when no table was joined, and on documents from before 0.99.15.
+   * New in 0.99.15.
+   */
+  tableJoins?: TableJoin[];
+  /**
+   * For a PDF: the lines of the text that are a running header or footer, a line found at the top
+   * or the bottom of 3 pages or more, or of 2 pages and at least half the pages, compared with its
+   * page numbers left out ("Page 1 of 9" is "Page 2 of 9"; "Invoice 1001" is not "Invoice 1002"). Exact and regex searches count the matches on
+   * them apart (FMT-31). Lines of the stored text, from 1, in order; the first `MAX_META_LINES`
+   * (4,096). Absent when there are none, and on documents from before 0.99.15. New in 0.99.15.
+   */
+  runningLines?: number[];
+  /**
+   * For a PDF: the lines of the text that are a table row below a gap on its page (decision 39): a
+   * step from the row above more than twice the table's usual one, or the first row of a table the
+   * layout pass found right under another table. `aggregate_table` and `get_document_overview`
+   * start a new table at such a row when it repeats the header of the table above. Lines of the
+   * stored text, from 1, in order; the first `MAX_META_LINES` (4,096). Absent when there are none,
+   * and on documents from before 0.99.15. New in 0.99.15.
+   */
+  tableGaps?: number[];
+  /**
+   * For a workbook: the cells whose value is a number stored as text, as [line, column], as in
+   * `filledCells`. Excel's SUM leaves them out, and so does `aggregate_table`, which always says how
+   * many it left out. The first `MAX_META_CELLS` (4,096) are listed, and `total` counts them all.
+   * Absent when there are none, and on documents from before 0.99.15. New in 0.99.15.
+   */
+  textNumberCells?: CellList;
+  /**
+   * For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the cells of a
+   * formula whose cached result is a 0 the writer may never have calculated, as [line, column].
+   * The first `MAX_META_CELLS` (4,096) are listed, and `total` counts them all. Absent when there are
+   * none, and on documents from before 0.99.15. New in 0.99.15.
+   */
+  formulaZeros?: CellList;
+  /**
+   * For a workbook: how many of the custom date formats its cell styles name write the day before
+   * the month (dd/mm/yyyy) and the month before the day (mm/dd/yyyy). `aggregate_table` reads it as
+   * part of what the file proves about the order of a date column that has no proof of its own
+   * (decision 34). Counts only. Absent when there are none, and on documents from before 0.99.15.
+   * New in 0.99.15.
+   */
+  dateFormats?: { dayFirst: number; monthFirst: number };
   pages?: number;
   /**
    * The older encoding a text file was read in, because it is not UTF-8: "windows-1255" for a
@@ -134,6 +251,8 @@ export type DocumentMeta = {
   originalKept?: boolean;
   outline: OutlineEntry[];
   logProfile?: LogProfile;
+  /** The tables of a CSV file or a workbook, as its card describes them (S10). Absent for other formats, and on documents from before 0.99.15. */
+  tableProfile?: TableProfile;
   /**
    * The pages of a PDF that have no text at all: scans, photos, charts. Up to 200 are listed.
    * Absent when there are none, and on documents from before 0.8.1.
@@ -162,6 +281,54 @@ export type DocumentMeta = {
    */
   appData?: AppData;
 };
+
+/**
+ * The order of the day and the month in a date written with both as numbers: "day-first" reads
+ * 03/04/2026 as 3 April (Israel, Europe), "month-first" as March 4 (the United States). New in 0.99.15.
+ */
+export type DateOrder = "day-first" | "month-first";
+
+/**
+ * Cells of a document's stored text, as [line, column]: the line of the text, from 1, and the
+ * cell's index in its row, from 0 (column A of a sheet). An entry [line, column, lastLine] is a run:
+ * the cell of that column on every line from `line` to `lastLine`, so a column of a sheet costs one
+ * entry however long it is. `cells` lists the first `MAX_META_CELLS` (4,096) entries, in the order
+ * of the text; `total` counts every cell, and `unlisted` those no entry names, so a list cut short
+ * says so. `unlistedLines` are the first and the last line of the cells no entry names: a cell
+ * outside them is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines`
+ * (an extractor of your own) may leave out a cell on any line from its last entry's on.
+ * `unlistedSpans` (with `unlistedLines`) say where those cells are by column: for each column of each
+ * sheet with such a cell, [first line, column, last line] of them. A cell of a column on a line no span
+ * of its column covers is listed or is not one of the list's. A list without them (cut short past
+ * 1,024 spans, or from an extractor of your own) is read by `unlistedLines` alone. New in 0.99.15.
+ */
+export type CellList = {
+  cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>;
+  total: number;
+  unlisted?: number;
+  unlistedLines?: [first: number, last: number];
+  unlistedSpans?: Array<[line: number, column: number, lastLine: number]>;
+};
+
+/**
+ * A row the file marks as a total (`DocumentMeta.totalHints`): its line, and what marks it. `columns`
+ * are the first and last index in the row (from 0) of the cells that mark it, or of the Excel table
+ * whose totals row it is: a table beside it on the same rows is not marked. `notSum` is set when
+ * the formula is a total of another kind (MAX, COUNT…), which is no printed sum. New in 0.99.15.
+ */
+export type TotalHint = { line: number; kind: "formula" | "table"; columns?: [from: number, to: number]; notSum?: true };
+
+/** A PDF table joined across pages (`DocumentMeta.tableJoins`). New in 0.99.15. */
+export type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };
+
+/**
+ * What of a workbook was not read (`DocumentMeta.partial`), when its text was past the most kept
+ * from one file: each sheet cut short or left out, by its number from 1, with the rows read (rows
+ * with a value, its header among them), the rows not read (null when they were not counted), and
+ * the first row not read, as Excel numbers it, when it is known. Holds no text of the file. New in
+ * 0.99.15.
+ */
+export type PartialRead = { sheets: Array<{ sheet: number; rowsRead: number; rowsNotRead: number | null; firstRowNotRead?: number }> };
 
 /** A value JSON can hold: what `DocumentMeta.appData` is made of. New in 0.10.2. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -307,6 +474,23 @@ export type ExtractedText = {
    * has the same lines. Read for a PPTX only. New in 0.99.14.
    */
   notesLines?: number[];
+  /**
+   * What the built-in extractors of 0.99.15 find besides the text, kept as the `DocumentMeta`
+   * fields of the same names: `partial` (XLSX), `filledCells` (XLSX, DOCX), `totalHints`,
+   * `textNumberCells`, `formulaZeros` and `dateFormats` (XLSX), and `tableJoins`, `runningLines` and `tableGaps` (PDF). Their lines are lines of
+   * `text`, from 1: `ingest` moves each down by the pieces of the lines split at 2,000 characters
+   * before it, and keeps none of them when the text it stores does not have the same lines. An
+   * extractor that wraps a built-in one passes them on. New in 0.99.15.
+   */
+  partial?: PartialRead;
+  filledCells?: CellList;
+  totalHints?: TotalHint[];
+  tableJoins?: TableJoin[];
+  runningLines?: number[];
+  tableGaps?: number[];
+  textNumberCells?: CellList;
+  formulaZeros?: CellList;
+  dateFormats?: { dayFirst: number; monthFirst: number };
 };
 
 export type ExtractInput = {

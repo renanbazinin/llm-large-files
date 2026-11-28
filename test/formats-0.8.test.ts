@@ -218,9 +218,11 @@ describe("Excel files (F7)", () => {
     expect(text).toBe([
       [
         "## Sheet 1: Sales 2026",
-        "Columns: | A | B | C | D |",
+        // Since 0.99.15 (TXT-2, decision 33): the formats that change what a person sees, on the
+        // Columns line, and the currency sign written with the raw number.
+        'Columns: | A | B | C: mixed: "₪"#,##0.00 (e.g. ₪1234.5678 shown ₪1,234.57) in 1 row; General in 1 row | D: 0% (e.g. 12.3456% shown 12%) |',
         "Row 1: | Region | Date | Revenue | Share \\| % |",
-        "Row 2: | East | 2026-11-10 | 1200.5 | 12.5% |",
+        "Row 2: | East | 2026-11-10 | ₪1200.5 | 12.5% |",
         "Row 3: | ירושלים | 2026-11-10 12:00 | 2401 | TRUE |",
         "Row 5: | 漢字 |  |  | =SUM(C2:C3) |",
         "Row 6: | #DIV/0! | 0.3 | Regionx |",

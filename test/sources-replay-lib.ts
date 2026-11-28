@@ -1,4 +1,4 @@
-// The replay of the 112 recorded answers in one citationMarkers/sources mode, for the 0.99.14 gates
+// The replay of the 124 recorded answers (0.99.15) in one citationMarkers/sources mode, for the 0.99.14 gates
 // (test/sources-replay-*.test.ts, one file per mode: a whole-file read replays its recording only
 // once in a process). Follow-ups send modelText back, as the chatbot guide does.
 import { existsSync } from "node:fs";
@@ -7,8 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { askWithFiles, type AskEvent, type ChatMessage, type CitationMarkers } from "llm-large-files";
-import { gemini, geminiApi } from "llm-large-files/gemini";
-import { replayOutputLimits } from "../evals/lib/runner.js";
+import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { replayFetch } from "../evals/lib/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
@@ -48,7 +47,7 @@ export async function replayAll(mode: { citationMarkers?: CitationMarkers; sourc
       };
       const endpoint = geminiApi({ apiKey: "replay", model });
       // Each recording with its own memory of output limits, as the eval runner gives it (0.99.15).
-      const outputLimits = replayOutputLimits(folder, endpoint.url);
+      const outputLimits = createOutputLimits();
       const adapter = gemini(endpoint, { fetch: fetching, outputLimits });
       const messages: ChatMessage[] = [];
       for (const [index, turn] of evalCase.turns.entries()) {
@@ -100,5 +99,5 @@ export async function replayAll(mode: { citationMarkers?: CitationMarkers; sourc
 }
 
 /** The sha256 of each shown text of "remove" (= showCitations: false), pinned by test/model-text.test.ts. */
-export const SHOWN = JSON.parse(readFileSync(new URL("./fixtures/shown-0.99.14.json", import.meta.url), "utf8")) as Record<string, string>;
+export const SHOWN = JSON.parse(readFileSync(new URL("./fixtures/shown-0.99.15.json", import.meta.url), "utf8")) as Record<string, string>;
 export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");

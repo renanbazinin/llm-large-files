@@ -11,8 +11,31 @@ import type { Evidence } from "./evidence.js";
 import type { SourceBasis, SourceLocator } from "./sources.js";
 import type { DocumentFormat, DocumentMeta } from "./types.js";
 
-/** The newest version of the extractors' text this file knows (`DocumentMeta.textVersion`). */
-export const KNOWN_TEXT_VERSION = 1;
+/**
+ * The newest version of the extractors' text this file knows, per format (`DocumentMeta.textVersion`).
+ * A text of a newer version gives coarse locators only (a sheet, never a row). Raised for a format
+ * once these rules read its new text: 0.99.15's XLSX 2 adds "Row R (hidden):", which is row R, and
+ * lines that are no rows, which name their sheet (each kind is to be listed in `isSheetOnlyLine`,
+ * for a workbook whose split lines were too many to record); DOCX 2 fills merged cells in table
+ * rows, and PDF 2 changes no line. A test holds
+ * this table equal to the one ingest writes (`TEXT_VERSIONS`). Before 0.99.15, one number (1) for
+ * every format.
+ */
+export const KNOWN_TEXT_VERSIONS: Readonly<Record<DocumentFormat, number>> = {
+  text: 1,
+  markdown: 1,
+  log: 1,
+  json: 1,
+  csv: 1,
+  pdf: 2,
+  docx: 2,
+  pptx: 1,
+  xlsx: 2,
+  html: 1,
+};
+
+/** Whether these rules know the version of a document's text: one no newer than `KNOWN_TEXT_VERSIONS` says for its format. */
+const knowsText = (t: LocatorTables): boolean => t.textVersion <= (KNOWN_TEXT_VERSIONS[t.format] ?? 1);
 /** More parts than this (a range across sheets) give the document. */
 export const MAX_LOCATOR_PARTS = 4;
 
@@ -54,7 +77,7 @@ function countBelow(sorted: readonly number[], value: number): number {
 
 // The grammar of the stored text, as src/xlsx.ts, src/office.ts, src/extract.ts and src/analyze.ts write it.
 const SHEET_HEADING = /^## Sheet (\d+): (.*?)( \(hidden sheet\))?$/;
-const ROW_LINE = /^Row (\d+): \|/;
+const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: \|/;
 const COLUMNS_LINE = /^Columns: /;
 const NO_VALUES = "[No values on this sheet]";
 const SLIDE_HEADING = /^## Slide (\d+)(?:\s.*)?$/;
@@ -300,7 +323,13 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
   return t;
 }
 
-const isSheetOnlyLine = (line: string | undefined) => line === "" || line === undefined || COLUMNS_LINE.test(line) || line === NO_VALUES || SHEET_HEADING.test(line);
+/**
+ * The lines the XLSX extractor writes after a sheet's rows since 0.99.15 (TXT-5, TXT-6): where its
+ * rows stop being read ("[Not read: …]"), its hidden columns, its autoFilter, and its notes. Kept in
+ * step with `isSheetLine` (src/table-rows.ts).
+ */
+const SHEET_TAIL_LINE = /^(?:\[Not read: |Hidden columns: |AutoFilter: |Notes:$|Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: )/;
+const isSheetOnlyLine = (line: string | undefined) => line === "" || line === undefined || COLUMNS_LINE.test(line) || line === NO_VALUES || SHEET_HEADING.test(line) || SHEET_TAIL_LINE.test(line);
 
 /** The physical line of a text line: its start, less the pieces of split lines before it, when that is known. */
 function physicalLine(t: LocatorTables, n: number): number | undefined {
@@ -318,7 +347,7 @@ export type LineLocation = { locator: SourceLocator; reason: string; basis: Sour
 export function locatorOfLine(t: LocatorTables, n: number): LineLocation {
   if (!(n >= 1 && n <= t.lineCount)) return { locator: documentLocator(), reason: "past_end", basis: "none" };
   const text = t.lines?.[n - 1];
-  const coarseOnly = t.textVersion > KNOWN_TEXT_VERSION;
+  const coarseOnly = !knowsText(t);
   switch (t.format) {
     case "xlsx": {
       const at = lastAtOrBefore(t.sheets, n, (sheet) => sheet.line);
@@ -531,7 +560,7 @@ const normalized = (text: string | undefined) => (text ?? "").normalize("NFC").r
 
 /** The cells of a line a claim can name: those with a number of 2 or more digits, or of several words. */
 function cellsOf(line: string | undefined): string[] {
-  return (line ?? "").replace(/^Row \d+:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
+  return (line ?? "").replace(/^Row \d+(?: \(hidden\))?:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
 }
 
 /** How many such cells of `lines` the claim holds. */
@@ -583,7 +612,7 @@ function wordsOf(text: string | undefined): Set<string> {
 }
 /** The cells of a workbook row line whose every word is a word of the claim. */
 function cellHits(claimWords: ReadonlySet<string>, line: string | undefined): number {
-  const cells = (line ?? "").replace(/^Row \d+:\s*/, "").split("|").map((cell) => cell.trim()).filter((cell) => cell.length >= 2);
+  const cells = (line ?? "").replace(/^Row \d+(?: \(hidden\))?:\s*/, "").split("|").map((cell) => cell.trim()).filter((cell) => cell.length >= 2);
   return cells.filter((cell) => {
     const words = [...wordsOf(cell)];
     return words.length > 0 && words.every((word) => claimWords.has(word));
@@ -832,7 +861,7 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
 
   // Rows named as rows. Without the text's row table (no text, or a newer text version) a workbook
   // row names only its sheet, and only when the workbook has one sheet.
-  if (citation.form === "row" && t.format === "xlsx" && !(t.basis === "text" && t.textVersion <= KNOWN_TEXT_VERSION)) {
+  if (citation.form === "row" && t.format === "xlsx" && !(t.basis === "text" && knowsText(t))) {
     return out({ locators: [onlySheet()], reason: "row_form_without_row_table", basis: t.sheets.length === 1 ? t.basis : "none" });
   }
   if (citation.form === "row" && t.format === "xlsx") {
@@ -871,7 +900,7 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
       ...(asLine.unresolved ? [] : [{ documentId, locator: single(asLine.locators) }]),
     ]);
   }
-  if (citation.form === "row" && t.format === "csv" && t.csvReliable && t.textVersion <= KNOWN_TEXT_VERSION) {
+  if (citation.form === "row" && t.format === "csv" && t.csvReliable && knowsText(t)) {
     // A row form in a CSV: the spreadsheet's row N or text line N, the same unless a quoted line
     // break comes before N. When they differ, the cells decide, else the file alone ("ambiguous").
     const asLine = locatorsOfRange(t, citation.from, citation.to);
@@ -895,7 +924,7 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     if (computed) return out({ locators: [computed.locator], reason: "computed_over_sheet", basis: "tool" }, { callId: computed.callId });
     // A workbook L-number whose literal row contradicts the claim (option B, decision 16): the
     // sheet alone, never a doubtful row.
-    if (t.format === "xlsx" && citation.from === citation.to && t.basis === "text" && t.textVersion <= KNOWN_TEXT_VERSION) {
+    if (t.format === "xlsx" && citation.from === citation.to && t.basis === "text" && knowsText(t)) {
       const literal = locatorOfLine(t, citation.from);
       const claimWords = wordsOf(claimText);
       const literalHits = cellHits(claimWords, t.lines?.[citation.from - 1]);

@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 2027,
+   "inputTokens": 2304,
    "cachedInputTokens": 0,
-   "outputTokens": 209,
-   "thoughtTokens": 144,
-   "ms": 3824,
+   "outputTokens": 195,
+   "thoughtTokens": 130,
+   "ms": 3355,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -44,14 +54,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 3875,
-     "ms": 3805,
+     "estimatedInputTokens": 4136,
+     "ms": 3347,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2027,
+      "inputTokens": 2304,
       "cachedInputTokens": 0,
-      "outputTokens": 209,
-      "thoughtTokens": 144
+      "outputTokens": 195,
+      "thoughtTokens": 130
      },
      "finish": "complete",
      "finishReason": "STOP",

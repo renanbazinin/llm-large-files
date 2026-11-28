@@ -22,17 +22,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 6306,
+   "inputTokens": 7168,
    "cachedInputTokens": 0,
-   "outputTokens": 81,
+   "outputTokens": 82,
    "thoughtTokens": 0,
-   "ms": 1446,
+   "ms": 1303,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -46,11 +47,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5012,
-     "ms": 684,
+     "estimatedInputTokens": 5434,
+     "ms": 610,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3067,
+      "inputTokens": 3498,
       "cachedInputTokens": 0,
       "outputTokens": 54,
       "thoughtTokens": 0
@@ -65,13 +66,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5161,
-     "ms": 709,
+     "estimatedInputTokens": 5583,
+     "ms": 651,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3239,
+      "inputTokens": 3670,
       "cachedInputTokens": 0,
-      "outputTokens": 27,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +80,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** refunded orders, and their total amount is **127,550.00**."
+   "answer": "There are **500** refunded orders, and their total amount is **$127,550.00**."
   }
  ],
  "passed": true

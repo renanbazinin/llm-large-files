@@ -26,17 +26,35 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7236,
-   "cachedInputTokens": 0,
-   "outputTokens": 650,
-   "thoughtTokens": 471,
-   "ms": 6303,
+   "inputTokens": 7527,
+   "cachedInputTokens": 5485,
+   "outputTokens": 708,
+   "thoughtTokens": 507,
+   "ms": 6471,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
     "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 17,
+      "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 27,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,21 +66,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 9737,
-     "ms": 6300,
+     "estimatedInputTokens": 10015,
+     "ms": 6453,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7236,
-      "cachedInputTokens": 0,
-      "outputTokens": 650,
-      "thoughtTokens": 471
+      "inputTokens": 7527,
+      "cachedInputTokens": 5485,
+      "outputTokens": 708,
+      "thoughtTokens": 507
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי מדיניות החברה, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד (מדיניות משאבי אנוש 2026.docx L25–L31):\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים"
+   "answer": "לפי מדיניות החברה, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק (מדיניות משאבי אנוש 2026.docx L27-L31):\n* **ותק של 1–4 שנים:** 18 ימי חופשה\n* **ותק של 5 שנים:** 19 ימי חופשה\n* **ותק של 6–7 שנים:** 21 ימי חופשה (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימי חופשה (כולל יום בחירה אחד)"
   },
   {
    "turn": 2,
@@ -83,17 +101,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7837,
-   "cachedInputTokens": 0,
-   "outputTokens": 446,
-   "thoughtTokens": 374,
-   "ms": 4896,
+   "inputTokens": 8150,
+   "cachedInputTokens": 6109,
+   "outputTokens": 76,
+   "thoughtTokens": 0,
+   "ms": 2201,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -105,21 +133,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10314,
-     "ms": 4889,
+     "estimatedInputTokens": 10613,
+     "ms": 2182,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7837,
-      "cachedInputTokens": 0,
-      "outputTokens": 446,
-      "thoughtTokens": 374
+      "inputTokens": 8150,
+      "cachedInputTokens": 6109,
+      "outputTokens": 76,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי המצגת, אחוז העמידה ביעד באזור הדרום ברבעון 3 עמד על **87%** (ביצוע של 783 אלפי ש\"ח מתוך יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11)."
+   "answer": "לפי המצגת, אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11)."
   },
   {
    "turn": 3,
@@ -140,17 +168,35 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 23112,
-   "cachedInputTokens": 8709,
-   "outputTokens": 369,
-   "thoughtTokens": 256,
-   "ms": 7225,
+   "inputTokens": 23745,
+   "cachedInputTokens": 11774,
+   "outputTokens": 374,
+   "thoughtTokens": 213,
+   "ms": 6554,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
-    "unchecked": 2,
-    "unsupported": []
+    "checked": 2,
+    "supported": 2,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 25680,
+      "to": 25680,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -164,14 +210,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 13404,
-     "ms": 2748,
+     "estimatedInputTokens": 13709,
+     "ms": 2474,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10745,
-      "cachedInputTokens": 0,
-      "outputTokens": 96,
-      "thoughtTokens": 59
+      "inputTokens": 11062,
+      "cachedInputTokens": 2749,
+      "outputTokens": 95,
+      "thoughtTokens": 58
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -183,21 +229,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 15068,
-     "ms": 4449,
+     "estimatedInputTokens": 15373,
+     "ms": 4063,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12367,
-      "cachedInputTokens": 8709,
-      "outputTokens": 273,
-      "thoughtTokens": 197
+      "inputTokens": 12683,
+      "cachedInputTokens": 9025,
+      "outputTokens": 279,
+      "thoughtTokens": 155
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ הלוג (`payments-service.log`) ישנן **37** שגיאות של `PAY-5031` (כולן מהסוג `PAY-5031 card processor timeout after 30000ms`, החל משורה 17280 ועד שורה 25680)."
+   "answer": "בקובץ הלוג ישנן בדיוק **37** שגיאות מסוג `PAY-5031` (payments-service.log L17280, L25680). \n\nכל השגיאות הללו התרחשו ב-`worker-3` בשל פסק זמן מול מעבד כרטיסי האשראי (`PAY-5031 card processor timeout after 30000ms`) בין השעות 09:12:00 ל-09:47:00."
   }
  ],
  "passed": true

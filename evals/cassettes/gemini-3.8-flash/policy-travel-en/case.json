@@ -21,17 +21,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7231,
+   "inputTokens": 7522,
    "cachedInputTokens": 0,
-   "outputTokens": 296,
-   "thoughtTokens": 238,
-   "ms": 38879,
+   "outputTokens": 266,
+   "thoughtTokens": 221,
+   "ms": 3619,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 47,
+      "to": 47,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -43,21 +53,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 9735,
-     "ms": 38876,
+     "estimatedInputTokens": 10013,
+     "ms": 3616,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7231,
+      "inputTokens": 7522,
       "cachedInputTokens": 0,
-      "outputTokens": 296,
-      "thoughtTokens": 238
+      "outputTokens": 266,
+      "thoughtTokens": 221
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "According to section 6.1 of the policy, the travel reimbursement rate for a private car is **2.35 NIS per kilometer**, based on a monthly report in the system (מדיניות משאבי אנוש 2026.docx L47)."
+   "answer": "According to the policy, the travel reimbursement rate for a private car is **2.35 NIS per kilometer** (\"מדיניות משאבי אנוש 2026.docx\" L47)."
   }
  ],
  "passed": true

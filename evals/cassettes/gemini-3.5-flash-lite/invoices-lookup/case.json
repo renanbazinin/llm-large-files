@@ -26,17 +26,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 244586,
+   "inputTokens": 245140,
    "cachedInputTokens": 118726,
    "outputTokens": 89,
    "thoughtTokens": 0,
-   "ms": 3046,
+   "ms": 3120,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1235,
+      "to": 1235,
+      "form": "row",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -50,11 +60,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134217,
-     "ms": 1950,
+     "estimatedInputTokens": 134478,
+     "ms": 2122,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122214,
+      "inputTokens": 122491,
       "cachedInputTokens": 0,
       "outputTokens": 37,
       "thoughtTokens": 0
@@ -69,11 +79,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134365,
-     "ms": 1060,
+     "estimatedInputTokens": 134626,
+     "ms": 985,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122372,
+      "inputTokens": 122649,
       "cachedInputTokens": 118726,
       "outputTokens": 52,
       "thoughtTokens": 0
@@ -83,7 +93,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הסטטוס של חשבונית מספר 1234 הוא **בוטל** והסכום שלה הוא **22,046.34** (שורה 1235 ב-\"חשבוניות.csv\")."
+   "answer": "הסטטוס של חשבונית מספר 1234 הוא **בוטל** והסכום הוא **22046.34** (שורה 1235 בקובץ \"חשבוניות.csv\")."
   }
  ],
  "passed": true

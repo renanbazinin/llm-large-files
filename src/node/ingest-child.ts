@@ -2,6 +2,7 @@
 // the built-in extractors, one at a time, and answers over the IPC channel. It runs with a heap
 // limit of its own: a file that would exhaust the memory kills this process, not the server.
 import { createPdfExtractor, extractText, type PdfExtractorOptions } from "../extract.js";
+import { EXTRACTED_META_FIELDS } from "../meta-fields.js";
 import { formatBytes } from "../plan.js";
 import { readSource } from "../source.js";
 import type { DocumentFormat, ExtractedText, ExtractProgress } from "../types.js";
@@ -61,8 +62,11 @@ async function run(job: ChildJob): Promise<void> {
       ...(progress ? { onProgress: (report: ExtractProgress) => send({ type: "progress", id: job.id, progress: report }) } : {}),
     }, job.input.format === "pdf" && pdfExtractor ? { pdf: pdfExtractor.extract } : {});
     const { text, pages, encoding, replacedCharacters, headings, notesLines } = result;
+    // What the extractors of 0.99.15 find besides the text (`EXTRACTED_META_FIELDS`), passed on as
+    // they are: ingest checks them, as it checks those of an extractor of the application's own.
+    const found = Object.fromEntries(EXTRACTED_META_FIELDS.flatMap((field) => (result[field] !== undefined ? [[field, result[field]]] : [])));
     // The lines of a deck's speaker-notes markers too (0.99.14), for the locators of its sources.
-    send({ type: "done", id: job.id, result: { text, ...(pages !== undefined ? { pages } : {}), ...(encoding !== undefined ? { encoding } : {}), ...(replacedCharacters !== undefined ? { replacedCharacters } : {}), ...(file ? { file } : {}), ...(headings !== undefined ? { headings } : {}), ...(notesLines !== undefined ? { notesLines } : {}) } });
+    send({ type: "done", id: job.id, result: { text, ...(pages !== undefined ? { pages } : {}), ...(encoding !== undefined ? { encoding } : {}), ...(replacedCharacters !== undefined ? { replacedCharacters } : {}), ...(file ? { file } : {}), ...(headings !== undefined ? { headings } : {}), ...(notesLines !== undefined ? { notesLines } : {}), ...found } });
   } catch (error) {
     // A system error keeps its code and system call: the server tells it apart from a file that cannot be read.
     const { code, syscall } = (error ?? {}) as { code?: unknown; syscall?: unknown };

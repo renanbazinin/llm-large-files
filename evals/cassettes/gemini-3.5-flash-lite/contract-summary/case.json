@@ -30,17 +30,403 @@
    ],
    "passed": true,
    "requests": 15,
-   "inputTokens": 39102,
-   "cachedInputTokens": 4054,
-   "outputTokens": 17727,
+   "inputTokens": 39901,
+   "cachedInputTokens": 4050,
+   "outputTokens": 18128,
    "thoughtTokens": 0,
-   "ms": 30283,
+   "ms": 29476,
    "ceilingReached": false,
    "citations": {
-    "checked": 37,
-    "supported": 37,
+    "checked": 48,
+    "supported": 48,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 22,
+      "to": 22,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 17,
+      "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 87,
+      "to": 87,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 34,
+      "to": 34,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 113,
+      "to": 113,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 166,
+      "to": 166,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 193,
+      "to": 193,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 60,
+      "to": 60,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 140,
+      "to": 140,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 81,
+      "to": 81,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 161,
+      "to": 161,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 108,
+      "to": 108,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 187,
+      "to": 187,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 55,
+      "to": 55,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 134,
+      "to": 134,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 97,
+      "to": 97,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 177,
+      "to": 177,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 44,
+      "to": 44,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 124,
+      "to": 124,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 71,
+      "to": 71,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 155,
+      "to": 155,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 102,
+      "to": 102,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 182,
+      "to": 182,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 129,
+      "to": 129,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 76,
+      "to": 76,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 92,
+      "to": 92,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 171,
+      "to": 171,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 39,
+      "to": 39,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 118,
+      "to": 118,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 198,
+      "to": 198,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 145,
+      "to": 145,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "get_document_overview",
@@ -55,11 +441,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5575,
-     "ms": 638,
+     "estimatedInputTokens": 5840,
+     "ms": 452,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3656,
+      "inputTokens": 3935,
       "cachedInputTokens": 0,
       "outputTokens": 22,
       "thoughtTokens": 0
@@ -74,13 +460,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6492,
-     "ms": 796,
+     "estimatedInputTokens": 6561,
+     "ms": 600,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4582,
+      "inputTokens": 4664,
       "cachedInputTokens": 0,
-      "outputTokens": 79,
+      "outputTokens": 90,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -94,12 +480,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "part 1 of 5",
      "callId": "call_2",
-     "ms": 2029,
+     "ms": 2072,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2091,
+      "inputTokens": 2096,
       "cachedInputTokens": 0,
-      "outputTokens": 762,
+      "outputTokens": 867,
       "thoughtTokens": 0
      }
     },
@@ -110,12 +496,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "part 2 of 5",
      "callId": "call_2",
-     "ms": 4344,
+     "ms": 4200,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2130,
+      "inputTokens": 2135,
       "cachedInputTokens": 0,
-      "outputTokens": 907,
+      "outputTokens": 946,
       "thoughtTokens": 0
      }
     },
@@ -126,12 +512,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "part 3 of 5",
      "callId": "call_2",
-     "ms": 4162,
+     "ms": 4127,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2102,
+      "inputTokens": 2107,
       "cachedInputTokens": 0,
-      "outputTokens": 874,
+      "outputTokens": 847,
       "thoughtTokens": 0
      }
     },
@@ -142,12 +528,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "part 4 of 5",
      "callId": "call_2",
-     "ms": 4164,
+     "ms": 4202,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2111,
+      "inputTokens": 2116,
       "cachedInputTokens": 0,
-      "outputTokens": 920,
+      "outputTokens": 903,
       "thoughtTokens": 0
      }
     },
@@ -158,12 +544,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "part 5 of 5",
      "callId": "call_2",
-     "ms": 1520,
+     "ms": 1434,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1005,
+      "inputTokens": 1010,
       "cachedInputTokens": 0,
-      "outputTokens": 528,
+      "outputTokens": 525,
       "thoughtTokens": 0
      }
     },
@@ -174,12 +560,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 1: 1 of 3",
      "callId": "call_2",
-     "ms": 2767,
+     "ms": 3024,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1817,
+      "inputTokens": 1966,
       "cachedInputTokens": 0,
-      "outputTokens": 1335,
+      "outputTokens": 1481,
       "thoughtTokens": 0
      }
     },
@@ -190,12 +576,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 1: 2 of 3",
      "callId": "call_2",
-     "ms": 3254,
+     "ms": 3070,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1946,
+      "inputTokens": 1907,
       "cachedInputTokens": 0,
-      "outputTokens": 1419,
+      "outputTokens": 1535,
       "thoughtTokens": 0
      }
     },
@@ -206,12 +592,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 1: 3 of 3",
      "callId": "call_2",
-     "ms": 1414,
+     "ms": 1442,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 669,
+      "inputTokens": 671,
       "cachedInputTokens": 0,
-      "outputTokens": 539,
+      "outputTokens": 552,
       "thoughtTokens": 0
      }
     },
@@ -222,12 +608,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 2: 1 of 2",
      "callId": "call_2",
-     "ms": 4785,
+     "ms": 5027,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2885,
+      "inputTokens": 3152,
       "cachedInputTokens": 0,
-      "outputTokens": 2424,
+      "outputTokens": 2677,
       "thoughtTokens": 0
      }
     },
@@ -238,12 +624,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 2: 2 of 2",
      "callId": "call_2",
-     "ms": 1409,
+     "ms": 1379,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 669,
+      "inputTokens": 687,
       "cachedInputTokens": 0,
-      "outputTokens": 559,
+      "outputTokens": 552,
       "thoughtTokens": 0
      }
     },
@@ -254,12 +640,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "round 3: 1 of 1",
      "callId": "call_2",
-     "ms": 5277,
+     "ms": 5610,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3114,
+      "inputTokens": 3365,
       "cachedInputTokens": 0,
-      "outputTokens": 2635,
+      "outputTokens": 3045,
       "thoughtTokens": 0
      }
     },
@@ -270,12 +656,12 @@
      "model": "gemini-3.5-flash-lite",
      "detail": "the answer",
      "callId": "call_2",
-     "ms": 6264,
+     "ms": 4674,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2777,
+      "inputTokens": 3192,
       "cachedInputTokens": 0,
-      "outputTokens": 2832,
+      "outputTokens": 2089,
       "thoughtTokens": 0
      }
     },
@@ -285,13 +671,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 9545,
-     "ms": 4897,
+     "estimatedInputTokens": 8829,
+     "ms": 5814,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7548,
-      "cachedInputTokens": 4054,
-      "outputTokens": 1892,
+      "inputTokens": 6898,
+      "cachedInputTokens": 4050,
+      "outputTokens": 1997,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -299,7 +685,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "להלן סיכום מלא של חוזה שירותי התחזוקה מס' 2026/114 שנחתם בין חברת אורן מערכות בע\"מ (\"המזמין\") לבין חברת קור-טק שירותים בע\"מ (\"הספק\"):\n\n---\n\n### א. התחייבויות הספק\n* **מתן שירותי תחזוקה וזמינות:**\n  * החזקת מלאי חלקי חילוף זמין לשירות המפעל בקריית גת.\n  * הגעת טכנאי למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה.\n  * ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור.\n  * ביצוע עבודות במפעל בקריית גת שמחייבות השבתה רק בתיאום מראש עם מנהל האתר.\n* **ניהול וכוח אדם:**\n  * מינוי מנהל לקוח אחד שירכז את הקשר מול המזמין.\n  * ביטוח עובדי הספק בביטוח חבות מעבידים ובביטוח צד שלישי.\n* **כללי:**\n  * שמירה בסוד של כל מידע שהגיע אליהם במסגרת ההתקשרות.\n  * כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים.\n\n---\n\n### ב. התחייבויות המזמין\n* תשלום התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין.\n* ביצוע ביקורת על איכות השירות בכל עת, בתיאום מראש.\n\n---\n\n### ג. מקרים שבהם הספק משלם קנסות (ובאילו סכומים)\nהחוזה כולל מגוון רחב של קנסות (המתייחסים לאתרים שונים, חלקם אינם מפורטים בחובות השירות המקוריות):\n\n1. **איחור בתגובה לקריאת שירות דחופה:**\n   * במרכז הלוגיסטיקה בחולון: 1,000 ש\"ח לכל מקרה (L7).\n   * במפעל בקריית גת: 22,000 ש\"ח לכל מקרה (L71).\n   * במחסן באשדוד: 19,000 ש\"ח לכל מקרה (L134).\n   * במשרדים בתל אביב: 16,000 ש\"ח לכל מקרה (L198).\n2. **השבתת מערכת הקירור מעבר ל-4 שעות:**\n   * במפעל בקריית גת: 4,500 ש\"ח לכל מקרה (L18).\n   * במחסן באשדוד: 1,500 ש\"ח לכל מקרה (L81).\n   * במשרדים בתל אביב: 22,500 ש\"ח לכל מקרה (L145).\n3. **אי עמידה בזמני התיקון:**\n   * במשרדים בתל אביב: 2,750 ש\"ח לכל מקרה (L12).\n   * בסניף בחיפה: 23,750 ש\"ח לכל מקרה (L76).\n   * במרכז הלוגיסטיקה בחולון: 20,750 ש\"ח לכל מקרה (L140).\n4. **אי הגשת דוח תחזוקה חודשי במועד:**\n   * בסניף בחיפה: 6,250 ש\"ח לכל מקרה (L23).\n   * במרכז הלוגיסטיקה בחולון: 3,250 ש\"ח לכל מקרה (L87).\n5. **החלפת טכנאי ללא הודעה מוקדמת:**\n   * בסניף בחיפה: 2,000 ש\"ח לכל מקרה (L155).\n   * במשרדים בתל אביב: 5,000 ש\"ח לכל מקרה (L92).\n   * במחסן באשדוד: 8,000 ש\"ח לכל מקרה (L28).\n6. **שימוש בחלקי חילוף שאינם מקוריים:**\n   * במחסן באשדוד: 3,750 ש\"ח לכל מקרה (L161).\n   * במפעל בקריית גת: 6,750 ש\"ח לכל מקרה (L97).\n   * במרכז הלוגיסטיקה בחולון: 9,750 ש\"ח לכל מקרה (L34).\n7. **הפרת הוראות בטיחות באתר:**\n   * במרכז הלוגיסטיקה בחולון: 5,500 ש\"ח לכל מקרה (L166).\n   * בסניף בחיפה: 8,500 ש\"ח לכל מקרה (L102).\n   * במשרדים בתל אביב: 11,500 ש\"ח לכל מקרה (L39).\n8. **אובדן ציוד של המזמין:**\n   * במשרדים בתל אביב: 7,250 ש\"ח לכל מקרה (L171).\n   * במחסן באשדוד: 10,250 ש\"ח לכל מקרה (L108).\n   * במפעל בקריית גת: 13,250 ש\"ח לכל מקרה (L44).\n9. **אי ביצוע תחזוקה מונעת במועד:**\n   * במפעל בקריית גת: 9,000 ש\"ח לכל מקרה (L177).\n   * במרכז הלוגיסטיקה בחולון: 12,000 ש\"ח לכל מקרה (L113).\n   * בסניף בחיפה: 15,000 ש\"ח לכל מקרה (L49).\n10. **עבודה ללא אישור כניסה בתוקף:**\n    * בסניף בחיפה: 10,750 ש\"ח לכל מקרה (L182).\n    * במשרדים בתל אביב: 13,750 ש\"ח לכל מקרה (L118).\n    * במחסן באשדוד: 16,750 ש\"ח לכל מקרה (L55).\n11. **אי תיעוד קריאת שירות במערכת:**\n    * במחסן באשדוד: 12,500 ש\"ח לכל מקרה (L187).\n    * במפעל בקריית גת: 15,500 ש\"ח לכל מקרה (L124).\n    * במרכז הלוגיסטיקה בחולון: 18,500 ש\"ח לכל מקרה (L60).\n12. **השארת פסולת באתר לאחר העבודה:**\n    * במרכז הלוגיסטיקה בחולון: 14,250 ש\"ח לכל מקרה (L193).\n    * בסניף בחיפה: 17,250 ש\"ח לכל מקרה (L129).\n13. **סעיפים מיוחדים נוספים:**\n    * דליפת מידע של לקוחות המזמין באחריות הספק: **48,000 ש\"ח** (בנוסף לכל סעד אחר) (L150).\n    * איחור באספקת חלקי חילוף: **5% מערך ההזמנה** לכל שבוע איחור (L65)."
+   "answer": "להלן סיכום מלא של חוזה שירותי התחזוקה (מס' 2026/114) שנחתם בין חברת **אורן מערכות בע\"מ (\"המזמין\")** לבין חברת **קור-טק שירותים בע\"מ (\"הספק\")**:\n\n---\n\n### 1. מה הספק מתחייב לעשות\n* **זמינות ומלאי חלקי חילוף:** להחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת (לדוגמה: L4) ולספק חלקי חילוף כנדרש.\n* **זמני הגעה ותגובה:** טכנאי מטעם הספק יגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה (לדוגמה: L6).\n* **תחזוקה שוטפת וביקורים:** \n  * לבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ולמסור דוח על כך (לדוגמה: L22).\n  * לבצע תחזוקה מונעת במועד (כגון בסניף חיפה, L49).\n* **תיאום והשבתות:** לתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה (לדוגמה: L9).\n* **ניהול קשר וצוות:** \n  * למנות מנהל לקוח אחד שיריכז את הקשר מול המזמין (לדוגמה: L11).\n  * אין להחליף טכנאי קבוע ללא הודעה מוקדמת למזמין.\n* **ביטוח:** לבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי (לדוגמה: L17).\n* **סודיות:** לשמור בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות (לדוגמה: L8).\n* **שינויים בהיקף השירות:** כל שינוי ייעשה בכתב ובחתימת שני הצדדים (לדוגמה: L5).\n\n---\n\n### 2. מה המזמין מתחייב לעשות\n* **תשלום התמורה:** לשלם את התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין (לדוגמה: L3).\n* **ביקורת איכות:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש (לדוגמה: L10).\n\n---\n\n### 3. מקרים שבהם הספק משלם קנסות ובאילו סכומים\nהחוזה מגדיר מערך רחב של קנסות בגין הפרות שונות, המשתנים בהתאם לאתר ולסוג ההפרה:\n\n#### א. מרכז הלוגיסטיקה בחולון\n* איחור בתגובה לקריאת שירות דחופה: **1,000 ש\"ח** (L7)\n* אי הגשת דוח תחזוקה חודשי במועד: **3,250 ש\"ח** (L87)\n* שימוש בחלקי חילוף שאינם מקוריים: **9,750 ש\"ח** (L34)\n* אי ביצוע תחזוקה מונעת במועד: **12,000 ש\"ח** (L113)\n* הפרת הוראות בטיחות באתר: **5,500 ש\"ח** (L166)\n* השארת פסולת באתר לאחר העבודה: **14,250 ש\"ח** (L193)\n* אי תיעוד קריאת שירות במערכת: **18,500 ש\"ח** (L60)\n* אי עמידה בזמני התיקון שנקבעו בנספח השירות: **20,750 ש\"ח** (L140)\n\n#### ב. מחסן באשדוד\n* השבתת מערכת הקירור מעבר ל-4 שעות: **1,500 ש\"ח** (L81)\n* שימוש בחלקי חילוף שאינם מקוריים: **3,750 ש\"ח** (L161)\n* החלפת טכנאי ללא הודעה מוקדמת: **8,000 ש\"ח** (L28)\n* אובדן ציוד של המזמין: **10,250 ש\"ח** (L108)\n* אי תיעוד קריאת שירות במערכת: **12,500 ש\"ח** (L187)\n* עבודה ללא אישור כניסה בתוקף: **16,750 ש\"ח** (L55)\n* איחור בתגובה לקריאת שירות דחופה: **19,000 ש\"ח** (L134)\n\n#### ג. מפעל בקריית גת\n* השבתת מערכת הקירור מעבר ל-4 שעות: **4,500 ש\"ח** (L18)\n* שימוש בחלקי חילוף שאינם מקוריים: **6,750 ש\"ח** (L97)\n* אי ביצוע תחזוקה מונעת במועד: **9,000 ש\"ח** (L177)\n* אובדן ציוד של המזמין: **13,250 ש\"ח** (L44)\n* אי תיעוד קריאת שירות במערכת: **15,500 ש\"ח** (L124)\n* איחור בתגובה לקריאת שירות דחופה: **22,000 ש\"ח** (L71)\n\n#### ד. סניף בחיפה\n* החלפת טכנאי ללא הודעה מוקדמת: **2,000 ש\"ח** (L155)\n* אי הגשת דוח תחזוקה חודשי במועד: **6,250 ש\"ח** (L23)\n* הפרת הוראות הבטיחות באתר: **8,500 ש\"ח** (L102)\n* עבודה ללא אישור כניסה בתוקף: **10,750 ש\"ח** (L182)\n* אי ביצוע תחזוקה מונעת במועד: **15,000 ש\"ח** (L49)\n* השארת פסולת באתר לאחר העבודה: **17,250 ש\"ח** (L129)\n* אי עמידה בזמני התיקון שנקבעו בנספח השירות: **23,750 ש\"ח** (L76)\n\n#### ה. משרדים בתל אביב\n* אי עמידה בזמני התיקון שנקבעו בנספח השירות: **2,750 ש\"ח** (L12)\n* החלפת טכנאי ללא הודעה מוקדמת: **5,000 ש\"ח** (L92)\n* אובדן ציוד של המזמין: **7,250 ש\"ח** (L171)\n* הפרת הוראות הבטיחות באתר: **11,500 ש\"ח** (L39)\n* עבודה ללא אישור כניסה בתוקף: **13,750 ש\"ח** (L118)\n* איחור בתגובה לקריאת שירות דחופה: **16,000 ש\"ח** (L198)\n* השבתת מערכת הקירור מעבר ל-4 שעות: **22,500 ש\"ח** (L145)\n\n#### ו. קנסות וסנקציות כלליות\n* איחור באספקת חלקי חילוף: **5% מערך ההזמנה** לכל שבוע איחור (L65).\n* דליפת מידע של לקוחות המזמין באחריות הספק: **48,000 ש\"ח**, מבלי לגרוע מכל סעד אחר (L150)."
   }
  ],
  "passed": true

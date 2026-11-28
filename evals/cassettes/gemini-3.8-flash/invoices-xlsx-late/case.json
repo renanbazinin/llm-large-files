@@ -22,17 +22,51 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 307892,
-   "cachedInputTokens": 151747,
-   "outputTokens": 206,
-   "thoughtTokens": 106,
-   "ms": 8481,
+   "inputTokens": 308447,
+   "cachedInputTokens": 154234,
+   "outputTokens": 386,
+   "thoughtTokens": 279,
+   "ms": 8979,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות 2026.xlsx",
+      "documentId": "invoices-xlsx-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות 2026.xlsx",
+      "documentId": "invoices-xlsx-1",
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות 2026.xlsx",
+      "documentId": "invoices-xlsx-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות 2026.xlsx",
+      "documentId": "invoices-xlsx-1",
+      "from": 3002,
+      "to": 3002,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -46,14 +80,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 165103,
-     "ms": 4845,
+     "estimatedInputTokens": 165364,
+     "ms": 4710,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 153812,
-      "cachedInputTokens": 0,
-      "outputTokens": 115,
-      "thoughtTokens": 60
+      "inputTokens": 154089,
+      "cachedInputTokens": 1927,
+      "outputTokens": 116,
+      "thoughtTokens": 61
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -65,21 +99,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 165286,
-     "ms": 3506,
+     "estimatedInputTokens": 165547,
+     "ms": 4156,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154080,
-      "cachedInputTokens": 151747,
-      "outputTokens": 91,
-      "thoughtTokens": 46
+      "inputTokens": 154358,
+      "cachedInputTokens": 152307,
+      "outputTokens": 270,
+      "thoughtTokens": 218
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון יש **750** חשבוניות בסטטוס \"באיחור\" (חשבוניות 2026.xlsx L6, L10, L14)."
+   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס \"באיחור\" (חשבוניות 2026.xlsx L6, L10, L14, L3002)."
   }
  ],
  "passed": true

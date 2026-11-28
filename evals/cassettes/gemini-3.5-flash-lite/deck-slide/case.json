@@ -25,20 +25,40 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 2038,
+   "requests": 2,
+   "inputTokens": 5050,
    "cachedInputTokens": 0,
-   "outputTokens": 61,
+   "outputTokens": 107,
    "thoughtTokens": 0,
-   "ms": 619,
+   "ms": 1230,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 5,
+      "to": 12,
+      "form": "row",
+      "status": "supported"
+     },
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 6,
+      "to": 6,
+      "form": "row",
+      "status": "supported"
+     }
+    ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -48,13 +68,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 3884,
-     "ms": 616,
+     "estimatedInputTokens": 4145,
+     "ms": 634,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2038,
+      "inputTokens": 2315,
       "cachedInputTokens": 0,
-      "outputTokens": 61,
+      "outputTokens": 36,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4572,
+     "ms": 591,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2735,
+      "cachedInputTokens": 0,
+      "outputTokens": 71,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -62,7 +101,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1,200,000 ש\"ח)."
+   "answer": "טבלת העמידה ביעדי מכירות לפי אזור מופיעה ב**שקף 2** (`## Slide 2`, שורות 5–12).\n\nהיעד של אזור הצפון היה **1,200** אלפי ש\"ח (שורות 6, 9)."
   }
  ],
  "passed": true

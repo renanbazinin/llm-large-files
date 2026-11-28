@@ -853,7 +853,7 @@ type SourceLocator =
 | `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. |
 | `documentId`, `name` | `string`, optional | The document and its file name. Absent when the citation names no file and the question has several, or two files share the name and the cited lines do not tell them apart. |
 | `version` | `string`, optional | The document's version, opaque (16 hex digits): pass it to [`files.readLines`](./library.md#filesreadlinesid-range-access-options) or the preview route, which answer "changed" for a file replaced since. Holds no owner, scope or date. |
-| `textVersion` | `number`, optional | The version of the extractor that wrote the document's text (1 until 0.99.15). |
+| `textVersion` | `number`, optional | The version of the extractor that wrote the document's text: 1 until 0.99.15, and since 0.99.15 2 for an XLSX, DOCX or PDF uploaded with it. A source of a version newer than the library reading it knows names only its sheet, page or slide. |
 | `from`, `to`, `form` | `number`, `number`, `"line" \| "row"` | The citation as the model wrote it, as in `result.citations.cited`. |
 | `locators` | `SourceLocator[]` | Where the lines are: one part, or one per sheet for a range across sheets (at most 4). |
 | `basis` | `"text" \| "pages" \| "tool" \| "ingest" \| "outline" \| "none"` | What the place was decided from. |
@@ -1638,9 +1638,14 @@ true }`, with no `callId`, since no tool call showed it.
 | `pages` | The pages it looked at (`view_pages`), or the pages those lines are on, where the tool said. |
 | `query` | What was searched for, or the task of a whole-file read. |
 | `mode` | `"keywords"`, `"exact"` or `"regex"`, for a search. |
-| `totalMatchingLines` | For an exact or regex search: how many lines match in the whole file, often more than were shown. |
+| `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
+
+"Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
+that is the part read: `whole` and `totalMatchingLines` do not say so, the document's
+[`DocumentMeta.partial`](./library.md#documentmeta) does (the model is told in the card and in each
+tool result).
 
 ```ts
 import { mergeRanges, type AskResult, type NumberRange } from "llm-large-files";
@@ -1742,9 +1747,9 @@ to 1,073), and replaced the result it was meant to shorten. Otherwise, by tool:
 | Tool | The stand-in keeps |
 |---|---|
 | `read_document` | `lines`, `total_lines` |
-| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups` |
-| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups` |
-| `analyze_whole_document` | `parts_read`, and the first 6,000 characters of `answer`, followed by "…" when it was longer: the answer cannot be asked for again. A read that lists items (`output: "items"`): `parts_read`, `total_items`, `counts_by_label`, `unverified_items` and the first 20 `items`. Since 0.99.13 the stand-in of an incomplete read also keeps every field that says so (`parts_that_failed`, `notes_cut_short`, `notes_left_out`, `notes_only`, `answer_cut_short`; for items, `parts_failed`, `parts_cut_short` and `more_items`, counted again against the 20 items kept), with the read's own note after the stand-in's, so a later question still knows the answer is incomplete. The stand-in of a complete read is unchanged |
+| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note` |
+| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
+| `analyze_whole_document` | `parts_read`, and the first 6,000 characters of `answer`, followed by "…" when it was longer: the answer cannot be asked for again. A read that lists items (`output: "items"`): `parts_read`, `total_items`, `counts_by_label`, `unverified_items` and the first 20 `items`. Since 0.99.13 the stand-in of an incomplete read also keeps every field that says so (`parts_that_failed`, `notes_cut_short`, `notes_left_out`, `notes_only`, `answer_cut_short`, and since 0.99.15 `file_read_in_part`; for items, `parts_failed`, `parts_cut_short`, `file_read_in_part` and `more_items`, counted again against the 20 items kept), with the read's own note after the stand-in's, so a later question still knows the answer is incomplete. The stand-in of a complete read is unchanged |
 | `view_pages` | `pages`, `total_pages` |
 | `get_document_overview`, any other | nothing more than `document` and the note |
 

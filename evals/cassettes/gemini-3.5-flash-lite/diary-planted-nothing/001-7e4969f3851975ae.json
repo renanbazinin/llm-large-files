@@ -1,0 +1,103 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7e4969f3851975ae",
+  "bytes": 15123,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2940 chars #b374ba51"
+      },
+      {
+       "text": "154 chars #6f523d6a"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1991 chars #cc730d5e"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"output\": \"answer\",\"task\": \"צור ציר זמן של חודש נובמבר 2026, שבוע אחר שבוע (על פי יומן המשמרות): פרט מה קרה בכל שבוע, ולכל אירוע חריג או תקלה ציין מתי התחיל, מתי הסתיים ומה קרה בדיוק.\",\"document_id\": \"diary-2\"},\"id\": \"call_9370788079866263037\"},\"thoughtSignature\": \"EpYBCpMBAVjVB3sclmZ+5BkFvznOI4AzPvUBTXan5AQLQxaD4O6H107ZcHCkL/6LEBnry6c58Cp+HDEEMWqrMrS9xR0FqkQeP8qUOaI2OIDUFeG0Ds7Ylf17Y+wobia/SrIHLZ7Jefe8npgM5G6+xKEpRc3ROX+EvAWF9GMYbWMFAzagYBFQ6dbaC2WLW6rMjCgpCh/53CUL\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4492,\"candidatesTokenCount\": 103,\"totalTokenCount\": 4595,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4492}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5jYLa",
+   "4DBF7PyvdIPmK7skAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4492,\"candidatesTokenCount\": 103,\"totalTokenCount\": 4595,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4492}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5jYLa4DBF7PyvdIPmK7skAI\"}\r\n\r\n"
+  ]
+ }
+}

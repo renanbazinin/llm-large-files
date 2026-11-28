@@ -64,15 +64,6 @@ function remember(state: LimitState, model: string, limit: number): void {
 }
 
 /**
- * For the evals only (not exported by the package): starts `memory` as if it had already learned
- * that `model` needs `limit`, as a process does after an earlier read. A recording made after
- * another case had learned the limit replays only from that state.
- */
-export function seedOutputLimit(memory: OutputLimits, model: string, limit: number): void {
-  remember(stateOf(memory), model, limit);
-}
-
-/**
  * The errors `completeWithinLimit` threw for a reply with no text, with why the reply stopped, in
  * the provider's word ("" when it did not say).
  */

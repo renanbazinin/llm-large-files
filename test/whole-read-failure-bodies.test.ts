@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { answerInfoOf, askWithFiles, createLargeFiles, MemoryDocumentStore, stubResult, type AskEvent, type ToolResult } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { fakeFetch, serviceLog, utf8 } from "llm-large-files/testing";
+import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
 
 type Body = Record<string, any>;
 type Golden = Array<{ key: string; text: string }>;
@@ -59,7 +60,9 @@ async function question(scenario: "ok" | "fail") {
   const bodies = fetch.sent.map((sent, index) => {
     const body = sent.body as Body;
     const text = JSON.stringify(body);
-    if (body.tools) return { key: `chat-${index}`, kind: "chat", text };
+    // The parameters 0.99.15 declares are taken out of a chat request's tools, so the rest is
+    // compared with 0.99.12's bytes.
+    if (body.tools) return { key: `chat-${index}`, kind: "chat", text: JSON.stringify(withoutDeclaredIn09915(body)) };
     if (text.includes("<notes>")) return { key: "final", kind: "final", text };
     const part = Number(/part (\d+) of (\d+)/.exec(promptOf(body))?.[1]);
     tries[part] = (tries[part] ?? 0) + 1;

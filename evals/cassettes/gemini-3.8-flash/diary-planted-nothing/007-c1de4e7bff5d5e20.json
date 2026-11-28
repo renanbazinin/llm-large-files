@@ -1,0 +1,75 @@
+{
+ "n": 7,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c1de4e7bff5d5e20",
+  "bytes": 31907,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19858 chars #0051351e"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "145 chars #4d7b109a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "### אירועים חריגים ותקלות\n- **יום חמישי, 26 בנובמבר 2026 – פקיעת תעודת אבטחה בפורטל הלקוחות:**\n  - **שעת התחלה:** 20:10, משמרת ערב (L1120).\n  - **מהות האירוע:** תעודת האבטחה (SSL) של פורטל הלקוחות פגה, ומשתמשים/לקוחות קיבלו הודעת אזהרה בדפדפן (L1120).\n  - **שעת סיום / פתרון:** 21:05, משמרת ערב (L1123) (משך האירוע: 55 דקות).\n  - **אופן הטיפול:** הותקנה תעודה חדשה בפורטל הלקוחות, והאזהרה בדפדפן נעלמה (L1123).\n\n---\n\n### שגרת הפעילות (23–30 בנובמבר 2026, שבוע רביעי ותחילת שבוע חמישי)\n- **תקופה מכוסה בחלק זה:** 23 בנובמבר (06:36) ועד 30 בנובמבר (11:24) (L968–L1279).\n- **פעילויות שגרה קבועות ומחזוריות לאורך כל המשמרות (בוקר, ערב, לילה):**\n  - **שרתים וגיבויים:** עדכוני תוכנה מתוכננים לשרתי הדואר; החלפת קלטות גיבוי והעברתן לכספת; קבלת משלוחי דיסקים חדשים ורישומם במלאי (L968, L973, L982–L983, וכו').\n  - **מיזוג ואקלים:** סבבי בדיקות בחדר שרתים (טמפרטורה יציבה על 20 מעלות, הכול תקין); תחזוקה מתוכננת שוטפת במזגן 2 ע\"י טכנאי מיזוג; ניקוי מסנני אוויר במזגנים (בסבבים של מזגנים 1 ו-2, 2 ו-3, 3 ו-4, 4 ו-5) (L970, L972, L979, L985, L987, L994, וכו').\n  - **חשמל, גנרטור ותשתיות:** בדיקות לוחות חשמל (עומס רגיל); בדיקות שבועיות של הגנרטור (עוברות כסדרן); בדיקת מלאי סולר לגנרטור (נע בטווח 74%–94%); בדיקות לחץ תקין במערכת כיבוי אש בגז; סבבי ניקיון בחדר הציוד (L975, L976, L978, L980, L981, L990–L993, L995–L996, וכו').\n  - **רשת ואבטחה:** טכנאי רשת מעדכן תיעוד כבילה בארונות (ארונות 2, 5, 8 לסירוגין); בדיקות מצלמות אבטחה (כולן מקליטות); העברות משמרת ללא משימות פתוחות (L969, L971, L974, L984, L986, L989, וכו').\n  - **הודעות תפעוליות:** שליחת הודעות חוזרות למשתמשים על חלון התחזוקה של יום שישי (L977, L992, L1010, L1025, L1043, L1058, L1073, L1091, L1106, L1121, L1139, L1154, L1169, L1187, L1202, L1220, L1235, L1250, L1268).",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12215,
+    "candidatesTokenCount": 1004,
+    "totalTokenCount": 14594,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12215
+     }
+    ],
+    "thoughtsTokenCount": 1375,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "gDcLa6ziE4qZ3boP2oipyAI"
+  }
+ }
+}

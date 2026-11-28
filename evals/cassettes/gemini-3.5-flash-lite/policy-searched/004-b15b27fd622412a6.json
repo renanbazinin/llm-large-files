@@ -1,0 +1,173 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "b15b27fd622412a6",
+  "bytes": 34328,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3097 chars #f64f792b"
+      },
+      {
+       "text": "46 chars #cd92bf53"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #0f09647a",
+        "id": "call_2622105964885648508"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2622105964885648508",
+        "response": "{3 keys} #8a40dc79"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "138 chars #e67e7c51"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "42 chars #2646aca4"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #5ce62b42",
+        "id": "25 chars #7872c576"
+       },
+       "thoughtSignature": "204 chars #5b4528b8"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #7872c576",
+        "response": "{4 keys} #508ab3e0"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1994 chars #fe4f5730"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8936,\"candidatesTokenCount\": 2,\"totalTokenCount\": 8938,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8936}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-KyH6j8nsEPl86k8Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סעיף 6.1 בנוהל משאבי אנוש (policy-\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8936,\"candidatesTokenCount\": 21,\"totalTokenCount\": 8957,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8936}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-KyH6j8nsEPl86k8Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\\\"ח לכל ק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8936,\"candidatesTokenCount\": 50,\"totalTokenCount\": 8986,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8936}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-KyH6j8nsEPl86k8Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ילומטר**, לפי דיווח חודשי במערכת.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8936,\"candidatesTokenCount\": 65,\"totalTokenCount\": 9001,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8936}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-KyH6j8nsEPl86k8Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sMH5QCl3Y6OY9C0ZUJlV2QsfWi84Az+6KhXbW1qcMjVeJ9enHrFb75FgUtVajO4T+5skiF9nJTNLEqDTlO1fGJXFVNtoaEecpvVN4Jyc1uTRrk5MBcV5IlS1nAcs4rO3Pmybr99ZdFu66gs+L4zQHdlVcu5THM0/5VW6Xk//v6mMVwbjrVpl5YAPn8t4IQ\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8936,\"candidatesTokenCount\": 65,\"totalTokenCount\": 9001,\"cachedContentTokenCount\": 6027,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8936}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6027}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xzYLa-KyH6j8nsEPl86k8Q8\"}\r\n\r\n"
+  ]
+ }
+}

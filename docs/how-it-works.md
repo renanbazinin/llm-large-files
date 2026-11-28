@@ -61,7 +61,10 @@ question ─► plan the documents for the room left in the request, smallest fi
      Text hidden through a style is not told apart
      ([Security](./security.md#hidden-text-in-word-powerpoint-and-html)). **XLSX**: a `## Sheet N: name`
      section for each sheet, a `Columns:` line, then a line a row, `Row 12: | East | 1200.5 |`,
-     and the sheet count as `pages`. **HTML**: the text a browser shows, with headings, lists,
+     and the sheet count as `pages`. Since 0.99.15 a hidden row is `Row 12 (hidden):`, a merged
+     label is written in each row it covers, the `Columns:` line names the formats that change what
+     a person sees, a sheet's hidden columns, filter and notes follow its rows, and a workbook past
+     the limits on text is read in part ([XLSX and HTML](./guides/pdfs.md#xlsx-and-html)). **HTML**: the text a browser shows, with headings, lists,
      tables and the addresses of links; text the page hides (the `hidden` attribute, an inline
      `display: none` or `visibility: hidden`) comes after its line, marked as Word's is. DOCX, PPTX and XLSX need the optional `jszip`.
    - **Text, logs, Markdown, JSON and CSV** are read as UTF-8, or as UTF-16 when they start with a
@@ -85,6 +88,14 @@ question ─► plan the documents for the room left in the request, smallest fi
 
    Formats, tables, the picture line, the refusals and your own extractors:
    [PDFs and other formats](./guides/pdfs.md).
+
+   Since 0.99.15 an extractor also returns, beside the text, what the table tools need and the
+   text cannot say without moving its lines: the cells filled from a merge, the rows a workbook
+   marks as totals, its numbers stored as text, the formula zeros of a workbook never calculated,
+   its date formats, what of it was not read, and a PDF's tables joined across pages and running
+   headers. They are kept in the metadata as line numbers and counts, never text. Each format's
+   text has a version (`textVersion`: 2 for XLSX, DOCX and PDF since 0.99.15), and a document
+   keeps the text it was stored with: the tools say when it is older than this version writes.
 3. **Normalize.** Strip a BOM, turn every line ending into `\n`, and remove most of what a person
    does not see in the file:
    - terminal escape sequences (colour codes, window titles, character-set selection), and control
@@ -302,6 +313,19 @@ A card holds:
 - For a log: the levels, the time range, and the first 8 of the 15 problems the profile keeps
   (FATAL first, then ERROR, then WARN, each by count).
 - The first 40 headings of the outline, and how many there are.
+- For a CSV file or a workbook (since 0.99.15), a profile of its tables, made at upload: for each
+  of the first 10 tables, its rows, and for each of its first 12 columns its type, how many
+  different values it has, its smallest and largest, and its commonest values:
+  `  the CSV file: 400 rows; Date (date, 84 values, 2026-01-01 to 2026-12-28), Region (text, 4 values: South ×100, East ×100, West ×100, North ×100), Amount (number, 400 values, 23 to 999)`.
+  Total rows are left out of it. A column of a workbook with numbers stored as text counts those
+  cells as values, out of its smallest and largest, and says so: `Amount (number, 4 values, 4
+  numbers stored as text)`. Past the 4,096 runs of such cells a workbook lists, a column that may
+  hold unlisted ones (the workbook records the lines of those cells for each column of each sheet)
+  says `at least 4 numbers stored as text` (or `some may be numbers stored as text` when none of
+  its cells is listed), and gives no smallest and largest, which could include them; the other
+  columns and sheets keep theirs. Documents stored before 0.99.15 have none.
+- For a workbook read in part (since 0.99.15), a line that says what was not read, and that
+  counts, sums and searches cover only the rows read.
 - The first 25 lines, numbered, each cut to 300 characters.
 
 A model can often aim its first call from the card alone: a FATAL line with its line number, or a
@@ -537,7 +561,8 @@ rules every tool follows, are in the [tools reference](./reference/tools.md).
   row once, finds the header (a title row above it, a header of two or three rows), and runs no
   code, so a total over 50,000 rows is exact and costs one call; each group cites the lines of its
   first rows ([`aggregate_table`](./reference/tools.md#aggregate_table)). It is declared when a
-  searchable file is a CSV, XLSX, DOCX, PPTX, PDF, HTML or Markdown file.
+  searchable file is a CSV, XLSX, DOCX, PPTX, PDF, HTML or Markdown file. How it reads a table so
+  that its numbers match what a person reads in the file is in [Tables](#tables).
 - **`analyze_whole_document`** reads a whole file in parts ([Map-reduce](#map-reduce)). It is
   declared when the exploring model has a part reader (`generateText`), `wholeDocumentAnalysis` is
   not `false`, and at least one searchable file is estimated within `maxMapChunks`.
@@ -557,6 +582,51 @@ entries from its end (an exact or regex search loses them from the end of its fi
 keeps the last one; with `order: "last"` it loses the earliest; with `group_by` it loses its
 smallest groups, and by time keeps the others in time order), a read loses lines, and the result
 says what was cut and where to go on.
+
+### Tables
+
+New in 0.99.15. A sum is only as good as the rows it adds. Files written for people hold rows that
+are not data, and numbers and dates written as people write them, so `aggregate_table` reads a
+table as a person reading it would, and says in its result what it did:
+
+- **Total rows** (סה"כ, סך הכל, Total, a SUM formula) are left out of every metric, listed with
+  their values, and the table's printed total is checked against its rows: a sheet that ends in
+  סה"כ 600 sums to 600, not 1,200. A row that only looks like a total stays, and is listed as
+  possible ([Total and subtotal rows](./reference/tools.md#total-and-subtotal-rows)).
+- **Dates** written day and month first are read in each column's own order: from the column's
+  cells, else borrowed from the other date columns of the table or the file, else
+  `LargeFilesOptions.dateOrder`, day first by default. Each column lends the order most of its
+  cells prove, so one typo does not stop it, and the borrowing column names its lenders and their
+  typos by line; a column with as many cells of each order decides none, lends and blocks
+  nothing, and borrows as a column with no proof does; columns that lend opposite orders lend
+  nothing, and the order a table lends wins over
+  the rest of the file, which is flagged when it disagrees. The result says the order, and why
+  ([Dates](./reference/tools.md#dates)).
+- **Numbers** are read with their direction marks, minus signs and currencies, added exactly, and
+  averaged to the decimals of the cells plus 2. A number a workbook stores as text is left out, as
+  Excel's SUM leaves it out, and always reported ([Numbers](./reference/tools.md#numbers)).
+- **Workbooks** are read as Excel shows them: a sheet chosen by its exact name, merged labels
+  filled, hidden rows kept in the metrics and reported, a row split at 2,000 characters joined, and
+  a sheet read in part said to be ([Workbooks](./reference/tools.md#workbooks)).
+- **A PDF table across pages** is one table, and a join the extractor could not be sure of gives
+  both answers ([PDF tables across pages](./reference/tools.md#pdf-tables-across-pages)).
+- **Two tables with the same columns, one under the other** on a PDF page, which the layout pass
+  writes as one run of `| cell |` rows, are read as two: a new table starts at a row with one
+  filled cell in any column (a heading, or a year) followed by the header again, or at the header
+  again below a gap on the page (one blank row is enough). A row with two or more filled cells,
+  such as a Total row, never starts one, and a section row with no header after it (Operating,
+  Marketing) stays in its table. Only PDFs are split so: HTML, DOCX, Markdown and PPTX tables keep the boundaries their
+  markup gives ([Two tables in one run of rows](./reference/tools.md#two-tables-in-one-run-of-rows)).
+
+Each of these adds fields to the result only when it applies, and the fields that quote cells reach
+events only with `eventResults: true`: steps stay counts. The offline suite of the tables
+(`specs/04-tables`, 257 assertions over fixtures modelled on the edge cases that SheetJS, openpyxl,
+pdfplumber and DuckDB meet) failed 158 of them on 0.99.12, and passes all of them on 0.99.15.
+
+Search follows the same files: a whole word in Hebrew is found with its prefixes, a number in its
+written forms, and a PDF's running header is counted apart
+([Hebrew prefixes](./reference/tools.md#hebrew-prefixes),
+[Numbers in their written forms](./reference/tools.md#numbers-in-their-written-forms)).
 
 ## Looking at pages
 

@@ -1,0 +1,172 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "9695a81f3e5b5141",
+  "bytes": 12057,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "986 chars #b813bf5c"
+      },
+      {
+       "text": "66 chars #34d84401"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #9bf3dcbb",
+        "id": "25 chars #dd86220d"
+       },
+       "thoughtSignature": "204 chars #dc616d03"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #dd86220d",
+        "response": "{2 keys} #754fbb5c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #d146bb22",
+        "id": "25 chars #2e45b40d"
+       },
+       "thoughtSignature": "204 chars #1183a76e"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #2e45b40d",
+        "response": "{12 keys} #326c6127"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #c7ebe0ab",
+        "id": "25 chars #21d0e698"
+       },
+       "thoughtSignature": "204 chars #80605c9c"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #21d0e698",
+        "response": "{10 keys} #b98f9057"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הסכום הכולל של החשבוניות ב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 13,\"totalTokenCount\": 3385,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"גיליון ההוצאות הוא **7,300** ומדובר ב-**7** חשבוניות (שור\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 41,\"totalTokenCount\": 3413,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות 2 עד 4, 6 עד 8, ו-10 בגיליון) (הוצאות י\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 69,\"totalTokenCount\": 3441,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נואר 2026.xlsx L4, L5, L6, L8, L9, L10,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 97,\"totalTokenCount\": 3469,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" L12).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 101,\"totalTokenCount\": 3473,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sjhALWPM6A0zpBSj6iYq/2FChfV5Ks6ZUZL2FaOWDbC/SoMVbLbns9B7NmBr8QKPQrF0yTaLb/AxxhQDH/mM9IP9ut6o4gN0S3cS8HkQ5Te6G3M5SNG6Gf26VbjjiS203/l92HsNqW5eDuSOWFWa+p8+QNTz32GsMNMiHEnR4O19mfOgZJcWco0DhJTXEP\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3372,\"candidatesTokenCount\": 101,\"totalTokenCount\": 3473,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3372}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"9zYLa6O2FtjBvdIPp7_h-QE\"}\r\n\r\n"
+  ]
+ }
+}

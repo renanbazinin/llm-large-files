@@ -1,0 +1,75 @@
+{
+ "n": 10,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "a5b854324052ae9c",
+  "bytes": 3613,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "1988 chars #1fcf950a"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "172 chars #1eecc68f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "### סיכום שורות 184–202\n\n**1. התחייבויות הספק:**\n* **מלאי חלקי חילוף:** החזקת מלאי זמין לשירות המפעל בקריית גת (L184, L194).\n* **זמני הגעה לקריאות (מחסן באשדוד):** הגעת טכנאי תוך 4 שעות מקריאה דחופה ותוך יומיים מקריאה רגילה (L186, L196).\n* **תיאום עבודות:** תיאום מראש עם מנהל האתר של כל עבודה במפעל בקריית גת המחייבת השבתה (L189, L199).\n* **מנהל לקוח:** מינוי מנהל לקוח יחיד לריכוז הקשר מול המזמין (L191, L201).\n* **תחזוקה ודוחות:** ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור (L192, L202).\n* **ביטוחים:** ביטוח עובדי הספק בביטוח חבות מעבידים וצד שלישי (L197).\n\n**2. זכויות והתחייבויות המזמין:**\n* **ביקורת ופיקוח:** זכות לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש (L190, L200).\n\n**3. סעיפים הדדיים/כלליים:**\n* **שינוי היקף השירות:** תקף רק בכתב ובחתימת שני הצדדים (L185, L195).\n* **סודיות:** שמירת סודיות הדדית לגבי כל מידע שהגיע במסגרת ההתקשרות (L188).\n\n**4. פירוט קנסות:**\n* **אי תיעוד קריאת שירות במערכת (מחסן באשדוד):** 12,500 ש\"ח למקרה (L187).\n* **השארת פסולת באתר לאחר העבודה (מרכז לוגיסטיקה בחולון):** 14,250 ש\"ח למקרה (L193).\n* **איחור בתגובה לקריאת שירות דחופה (משרדים בתל אביב):** 16,000 ש\"ח למקרה (L198).\n\n*(הערת מחזוריות: הסעיפים והקנסות חוזרים על עצמם בנוסח זהה לאורך הטקסט כחלק ממחזוריות קבועה).*",
+        "thoughtSignature": "EuYSCuMSAVjVB3syiwqAtGc0IWqU9WRrJJbBtTAvCBUVza2j2rB+yGW8EMzTMpb8YqpkWSN8rFHJtjsmMS6H0oZqaOip0NkyDwfkiso7pDeI1emUpuHaBWa7d3PPx+9G3nIMYhvucJbzQSZcENdKOdSLw5ZPgXj0kBpjfjxoXk9Da6Btp5eGJoG0+YDoWuEyfr374SasX9aVtqm7/N1Ojlguqc63cmMxf2CIFyzZmtTWW7twgvNaCfS781qKxQC/SBFFX83Tx2bohi0egotv8luL1jw7cpf1529zlrwupnqT71EAsvAPusOM0dq5khAoz/XEB8LkCmZK68rxq9oomRxPQodUKsquZNaiCRNP+2FV45XJHh3xGWXSoUMgth8/z50uJr9GfXwlzH9M7hCVegCDHS+wXsf+vytCOJ2w/w8xguYy2UKxT2LsKvZHWluMxd2HzNvpU8tChAaGWAfJnd7A+rg0i5Btd04p9slB+PtA14CsZLoXMuEJjSmFI/d6hAbekTapUl5HT3Vbaxosp5lDQrocHp9aGzQvt6hn9vOlYHdr8ThjzSpkywKlHDTzLPQXkziMbqunLdyRcmdu7JKv9DlI43nqhPD2SuaJYlwVAE2KfCm9xBto5oLVznToAx3EI41F0wIm1mOv1OqOFAezfbtkVA/WHXVCfw5iPKSzm/uk5s/cHMxBoh1ZAO9p9lcVMCF4C6Qv5IACWkAXNKbeAr7UGxmgtuP9nLCGZ2v1Em+Xta87kpFMZFbYhipm3vo6wFg9c/e1W6IxF58Xq20yQ2VeEhHNS59rheulmJnTG3au9uOd6eKzxY5NJ4wgh3cc+V+OfuLLlmQUIJ+AzT/NbUnAYImlpkWE5LxDat/ug6+namcAnks2n8XxcC0TtHX1uRr4Tt/CihqVxeyr82IWgrSi+vBgIHxzCp/r2DrV/0sOAQuvEYex6O88si3lRdjxMD4T/n6XguLBWDUKxZILxPejpOpU/L/1xeWx8m1T9BDS0DQzAKo41nOguULxIPyHDrob+0DqoxaWvXjdcVfGuRNaskafqS2u+PfQbH/YRfc5fa3kEnNf3EtpjP0Qjw2gSW2pglcmh7k63+1hAQWxv9JkGTyxpCfbHEtvVReZwLm/itjUl9yCzzR2Kv6u7RWj8jwh+ljE6M4uJMHb8rVPlSu+XUSMgUU5Pq4wAjauy5LOEsknqSO9Y5gKLZ7d5gcRlYOHrlCSGzXr7V+kDjWO3db+AVS4MMyQ43Z4qrWk+1sak2w7XrmXVL20W9EOo/Iaz+kx20064oGk70TWvsPM++bssZ/Wz0jXSMxeLylEudp5zOTBl/lTDpQL1nqWEJu5HBiffflCQSOaFG7UDP4Gu/BJKRF1ubCl+1zGEIqm+Pzse4CVJBbrGpzhT3LA14IZCAEVfIS8v675hKh/qXAPxGX/eSBPSD/B5mNrAAWmPV4BXf3Ts7QiYHdPD63cyKwuaMIpEmvoH+Aww7PhQkUP6QygM03noJVjaIQONZxRYAk0pJhBQ3TaTciJ+hXl1IwqomTD2sl9q2Rn+juxJWSgfhK4Pj6+0agN/L6PUuHY/cVmyF4ZzDmn7ezKVCnqUysNHx2B3pThMibITjX8fIozIV2ETo2DZoMwvcJ3DFgqKSA7ScgpZOnmJ6taef2OE199iqANw+YNEoRD50aE0wFL9NfC8RCuys4jUz5uucoOSuMjYcTCPkGpu1xIS9CvLxWkXVbRSRjpM37UFMfmbNlM20APGLj72D6ZT+Uvf8OUlRfbItoDnhYFIc7h7JA+bp+mO0asO9TzUoTEYNtWUkrggwK51rLv6b/Q6IJ7+iBJcKSmqVxX/igSX0U1+ox63um+OqnnGkAo+8bC8YEx6x74wMVJimuGkTJ5aRb0ts47yCjtVIlgsduMny9m2diuEG+NMSPJ0UcZPoxcomOiH2MY5TCNFs4aMIlyl9CeDh4yV4Ctj3yF/RF77A28IhFQRvdNdPzRSG1NBapdMVRM5DaXtDpgpYUdryHTxqGY2LOqb6mwMr9SH2Nfhbk14MqJh6ytea5Tya55qP0o0hma+wK9DbT6MTc1ALDB+ieBJd5FDP1R0u38ohugJIStCERPg+0xbOiXLkyR+7mogJA+US9hLShJ8ZRnsTqzsP5ZQstIwcuYSWMlsTFeWGcNZmXOSV4aeGLgo0EdYmop7i1BQMpXLnL8DNzfyoOPcwsDi6HSc29A0VwyQTSogE1l3Ku2VgZm/UaqFcMWMs/ug+TY/P6p9R7RmBA7L1Etf4h5TkUcggdl0Z2eZdUmR8mftCZ1vgTQSaGTpCPkxQMryOzgqS6k67i7nIDFMDe0r0tU1/DEkeRI+JeHVmgKfklwKb19OlDX702CeeCaxeNQbTDLQZLbRn38ZXXqCeHYRf3hGKk2Cbo59QGOtD0zkajPVP6KZuQsziF0BkYXmhb/NXTl7FDJuXQ45P5pDYKHp1dyKk5h1krt1agbwlBsVjX7l2rpPLvP55xAzI+uXcxBGwx33ggswzZrVsmJbDiw1EdK7N83NJA6NVt1orymco1oesJzq5PqD8k/NVt7lWFwq819Enr7vSQs/o55YV6seSu5E6dIjSUuWwg82XFY1BW6+qcH34/yqt0fcmUghAlNc/S/bwdgjIK3oK+tYoWMxV7iPobruzuxdEMjd/zbxgNXNqHDT5sciaFJDRqwVKPRaY0GW0ehgCL7d5yk7KwaQpr2fEkAT4OjnFYLOfMzX6gIYnfDs7JiuQXENs2soy9eBEwmk6sG94X15fYQD9wMWMBAGAVp0g+XWWGTjd1RSntcLDfMblJ0vC/c6J031fxSsFfAl9K//9ygzg6qPCk29K2jgVKZWD5kOc7rtxdlYTh1vrsYqhDxgLg7I3ICdIiQIf7N5jVm9vMmAY5PQ/sTRBOqk8xYwGTdobHP2Q1bwogRbvdIYBUOpzLfcAJnWtpJn3Y4GFWv5iRyZ9QXxNkipaDNTmbPaa7D+8boIwU0RBCXIGO2sWg2XmvJVMTdQ94/4Ssafky9+bWVSlb5uDRyRBEvBTpkLZZCRVoRqUKjIuDGG9UZUnVvPh1QO2nAe9hrANjnd+OMaoAxqIQ5dID5N8pxxBj5jDHlr6tq/L31ojXr2ZkHHZ7rJjUPFIbgMBD6GSNPrgbVDjYbijekgYCQ0wL38UxyMzMOnrwqT815lV+Nc+yb25eM+sL+xdSE"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1005,
+    "candidatesTokenCount": 649,
+    "totalTokenCount": 2346,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1005
+     }
+    ],
+    "thoughtsTokenCount": 692,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "ezcLa8HaGMXcxs0P5KPvgQc"
+  }
+ }
+}

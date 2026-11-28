@@ -25,20 +25,40 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 2324,
+   "requests": 2,
+   "inputTokens": 5523,
    "cachedInputTokens": 0,
-   "outputTokens": 88,
+   "outputTokens": 96,
    "thoughtTokens": 0,
-   "ms": 592,
+   "ms": 935,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
     "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "דף חשבון ינואר.pdf",
+      "documentId": "statement-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "דף חשבון ינואר.pdf",
+      "documentId": "statement-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -48,13 +68,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4135,
-     "ms": 572,
+     "estimatedInputTokens": 4397,
+     "ms": 419,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2324,
+      "inputTokens": 2601,
       "cachedInputTokens": 0,
-      "outputTokens": 88,
+      "outputTokens": 30,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4700,
+     "ms": 510,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2922,
+      "cachedInputTokens": 0,
+      "outputTokens": 66,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -62,7 +101,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דף החשבון (statement-1 L8):\n* **יתרת הסגירה:** 4,167.90 ש\"ח.\n* **הסכום ששולם לחברת החשמל** (הוראת קבע לחברת החשמל בתאריך 05/01, L6): **118.00 ש\"ח**."
+   "answer": "על פי דף החשבון (statement-1 L6, L8):\n\n* **יתרת הסגירה** היא **4,167.90 ש\"ח**.\n* הסכום ששולם לחברת החשמל הוא **118.00 ש\"ח**."
   }
  ],
  "passed": true

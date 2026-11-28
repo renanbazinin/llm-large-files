@@ -31,17 +31,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 10784,
-   "cachedInputTokens": 0,
-   "outputTokens": 102,
+   "inputTokens": 11357,
+   "cachedInputTokens": 2004,
+   "outputTokens": 98,
    "thoughtTokens": 0,
-   "ms": 2284,
+   "ms": 1780,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -55,11 +65,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5899,
-     "ms": 994,
+     "estimatedInputTokens": 6163,
+     "ms": 661,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3828,
+      "inputTokens": 4107,
       "cachedInputTokens": 0,
       "outputTokens": 32,
       "thoughtTokens": 0
@@ -74,13 +84,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 9336,
-     "ms": 1195,
+     "estimatedInputTokens": 9618,
+     "ms": 1096,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6956,
-      "cachedInputTokens": 0,
-      "outputTokens": 70,
+      "inputTokens": 7250,
+      "cachedInputTokens": 2004,
+      "outputTokens": 66,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -88,7 +98,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026 (סעיף 3.4), ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (policy-1 L23)."
+   "answer": "על פי סעיף 3.4 בנוהל משאבי אנוש (policy-1 L23), ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים."
   },
   {
    "turn": 2,
@@ -108,25 +118,32 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 7038,
-   "cachedInputTokens": 1000,
-   "outputTokens": 70,
+   "requests": 2,
+   "inputTokens": 16264,
+   "cachedInputTokens": 10034,
+   "outputTokens": 94,
    "thoughtTokens": 0,
-   "ms": 1656,
+   "ms": 1784,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
-    "supported": 0,
+    "supported": 1,
     "unchecked": 0,
-    "unsupported": [
+    "unsupported": [],
+    "cited": [
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
-      "line": 47
+      "documentId": "policy-1",
+      "from": 47,
+      "to": 47,
+      "form": "line",
+      "status": "supported"
      }
     ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -136,13 +153,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9422,
-     "ms": 1651,
+     "estimatedInputTokens": 9698,
+     "ms": 819,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7038,
-      "cachedInputTokens": 1000,
-      "outputTokens": 70,
+      "inputTokens": 7328,
+      "cachedInputTokens": 4007,
+      "outputTokens": 29,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 11455,
+     "ms": 959,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8936,
+      "cachedInputTokens": 6027,
+      "outputTokens": 65,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -150,7 +186,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026 (סעיף 6.1), החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת (policy-1 L47)."
+   "answer": "על פי סעיף 6.1 בנוהל משאבי אנוש (policy-1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת."
   }
  ],
  "passed": true

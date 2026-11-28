@@ -22,6 +22,7 @@ The library cannot know these. Each answer becomes a line of the code below.
 | Which Vertex AI project, location and model, and how does the server get credentials? | The arguments of `vertexAi()`. A second, cheaper model can do the searching. | [Gemini and Vertex AI](./vertex-and-gemini.md#vertex-ai) |
 | Where is the history kept? | One record for each question, with its tool rounds in full, apart from the chat's record: the rounds of one question can be large. | [Conversations](./conversations.md#storing-a-conversation-and-asking-the-next-question) |
 | Which files do users upload? | `jszip` for DOCX, PPTX and XLSX, `unpdf` for PDF, `@cantoo/pdf-lib` and `keepOriginals: ["pdf"]` to let the model look at the pages of a PDF. | [PDFs and other formats](./pdfs.md) |
+| How do your users write dates, 03/04/2026 for 3 April or for March 4? | Day first is the default. For users in the United States, `dateOrder: "month-first"` in `createLargeFiles`: a column whose cells show the order is read that way either way. | [Dates](../reference/tools.md#dates) |
 | Do you trust the uploads? | If not, read them in child processes: `createIsolatedExtractors`. | [Security](../security.md#uploads) |
 | How long is a file kept? | 72 hours by default (`ttlMs`). With `touchOnUse: true`, as below, from its last use; without it, from the upload. | [Expiry from the last use](./storage.md#expiry-from-the-last-use) |
 | What may one question cost? | The limits of a question, and its usage, which you count for each user. | [Costs and limits](./costs-and-limits.md) |
@@ -76,6 +77,10 @@ export const endpoint = vertexAi({
 - Tokens, a token the server refused, and quotas on Vertex AI:
   [Gemini and Vertex AI](./vertex-and-gemini.md#access-tokens-for-vertex-ai).
 - These servers do not sweep expired documents: a scheduled job does, in step 6.
+- Dates such as 03/04/2026 are read day first when no cell of the file shows the order. For users
+  who write month first, add `dateOrder: "month-first"` to `createLargeFiles`; a file whose order
+  you know can be uploaded with its own (`ingest({ dateOrder })`)
+  ([Dates](../reference/tools.md#dates)).
 
 ## 3. Chats and their history
 

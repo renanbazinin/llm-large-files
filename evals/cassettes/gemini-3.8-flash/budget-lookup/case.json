@@ -22,17 +22,35 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 3855,
-   "cachedInputTokens": 0,
-   "outputTokens": 453,
-   "thoughtTokens": 388,
-   "ms": 5091,
+   "inputTokens": 4142,
+   "cachedInputTokens": 1905,
+   "outputTokens": 417,
+   "thoughtTokens": 350,
+   "ms": 4098,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
-    "unchecked": 1,
-    "unsupported": []
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 9,
+      "to": 9,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -44,21 +62,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5727,
-     "ms": 5087,
+     "estimatedInputTokens": 5998,
+     "ms": 4093,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3855,
-      "cachedInputTokens": 0,
-      "outputTokens": 453,
-      "thoughtTokens": 388
+      "inputTokens": 4142,
+      "cachedInputTokens": 1905,
+      "outputTokens": 417,
+      "thoughtTokens": 350
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (תקציב מחלקות 2026.xlsx, Row 7, L9)."
+   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", שורה 9, Row 7)."
   }
  ],
  "passed": true

@@ -1,0 +1,121 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "dae40f1db841d75f",
+  "bytes": 13198,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3496 chars #43771832"
+      },
+      {
+       "text": "63 chars #eaa3d4a1"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #169da19b",
+        "id": "25 chars #0c4fdfa4"
+       },
+       "thoughtSignature": "504 chars #0b0f00ac"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #0c4fdfa4",
+        "response": "{4 keys} #d0f8a552"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1766 chars #aad135b9"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"exact\",\"query\": \"disk\",\"document_id\": \"log-1\"},\"id\": \"call_10303034422477830828\"},\"thoughtSignature\": \"Eu8BCuwBAVjVB3umi99CF6f25pM/LYkkXeQ6avT/V1HPR11Ul+gQiNdaD5zOlEjH3PgRcNvGrCvJ+U0G6oYUm+s37glWNVf6rIOxlmN7hK/vxSyBl8DpMqiNtC3Xwjg6dyIAjHt08aEIGLKZ1KcyRFHT0/daljcghF+i5N6L/WWUP+bjY35guH66/pUwBwldLfmEAhg6xTVGrCPzfMe22Nk5gWo1xLfZYptv/NIE9JRFqTOYYH/cgawfLFnaGigx3PAhpDKrmh1W4Vt//gZUKZJqp/wkVo+uPc3D7D0m6sqrkVYWydydpftmy1DUWH61IbE=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4977,\"candidatesTokenCount\": 32,\"totalTokenCount\": 5024,\"cachedContentTokenCount\": 1762,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4977}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1762}],\"thoughtsTokenCount\": 15,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"KTcLa--kJNOV3boP2ZLgkQM\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4977,\"candidatesTokenCount\": 32,\"totalTokenCount\": 5024,\"cachedContentTokenCount\": 1762,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4977}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1762}],\"thoughtsTokenCount\": 15,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"KTcLa--kJNOV3boP2ZLgkQM\"}\r\n\r\n"
+  ]
+ }
+}

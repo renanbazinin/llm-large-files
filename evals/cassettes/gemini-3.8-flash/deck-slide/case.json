@@ -26,17 +26,35 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 2038,
+   "inputTokens": 2315,
    "cachedInputTokens": 0,
-   "outputTokens": 296,
-   "thoughtTokens": 224,
-   "ms": 4519,
+   "outputTokens": 372,
+   "thoughtTokens": 285,
+   "ms": 4783,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 5,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,21 +66,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 3884,
-     "ms": 4518,
+     "estimatedInputTokens": 4145,
+     "ms": 4779,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2038,
+      "inputTokens": 2315,
       "cachedInputTokens": 0,
-      "outputTokens": 296,
-      "thoughtTokens": 224
+      "outputTokens": 372,
+      "thoughtTokens": 285
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2), והיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) (סקירה רבעונית.pptx L5-9)."
+   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2) (סקירה רבעונית.pptx L5–12).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) (סקירה רבעונית.pptx L9)."
   }
  ],
  "passed": true

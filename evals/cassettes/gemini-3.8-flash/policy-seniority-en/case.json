@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 8979,
-   "cachedInputTokens": 1218,
-   "outputTokens": 327,
-   "thoughtTokens": 233,
-   "ms": 6832,
+   "inputTokens": 9772,
+   "cachedInputTokens": 3431,
+   "outputTokens": 428,
+   "thoughtTokens": 340,
+   "ms": 7943,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 27,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "read_document"
@@ -46,14 +56,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5894,
-     "ms": 3033,
+     "estimatedInputTokens": 6158,
+     "ms": 2372,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3822,
-      "cachedInputTokens": 0,
-      "outputTokens": 112,
-      "thoughtTokens": 78
+      "inputTokens": 4101,
+      "cachedInputTokens": 2074,
+      "outputTokens": 113,
+      "thoughtTokens": 79
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -65,21 +75,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7283,
-     "ms": 3794,
+     "estimatedInputTokens": 7784,
+     "ms": 5566,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5157,
-      "cachedInputTokens": 1218,
-      "outputTokens": 215,
-      "thoughtTokens": 155
+      "inputTokens": 5671,
+      "cachedInputTokens": 1357,
+      "outputTokens": 315,
+      "thoughtTokens": 261
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי טבלת חופשה שנתית בנוהל (סעיף 3.5, שורה 31), עובד בעל ותק של 8 שנים ומעלה זכאי ל-**24 ימי חופשה** בשנה."
+   "answer": "According to the company's HR policy (Section 3.5, lines 27–31), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה)."
   }
  ],
  "passed": true

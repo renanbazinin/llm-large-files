@@ -1,7 +1,11 @@
 import { TOOL_NAMES } from "./tool-names.js";
 import { DocumentTextError, safeErrorMessage } from "./errors.js";
 import { until } from "./http.js";
-import { aggregateTable, FILTER_OPS, MAX_SHOWN_GROUPS, type AggregateRequest, type FilterOp } from "./aggregate.js";
+import { aggregateTable, FILTER_OPS, MAX_SHOW_ROWS, MAX_SHOWN_GROUPS, type AggregateRequest, type FilterOp } from "./aggregate.js";
+import { DATE_ORDERS, dateOrderOf } from "./table-dates.js";
+import { aggregateToolResult } from "./table-result.js";
+import { olderTextNote } from "./text-versions.js";
+import { partialAnalysisNote, partialEndNote, partialSearchNote, partialSummary } from "./partial-read.js";
 import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from "./groups.js";
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
@@ -9,11 +13,14 @@ import { cutPdfPages, type PageCut } from "./pdf-pages.js";
 import type { Limiter } from "./limiter.js";
 import { DocumentGoneError } from "./ranged.js";
 import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, scanSource, type DocumentSource, type LineMatch } from "./search.js";
+import { formsResultFields, NumberNeedle } from "./search-forms.js";
+import { csvSeparatorOf, locationsOf } from "./search-sections.js";
+import { overviewTables } from "./table-profile.js";
 import { estimateParts, formatBytes, outlineLines, REQUEST_BYTES_MARGIN } from "./plan.js";
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
-import type { Budget, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
+import type { Budget, DateOrder, DocumentMeta, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
 const DEFAULT_READ_LINES = 200;
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
@@ -67,6 +74,8 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         order: { type: "string", enum: ["first", "last"], description: "exact/regex only: \"last\" shows the last max_results matching lines (in file order) instead of the first. Defaults to \"first\"." },
         group_by: { type: "string", enum: [...GROUP_BY_VALUES], description: "exact/regex only: count the matching lines by group instead of showing them. \"capture\": by the text of the regex's first (group); \"minute\", \"hour\", \"day\": by the timestamp on the line; \"shape\": by the line with its numbers, IDs and quoted values taken out." },
         whole_word: { type: "boolean", description: "exact only: match the text only as a whole word, not inside a longer one. Defaults to false." },
+        // New in 0.99.15 (TOOLS-6, decisions 6 and 36). allow_prefixes stays undeclared.
+        include_prefixed: { type: "boolean", description: "whole_word on Hebrew text: also count the forms with a prefix that are often other words, such as ועד for עד. They are listed either way. Defaults to false." },
       },
       required: ["document_id", "query"],
     },
@@ -109,7 +118,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   },
   aggregate: {
     name: TOOL_NAMES.aggregate,
-    description: "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row: use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
+    description: "Count, sum, average, or find the minimum or maximum over the rows of a table in an attached file: a CSV or TSV file, a sheet of an Excel workbook, or a table written as | cell | rows (in Word, PowerPoint, PDF or HTML files). It can keep only the rows that match filters, and group them by up to 3 columns (a date column by year, month or day). Its numbers are exact, as it reads every row it has (it says when a file was read in part): use it instead of reading rows to add them up or count them. Columns are named as in the table's header row; a letter (C) or a number (3) works too. Each group lists the lines of its first rows, to cite.",
     parameters: {
       type: "object",
       properties: {
@@ -119,7 +128,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         group_by: { type: "array", items: { type: "string" }, description: "Up to 3 columns to group the rows by. A date column may end in \":year\", \":month\" or \":day\": \"Date:month\"." },
         filters: {
           type: "array",
-          description: "Keep only the rows that match all of these. Numbers compare as numbers, ISO dates (2026-03-01) as text, other text ignoring case.",
+          description: "Keep only the rows that match all of these. Numbers compare as numbers, dates as dates (ISO, or day and month in the column's order), other text ignoring case.",
           items: {
             type: "object",
             properties: {
@@ -133,6 +142,11 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
         order_by: { type: "string", enum: ["metric", "key"], description: "\"metric\" (the default): the largest value of the first metric first; \"key\": by the values grouped by, in order (dates and months in time order)." },
         limit: { type: "integer", description: `Groups to show, up to ${MAX_SHOWN_GROUPS} (default 50).` },
         header_rows: { type: "integer", description: "Leave it out: the header is found by itself (a title row above it is skipped, and a header of two or three rows is joined, as \"Q1 / January\"). Only when a result's columns show the header was read wrong: how many rows it has, 0 to 5, below a title row." },
+        // New in 0.99.15 (decision 32): TOOLS-1, TOOLS-5, TOOLS-7 and TOOLS-2 (decision 35's wording).
+        include_total_rows: { type: "boolean", description: "Total and subtotal rows are left out of the metrics, and listed. true counts them. Defaults to false." },
+        show_rows: { type: "integer", description: `Also list this many rows (up to ${MAX_SHOW_ROWS}): those with the largest value of the first metric's column, the smallest for min.` },
+        join_pages: { type: "boolean", description: "PDF: a table continued on the next page is read as one. false reads each page's table alone. Defaults to true." },
+        date_order: { type: "string", enum: [...DATE_ORDERS], description: "Pass it only when the document (a header, a note) or the user's question says how its dates are written, never from the language of the question. By default the order is read from the column's values, and the result says how." },
       },
       required: ["document_id"],
     },
@@ -185,6 +199,27 @@ function flag(value: unknown): boolean {
   return typeof value === "string" && /^\s*(?:true|1)\s*$/i.test(value);
 }
 
+/**
+ * A boolean given by the model that is read only when it is one: true for `true`, 1 and "true",
+ * "1", "yes", "on" or "y"; false for `false`, 0 and "false", "0", "no", "off" or "n" (trimmed, in
+ * any case); undefined for anything else, which is then taken as not given. For `join_pages`, the
+ * one boolean on by default: read by `flag`, a "yes" turned it off, and read by `flag` alone, a
+ * "no" turned it on (0.99.15's verification fixes).
+ */
+function strictFlag(value: unknown): boolean | undefined {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  if (typeof value !== "string") return undefined;
+  if (/^\s*(?:true|1|yes|on|y)\s*$/i.test(value)) return true;
+  return /^\s*(?:false|0|no|off|n)\s*$/i.test(value) ? false : undefined;
+}
+
+/**
+ * Said with the matches on a PDF's running headers and footers, which an exact or regex search
+ * counts apart (FMT-31, since 0.99.15).
+ */
+const RUNNING_HEADER_NOTE = "running_header_lines are matches in a header or footer repeated on the pages, like running_header_example. They are not in total_matching_lines.";
+
 const INCOMPLETE_ANALYSIS = "Incomplete: the model's output limit was reached, so some relevant items are missing from this answer. Tell the user it is incomplete. For a complete list or an exact count, use search_document in exact or regex mode (it returns total_matching_lines), or ask about a narrower part of the file.";
 
 /** The note of a read that stopped merging at the question's limit on model requests (N12, new in 0.10.0). */
@@ -228,7 +263,7 @@ export const ITEMS_SHOWN = /The first \d+ items? (?:is|are) shown(?:, to stay wi
  * The result of a read that lists items (`output: "items"`): the totals, counted by code from the
  * items each part listed and checked against its lines, and the first items in the order of the file.
  */
-function itemsResult(file: string, task: string, read: WholeItemsResult): ToolResult {
+function itemsResult(file: string, task: string, read: WholeItemsResult, partialNote?: string): ToolResult {
   const shown = read.items.slice(0, MAX_SHOWN_ITEMS);
   const more = read.items.length - shown.length;
   const notes = [
@@ -238,6 +273,8 @@ function itemsResult(file: string, task: string, read: WholeItemsResult): ToolRe
     ...(read.unverified > 0 ? [`${read.unverified} listed ${plural(read.unverified, "item")} ${read.unverified === 1 ? "is" : "are"} not counted: ${read.unverified === 1 ? "its" : "their"} quote is not on the line ${read.unverified === 1 ? "it names" : "they name"}, nor on just one other line of the part.`] : []),
     ...(read.failedParts > 0 ? [`${read.failedParts} ${plural(read.failedParts, "part")} could not be read (${read.firstFailure ?? "see the notes"}), so items may be missing: tell the user the count may be incomplete.`] : []),
     ...(read.truncatedParts > 0 ? [`${read.truncatedParts} ${plural(read.truncatedParts, "part")} listed more items than fit the model's output limit, even read in smaller pieces, so items may be missing: tell the user the count may be incomplete.`] : []),
+    // A workbook read in part (TXT-6, since 0.99.15).
+    ...(partialNote ? [partialNote] : []),
   ];
   return {
     document: file,
@@ -249,6 +286,7 @@ function itemsResult(file: string, task: string, read: WholeItemsResult): ToolRe
     parts_read: read.parts,
     ...(read.failedParts > 0 ? { parts_failed: read.failedParts } : {}),
     ...(read.truncatedParts > 0 ? { parts_cut_short: read.truncatedParts } : {}),
+    ...(partialNote ? { file_read_in_part: true } : {}),
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   };
 }
@@ -455,107 +493,13 @@ function groupedResult(base: ToolResult, counted: GroupResult, shown: number, li
   return fit(build(kept, true), null, limit);
 }
 
-/** The most tables whose header rows one search result gives. */
-const MAX_TABLE_HEADERS = 5;
-/** Lines read at a time above a row of a `| cell |` table, to find the table's first row; and the most read in all. */
-const HEADER_SEARCH_LINES = 500;
-const MAX_HEADER_LOOKBACK = 20_000;
-/** A section's title is given up to this many characters. */
-const MAX_SECTION = 80;
+/** A field of a result, when its value is given. */
+const partialField = (name: string, value: string | undefined): Record<string, string> => (value ? { [name]: value } : {});
 
-const isPipeRow = (text: string) => {
-  const trimmed = text.trim();
-  return trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|");
-};
-
-/**
- * Where the matches of a search sit, so a hit can be understood without another read:
- * - `section(line)`: the heading of the outline above a line ("2.1 Rent", "Sheet 2: Sales");
- * - `headers`: the first row of each table a match is a row of: line 1 of a CSV file, the first
- *   row of a sheet of a workbook, the first row of a `| cell |` table elsewhere. A row of 0.8.0's
- *   `Row 812: | 4,200 |` means little without its header.
- */
-async function locationsOf(document: DocumentSource, matches: LineMatch[]): Promise<{ section(line: number): string | undefined; headers: Array<{ line: number; text: string }> }> {
-  const { meta } = document;
-  // A store of your own may give metadata without an outline.
-  const outline = meta.format === "log" || meta.format === "json" || meta.format === "csv" || !Array.isArray(meta.outline) ? [] : meta.outline;
-  const section = (line: number): string | undefined => {
-    let low = 0;
-    let high = outline.length - 1;
-    let found = -1;
-    while (low <= high) {
-      const middle = (low + high) >> 1;
-      if (outline[middle]!.line <= line) {
-        found = middle;
-        low = middle + 1;
-      } else {
-        high = middle - 1;
-      }
-    }
-    return found === -1 ? undefined : sliceWhole(outline[found]!.title, MAX_SECTION);
-  };
-  const headers = new Map<number, string>();
-  const add = async (line: number) => {
-    if (headers.has(line) || headers.size >= MAX_TABLE_HEADERS) return;
-    const [text] = await document.readLines(line, line);
-    if (text !== undefined && text.trim()) headers.set(line, text.length > 400 ? `${sliceWhole(text, 400)}…` : text);
-  };
-  if (matches.length > 0) {
-    if (meta.format === "csv") {
-      if (matches.some((match) => match.line > 1)) await add(1);
-    } else if (meta.format === "xlsx") {
-      // A sheet's first row is two lines below its "## Sheet" heading, after its "Columns:" line.
-      const checked = new Set<number>();
-      for (const match of matches) {
-        const sheet = outline.filter((entry) => entry.title.startsWith("Sheet ") && entry.line <= match.line).at(-1);
-        if (!sheet || match.line <= sheet.line + 2 || checked.has(sheet.line)) continue;
-        checked.add(sheet.line);
-        const [first] = await document.readLines(sheet.line + 2, sheet.line + 2);
-        if (first?.startsWith("Row ")) await add(sheet.line + 2);
-      }
-    } else {
-      const seen = new Set<number>();
-      // The table found last: its first row, and its last line known to be a row. A later match in
-      // the same table is known by the rows between, read once, not by another look up the table.
-      let known: { first: number; end: number } | undefined;
-      for (const match of matches) {
-        if (!isPipeRow(match.text) || seen.size >= MAX_TABLE_HEADERS) continue;
-        if (known && match.line >= known.first && match.line <= known.end) continue;
-        if (known && match.line > known.end && match.line - known.end <= HEADER_SEARCH_LINES) {
-          const between = await document.readLines(known.end + 1, match.line);
-          if (between.every(isPipeRow)) {
-            known.end = match.line;
-            continue;
-          }
-        }
-        // Up the table a block at a time, to the first line that is not a row, or the file's start.
-        let line: number | undefined = match.line;
-        for (let looked = 0; ; ) {
-          const from: number = Math.max(1, line - HEADER_SEARCH_LINES);
-          const above = await document.readLines(from, line - 1);
-          let first = above.length;
-          while (first > 0 && isPipeRow(above[first - 1]!)) first--;
-          if (first > 0 || from === 1) {
-            line = from + first;
-            break;
-          }
-          line = from;
-          looked += above.length;
-          // A table longer than this: its first row is not looked for.
-          if (looked >= MAX_HEADER_LOOKBACK) {
-            line = undefined;
-            break;
-          }
-        }
-        if (line === undefined) continue;
-        known = { first: line, end: match.line };
-        if (line === match.line || seen.has(line)) continue;
-        seen.add(line);
-        await add(line);
-      }
-    }
-  }
-  return { section: outline.length > 0 ? section : () => undefined, headers: [...headers].map(([line, text]) => ({ line, text })) };
+/** `older_version_note` of a document whose text an older version of the library wrote (decision 10, since 0.99.15), or nothing. */
+function olderNote(meta: DocumentMeta): { older_version_note?: string } {
+  const note = olderTextNote(meta);
+  return note ? { older_version_note: note } : {};
 }
 
 /** A list of strings the model sent: an array, or one string (which a model sometimes sends for a list of one). */
@@ -588,7 +532,23 @@ export function aggregateRequest(args: Record<string, unknown>): AggregateReques
     orderBy: args.order_by === "key" ? "key" : "metric",
     limit: integer(args.limit, 50, 1, MAX_SHOWN_GROUPS),
     ...(args.header_rows !== undefined && args.header_rows !== null && args.header_rows !== "" ? { headerRows: integer(args.header_rows, 1, 0, 5) } : {}),
+    // New in 0.99.15: each only when given, so a call without them keeps its key.
+    ...(given(args.include_total_rows) ? { includeTotalRows: flag(args.include_total_rows) } : {}),
+    ...(given(args.show_rows) ? { showRows: integer(args.show_rows, 0, 0, MAX_SHOW_ROWS) } : {}),
+    // join_pages defaults to true: a value that is not a boolean is not given (see strictFlag).
+    ...(strictFlag(args.join_pages) !== undefined ? { joinPages: strictFlag(args.join_pages)! } : {}),
+    ...(given(args.date_order) ? { dateOrder: dateOrderArgument(args.date_order) } : {}),
   };
+}
+
+/** Whether the model gave an argument: not left out, null or empty, as a database gives a field that is not set. */
+const given = (value: unknown): boolean => value !== undefined && value !== null && value !== "";
+
+/** `date_order` as `aggregate_table` reads it: "day-first" or "month-first", in any case; another value is an error. */
+function dateOrderArgument(value: unknown): DateOrder {
+  const order = dateOrderOf(typeof value === "string" ? value.trim().toLowerCase() : value);
+  if (!order) throw new Error(`date_order must be ${DATE_ORDERS.map((name) => `"${name}"`).join(" or ")}.`);
+  return order;
 }
 
 const searchMode = (mode: unknown): "keywords" | "exact" | "regex" => (mode === "exact" || mode === "regex" ? mode : "keywords");
@@ -607,7 +567,7 @@ const rangeLine = (value: unknown): number | undefined => (value === undefined |
  * The arguments of a search that choose which lines it looks at and how it shows them, as the
  * search reads them. The search, its key and its label all read them here, so that they agree.
  */
-function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine?: number; order: "first" | "last"; groupBy?: GroupBy; wholeWord: boolean; caseSensitive: boolean } {
+function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine?: number; order: "first" | "last"; groupBy?: GroupBy; wholeWord: boolean; caseSensitive: boolean; includePrefixed?: boolean; allowPrefixes?: boolean } {
   const fromLine = rangeLine(args.from_line);
   const toLine = rangeLine(args.to_line);
   let groupBy: GroupBy | undefined;
@@ -623,6 +583,11 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
     ...(groupBy ? { groupBy } : {}),
     wholeWord: flag(args.whole_word),
     caseSensitive: flag(args.case_sensitive),
+    // Hebrew prefixes in whole-word search (TOOLS-6, decision 6), since 0.99.15, each only when
+    // given: include_prefixed is declared, allow_prefixes is accepted but not declared. Read by the
+    // hebrew-search area.
+    ...(given(args.include_prefixed) ? { includePrefixed: flag(args.include_prefixed) } : {}),
+    ...(given(args.allow_prefixes) ? { allowPrefixes: flag(args.allow_prefixes) } : {}),
   };
 }
 
@@ -658,7 +623,7 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
         sheets.push({ name: heading[1]! });
         continue;
       }
-      const row = /^Row (\d+): /.exec(text);
+      const row = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
       const sheet = sheets.at(-1);
       if (!row || !sheet) continue;
       const number = Number(row[1]);
@@ -701,11 +666,13 @@ export function toolCallKey(name: string, args: Record<string, unknown>): string
     } catch {
       return undefined;
     }
-    const { fromLine, toLine, order, groupBy, wholeWord, caseSensitive } = searchScope(args);
-    // The arguments of 0.8.0 are added only when given: a call without them has the key it had.
+    const { fromLine, toLine, order, groupBy, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
+    // The arguments of 0.8.0 are added only when given: a call without them has the key it had. So
+    // are those of 0.99.15.
     const scope = [
       ...(fromLine !== undefined || toLine !== undefined ? [fromLine ?? 1, toLine ?? null] : []),
       ...(mode !== "keywords" && (order === "last" || groupBy || wholeWord) ? [order, groupBy ?? null, mode === "exact" && wholeWord] : []),
+      ...(includePrefixed !== undefined || allowPrefixes !== undefined ? [{ includePrefixed: includePrefixed ?? null, allowPrefixes: allowPrefixes ?? null }] : []),
     ];
     return JSON.stringify(mode === "keywords"
       ? [name, id, args.query, mode, integer(args.max_results, 5, 1, 10), ...scope]
@@ -821,23 +788,26 @@ export function eventErrorTextOf(result: ToolResult): string | undefined {
  */
 export function toolResultSummary(label: string, result: ToolResult): string {
   if (typeof result.error === "string") return ` — failed: ${eventErrorTextOf(result) ?? result.error}`;
+  // A count over a workbook read in part says so (TXT-6, since 0.99.15), with no text of the file.
+  const partial = typeof result.partial_note === "string" || (typeof result.coverage === "object" && result.coverage !== null && (result.coverage as { complete?: unknown }).complete === false) ? ", partial" : "";
   if (typeof result.total_matching_lines === "number") {
     const groups = typeof result.total_groups === "number" ? ` in ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}`;
+    return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}${partial}`;
   }
-  if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}`;
+  // A keyword search of a file read in part says so too (decision 45).
+  if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}${partial}`;
   if (typeof result.rows_matched === "number") {
     const groups = typeof result.total_groups === "number" ? `, ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}`;
+    return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}${partial}`;
   }
   if (typeof result.total_items === "number" && typeof result.parts_read === "number") {
     const unverified = typeof result.unverified_items === "number" && result.unverified_items > 0 ? `, ${result.unverified_items.toLocaleString("en-US")} not counted` : "";
-    const incomplete = result.parts_failed || result.parts_cut_short ? ", incomplete" : "";
+    const incomplete = result.parts_failed || result.parts_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.total_items.toLocaleString("en-US")} ${plural(result.total_items, "item")} in ${result.parts_read} ${plural(result.parts_read, "part")}${unverified}${incomplete}`;
   }
   if (typeof result.parts_read === "number") {
     // A read that lost parts is incomplete too, since 0.99.13 (LOOP-5).
-    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : "";
+    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
   // A read reports its range only when it was cut short of what was asked.
@@ -975,6 +945,11 @@ export function createDocumentTools(options: {
    * 0.10.0.
    */
   inline?: readonly string[];
+  /**
+   * The order of day and month `aggregate_table` falls back on for a date column with no proof
+   * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
+   */
+  dateOrder?: DateOrder;
 }): ToolSet {
   const allowed = new Set(options.documentIds);
   const viewable = new Set(options.loadOriginal ? options.viewableIds ?? [] : []);
@@ -1157,7 +1132,7 @@ export function createDocumentTools(options: {
       // view_pages takes. Everything else gets the results of 0.2.0 unchanged.
       const paged = viewable.has(document.meta.id);
       const groupBy = groupByOf(args.group_by);
-      const { fromLine, toLine, order, wholeWord, caseSensitive } = searchScope(args);
+      const { fromLine, toLine, order, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
       const total = document.lineCount;
       if (fromLine !== undefined && fromLine > total) throw new Error(`from_line ${fromLine} is past the end of the file, which has ${total} ${plural(total, "line")}.`);
       if (toLine !== undefined && toLine < (fromLine ?? 1)) throw new Error(`to_line ${toLine} is before from_line ${fromLine ?? 1}.`);
@@ -1184,10 +1159,14 @@ export function createDocumentTools(options: {
             };
           }),
           ...(ranked.length === 0 ? { note: "No passage contains these keywords. Try other words, synonyms, or exact mode." } : {}),
+          // A workbook read in part: what was not read was not searched (TXT-6, since 0.99.15).
+          ...partialField("partial_note", partialSearchNote(document.meta)),
         }, "passages", limit);
       }
       const regex = mode === "regex";
       const shownGroups = integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS);
+      // A number searched for in a CSV file is read cell by cell: "12,500" can be two cells (TOOLS-12).
+      const separator = !regex && document.meta.format === "csv" && NumberNeedle.of(query) ? await csvSeparatorOf(document) : undefined;
       const grep = async () => {
         const regexLeft = regexBudget - regexClock.usedMs;
         if (regex && regexLeft <= 0) {
@@ -1204,11 +1183,17 @@ export function createDocumentTools(options: {
           ...(order === "last" ? { order } : {}),
           ...(groupBy ? { groupBy } : {}),
           ...(wholeWord && !regex ? { wholeWord } : {}),
+          // A PDF's running headers and footers: their matches are counted apart (FMT-31, since 0.99.15).
+          ...(Array.isArray(document.meta.runningLines) ? { runningLines: document.meta.runningLines } : {}),
+          // Hebrew prefixes in a whole-word search (TOOLS-6), since 0.99.15.
+          ...(includePrefixed && !regex ? { includePrefixed } : {}),
+          ...(allowPrefixes === false && !regex ? { allowPrefixes } : {}),
+          ...(separator !== undefined ? { csvSeparator: separator } : {}),
         });
       };
       const result = await (regex ? inRegexTurn(grep) : grep());
       const shownMatches = [...(result.first ? [result.first] : []), ...result.matches, ...(result.last ? [result.last] : [])];
-      const where = await locationsOf(document, shownMatches);
+      const where = await locationsOf(document, shownMatches, signal);
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
         const section = where.section(match.line);
@@ -1221,7 +1206,12 @@ export function createDocumentTools(options: {
         mode,
         ...searched,
         total_matching_lines: result.totalMatchingLines,
+        ...(result.running ? { running_header_lines: result.running.count, running_header_example: placed(result.running.first), running_header_note: RUNNING_HEADER_NOTE } : {}),
+        // The forms found of a Hebrew word or a number (TOOLS-6, TOOLS-12), since 0.99.15.
+        ...formsResultFields(result.forms, query),
         ...(where.headers.length > 0 ? { table_headers: where.headers } : {}),
+        // A workbook read in part: the counts cover the text read (TXT-6, since 0.99.15).
+        ...partialField("partial_note", partialSearchNote(document.meta)),
       };
       const stopped = result.stoppedEarly ? { note: "The scan stopped early; the counts are lower bounds." } : {};
       if (result.groups) return groupedResult({ ...base, group_by: groupBy!, ...stopped }, result.groups, shownGroups, limit);
@@ -1275,7 +1265,9 @@ export function createDocumentTools(options: {
         text: cut ? sliceWhole(body, Math.floor((limit - 500) / 2)) : body,
         // One line longer than the room: its text was cut, so the lines are not all shown.
         ...(cut ? { text_cut: true } : {}),
-        ...(to < total ? { next_start_line: to + 1 } : { note: "End of file." }),
+        ...(to < total ? { next_start_line: to + 1 } : { note: partialEndNote(document.meta) ?? "End of file." }),
+        // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
+        ...olderNote(document.meta),
       };
       // Cut short of the range asked by the size limit: the way to all of the file, when there is
       // one. Left out when it would take the result past its cap.
@@ -1295,64 +1287,63 @@ export function createDocumentTools(options: {
       // two; the read itself counts them.
       const parts = estimateParts(meta, options.budget);
       const first = Math.min(30, lineCount);
-      return fit({
-        document: meta.name,
-        format: meta.format,
-        size: formatBytes(meta.bytes),
-        lines: meta.lines,
-        estimated_tokens: meta.estimatedTokens,
-        ...(meta.pages ? { pages: meta.pages } : {}),
-        parts_for_whole_document_analysis: parts,
-        ...(parts > options.budget.maxMapChunks ? { whole_document_analysis: `Not available for this file: it would take about ${parts} parts, and the limit is ${options.budget.maxMapChunks}. Use search_document and read_document.` } : {}),
-        // 0.5.0 stored some log templates cut inside an emoji: half of a character is not sent.
-        ...(meta.logProfile ? { log_profile: wellFormedJson(meta.logProfile) } : {}),
-        first_lines: numberLines(await document.readLines(1, first), 1),
-        last_lines: lineCount > 30 ? numberLines(await document.readLines(tail, lineCount), tail) : "",
-        outline: meta.outline.length ? outlineLines(meta.outline) : [],
-      }, "outline", limit);
+      const firstRead = await document.readLines(1, first);
+      const lastRead = lineCount > 30 ? await document.readLines(tail, lineCount) : [];
+      // Each table, with its header and its rows (TOOLS-10, since 0.99.15).
+      const tables = await overviewTables(document, signal);
+      // The lines shown, cut to `cut` characters each, and fewer of them, when the whole result
+      // would not fit: a table of wide rows gave a result cut as raw JSON (TOOLS-10, since 0.99.15).
+      /** The tables listed: all (up to 50) with their headers, or fewer, with headers cut or left out (`headers` 0), when the result is too long. */
+      const tablesOf = (shrink?: { entries: number; headers: number }) => {
+        if (!tables) return {};
+        const kept = shrink ? tables.tables.slice(0, shrink.entries) : tables.tables;
+        const listed = shrink ? kept.map(({ header, ...rest }) => (header !== undefined && shrink.headers > 0 ? { ...rest, header: header.length > shrink.headers ? `${sliceWhole(header, shrink.headers)}…` : header } : rest)) : kept;
+        return { tables: listed, ...(tables.total > listed.length ? { tables_total: tables.total } : {}) };
+      };
+      const build = (cut?: number, few = false, shrink?: { entries: number; headers: number }): ToolResult => {
+        const shown = (lines: string[]) => (cut === undefined ? lines : lines.map((line) => (line.length > cut ? `${sliceWhole(line, cut)}…` : line)));
+        const firstLines = few ? firstRead.slice(0, 10) : firstRead;
+        const lastLines = few ? lastRead.slice(-5) : lastRead;
+        return {
+          document: meta.name,
+          format: meta.format,
+          size: formatBytes(meta.bytes),
+          lines: meta.lines,
+          estimated_tokens: meta.estimatedTokens,
+          ...(meta.pages ? { pages: meta.pages } : {}),
+          ...partialField("partial", partialSummary(meta)),
+          parts_for_whole_document_analysis: parts,
+          ...(parts > options.budget.maxMapChunks ? { whole_document_analysis: `Not available for this file: it would take about ${parts} parts, and the limit is ${options.budget.maxMapChunks}. Use search_document and read_document.` } : {}),
+          // 0.5.0 stored some log templates cut inside an emoji: half of a character is not sent.
+          ...(meta.logProfile ? { log_profile: wellFormedJson(meta.logProfile) } : {}),
+          first_lines: numberLines(shown(firstLines), 1),
+          last_lines: lastLines.length > 0 ? numberLines(shown(lastLines), lineCount - lastLines.length + 1) : "",
+          ...(cut !== undefined ? { lines_cut: `Lines longer than ${cut} characters are cut here; read_document shows them whole.` } : {}),
+          ...tablesOf(shrink),
+          outline: meta.outline.length ? outlineLines(meta.outline) : [],
+        };
+      };
+      let result = build();
+      // All the lines, each shorter and shorter; then fewer lines.
+      for (const [cut, few] of [[1_000, false], [500, false], [300, false], [200, false], [120, false], [300, true], [200, true], [120, true], [80, true]] as const) {
+        if (JSON.stringify(result).length <= limit) break;
+        result = build(cut, few);
+      }
+      // Then the tables: their headers cut, fewer of them, and at last no headers (since 0.99.15's
+      // review), before the outline is cut and, last of all, the raw prefix.
+      for (const shrink of [{ entries: 50, headers: 120 }, { entries: 20, headers: 60 }, { entries: 10, headers: 0 }]) {
+        if (!tables || JSON.stringify(result).length <= limit) break;
+        result = build(80, true, shrink);
+      }
+      return fit(result, "outline", limit);
     },
 
     async [TOOL_NAMES.aggregate](args, limits, _hooks, signal) {
       const limit = limitOf(limits);
       const document = await documentFor(args, signal);
       const request = aggregateRequest(args);
-      const result = await aggregateTable(document, request, signal);
-      const groups = result.groups.map((group) => ({
-        ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
-        ...group.values,
-        ...(group.values.count === undefined ? { rows: group.count } : {}),
-        lines: group.lines,
-      }));
-      const shownColumns = result.columns.slice(0, 60);
-      const base = {
-        document: document.meta.name,
-        table: result.table,
-        ...(result.tables > 1 ? { tables_in_file: result.tables } : {}),
-        header_line: result.headerLine,
-        ...(result.headerRows !== 1 ? { header_rows: result.headerRows } : {}),
-        ...(result.title !== undefined ? { title: result.title } : {}),
-        columns: result.columns.length > shownColumns.length ? [...shownColumns, `… ${result.columns.length - shownColumns.length} more`] : shownColumns,
-        rows_read: result.rowsRead,
-        rows_matched: result.rowsMatched,
-        ...(result.totalGroups > 1 || (request.groupBy?.length ?? 0) > 0 ? { total_groups: result.totalGroups } : {}),
-        ...(result.otherRows > 0 ? { other_rows: result.otherRows, other_note: `Rows of groups past the first ${MAX_GROUP_KEYS.toLocaleString("en-US")} found.` } : {}),
-        ...(Object.keys(result.notNumbers).length > 0 ? { values_not_numbers: result.notNumbers, values_note: "Cells of these columns that are not numbers were left out of the metric." } : {}),
-        ...(result.repeatedHeaders > 0 ? { repeated_header_rows: result.repeatedHeaders } : {}),
-        ...(result.distinctCapped ? { distinct_note: "count_distinct stopped telling values apart after 1,000,000 in all: its counts are lower bounds. Filter, or group by fewer values." } : {}),
-        ...(result.irregularRows > 0 ? { irregular_rows: result.irregularRows, irregular_note: "Rows with values past the header's columns: check columns and header_rows." } : {}),
-        // A filter whose value named a column compared two cells of each row (since 0.10.0): said, so that no one takes it for a value.
-        ...(result.compared ? { filter_note: result.compared.map((one) => `Each row's ${JSON.stringify(one.column)} was compared with its own ${JSON.stringify(one.with)} (${one.op}), as the filter's value names that column.`).join(" ") } : {}),
-      };
-      const note = groups.length < result.totalGroups
-        ? { note: `${groups.length} of the ${result.totalGroups} groups are shown, ${request.orderBy === "key" ? "in the order of their values" : "the largest first"}. Raise limit, or filter, for the others.` }
-        : {};
-      // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
-      // result says how to cite the lines it lists, with the file's name (since 0.10.0).
-      const firstLines = groups[0]?.lines ?? [];
-      const cite = inline.has(document.meta.id) && firstLines.length > 0
-        ? { cite: `Cite the lines listed in your answer, like (${document.meta.name} ${firstLines.map((line) => `L${line}`).join(", ")}).` }
-        : {};
-      return fit({ ...base, ...note, groups, ...cite }, "groups", limit);
+      const result = await aggregateTable(document, request, signal, { dateOrder: options.dateOrder ?? "day-first" });
+      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id)), "groups", limit);
     },
 
     async [TOOL_NAMES.analyze](args, limits, hooks, signal) {
@@ -1409,7 +1400,7 @@ export function createDocumentTools(options: {
       }
       failedWholeReads.delete(id);
       const room = limitOf(limits, Math.max(cap, ANALYSIS_RESULT_CHARACTERS));
-      if ("items" in result) return withReadLines(fitAnswer(itemsResult(document.meta.name, task, result), room), result.lineNotes);
+      if ("items" in result) return withReadLines(fitAnswer(itemsResult(document.meta.name, task, result, partialAnalysisNote(document.meta)), room), result.lineNotes);
       const notesCutShort = result.truncatedParts + result.truncatedMerges;
       const cutNote = notesCutShort ? " Some of them were cut off at the output limit, so they are incomplete: tell the user." : "";
       // Since 0.99.13 a read that lost parts says so in its note too, after any other (LOOP-5).
@@ -1421,7 +1412,8 @@ export function createDocumentTools(options: {
           : result.notesLeftOut
             ? notesLeftOutNote(result.notesLeftOut, result.relevantParts)
             : notesCutShort || result.answerTruncated ? INCOMPLETE_ANALYSIS : "";
-      const note = [otherNote, failedNote].filter(Boolean).join(" ");
+      // A workbook read in part: the answer covers the text read (TXT-6, since 0.99.15).
+      const note = [otherNote, failedNote, partialAnalysisNote(document.meta) ?? ""].filter(Boolean).join(" ");
       return withReadLines(fitAnswer({
         document: document.meta.name,
         parts_read: result.parts,
@@ -1431,6 +1423,7 @@ export function createDocumentTools(options: {
         ...(result.notesLeftOut ? { notes_left_out: result.notesLeftOut } : {}),
         ...(result.answerTruncated ? { answer_cut_short: true } : {}),
         ...(result.answerFailed !== undefined || result.answerSkipped ? { notes_only: true } : {}),
+        ...(partialAnalysisNote(document.meta) ? { file_read_in_part: true } : {}),
         ...(note ? { note } : {}),
         answer: result.answer,
       }, room), result.lineNotes);

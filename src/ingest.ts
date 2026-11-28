@@ -3,12 +3,14 @@
 import { randomUUID } from "node:crypto";
 import { checkMetaVersion, checkOwner, checkStuck, formatDuration, heldBy, isTimeLimit, metaOf, OWNER_REQUIRED, readableMetaVersion, SCOPE_REQUIRED, storeCall, storeContext, watchStuck, type AccessRules } from "./access.js";
 import { buildLogProfileInSlices, buildOutlineInSlices, looksLikeLog } from "./analyze.js";
+import { profileTables } from "./table-profile.js";
 import { DocumentScopeError, DocumentStoreError, IngestError, isStoreWriteFailure, noteStoreWriteFailure, toIngestError } from "./errors.js";
 import { EventEmitter, eventErrorOf, newRunId, type EventError, type IngestEvent, type IngestStage } from "./events.js";
 import { detectFormat, extractorFor, extractText, isZip, namedFormat, sniffParts, SNIFFED_FIRST, SNIFFED_HEAD, SNIFFED_TAIL, SPEAKER_NOTES } from "./extract.js";
 import type { IngestFromSource, IngestInput } from "./library.js";
 import type { Limiter } from "./limiter.js";
 import { TimeSlicer } from "./pause.js";
+import { extractedMetaFields, holdsLines, storedMetaFields, type ExtractedMetaFields } from "./meta-fields.js";
 import { headingsOf, pdfOutline, type PdfHeading } from "./pdf-outline.js";
 import { formatBytes } from "./plan.js";
 import { measureQuality, type TextQuality } from "./quality.js";
@@ -17,7 +19,9 @@ import { absolutePath, isSha256, readRanges, readSource, sha256InSlices, statSou
 import { APP_DOCUMENT_ID_PATTERN, DOCUMENT_META_VERSION, usableStoreMethod } from "./stores.js";
 import { buildTextIndexInSlices, canSerialize, serializeTextIndex } from "./text-index.js";
 import { measureText, prepareText, removeInvisible, sliceWhole } from "./text.js";
-import type { AppData, DocumentContext, DocumentFormat, DocumentMeta, DocumentScope, DocumentStore, DocumentSummary, ExtractedText, ExtractProgress, Extractor } from "./types.js";
+import { dateOrderOf } from "./table-dates.js";
+import { textVersionOf } from "./text-versions.js";
+import type { AppData, DateOrder, DocumentContext, DocumentFormat, DocumentMeta, DocumentScope, DocumentStore, DocumentSummary, ExtractedText, ExtractProgress, Extractor } from "./types.js";
 
 export { checkOwner } from "./access.js";
 
@@ -81,6 +85,8 @@ type Target = {
   readonly appData?: AppData;
   /** `IngestInput.dedupe` (0.10.2). */
   readonly dedupe: boolean;
+  /** `IngestInput.dateOrder`, checked (0.99.15). */
+  readonly dateOrder?: DateOrder;
 };
 
 /** The TypeError of an `IngestInput.id` of another shape. It does not repeat the ID, which may hold what it must not. */
@@ -101,7 +107,11 @@ function targetOf(input: IngestInput | IngestFromSource, rules: AccessRules): Ta
   const dedupe: unknown = input.dedupe ?? false;
   if (typeof dedupe !== "boolean") throw new TypeError("dedupe must be true or false.");
   if (dedupe && id !== undefined) throw new TypeError("dedupe and id cannot be given together: an application's ID names its own document.");
-  return { id, ifExists, owner: input.owner, scope, context: storeContext(scope, input.owner), ...(appData !== undefined ? { appData } : {}), dedupe };
+  // Null is none, as for appData (0.99.15).
+  const givenOrder: unknown = input.dateOrder ?? undefined;
+  const dateOrder = dateOrderOf(givenOrder);
+  if (givenOrder !== undefined && dateOrder === undefined) throw new TypeError('dateOrder must be "day-first" or "month-first".');
+  return { id, ifExists, owner: input.owner, scope, context: storeContext(scope, input.owner), ...(appData !== undefined ? { appData } : {}), dedupe, ...(dateOrder ? { dateOrder } : {}) };
 }
 
 /** The refusal of an application's ID that is taken (`ifExists`). It says nothing of the document that has it. */
@@ -364,8 +374,6 @@ function fileOf(extracted: ExtractedText): { bytes: number; sha256: string } | u
   return typeof bytes === "number" && Number.isSafeInteger(bytes) && bytes >= 0 && isSha256(sha256) ? { bytes, sha256 } : undefined;
 }
 
-/** The version of the text the extractors of this library write (`DocumentMeta.textVersion`). New in 0.99.14. */
-export const TEXT_VERSION = 1;
 /** The most notes markers kept for a deck. */
 const MAX_NOTES_LINES = 4_096;
 
@@ -763,9 +771,12 @@ async function ingestFile(
   /** The lines that continue a line split at 2,000 characters, and a deck's notes markers (0.99.14). */
   let lineSplits: number[] | undefined;
   let notesLines: number[] | undefined;
+  /** What the extractor found besides the text, its lines moved to lines of the stored text (0.99.15). */
+  let metaFields: ExtractedMetaFields = {};
   let measured: Awaited<ReturnType<typeof measureText>>;
   let outline: DocumentMeta["outline"];
   let logProfile: DocumentMeta["logProfile"];
+  let tableProfile: DocumentMeta["tableProfile"];
   let quality: TextQuality = {};
   let index: Awaited<ReturnType<typeof buildTextIndexInSlices>> | undefined;
   try {
@@ -850,13 +861,16 @@ async function ingestFile(
       if (extracted.text.length > maxTextBytes) throw tooMuchText(name, maxTextBytes);
       await slicer.pauseNow();
       const markers = format === "pptx" ? notesMarkersOf(extracted) : undefined;
-      const prepared = await prepareText(extracted.text, slicer, progress && ((done, total) => progress.report("prepare", done, total, "characters")), { keepsLines: markers !== undefined });
-      return { pages: extracted.pages, reading: readingOf(extracted), file: fileOf(extracted), headings: format === "pdf" ? headingsOf(extracted) : undefined, ...prepared, markers };
+      const fields = extractedMetaFields(extracted);
+      const prepared = await prepareText(extracted.text, slicer, progress && ((done, total) => progress.report("prepare", done, total, "characters")), { keepsLines: markers !== undefined || holdsLines(fields) });
+      return { pages: extracted.pages, reading: readingOf(extracted), file: fileOf(extracted), headings: format === "pdf" ? headingsOf(extracted) : undefined, ...prepared, markers, fields };
     };
     const done = await read();
     ({ pages, reading, text, wrapped, lines, headings } = done);
     lineSplits = done.continued;
     notesLines = done.markers && done.keptLines ? notesLinesIn(done.markers, done.continued, lines) : undefined;
+    // Every piece, past the 4,096 that `lineSplits` keeps: the lines of the metadata are always moved (since 0.99.15).
+    metaFields = storedMetaFields(done.fields, { keptLines: done.keptLines, wrapped: done.wrapped, continued: done.pieces ?? done.continued });
     progress?.end();
     // Bytes given are hashed once the extractor is done with them, a slice at a time: the extractor
     // is called at once at the ingest's turn, as before 0.9.0, so the ingests of one turn reach it
@@ -884,6 +898,10 @@ async function ingestFile(
     // A PDF whose text gives fewer than 3 headings gets those of its type sizes, when 3 or more of them are found (0.10.0).
     if (format === "pdf") outline = await pdfOutline(outline, lines, headings, slicer);
     logProfile = format === "log" ? await buildLogProfileInSlices(lines, slicer) : undefined;
+    // The tables of a CSV file or a workbook, for its card (S10, since 0.99.15).
+    // Read as aggregate_table reads them: split lines joined, total rows and the cells Excel's SUM
+    // leaves out left out (since 0.99.15's review).
+    tableProfile = await profileTables(lines, format, slicer, { format, wrappedLines: wrapped, ...(wrapped > 0 && lineSplits ? { lineSplits } : {}), ...metaFields } as DocumentMeta);
     quality = await measureQuality(lines, format, slicer);
     // The line index, so that the text can be read by range: a few bytes a line, built from the
     // UTF-8 bytes the store writes. Kept by any store that can keep it, even one this library
@@ -926,12 +944,16 @@ async function ingestFile(
     // Where lines were split, and a deck's notes markers, for the sources of an answer (0.99.14).
     ...(wrapped > 0 && lineSplits ? { lineSplits } : {}),
     ...(notesLines ? { notesLines } : {}),
-    textVersion: TEXT_VERSION,
+    // The version of the text of this format, and what the extractor found besides it (0.99.15).
+    textVersion: textVersionOf(format),
+    ...metaFields,
+    ...(target.dateOrder ? { dateOrder: target.dateOrder } : {}),
     ...(pages ? { pages } : {}),
     ...reading,
     ...(keepOriginal ? { originalKept: true } : {}),
     outline,
     ...(logProfile ? { logProfile } : {}),
+    ...(tableProfile ? { tableProfile } : {}),
     ...quality,
     createdAt: created.toISOString(),
     // Never, for a time to live without end (or one that runs past what a date can hold).

@@ -45,8 +45,8 @@
      "content": {
       "parts": [
        {
-        "text": "- **יום שני, 19 באוקטובר 2026**:\n  - 09:30 (L801): צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים. החשבון ננעל והסיסמה אופסה.\n  - 10:15 (L804): נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון.\n  - 11:00 (L806): הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש עם אימות דו-שלבי.",
-        "thoughtSignature": "EpYBCpMBAWkUfRO7YKWsP4sKp7Rac6L8uq6/9r/LWPvkYvxa5DOdYTCInnNbffmwbvLY4mbGPQlnf3KVxiZjxQ18OuDIXXcaSBBE0ptrMztFO+ALwIJiNchxothZEwZq1CkpoJJl9poWNzm9yf8vmC56TIXllBUVVdWC4Z9cU9L5N8PmI5eDTcCM4hBM+CacT8d5JOM3/NMg"
+        "text": "- שבוע 3 (המשך):\n  - יום שני, 19 באוקטובר 2026 (אירוע חריג):\n    - 09:30 (L801): צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים. החשבון ננעל והסיסמה אופסה.\n    - 10:15 (L804): נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון.\n    - 11:00 (L806): הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש עם אימות דו-שלבי.",
+        "thoughtSignature": "EpYBCpMBAVjVB3u5nW0F2PzMr2oZ76t5hetxvuQMShEosd/vbAA8zqBJp6ds3kgFCX/24O2gyeChVtLCPjOnzDOLvpHct8R4RYhAgu9ycB2EwBaNOakkhyAsZrWTvZ7g79Oaqd0zrYLBsQ90K92odF/7VCXO8//kXJYCBprXvxaEySqwQQvxBRWh/Czd6wcsCvUQsqd2N9ag"
        }
       ],
       "role": "model"
@@ -57,25 +57,18 @@
    ],
    "usageMetadata": {
     "promptTokenCount": 12130,
-    "candidatesTokenCount": 168,
-    "totalTokenCount": 12298,
-    "cachedContentTokenCount": 8167,
+    "candidatesTokenCount": 187,
+    "totalTokenCount": 12317,
     "promptTokensDetails": [
      {
       "modality": "TEXT",
       "tokenCount": 12130
      }
     ],
-    "cacheTokensDetails": [
-     {
-      "modality": "TEXT",
-      "tokenCount": 8167
-     }
-    ],
     "serviceTier": "standard"
    },
    "modelVersion": "gemini-3.5-flash-lite",
-   "responseId": "E0cFa6qUJ9Hvxs0Piu6FuA4"
+   "responseId": "3TYLa72gDqCXvdIP5MCwgA4"
   }
  }
 }

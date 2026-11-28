@@ -28,7 +28,8 @@ type Line = { y: number; size: number; segments: Segment[]; letters?: [rightToLe
 type Column = { x0: number; x1: number };
 /** grid[line][column]: the pieces of each cell, one line of text at a time. */
 type Grid = Piece[][][];
-type Table = { indexes: number[]; rows: string[] };
+/** `gaps`: the rows (by index, never the first) that start below a gap, set by `toTable` (decision 39). */
+type Table = { indexes: number[]; rows: string[]; gaps?: number[] };
 
 // All distances below are in multiples of the font size.
 /** Pieces whose baselines are closer than this are on one line. */
@@ -54,6 +55,15 @@ const BLOCK_STEP_DOWN = 5;
 const BLOCK_STEP_UP = 12;
 /** Lines of one wrapped cell are at most this far apart. */
 const WRAPPED_STEP = 1.55;
+/**
+ * A step from one row of a table to the next at least this many times the table's usual step (the
+ * median from the last line of a row to the first line of the next) is a gap between rows: one blank
+ * row of the same pitch is one. It only matters when the row below, or the row after it, repeats the
+ * table's header: then a new table starts there (decision 39).
+ */
+const GAP_STEPS = 2;
+/** Points a step may fall short of `GAP_STEPS` times the usual one and still be a gap: rounding in the positions of the text. */
+const GAP_SLACK = 0.01;
 /** Lines that span several columns (a sub-heading inside a table) tolerated in a row. */
 const SPANNING_LINES = 2;
 /** A column of whole sentences (a page column, not a table column) has cells at least this long. */
@@ -779,12 +789,35 @@ function toTable(lines: Line[], grid: Grid, rightToLeft: boolean): Table {
     rows.push(`| ${cells.join(" | ")} |`);
     row = [];
   };
+  /** The line each row starts on, and the line each row ends on, for the gaps between rows. */
+  const firstLines: number[] = [];
+  const lastLines: number[] = [];
   grid.forEach((line, index) => {
-    if (starts[index]) flush();
+    if (starts[index]) {
+      flush();
+      if (index > 0) lastLines.push(index - 1);
+      firstLines.push(index);
+    }
     row.push(line);
   });
   flush();
-  return { indexes: grid.flatMap((line) => line.flatMap((cell) => cell.map((piece) => piece.index))), rows };
+  lastLines.push(grid.length - 1);
+  const gaps = rowGaps(lines, firstLines, lastLines);
+  return { indexes: grid.flatMap((line) => line.flatMap((cell) => cell.map((piece) => piece.index))), rows, ...(gaps.length > 0 ? { gaps } : {}) };
+}
+
+/**
+ * The rows of a table that start below a gap (decision 39): the step from the last line of the row
+ * above to their first line is at least `GAP_STEPS` times the median of those steps in the table
+ * (one blank row of the same pitch, give or take `GAP_SLACK`).
+ * Never the first row. A table of two rows has none.
+ */
+function rowGaps(lines: Line[], firstLines: number[], lastLines: number[]): number[] {
+  if (firstLines.length < 3) return [];
+  const steps = firstLines.slice(1).map((first, index) => lines[first]!.y - lines[lastLines[index]!]!.y);
+  const usual = median(steps);
+  if (!(usual > 0)) return [];
+  return steps.flatMap((step, index) => (step >= GAP_STEPS * usual - GAP_SLACK ? [index + 1] : []));
 }
 
 // ---------- The search ----------
@@ -922,8 +955,15 @@ export function layoutPageText(items: readonly PdfTextItem[], viewportTransform:
   return layoutPage(items, viewportTransform).text;
 }
 
-/** As `layoutPageText`, and also where the tables it found lie on the page. */
-export function layoutPage(items: readonly PdfTextItem[], viewportTransform: readonly number[] = FLIP_Y): { text: string; tables: LayoutBox[] } {
+/**
+ * As `layoutPageText`, and also where the tables it found lie on the page (`tables`), and the rows
+ * of its text that start below a gap (`gaps`, from 0, lines of `text` as it is returned, before any
+ * trim): a table's row at least `GAP_STEPS` times the table's usual step below the row above it,
+ * and the first row of a table written right under another one (the layout pass found two tables:
+ * a step over `ROW_STEP` lines, or other columns). The text has no mark of them; `aggregate_table`
+ * starts a new table at such a row when it repeats the header (decision 39, new in 0.99.15).
+ */
+export function layoutPage(items: readonly PdfTextItem[], viewportTransform: readonly number[] = FLIP_Y): { text: string; tables: LayoutBox[]; gaps: number[] } {
   searchWork = 0;
   refusedWork = 0;
   const tableOf = new Map<number, Table>();
@@ -938,6 +978,14 @@ export function layoutPage(items: readonly PdfTextItem[], viewportTransform: rea
   let text = "";
   const written = new Set<Table>();
   let insideTable = false;
+  const gaps: number[] = [];
+  // The lines of `text` so far, counted only when a gap is found (most pages have none).
+  let counted = 0;
+  let newlines = 0;
+  const lineNow = () => {
+    for (; counted < text.length; counted++) if (text.charCodeAt(counted) === 10) newlines++;
+    return newlines;
+  };
   /** The text piece written last, while nothing (no space, no line end) has followed it. */
   let last: Piece | undefined;
   items.forEach((item, index) => {
@@ -947,6 +995,12 @@ export function layoutPage(items: readonly PdfTextItem[], viewportTransform: rea
       if (!written.has(table)) {
         written.add(table);
         if (text && !text.endsWith("\n")) text += "\n";
+        // Right under another table, with nothing between: its first row is below a gap.
+        if (insideTable || table.gaps) {
+          const first = lineNow();
+          if (insideTable) gaps.push(first);
+          for (const row of table.gaps ?? []) gaps.push(first + row);
+        }
         text += `${table.rows.join("\n")}\n`;
       }
       insideTable = true;
@@ -966,5 +1020,5 @@ export function layoutPage(items: readonly PdfTextItem[], viewportTransform: rea
     text += item.str + (item.hasEOL ? "\n" : "");
     last = piece && !item.hasEOL && item.str.trim() ? piece : undefined;
   });
-  return { text, tables: [...new Set(tableOf.values())].map((table) => tableBox(table, items, viewportTransform)) };
+  return { text, tables: [...new Set(tableOf.values())].map((table) => tableBox(table, items, viewportTransform)), gaps };
 }

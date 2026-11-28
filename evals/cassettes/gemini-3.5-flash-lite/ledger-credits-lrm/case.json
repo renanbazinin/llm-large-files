@@ -1,0 +1,144 @@
+{
+ "case": "ledger-credits-lrm",
+ "model": "gemini-3.5-flash-lite",
+ "language": "he",
+ "kinds": [
+  "count",
+  "inline-table"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says -734.5",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1534.5",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim a net of 500",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "requests": 4,
+   "inputTokens": 9691,
+   "cachedInputTokens": 0,
+   "outputTokens": 258,
+   "thoughtTokens": 0,
+   "ms": 2088,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 2,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "aggregate_table",
+    "aggregate_table"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 3928,
+     "ms": 381,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2120,
+      "cachedInputTokens": 0,
+      "outputTokens": 28,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4147,
+     "ms": 488,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2343,
+      "cachedInputTokens": 0,
+      "outputTokens": 30,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 4301,
+     "ms": 480,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2515,
+      "cachedInputTokens": 0,
+      "outputTokens": 55,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 4,
+     "estimatedInputTokens": 4472,
+     "ms": 727,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2713,
+      "cachedInputTokens": 0,
+      "outputTokens": 145,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "על פי הנתונים בקובץ (תנועות בחשבון ינואר.csv L2-L6):\n\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 ₪ (תנועות חובה בסך 800 ₪ בניכוי זיכויים בסך 1,534.50 ₪).\n* **סך הזיכויים:** ‎-1,534.50 ₪ (מורכב מזיכויים של 100-, 200-, ו-1,234.50-)."
+  }
+ ],
+ "passed": true
+}

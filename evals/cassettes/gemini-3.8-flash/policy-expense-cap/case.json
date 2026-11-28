@@ -26,17 +26,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7249,
-   "cachedInputTokens": 0,
-   "outputTokens": 365,
+   "inputTokens": 7540,
+   "cachedInputTokens": 5498,
+   "outputTokens": 366,
    "thoughtTokens": 281,
-   "ms": 4980,
+   "ms": 3763,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 51,
+      "to": 53,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -48,13 +58,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 9750,
-     "ms": 4976,
+     "estimatedInputTokens": 10028,
+     "ms": 3721,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7249,
-      "cachedInputTokens": 0,
-      "outputTokens": 365,
+      "inputTokens": 7540,
+      "cachedInputTokens": 5498,
+      "outputTokens": 366,
       "thoughtTokens": 281
      },
      "finish": "complete",
@@ -62,7 +72,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 6.2 והטבלה שבמסמך (\"מדיניות משאבי אנוש 2026.docx\" L51–L53):\n\n* **תקרת ההחזר החודשית לטלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** לא נדרש."
+   "answer": "לפי הטבלה בסעיף 6.2 במסמך (מדיניות משאבי אנוש 2026.docx L51-L53):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** לא נדרש."
   }
  ],
  "passed": true

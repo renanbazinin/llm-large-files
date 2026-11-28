@@ -1,0 +1,168 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "8e16d9ae316e6a76",
+  "bytes": 41127,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "16319 chars #a8c727c9"
+      },
+      {
+       "text": "38 chars #e43d8437"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "391 chars #a3659fae"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "55 chars #5e101e58"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "141 chars #d5812253"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "42 chars #1d533d74"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #e25b914f",
+        "id": "25 chars #0787f89f"
+       },
+       "thoughtSignature": "548 chars #55d204d7"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #0787f89f",
+        "response": "{7 keys} #d1424c93"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1990 chars #de3b49f8"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 1,\"totalTokenCount\": 12781,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ובץ הלוג ישנן בדיוק **37** שגיאות מסוג `PAY-5031` (payments-\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 29,\"totalTokenCount\": 12809,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"service.log L17280, L25680). \\n\\nכל השגיאות הל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 53,\"totalTokenCount\": 12833,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לו התרחשו ב-`worker-3` בשל פסק זמן מול מעבד כרטיסי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 78,\"totalTokenCount\": 12858,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" האשראי (`PAY-5031 card processor timeout after 30000ms`) בין השעות 09\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 107,\"totalTokenCount\": 12887,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":12:00 ל-09:47:00.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12625,\"candidatesTokenCount\": 124,\"totalTokenCount\": 12904,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12625}],\"thoughtsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EtUFCtIFAVjVB3vLKN9af07EM09sA6/oAC4XOnls8z4bGXUSi9T5WERlXz1QD7ZsEdioR3jUQjIgTNkaa/nYv4HpGT7B8+N9hZZSIMLZOVeuGUz6DcuZjBEzTdi73UIkn2V/JyVEZ9exXCBXFPUHKS39ynf8atVp4lWmOwOx0ZGfOq7AOYMC3j3UtAL3TV8LpzVrucq0FGqKZWPhlDcBWgrNDo4DFrJ7M3kTfhGJrSKXGl3o4INOn3ufgTg/o/k1ySnmSyDtgPNVlixe6MW8yHt+HdxgVvQyrTKLJi2/HWIQcBLcn1Ue5ix5s066MBc3nT7eJUDcBXtoW8wfZtpXvJfJA3LardDESk5jpJjrbje9/aECvJcpb++T6XQUijg1yDomDAnK6ptPRooj/qr8ZnMpivDCyaC0uTC6IiRbGBDza+SeaqBDUsBUoqGhfHXTegCaIeh2BQ8NZ7OU+5KBtD/IltIqUTf+WZZuP35k/CcWvXg8K2onXRq2kXhyd8uM193mbAuaoRVh6v1p/1DEBtxbC+WW7sS/j/8v7qWVnoggBGWdmHfcqHFrXdkN4OPvohG1cLESnmeyOc5urgEA/NzBn3bSmjj0XFMYQexqbnlXufZSGGCc7CXQzR+1ZygrnaBHG0vWudhuvgxG2/TRnDVVvJUZxTiVhE22EewInfcSZ/BIpphVf2zornm/MOgmcbf8yGbHn+MU3gWnQ+VHeuhtUYF7UYuL22mLSYCItZbHfqz7BoYOY/v/G6pQHGwB4oWCdEM6xcpNxR44JMrMnhF8l868JBpH8/yYcAqCO0VCHwP2ZuY6wM7uVmvdST6xo4PXBSfnUuh5054HHxwxqPKLV5ncCwRBm3cgy4NViyUbbh3R6vfeE1WantbLC1ZTZ557Bq/SXkcfL+3XM+551YhLzd5c3Kninkywv6vEGydcEzZDx+rGrUgj5MaDZ0eOq8oXhlOoNLc=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12683,\"candidatesTokenCount\": 124,\"totalTokenCount\": 12962,\"cachedContentTokenCount\": 9025,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12683}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9025}],\"though",
+   "tsTokenCount\": 155,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"BjgLa9mKL5umnsEPsuPM6QE\"}\r\n\r\n"
+  ]
+ }
+}

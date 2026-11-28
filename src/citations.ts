@@ -505,7 +505,7 @@ const PREFIX_LETTERS_START = new RegExp(`^${HE_PREFIX}{1,2}[-־]?`, "u");
 /** A direction mark, which may stand between a prefix hyphen and a parenthesis ("ב-‏("). */
 const DIRECTION_MARK = /^[؜‎‏‪-‮⁦-⁩]$/u;
 /** A line's own markers, which the library writes and the file does not: "12| ", "Row 7: ". */
-const LIBRARY_LINE = /^(?:\d{1,9}\|[ \t]?)?(?:Row \d{1,9}:[ \t]?)?/;
+const LIBRARY_LINE = /^(?:\d{1,9}\|[ \t]?)?(?:Row \d{1,9}(?: \(hidden\))?:[ \t]?)?/;
 /** A line the library writes whole: a sheet or slide heading, a page marker. */
 const LIBRARY_HEADING = /^(?:\d{1,9}\|[ \t]?)?(?:## (?:Sheet|Slide) \d{1,9}\b.*|--- Page \d{1,9} ---)$/;
 

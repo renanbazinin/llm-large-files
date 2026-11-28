@@ -20,7 +20,7 @@ const FORMS: Array<{ word: "L" | "line" | "row" | "שורה" | "copy"; pattern: 
 ];
 const normalized = (text: string) => text.normalize("NFC").replace(/[‎‏‪-‮֑-ׇ]/g, "").replace(/(?<=\d),(?=\d{3})/g, "");
 /** The cells of a line that name something: a number of 2 digits or more, or several words. */
-const cellsOf = (line: string | undefined) => (line ?? "").replace(/^Row \d+:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
+const cellsOf = (line: string | undefined) => (line ?? "").replace(/^Row \d+(?: \(hidden\))?:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
 
 type Kind = keyof LineTalk["left"]["harmless"] | keyof LineTalk["left"]["harmful"];
 
@@ -64,7 +64,8 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
     if (at !== undefined) return at;
     at = 0;
     for (let line = 1; line <= file.lines; line++) {
-      if (lineAt(file, line).startsWith(`Row ${row}:`)) {
+      const found = /^Row (\d+)(?: \(hidden\))?: /.exec(lineAt(file, line));
+      if (found && Number(found[1]) === row) {
         at = line;
         break;
       }

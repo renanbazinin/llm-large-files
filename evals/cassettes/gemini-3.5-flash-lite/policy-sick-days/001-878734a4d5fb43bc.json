@@ -1,0 +1,87 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "878734a4d5fb43bc",
+  "bytes": 28301,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "47 chars #ac7db9d9"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7531,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7531}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa7XSCoWG28oPj8iz2AE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מדיניות משאבי אנוש 2026, עובד צובר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7531,\"candidatesTokenCount\": 21,\"totalTokenCount\": 7552,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7531}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa7XSCoWG28oPj8iz2AE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **1.5 ימי מחלה** בכל חודש עבודה מלא, עד תקרה של **90 י\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7531,\"candidatesTokenCount\": 46,\"totalTokenCount\": 7577,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7531}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa7XSCoWG28oPj8iz2AE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מים** (מדיניות משאבי אנוש 2026.docx L33).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7531,\"candidatesTokenCount\": 69,\"totalTokenCount\": 7600,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7531}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa7XSCoWG28oPj8iz2AE\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3ude+Rcr+8EZuqYRdNv4x/Vg+/BoZBBFVdaQHyI+1drkh2jvxtzU1e30OT6DJQcNVCQbGrbsrhtUwl6lEGZuT3hLF27fQpyI47ZP/A8+gO6UCFFT4IyXMS+5wQchfxsJD3jrm/YnrlQW54aSUX8Sda/DcJeG9VF+tL44/c+bmfJ7as8kfVutXhZnDq4Tglc\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7531,\"candidatesTokenCount\": 69,\"totalTokenCount\": 7600,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7531}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"xDYLa7XSCoWG28oPj8iz2AE\"}\r\n\r\n"
+  ]
+ }
+}

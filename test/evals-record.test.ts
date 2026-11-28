@@ -21,6 +21,13 @@ import { runCase, type CaseRun, type QuestionRun } from "../evals/lib/runner.js"
 import { code, jobsOf, workflow } from "./workflows.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+/**
+ * A Google API key: "AIza" and at least 30 more of [0-9A-Za-z_-], wherever it is (after an escape,
+ * URL-encoded, in a path). A recorded thoughtSignature is base64 and can hold such a run by chance,
+ * so the signatures' values are blanked first (`withoutSignatures`), and nothing else is.
+ */
+const GOOGLE_API_KEY = /AIza[0-9A-Za-z_-]{30,}/;
+const withoutSignatures = (text: string) => text.replace(/("thoughtSignature"\s*:\s*")[A-Za-z0-9+/=_-]*(")/g, "$1$2");
 const folders: string[] = [];
 const folder = () => {
   const made = mkdtempSync(path.join(tmpdir(), "llf-cassette-"));
@@ -728,10 +735,32 @@ describe("the cassettes of the evals (evals/cassettes)", () => {
     const key = process.env.GEMINI_API_KEY;
     for (const file of filesOf(path.join(ROOT, "evals"))) {
       const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/AIza[0-9A-Za-z_-]{30,}/);
+      expect(withoutSignatures(text), file).not.toMatch(GOOGLE_API_KEY);
       expect(text, file).not.toMatch(/"(?:x-goog-api-key|authorization|api-key|x-api-key)": "(?!<redacted>)/i);
       expect(text, file).not.toMatch(/[?&]key=[^&"\s<]/);
       if (key) expect(text.includes(key), `${file} holds GEMINI_API_KEY`).toBe(false);
     }
+  });
+
+  it("find a Google API key anywhere but in a thought signature's value", () => {
+    // Built at run time, so that no key-shaped text is in the source.
+    const shaped = `${"AI"}za${"0123456789abcdefghijKLMNOPQRS_-tu".padEnd(35, "v")}`;
+    expect(shaped).toHaveLength(39);
+    const found = (text: string) => GOOGLE_API_KEY.test(withoutSignatures(text));
+    expect(found(shaped)).toBe(true);
+    expect(found(JSON.stringify({ headers: { "x-goog-api-key": shaped } }, null, 1))).toBe(true);
+    expect(found(`https://example.invalid/v1?key=${shaped}&alt=sse`)).toBe(true);
+    // After an escape, URL-encoded, in a path, after an underscore or a letter: still found.
+    expect(found(JSON.stringify({ text: `my key:\n${shaped}` }))).toBe(true);
+    expect(found(encodeURIComponent(`key=${shaped}`))).toBe(true);
+    expect(found(encodeURIComponent(`"${shaped}"`))).toBe(true);
+    expect(found(`/keys/${shaped}`)).toBe(true);
+    expect(found(`api_${shaped}`)).toBe(true);
+    expect(found(`x${shaped}`)).toBe(true);
+    // A key named as a thought signature's value would be blanked, but no other field is.
+    expect(found(JSON.stringify({ thoughtSignature: "abc", text: shaped }))).toBe(true);
+    // A run of base64 with "AIza" inside, as a recorded thoughtSignature holds one, is blanked.
+    const signature = `Et0hCtohAVjVB3sW+pV0pMAI${"za"}${"Qx7Lm2Kp9Rt4Vw8Yz1Bc3Df5Gh6Jk0Np2Qs4Tu6Wx8Za1Cd3Ef5Gh7Ij9Kl0Mn2Op4Qr6St8Uv0Wx2Yz4Ab6Cd8Ef0Gh2Ij4Kl6Mn8"}/+Iup1h`;
+    expect(found(JSON.stringify({ parts: [{ text: "ok", thoughtSignature: signature }] }, null, 1))).toBe(false);
   });
 });

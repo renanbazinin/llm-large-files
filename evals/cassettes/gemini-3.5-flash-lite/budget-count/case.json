@@ -22,17 +22,43 @@
    ],
    "passed": true,
    "requests": 3,
-   "inputTokens": 12137,
-   "cachedInputTokens": 0,
-   "outputTokens": 162,
+   "inputTokens": 12980,
+   "cachedInputTokens": 4037,
+   "outputTokens": 150,
    "thoughtTokens": 0,
-   "ms": 2183,
+   "ms": 1802,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
     "supported": 3,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table",
@@ -47,13 +73,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5731,
-     "ms": 961,
+     "estimatedInputTokens": 6002,
+     "ms": 707,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3856,
+      "inputTokens": 4143,
       "cachedInputTokens": 0,
-      "outputTokens": 51,
+      "outputTokens": 45,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -66,13 +92,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5838,
-     "ms": 519,
+     "estimatedInputTokens": 6105,
+     "ms": 473,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3976,
-      "cachedInputTokens": 0,
-      "outputTokens": 62,
+      "inputTokens": 4257,
+      "cachedInputTokens": 2020,
+      "outputTokens": 56,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -85,12 +111,12 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 6122,
-     "ms": 618,
+     "estimatedInputTokens": 6385,
+     "ms": 612,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4305,
-      "cachedInputTokens": 0,
+      "inputTokens": 4580,
+      "cachedInputTokens": 2017,
       "outputTokens": 49,
       "thoughtTokens": 0
      },
@@ -99,7 +125,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23** מחלקות (תקציב מחלקות 2026.xlsx L7, L9, L11)."
+   "answer": "הביצוע ברבעון 1 היה גבוה מהתקציב ב-**23** מחלקות (תקציב מחלקות 2026.xlsx L7, L9, L11)."
   }
  ],
  "passed": true

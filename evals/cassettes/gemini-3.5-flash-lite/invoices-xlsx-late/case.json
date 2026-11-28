@@ -22,17 +22,18 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 307832,
+   "inputTokens": 308386,
    "cachedInputTokens": 147399,
-   "outputTokens": 89,
+   "outputTokens": 79,
    "thoughtTokens": 0,
-   "ms": 4252,
+   "ms": 3160,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -46,11 +47,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 165103,
-     "ms": 1908,
+     "estimatedInputTokens": 165364,
+     "ms": 1807,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 153812,
+      "inputTokens": 154089,
       "cachedInputTokens": 0,
       "outputTokens": 55,
       "thoughtTokens": 0
@@ -65,13 +66,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 165286,
-     "ms": 2170,
+     "estimatedInputTokens": 165547,
+     "ms": 1234,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154020,
+      "inputTokens": 154297,
       "cachedInputTokens": 147399,
-      "outputTokens": 34,
+      "outputTokens": 24,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -79,7 +80,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור' (invoices-xlsx-1 L6)."
+   "answer": "ישנן 750 חשבוניות בסטטוס 'באיחור' בגיליון."
   }
  ],
  "passed": true

@@ -23,9 +23,12 @@ export type Evidence = {
   query?: string;
   /** "keywords", "exact" or "regex", for a search. */
   mode?: string;
-  /** For an exact or regex search: how many lines match in the whole file. More than were shown, often. */
+  /**
+   * For an exact or regex search: how many lines match in the whole stored text of the file (for a
+   * workbook read in part, the part read: see `DocumentMeta.partial`). More than were shown, often.
+   */
   totalMatchingLines?: number;
-  /** True for a whole-file read: other model calls read every line, and the model saw their answer. */
+  /** True for a whole-file read: other model calls read every line stored, and the model saw their answer. */
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;
@@ -102,11 +105,19 @@ export function evidenceOf(call: ToolCall, result: ToolResult): Evidence | undef
       return { ...withRanges(lines, []), whole: true, ...(typeof call.args.task === "string" ? { query: call.args.task } : {}) };
     }
     case TOOL_NAMES.aggregate: {
-      // The rows read are all of the table; what can be cited is the header and each group's first rows.
-      const groups = (Array.isArray(result.groups) ? result.groups : []) as Array<{ lines?: unknown }>;
-      const lines = groups.flatMap((group) => (Array.isArray(group.lines) ? group.lines.filter((line): line is number => typeof line === "number") : []));
+      // The rows read are all of the table; what can be cited is the header and each group's first
+      // rows, and since 0.99.15 the rows the result lists: those of each minimum and maximum
+      // (TOOLS-5), the top rows, and the total rows left out, possible or printed (TOOLS-1).
+      const numbers = (value: unknown): number[] => (Array.isArray(value) ? value.filter((line): line is number => typeof line === "number") : []);
+      const linesOf = (value: unknown): number[] => (Array.isArray(value) ? value.flatMap((entry) => (entry && typeof entry === "object" && typeof (entry as { line?: unknown }).line === "number" ? [(entry as { line: number }).line] : [])) : []);
+      const groups = (Array.isArray(result.groups) ? result.groups : []) as Array<{ lines?: unknown; extreme_lines?: unknown }>;
+      const lines = groups.flatMap((group) => [
+        ...numbers(group.lines),
+        ...(group.extreme_lines && typeof group.extreme_lines === "object" ? Object.values(group.extreme_lines).flatMap(numbers) : []),
+      ]);
+      const listed = [result.total_rows_left_out, result.total_rows_counted, result.possible_total_rows, result.printed_total_check, result.top_rows].flatMap(linesOf);
       const header = typeof result.header_line === "number" && result.header_line > 0 ? [result.header_line] : [];
-      return withRanges([...header, ...lines].map((line): NumberRange => [line, line]), []);
+      return withRanges([...header, ...lines, ...listed].map((line): NumberRange => [line, line]), []);
     }
     case TOOL_NAMES.view:
       return withRanges([], defined([rangeOf(result.pages)]));
@@ -128,8 +139,34 @@ const KEPT_ITEMS = 20;
  * The fields that say a whole-file read is incomplete, kept by its stand-in with the read's note
  * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items.
  */
-const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short"] as const;
-const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short"] as const;
+const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_in_part"] as const;
+/**
+ * The fields of an `aggregate_table` result that say its numbers leave rows out (a workbook read in
+ * part, TXT-6; rows too long to join, TOOLS-13), count rows Excel hides (TXT-5), or read a table
+ * split from the one next to it (`tables_split`, decision 49: table and line numbers and a fixed
+ * note): kept by its stand-in, so that a shortened result does not look complete. New in 0.99.15.
+ */
+const AGGREGATE_COVERAGE_FIELDS = ["coverage", "hidden_rows_matched", "without_hidden_rows", "filter_active", "tables_split"] as const;
+/** The fields of an `aggregate_table` result on total rows that its stand-in keeps (since 0.99.15, TOOLS-1): at most 20 rows each. */
+const KEPT_TOTALS_FIELDS = ["total_rows_left_out", "total_rows_left_out_count", "total_rows_counted", "total_rows_counted_count", "printed_total_check"] as const;
+/**
+ * The fields of an `aggregate_table` result that say its numbers leave cells out as Excel's SUM does
+ * (numbers stored as text, cached zeros of formulas never calculated), kept by its stand-in
+ * (decision 45): their notes, which hold counts and no cell, and `formula_zeros_left_out`, a count
+ * per metric. `numbers_stored_as_text` is kept as its counts (`textNumberCounts`), its samples left out.
+ */
+const KEPT_NUMBERS_FIELDS = ["numbers_stored_as_text_note", "unlisted_text_numbers_note", "formula_zeros_left_out", "formula_zeros_note"] as const;
+
+/** `numbers_stored_as_text` without its samples (cells of the file): each metric's count. */
+function textNumberCounts(value: unknown): ToolResult | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const counts = Object.entries(value as Record<string, unknown>).flatMap(([metric, entry]) => {
+    const count = entry && typeof entry === "object" ? (entry as { count?: unknown }).count : undefined;
+    return typeof count === "number" ? [[metric, { count }] as const] : [];
+  });
+  return counts.length > 0 ? { numbers_stored_as_text: Object.fromEntries(counts) } : undefined;
+}
 
 /** The fields of `names` that `result` has, as they are. */
 const fieldsOf = (result: ToolResult, names: readonly string[]): ToolResult => Object.fromEntries(names.filter((name) => result[name] !== undefined).map((name) => [name, result[name]]));
@@ -180,6 +217,8 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.mode === "string" ? { mode: result.mode } : {}),
         ...(typeof call.args.query === "string" ? { query: sliceWhole(call.args.query, 200) } : {}),
         ...(typeof result.total_matching_lines === "number" ? { total_matching_lines: result.total_matching_lines } : {}),
+        // A workbook read in part: its counts cover the text read (TXT-6, since 0.99.15).
+        ...(typeof result.partial_note === "string" ? { partial_note: result.partial_note } : {}),
         ...(lines && lines.length > 0 ? { lines_shown: lines } : {}),
         // Counts by group show no lines to read again: the largest groups are kept as they are.
         ...(typeof result.group_by === "string" ? { group_by: result.group_by } : {}),
@@ -194,7 +233,17 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.table === "string" ? { table: result.table } : {}),
         ...(typeof result.rows_matched === "number" ? { rows_matched: result.rows_matched } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
+        ...fieldsOf(result, AGGREGATE_COVERAGE_FIELDS),
         ...(Array.isArray(result.groups) ? { groups: result.groups.slice(0, KEPT_GROUPS) } : {}),
+        // How its dates were read (TOOLS-2, since 0.99.15): an order assumed or in conflict outlives the shortening.
+        ...(result.date_order && typeof result.date_order === "object" ? { date_order: result.date_order } : {}),
+        ...(Array.isArray(result.date_filters) ? { date_filters: result.date_filters } : {}),
+        ...(typeof result.date_note === "string" ? { date_note: result.date_note } : {}),
+        // What the table itself prints as its totals, and the rows left out as totals (since 0.99.15).
+        ...fieldsOf(result, KEPT_TOTALS_FIELDS),
+        // Cells left out as Excel's SUM leaves them out, counted (decision 45): a sum of null stays explained.
+        ...textNumberCounts(result.numbers_stored_as_text),
+        ...fieldsOf(result, KEPT_NUMBERS_FIELDS),
         note: "This result was shown to you earlier and was shortened to make room: the largest groups are kept. Run aggregate_table again for the others.",
       };
     case TOOL_NAMES.analyze: {

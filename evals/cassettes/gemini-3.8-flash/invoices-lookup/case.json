@@ -25,20 +25,32 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 122214,
-   "cachedInputTokens": 0,
-   "outputTokens": 319,
-   "thoughtTokens": 266,
-   "ms": 5264,
+   "requests": 2,
+   "inputTokens": 245303,
+   "cachedInputTokens": 122615,
+   "outputTokens": 409,
+   "thoughtTokens": 313,
+   "ms": 8107,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1235,
+      "to": 1235,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -48,21 +60,40 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134217,
-     "ms": 5242,
+     "estimatedInputTokens": 134478,
+     "ms": 4665,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122214,
-      "cachedInputTokens": 0,
-      "outputTokens": 319,
-      "thoughtTokens": 266
+      "inputTokens": 122491,
+      "cachedInputTokens": 1927,
+      "outputTokens": 200,
+      "thoughtTokens": 157
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 134632,
+     "ms": 3421,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 122812,
+      "cachedInputTokens": 120688,
+      "outputTokens": 209,
+      "thoughtTokens": 156
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "עבור חשבונית מספר **1234** (חשבוניות.csv L1235):\n\n* **סכום:** 22,046.34 ₪\n* **סטטוס:** בוטל"
+   "answer": "עבור חשבונית מספר **1234**:\n\n* **סטטוס:** בוטל\n* **סכום:** 22,046.34 \n\n(חשבוניות.csv L1235)"
   }
  ],
  "passed": true

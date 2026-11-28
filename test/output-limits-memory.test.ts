@@ -7,7 +7,7 @@ import { createOutputLimits as fromRoot, type OutputLimits } from "../src/index.
 import { createOutputLimits as fromAnthropic } from "../src/anthropic/index.js";
 import { createOutputLimits as fromGemini, createGeminiGenerateText, gemini } from "../src/gemini/index.js";
 import { createOutputLimits as fromOpenAi } from "../src/openai/index.js";
-import { completeWithinLimit, seedOutputLimit, THINKING_OUTPUT_TOKENS, type LimitedReply } from "../src/output-limit.js";
+import { completeWithinLimit, THINKING_OUTPUT_TOKENS, type LimitedReply } from "../src/output-limit.js";
 
 /** A model that thinks its limit away: cut off with nothing written below the larger limit. */
 function thinker(limits: number[]) {
@@ -69,15 +69,6 @@ describe("the memory of output limits (0.99.15)", () => {
     expect(sent).toEqual([4_096]);
     release();
     expect(await held).toBe("held");
-  });
-
-  it("starts as a process that learned the limit when seeded (the evals' old recordings)", async () => {
-    const model = `https://example.invalid/seeded-${Date.now()}`;
-    const memory = fromRoot();
-    seedOutputLimit(memory, model, THINKING_OUTPUT_TOKENS);
-    const limits: number[] = [];
-    await completeWithinLimit(model, 4_096, thinker(limits), { memory });
-    expect(limits).toEqual([THINKING_OUTPUT_TOKENS]);
   });
 
   it("has nothing an app can change: the memory is a frozen object with no keys", () => {

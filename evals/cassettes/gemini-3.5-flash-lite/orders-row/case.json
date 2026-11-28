@@ -22,17 +22,27 @@
    ],
    "passed": true,
    "requests": 2,
-   "inputTokens": 140184,
+   "inputTokens": 140736,
    "cachedInputTokens": 67527,
    "outputTokens": 75,
    "thoughtTokens": 0,
-   "ms": 2331,
+   "ms": 2313,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 1880,
+      "to": 1880,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -46,11 +56,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 80161,
-     "ms": 1423,
+     "estimatedInputTokens": 80422,
+     "ms": 1206,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70028,
+      "inputTokens": 70305,
       "cachedInputTokens": 0,
       "outputTokens": 36,
       "thoughtTokens": 0
@@ -65,11 +75,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80282,
-     "ms": 895,
+     "estimatedInputTokens": 80540,
+     "ms": 1096,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70156,
+      "inputTokens": 70431,
       "cachedInputTokens": 67527,
       "outputTokens": 39,
       "thoughtTokens": 0
@@ -79,7 +89,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Order 41877 (found in `orders.csv` L1880) has a status of **pending** and an amount of **93.70**."
+   "answer": "For order 41877 (found on line 1880 of orders.csv):\n\n* **Status:** pending\n* **Amount:** 93.70"
   }
  ],
  "passed": true

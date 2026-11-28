@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "41d1008d353d8966",
+  "bytes": 5332,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3377 chars #d57af675"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "145 chars #4d7b109a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 137, \"label\": \"قנס\", \"value\": \"4,110 ש\\\"ח\", \"quote\": \"ישלם הספק למזמין פיצוי מוסכם בסך 4,110 ש\\\"ח\"}\n{\"line\": 141, \"label\": \"قנס\", \"value\": \"4,790 ש\\\"ח\", \"quote\": \"ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\\\"ח\"}\n{\"line\": 146, \"label\": \"קיזוז\", \"value\": \"940 ש\\\"ח\", \"quote\": \"יופחתו 940 ש\\\"ח מהתמורה החודשית של הספק\"}\n{\"line\": 150, \"label\": \"קיזוז\", \"value\": \"1,620 ש\\\"ח\", \"quote\": \"יופחתו 1,620 ש\\\"ח מהתמורה החודשית של הספק\"}\n{\"line\": 154, \"label\": \"קיזוז\", \"value\": \"2,300 ש\\\"ח\", \"quote\": \"יופחתו 2,300 ש\\\"ח מהתמורה החודשית של הספק\"}\n{\"line\": 158, \"label\": \"קיזוז\", \"value\": \"2,980 ש\\\"ח\", \"quote\": \"יופחתו 2,980 ש\\\"ח מהתמורה החודשית של הספק\"}",
+        "thoughtSignature": "EpYBCpMBAVjVB3vxkgkszEUgFOV9gR7GjYOQ11hf/8qh9aI4X6ayv6C/yicZCRGGoa2S47PA/LVBoRqXZdQrWSw2ePjQSnWvjSHJdwr+J3xi2wg81XbBoPBukpaT9cBxNwVXkSMyLqO4jTGFHozUppe1wGxHf05iAT/+bMgKwQBmJ7QGaRnUcnGRDlbQwtFChe2l75wgNZb4"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1699,
+    "candidatesTokenCount": 345,
+    "totalTokenCount": 2044,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1699
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "3zYLa7n0A_Hbxs0Pgdy28A4"
+  }
+ }
+}

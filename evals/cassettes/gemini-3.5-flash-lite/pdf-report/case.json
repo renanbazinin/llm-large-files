@@ -25,20 +25,40 @@
     }
    ],
    "passed": true,
-   "requests": 1,
-   "inputTokens": 2291,
+   "requests": 2,
+   "inputTokens": 5410,
    "cachedInputTokens": 0,
-   "outputTokens": 86,
+   "outputTokens": 98,
    "thoughtTokens": 0,
-   "ms": 946,
+   "ms": 1128,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
     "supported": 2,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "דוח הכנסות.pdf",
+      "documentId": "report-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "דוח הכנסות.pdf",
+      "documentId": "report-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -48,13 +68,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4118,
-     "ms": 922,
+     "estimatedInputTokens": 4380,
+     "ms": 435,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2291,
+      "inputTokens": 2568,
       "cachedInputTokens": 0,
-      "outputTokens": 86,
+      "outputTokens": 27,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4643,
+     "ms": 675,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2842,
+      "cachedInputTokens": 0,
+      "outputTokens": 71,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -62,7 +101,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דוח ההכנסות (report-1 L5, L6):\n\n* ההכנסות של אזור **צפון** ברבעון 2 עמדו על **135 מיליון שקלים**.\n* הנתון החסר לאזור **מרכז** הוא ב**רבעון 2** (התای מופיע ריק בטבלה)."
+   "answer": "לפי דוח ההכנסות (`report-1` L5):\n* ההכנסות של אזור צפון ברבעון 2 היו **135 מיליון שקלים**.\n* הנתון החסר לאזור מרכז הוא ב**רבעון 2** (`report-1` L6)."
   }
  ],
  "passed": true

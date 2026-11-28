@@ -22,23 +22,24 @@
    ],
    "passed": true,
    "requests": 3,
-   "inputTokens": 9958,
-   "cachedInputTokens": 2335,
-   "outputTokens": 258,
-   "thoughtTokens": 122,
-   "ms": 7275,
+   "inputTokens": 11383,
+   "cachedInputTokens": 3188,
+   "outputTokens": 299,
+   "thoughtTokens": 176,
+   "ms": 13964,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": []
    },
    "tools": [
     "aggregate_table",
-    "aggregate_table"
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -47,11 +48,11 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5012,
-     "ms": 1920,
+     "estimatedInputTokens": 5434,
+     "ms": 2445,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3067,
+      "inputTokens": 3498,
       "cachedInputTokens": 0,
       "outputTokens": 114,
       "thoughtTokens": 60
@@ -66,14 +67,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 5161,
-     "ms": 2204,
+     "estimatedInputTokens": 5583,
+     "ms": 8951,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3299,
-      "cachedInputTokens": 1047,
-      "outputTokens": 55,
-      "thoughtTokens": 15
+      "inputTokens": 3730,
+      "cachedInputTokens": 1473,
+      "outputTokens": 99,
+      "thoughtTokens": 66
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -85,21 +86,21 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 5419,
-     "ms": 3054,
+     "estimatedInputTokens": 5959,
+     "ms": 2488,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3592,
-      "cachedInputTokens": 1288,
-      "outputTokens": 89,
-      "thoughtTokens": 47
+      "inputTokens": 4155,
+      "cachedInputTokens": 1715,
+      "outputTokens": 86,
+      "thoughtTokens": 50
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount of refunded orders:** 127,550.00"
+   "answer": "Based on `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount:** 127,550.00"
   }
  ],
  "passed": true

@@ -1,6 +1,8 @@
+import { partialCardLine, partialFrameNote } from "./partial-read.js";
 import { pageList } from "./quality.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
+import { profileLines } from "./table-profile.js";
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, OutlineEntry, PreparedContext, ToolName } from "./types.js";
 
 /** Formats whose documents may hold a table that `aggregate_table` reads. */
@@ -262,7 +264,8 @@ export function frameMark(id: string): string {
  */
 export function renderInline(meta: DocumentMeta, text: string, withId = false): string {
   const mark = frameMark(meta.id);
-  const note = readingNote(meta, true);
+  // A workbook read in part says so in its frame too (TXT-6, since 0.99.15).
+  const note = [readingNote(meta, true), partialFrameNote(meta)].filter(Boolean).join(", ");
   return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}, ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
 }
 
@@ -359,6 +362,8 @@ export function renderCard(meta: DocumentMeta, head: string, viewable = false, w
     out.push(`Outline (${Math.min(meta.outline.length, CARD_OUTLINE_ENTRIES)} of ${meta.outline.length} headings):`);
     out.push(...outlineLines(meta.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
   }
+  // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
+  out.push(...profileLines(meta.tableProfile));
   out.push(`First lines:`, head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
   out.push(`--- End large attached file: ${meta.name} ---`);
   return out.join("\n");
@@ -371,6 +376,10 @@ function qualityLines(meta: DocumentMeta, viewable: boolean): string[] {
   if (meta.pagesWithoutText?.length) out.push(`Pages without text (scans, photos or charts, whose content is not in the text): ${pageList(meta.pagesWithoutText)}.${look}`);
   if (meta.garbledPages?.length) out.push(`Pages whose text looks garbled, not to be relied on: ${pageList(meta.garbledPages)}.${look}`);
   if (meta.scripts?.length) out.push(`Written in: ${meta.scripts.map((share) => `${share.script} ${share.percent}%`).join(", ")}. Search in the language of the text.`);
+  // A workbook read in part: the card's promise that aggregate_table reads every row does not hold
+  // for the rows not read (TXT-6, since 0.99.15).
+  const partial = partialCardLine(meta);
+  if (partial) out.push(partial);
   return out;
 }
 
@@ -381,7 +390,7 @@ const SEARCH_LINES = [
   "- To count per group (per hour or day, per error code or ID with a regex group, per message shape), pass group_by: one call gives every count. For more matches than a result shows, search again from its next_from_line, or with order \"last\" for the last ones.",
   "- Search for the bare form of a word: a search matches inside longer words, so \"timeout\" also finds \"timeouts\", and a Hebrew word without its prefix letters (חוזה, not בחוזה) finds every form of it.",
 ];
-const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row, and its numbers are exact. Do not add numbers up from rows you read.";
+const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.";
 const READ_LINE = "- read_document reads a line range. Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";

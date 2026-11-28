@@ -30,17 +30,27 @@
    ],
    "passed": true,
    "requests": 1,
-   "inputTokens": 7240,
+   "inputTokens": 7531,
    "cachedInputTokens": 0,
    "outputTokens": 69,
    "thoughtTokens": 0,
-   "ms": 696,
+   "ms": 763,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
     "supported": 1,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 33,
+      "to": 33,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [],
    "reads": 0,
@@ -52,11 +62,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9741,
-     "ms": 692,
+     "estimatedInputTokens": 10019,
+     "ms": 759,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7240,
+      "inputTokens": 7531,
       "cachedInputTokens": 0,
       "outputTokens": 69,
       "thoughtTokens": 0

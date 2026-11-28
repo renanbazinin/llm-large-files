@@ -568,6 +568,11 @@ whole:
 | `aggregate_table`, a name that names several columns | "\"Total\" names 3 columns of this table: … Name one of them in full." | "Ambiguous column: the name given matches 3 of the 6 columns of this table." |
 | `aggregate_table`, a filter value that names several columns | "… names 2 columns of this table: …" | "Ambiguous column: the value of a filter matches 2 of the 6 columns of this table." |
 | `read_document` past the end of a workbook | the line count, then which line holds the row asked for and each sheet's row-to-line range, by sheet name | "start_line 400 is past the end of the file, which has 13 lines." |
+| `aggregate_table`, a sheet that is not there (since 0.99.15) | "No sheet \"nope\" in this workbook. Its sheets are: 1: Sales Summary, 2: Sales, …. Name one of them, or give its number." | "No such sheet in this workbook, which has 6 sheets." |
+| `aggregate_table`, a part of the names of several sheets (since 0.99.15) | "\"תקציב\" is part of the names of 2 sheets: 5: תקציב 2026, 6: תקציב 2027. Name one of them in full, or give its number." | "Ambiguous sheet: the name given matches more than one of the 6 sheets of this workbook." |
+
+A sheet of a workbook read in part that was not read at all is an error in numbers alone ("Sheet 2
+was not read: …"), and reaches events as it is.
 
 The error part of `tool.end.error` and of the step (in `tool.end.step`, the steps of `run.finish` and
 `run.error`, `onStep`, `AskResult.steps` and SSE) carries neither the column or sheet names nor the

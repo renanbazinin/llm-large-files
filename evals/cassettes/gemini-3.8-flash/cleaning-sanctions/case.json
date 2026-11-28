@@ -25,18 +25,332 @@
     }
    ],
    "passed": true,
-   "requests": 12,
-   "inputTokens": 39116,
-   "cachedInputTokens": 6217,
-   "outputTokens": 26228,
-   "thoughtTokens": 13284,
-   "ms": 133266,
+   "requests": 13,
+   "inputTokens": 46823,
+   "cachedInputTokens": 7899,
+   "outputTokens": 32178,
+   "thoughtTokens": 16548,
+   "ms": 180544,
    "ceilingReached": false,
    "citations": {
-    "checked": 40,
-    "supported": 40,
+    "checked": 39,
+    "supported": 39,
     "unchecked": 0,
-    "unsupported": []
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 5,
+      "to": 164,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 15,
+      "to": 15,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 20,
+      "to": 20,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 24,
+      "to": 24,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 32,
+      "to": 32,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 36,
+      "to": 36,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 41,
+      "to": 41,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 45,
+      "to": 45,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 53,
+      "to": 53,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 57,
+      "to": 57,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 62,
+      "to": 62,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 66,
+      "to": 66,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 70,
+      "to": 70,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 74,
+      "to": 74,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 78,
+      "to": 78,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 83,
+      "to": 83,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 87,
+      "to": 87,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 91,
+      "to": 91,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 95,
+      "to": 95,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 99,
+      "to": 99,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 104,
+      "to": 104,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 108,
+      "to": 108,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 112,
+      "to": 112,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 116,
+      "to": 116,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 120,
+      "to": 120,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 125,
+      "to": 125,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 129,
+      "to": 129,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 133,
+      "to": 133,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 137,
+      "to": 137,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 141,
+      "to": 141,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 146,
+      "to": 146,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 154,
+      "to": 154,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 158,
+      "to": 158,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 141,
+      "to": 141,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "read_document",
@@ -52,14 +366,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5586,
-     "ms": 2652,
+     "estimatedInputTokens": 5851,
+     "ms": 2367,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3661,
+      "inputTokens": 3940,
       "cachedInputTokens": 0,
-      "outputTokens": 72,
-      "thoughtTokens": 38
+      "outputTokens": 112,
+      "thoughtTokens": 78
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -71,14 +385,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6403,
-     "ms": 6701,
+     "estimatedInputTokens": 6668,
+     "ms": 8507,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4530,
-      "cachedInputTokens": 2469,
-      "outputTokens": 582,
-      "thoughtTokens": 541
+      "inputTokens": 4849,
+      "cachedInputTokens": 2747,
+      "outputTokens": 702,
+      "thoughtTokens": 658
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -90,14 +404,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7325,
-     "ms": 9181,
+     "estimatedInputTokens": 7608,
+     "ms": 20980,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6074,
-      "cachedInputTokens": 3748,
-      "outputTokens": 985,
-      "thoughtTokens": 818
+      "inputTokens": 6531,
+      "cachedInputTokens": 4067,
+      "outputTokens": 2547,
+      "thoughtTokens": 2347
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -110,13 +424,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 1 of 4",
      "callId": "call_3",
-     "ms": 13738,
+     "ms": 14832,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2203,
+      "inputTokens": 2236,
       "cachedInputTokens": 0,
-      "outputTokens": 1725,
-      "thoughtTokens": 957
+      "outputTokens": 1993,
+      "thoughtTokens": 1114
      }
     },
     {
@@ -126,13 +440,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 2 of 4",
      "callId": "call_3",
-     "ms": 18984,
+     "ms": 30953,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2205,
+      "inputTokens": 2238,
       "cachedInputTokens": 0,
-      "outputTokens": 2547,
-      "thoughtTokens": 1659
+      "outputTokens": 2281,
+      "thoughtTokens": 1317
      }
     },
     {
@@ -142,13 +456,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 3 of 4",
      "callId": "call_3",
-     "ms": 16749,
+     "ms": 32107,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2202,
+      "inputTokens": 2235,
       "cachedInputTokens": 0,
-      "outputTokens": 2589,
-      "thoughtTokens": 1722
+      "outputTokens": 2403,
+      "thoughtTokens": 1356
      }
     },
     {
@@ -158,13 +472,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 4 of 4",
      "callId": "call_3",
-     "ms": 11853,
+     "ms": 26399,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1603,
+      "inputTokens": 1636,
       "cachedInputTokens": 0,
-      "outputTokens": 1418,
-      "thoughtTokens": 909
+      "outputTokens": 1644,
+      "thoughtTokens": 1047
      }
     },
     {
@@ -174,13 +488,13 @@
      "model": "gemini-3.8-flash",
      "detail": "round 1: 1 of 2",
      "callId": "call_3",
-     "ms": 18895,
+     "ms": 22130,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1885,
+      "inputTokens": 2105,
       "cachedInputTokens": 0,
-      "outputTokens": 2693,
-      "thoughtTokens": 1080
+      "outputTokens": 3475,
+      "thoughtTokens": 1923
      }
     },
     {
@@ -190,13 +504,13 @@
      "model": "gemini-3.8-flash",
      "detail": "round 1: 2 of 2",
      "callId": "call_3",
-     "ms": 18556,
+     "ms": 18022,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1610,
+      "inputTokens": 1910,
       "cachedInputTokens": 0,
-      "outputTokens": 2679,
-      "thoughtTokens": 1375
+      "outputTokens": 2651,
+      "thoughtTokens": 1331
      }
     },
     {
@@ -206,13 +520,13 @@
      "model": "gemini-3.8-flash",
      "detail": "round 2: 1 of 1",
      "callId": "call_3",
-     "ms": 25969,
+     "ms": 56252,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3129,
-      "cachedInputTokens": 0,
-      "outputTokens": 3776,
-      "thoughtTokens": 1840
+      "inputTokens": 6234,
+      "cachedInputTokens": 1085,
+      "outputTokens": 8957,
+      "thoughtTokens": 4971
      }
     },
     {
@@ -222,13 +536,13 @@
      "model": "gemini-3.8-flash",
      "detail": "the answer",
      "callId": "call_3",
-     "ms": 35677,
+     "ms": 23271,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2160,
+      "inputTokens": 3056,
       "cachedInputTokens": 0,
-      "outputTokens": 5014,
-      "thoughtTokens": 2345
+      "outputTokens": 3332,
+      "thoughtTokens": 406
      }
     },
     {
@@ -237,13 +551,13 @@
      "purpose": "closing",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 10077,
-     "ms": 15161,
+     "estimatedInputTokens": 10693,
+     "ms": 14907,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7854,
+      "inputTokens": 9853,
       "cachedInputTokens": 0,
-      "outputTokens": 2148,
+      "outputTokens": 2081,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -251,7 +565,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי קריאת ההסכם במלואו (משורה 1 ועד שורה 164), להלן הפירוט והמענה לשאלותיך:\n\n### רשימת הסעיפים בהם הספק משלם כסף או שמנוכה/מקוזז ממנו כסף עקב הפרה או איחור:\n\n1. **שורה 7 (סעיף 3):** קיזוז בסך **810 ש\"ח** מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\n2. **שורה 11 (סעיף 7):** קיזוז בסך **1,490 ש\"ח** מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\n3. **שורה 15 (סעיף 11):** קיזוז בסך **2,170 ש\"ח** מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **שורה 20 (סעיף 16):** קנס בסך **3,020 ש\"ח** ישלם הספק למזמין בגין אי פינוי פסולת בסוף היום.\n5. **שורה 24 (סעיף 20):** קנס בסך **3,700 ש\"ח** ישלם הספק למזמין בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **שורה 28 (סעיף 24):** קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **שורה 32 (סעיף 28):** קנס בסך **360 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n8. **שורה 36 (סעיף 32):** קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **שורה 41 (סעיף 37):** פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **שורה 45 (סעיף 41):** פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **שורה 49 (סעיף 45):** פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **שורה 53 (סעיף 49):** פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **שורה 57 (סעיף 53):** פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **שורה 62 (סעיף 58):** הפחתת **760 ש\"ח** מהתמורה החודשית בגין נזק לרהוט במהלך הניקיון.\n15. **שורה 66 (סעיף 62):** הפחתת **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **שורה 70 (סעיף 66):** הפחתת **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **שורה 74 (סעיף 70):** הפחתת **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n18. **שורה 78 (סעיף 74):** הפחתת **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **שורה 83 (סעיף 79):** קיזוז בסך **4,330 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **שורה 87 (סעיף 83):** קיזוז בסך **310 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n21. **שורה 91 (סעיף 87):** קיזוז בסך **990 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n22. **שורה 95 (סעיף 91):** קיזוז בסך **1,670 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **שורה 99 (סעיף 95):** קיזוז בסך **2,350 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n24. **שורה 104 (סעיף 100):** קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **שורה 108 (סעיף 104):** קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **שורה 112 (סעיף 108):** קנס בסך **4,560 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n27. **שורה 116 (סעיף 112):** קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **שורה 120 (סעיף 116):** קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **שורה 125 (סעיף 121):** פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **שורה 129 (סעיף 125):** פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **שורה 133 (סעיף 129):** פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **שורה 137 (סעיף 133):** פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **שורה 141 (סעיף 137):** פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **שורה 146 (סעיף 142):** הפחתת **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **שורה 150 (סעיף 146):** הפחתת **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **שורה 154 (סעיף 150):** הפחתת **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n37. **שורה 158 (סעיף 154):** הפחתת **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### סיכום:\n* **כמות הסעיפים:** ישנם בדיוק **37** סעיפים כאלה לאורך ההסכם.\n* **הסכום הגבוה ביותר:** **4,790 ש\"ח** (שורה 141, סעיף 137 – פיצוי מוסכם בגין החלפת עובד ניקיון ללא הודעה)."
+   "answer": "על פי קריאה וניתוח מלא של כל סעיפי הסכם הניקיון (סעיפים 1 עד 160, שורות L5–L164), להלן הפירוט המדויק:\n\n### רשימת הסעיפים שבהם הספק משלם כסף או שמקוזז/מופחת ממנו כסף בגין הפרה או איחור:\n\n1. **סעיף 3** (L7): קיזוז של **810 ש\"ח** מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\n2. **סעיף 7** (L11): קיזוז של **1,490 ש\"ח** מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\n3. **סעיף 11** (L15): קיזוז של **2,170 ש\"ח** מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **סעיף 16** (L20): קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n5. **סעיף 20** (L24): קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **סעיף 24** (L28): קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **סעיף 28** (L32): קנס בסך **360 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n8. **סעיף 32** (L36): קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **סעיף 37** (L41): פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **סעיף 41** (L45): פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **סעיף 45** (L49): פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **סעיף 49** (L53): פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **סעיף 53** (L57): פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **סעיף 58** (L62): הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לרהוט במהלך הניקיון.\n15. **סעיף 62** (L66): הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **סעיף 66** (L70): הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **סעיף 70** (L74): הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת המשמרת.\n18. **סעיף 74** (L78): הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **סעיף 79** (L83): קיזוז של **4,330 ש\"ח** מכל תשלום לספק בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **סעיף 83** (L87): קיזוז של **310 ש\"ח** מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\n21. **סעיף 87** (L91): קיזוז של **990 ש\"ח** מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\n22. **סעיף 91** (L95): קיזוז של **1,670 ש\"ח** מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **סעיף 95** (L99): קיזוז של **2,350 ש\"ח** מכל תשלום לספק בגין אי מילוי סבונים ומגבות נייר.\n24. **סעיף 100** (L104): קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **סעיף 104** (L108): קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **סעיף 108** (L112): קנס בסך **4,560 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n27. **סעיף 112** (L116): קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **סעיף 116** (L120): קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **סעיף 121** (L125): פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **סעיף 125** (L129): פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **סעיף 129** (L133): פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **סעיף 133** (L137): פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **סעיף 137** (L141): פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **סעיף 142** (L146): הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **סעיף 146** (L150): הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **סעיף 150** (L154): הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת המשמרת.\n37. **סעיף 154** (L158): הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### סיכום:\n* **כמות הסעיפים:** ישנם בדיוק **37 סעיפים** כאלה.\n* **הסכום הגבוה ביותר מביניהם:** **4,790 ש\"ח** (מופיע בסעיף **137**, שורה L141)."
   }
  ],
  "passed": true
