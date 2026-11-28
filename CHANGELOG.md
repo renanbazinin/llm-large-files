@@ -454,6 +454,15 @@ fails none now.
 Known limits of these fixes are listed in
 [Known limits](docs/reference/tools.md#known-limits).
 
+Measured on the live models (an A/B against 0.99.14, 48 cases × 3 runs on Gemini 3.5 Flash-Lite and
+3.8 Flash): no new errors, about 3–4% more input tokens per question (the new arguments of the two
+tools), Flash 140 of 144 runs passed on both versions, Flash-Lite 133 against 136. One effect is
+known: `aggregate_table` is offered with every Markdown, Word, HTML and PowerPoint file, since such
+a file can hold a `| cell |` table, and its larger declaration makes Flash-Lite search a file that
+has no table more often instead of reading it whole: asked for a week-by-week timeline of a long
+log, it searched first in 9 of 15 tries, against 0 of 15 on 0.99.14. 0.99.16 offers
+`aggregate_table` only with files that hold a table.
+
 ## 0.99.14 — 2026-11-28
 
 Sources the user can click (citations, phase 1). With `citationMarkers: "remove"`, every line
