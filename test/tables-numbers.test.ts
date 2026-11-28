@@ -400,6 +400,44 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     expect(result.formula_zeros_note).toMatch(/^This workbook asks Excel to calculate its formulas when it is opened/);
   });
 
+  it("leaves out the cached zeros of every cell of an array formula, not only its first (XlsxWriter's shape, guardrail 4)", async () => {
+    // XlsxWriter writes the result only to the first cell of an array formula, zeros in the rest,
+    // and fullCalcOnLoad by default. The other cells hold a bare <v>0</v>, with no <f> of their own.
+    const sheet = [
+      `<row r="1">${text("Item", "A1")}${text("Amount", "B1")}</row>`,
+      `<row r="2">${text("a", "A2")}<c r="B2"><f t="array" ref="B2:B4">A2:A4&amp;""</f><v>0</v></c></row>`,
+      `<row r="3">${text("b", "A3")}${num(0, "B3")}</row>`,
+      `<row r="4">${text("c", "A4")}${num(0, "B4")}</row>`,
+      `<row r="5">${text("d", "A5")}${num(10, "B5")}</row>`,
+      `<row r="6">${text("e", "A6")}${num(20, "B6")}</row>`,
+      `<row r="7">${text("f", "A7")}${num(0, "B7")}</row>`,
+    ].join("");
+    const calculated = await xlsxText(await book(sheet, { calcPr: '<calcPr calcId="124519" fullCalcOnLoad="1"/>' }));
+    expect(calculated.formulaZeros).toEqual({ cells: [[4, 1, 6]], total: 3 });
+    // A workbook Excel calculated keeps its zeros, those of an array formula too.
+    expect((await xlsxText(await book(sheet, { calcPr: '<calcPr calcId="191029"/>' }))).formulaZeros).toBeUndefined();
+    // A dynamic-array spill has the same shape, with cm="1" on its first cell.
+    const spill = sheet.replace('<c r="B2"><f t="array" ref="B2:B4">A2:A4&amp;""</f>', '<c r="B2" cm="1"><f t="array" ref="B2:B4">_xlfn.SEQUENCE(3)</f>');
+    expect((await xlsxText(await book(spill, { calcPr: '<calcPr fullCalcOnLoad="1"/>' }))).formulaZeros).toEqual({ cells: [[4, 1, 6]], total: 3 });
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
+    const meta = await files.ingest({ name: "x.xlsx", bytes: await book(sheet, { calcPr: '<calcPr fullCalcOnLoad="1"/>' }) });
+    const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount", "count", "avg:Amount", "min:Amount"] });
+    // The real 0 of row 7, past the array's range, is kept: it is the smallest amount.
+    expect(result.groups).toEqual([{ "sum:Amount": 30, count: 6, "avg:Amount": 10, "min:Amount": 0, lines: [4, 5, 6], extreme_lines: { "min:Amount": [9] } }]);
+    expect(result.formula_zeros_left_out).toEqual({ "sum:Amount": 3, "avg:Amount": 3, "min:Amount": 3 });
+  });
+
+  it("writes the cached zeros of a date-formatted array formula as its formula, in every cell of its range", async () => {
+    const sheet = [
+      `<row r="1">${text("Ordered", "A1")}${text("Due", "B1")}</row>`,
+      `<row r="2">${num(46_000, "A2", 1)}<c r="B2" s="1"><f t="array" ref="B2:C3">A2:A3+30</f><v>0</v></c>${num(0, "C2", 1)}</row>`,
+      `<row r="3">${num(46_001, "A3", 1)}${num(0, "B3", 1)}${num(0, "C3", 1)}</row>`,
+      `<row r="4">${num(46_002, "A4", 1)}${num(0, "B4", 1)}</row>`,
+    ].join("");
+    const { text: written } = await xlsxText(await book(sheet, { formats: [14], calcPr: '<calcPr fullCalcOnLoad="1"/>' }));
+    expect(written.split("\n").slice(3)).toEqual(["Row 2: | 2025-12-09 | =A2:A3+30 | =A2:A3+30 |", "Row 3: | 2025-12-10 | =A2:A3+30 | =A2:A3+30 |", "Row 4: | 2025-12-11 | 1900-01-00 |"]);
+  });
+
   it("leaves numbers stored as text out of the sum, as Excel's SUM does, and always says so (decision 38)", async () => {
     const sheet = [
       `<row r="1">${text("Item", "A1")}${text("Amount", "B1")}</row>`,

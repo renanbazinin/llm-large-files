@@ -66,6 +66,11 @@ const MAX_COLUMN = 16_384;
 const NO_VALUES = "[No values on this sheet]";
 /** Shared formulas of a sheet kept to expand into their other cells, at most. */
 const MAX_SHARED_FORMULAS = 65_536;
+/**
+ * The array formulas of a sheet over more than one cell whose range is kept, at most, while rows
+ * inside it are still to come: their other cells' cached zeros are those of the formula (since 0.99.15).
+ */
+const MAX_ARRAY_FORMULAS = 4_096;
 /** The rows marked as totals (`totalHints`) a workbook lists, at most, as the metadata keeps them. */
 const MAX_TOTAL_HINTS = 4_096;
 /** The Excel tables of one sheet whose totals row is looked up, at most. */
@@ -414,7 +419,7 @@ async function readSharedStrings(read: OfficeParts, part: string): Promise<strin
  * A cell as it is read: its type (`t`), style (`s`), cached value and formula. In a sheet's rows
  * that are counted, not kept, only whether it holds a value (`filled`) and a shared string's number.
  */
-type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean; hasFormula?: boolean; shared?: string };
+type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean; hasFormula?: boolean; shared?: string; array?: CellRange };
 
 /** An A1 reference in a formula: not part of a name or a function ("LOG10("), nor a sheet's name ("Q1!"). */
 const FORMULA_REFERENCE = /(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_.(!])/g;
@@ -570,6 +575,16 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
   let inCustomView = 0;
   /** The first cell of each shared formula of the sheet, by its group (`si`): its formula, row and column (TXT-10). */
   const sharedFormulas = new Map<string, { formula: string; row: number; column: number }>();
+  /**
+   * The array formulas over more than one cell (`<f t="array" ref="B2:B4">`) whose range has rows
+   * still to come, with their formula. Only the first cell has the `<f>`: XlsxWriter writes zeros in
+   * the others, and asks Excel to calculate when opening (since 0.99.15).
+   */
+  let arrayFormulas: Array<CellRange & { formula: string }> = [];
+  /** The last row of the array formula in `arrayFormulas` that ends first: past it, they are looked over again. */
+  let arrayFormulasEnd = Infinity;
+  /** The array formula whose range holds this cell, other than its first cell, if one does. */
+  const arrayFormulaAt = (row: number, column: number) => arrayFormulas.find((range) => row >= range.top && row <= range.bottom && column >= range.left && column <= range.right);
   /** The cells of the row being read that are a number stored as text, or a cached zero (since 0.99.15). */
   let marks: Array<[column: number, kind: "text" | "zero"]> = [];
   /** The value of a cell other than a shared string, as Excel shows it. */
@@ -583,26 +598,31 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       case "d": return raw.replace("T", " ").replace(/(?::00)?(?:\.0+)?Z?$/, "");
     }
     /** The cell's formula, as `=…`, or "" when it has none. */
-    const formulaOf = () => {
+    const formulaOf = (array?: { formula: string }) => {
       const formula = reading.formula.join("");
       if (formula) return `=${decodeEscapes(formula)}`;
       // Another cell of a shared formula, with no value: the first cell's formula, moved (TXT-10).
       const first = reading.shared !== undefined ? sharedFormulas.get(reading.shared) : undefined;
-      return first ? `=${decodeEscapes(shiftFormula(first.formula, rowNumber - first.row, reading.column - first.column))}` : "";
+      if (first) return `=${decodeEscapes(shiftFormula(first.formula, rowNumber - first.row, reading.column - first.column))}`;
+      // Another cell of an array formula: the one formula of its range, as Excel shows it in each.
+      return array?.formula ? `=${decodeEscapes(array.formula)}` : "";
     };
     if (raw === "") return formulaOf();
     const number = Number(raw);
     if (!Number.isFinite(number)) return raw;
+    // A cached 0 of a formula, in a workbook that asks to be calculated when opened (since 0.99.15):
+    // of the cell's own formula, or of the array formula whose range holds the cell.
+    const array = workbook.fullCalcOnLoad && number === 0 && !reading.hasFormula && arrayFormulas.length > 0 ? arrayFormulaAt(rowNumber, reading.column) : undefined;
+    const formulaZero = workbook.fullCalcOnLoad && number === 0 && (reading.hasFormula || array !== undefined);
     const style = workbook.styles[reading.style];
     const kind = style?.kind ?? "number";
     if (kind === "date" || kind === "time" || kind === "duration") {
       // A cached 0 of a formula in a workbook that asks to be calculated when opened is no date
       // (1899-12-31) and no time: the formula is written, which no date reader takes (since 0.99.15).
-      if (workbook.fullCalcOnLoad && reading.hasFormula && number === 0) return formulaOf();
+      if (formulaZero) return formulaOf(array);
       return kind === "duration" ? excelDuration(number) : excelDate(number, kind, workbook.date1904);
     }
-    // A cached 0 of a formula, in a workbook that asks to be calculated when opened (since 0.99.15).
-    if (workbook.fullCalcOnLoad && reading.hasFormula && number === 0) marks.push([reading.column, "zero"]);
+    if (formulaZero) marks.push([reading.column, "zero"]);
     const text = kind === "percent" ? `${numberText(number * 100)}%` : formattedCell(style?.format, number, numberText(number));
     if (found.formats) {
       let formats = found.formats.get(reading.column);
@@ -621,6 +641,11 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
+        if (rowNumber > arrayFormulasEnd) {
+          // The array formulas whose rows are all read are dropped: each is looked over once more.
+          arrayFormulas = arrayFormulas.filter((range) => range.bottom >= rowNumber);
+          arrayFormulasEnd = arrayFormulas.reduce((end, range) => Math.min(end, range.bottom), Infinity);
+        }
         totalFormula = undefined;
         marks = [];
         nextColumn = 1;
@@ -639,6 +664,10 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
         else if (tag === "f") {
           cell.hasFormula = true;
           if (attributes.t === "shared" && attributes.si !== undefined) cell.shared = attributes.si;
+          if (attributes.t === "array") {
+            const range = rangeAt(attributes.ref);
+            if (range && (range.bottom > range.top || range.right > range.left)) cell.array = range;
+          }
           if (!empty) reading = "formula";
         }
         else if (tag === "is" && !empty) inInline = true;
@@ -711,6 +740,11 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
             // The first cell of a shared formula: kept, for its other cells (TXT-10).
             if (cell.shared !== undefined && cell.formula.length > 0 && !sharedFormulas.has(cell.shared) && sharedFormulas.size < MAX_SHARED_FORMULAS) {
               sharedFormulas.set(cell.shared, { formula: cell.formula.join(""), row: rowNumber, column: cell.column });
+            }
+            // The first cell of an array formula over more than one cell: its range kept, for the others.
+            if (cell.array && cell.array.bottom >= rowNumber && arrayFormulas.length < MAX_ARRAY_FORMULAS) {
+              arrayFormulas.push({ ...cell.array, formula: cell.formula.join("") });
+              arrayFormulasEnd = Math.min(arrayFormulasEnd, cell.array.bottom);
             }
             text = cellText(valueOf(cell));
             // A number stored as text: an inline string, or a formula's text result (since 0.99.15).

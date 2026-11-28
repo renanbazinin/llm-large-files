@@ -294,6 +294,13 @@ fails none now.
     follows that sentence;
   - with an order given, the cells of a column that fit only the other order left `min` and `max`
     with no `date_note`; the note now says how many were not read as dates.
+- **Array formulas** (verification fixes): in a workbook that asks to be calculated on opening,
+  only the first cell of an array formula (`<f t="array" ref="B2:B4">`, a legacy Ctrl+Shift+Enter
+  formula or a dynamic-array spill) had its cached 0 left out. XlsxWriter writes 0 in the other
+  cells of the range, which were summed, averaged and taken as the minimum (avg 7.5 and min 0
+  where the rows give 15 and 10), and `formula_zeros_left_out` counted 1 cell of 3. Every cell of
+  the range is now left out and counted, and a date-formatted one is written as the array's formula,
+  never as 1900-01-00.
 
 ## 0.99.14 — 2026-11-28
 
