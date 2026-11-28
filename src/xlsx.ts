@@ -539,71 +539,198 @@ function rangeAt(reference: string | undefined): CellRange | undefined {
 /** An array formula over more than one cell (`<f t="array" ref="B2:B4">`): its range, and its formula. */
 type ArrayRange = CellRange & { formula: string };
 
+/** A range kept, with the place it came in (which of two over the same columns is shown), and whether it holds the row being read. */
+type KeptRange = { range: ArrayRange; order: number; holds: boolean };
+
+/** A heap of items, the one with the lowest key on top. */
+class LowestFirst<T> {
+  readonly items: T[] = [];
+  constructor(private readonly key: (item: T) => number) {}
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  /** The item with the lowest key, if there is one. */
+  peek(): T | undefined {
+    return this.items[0];
+  }
+
+  push(item: T): void {
+    const items = this.items;
+    let at = items.push(item) - 1;
+    while (at > 0) {
+      const parent = (at - 1) >> 1;
+      if (this.key(items[parent]!) <= this.key(item)) break;
+      items[at] = items[parent]!;
+      at = parent;
+    }
+    items[at] = item;
+  }
+
+  pop(): T | undefined {
+    const items = this.items;
+    const top = items[0];
+    const last = items.pop();
+    if (items.length === 0 || last === undefined) return top;
+    let at = 0;
+    for (;;) {
+      let child = 2 * at + 1;
+      if (child >= items.length) break;
+      if (child + 1 < items.length && this.key(items[child + 1]!) < this.key(items[child]!)) child++;
+      if (this.key(items[child]!) >= this.key(last)) break;
+      items[at] = items[child]!;
+      at = child;
+    }
+    items[at] = last;
+    return top;
+  }
+}
+
+/**
+ * The ranges that hold the row being read, by column: a tree over Excel's 16,384 columns. The leaf
+ * of a column has the ranges that start in it, and each node the range of its leaves that reaches
+ * furthest right. Taking a range in or out, and a look-up, are each about 15 steps, however many
+ * ranges there are.
+ */
+class RangesByColumn {
+  private static readonly LEAVES = MAX_COLUMN;
+  /** Node 1 is the root, the children of node n are 2n and 2n + 1, and the leaf of column c is LEAVES + c - 1. Made at the first range. */
+  private nodes: Array<KeptRange | undefined> = [];
+  private starting = new Map<number, KeptRange[]>();
+  count = 0;
+
+  /** Of two ranges, the one a look-up gives: the one reaching further right, then the one starting first, then the one that came first. */
+  private static better(one: KeptRange | undefined, other: KeptRange | undefined): KeptRange | undefined {
+    if (!one) return other;
+    if (!other) return one;
+    if (one.range.right !== other.range.right) return one.range.right > other.range.right ? one : other;
+    if (one.range.left !== other.range.left) return one.range.left < other.range.left ? one : other;
+    return one.order <= other.order ? one : other;
+  }
+
+  add(kept: KeptRange): void {
+    if (this.nodes.length === 0) this.nodes = new Array<KeptRange | undefined>(2 * RangesByColumn.LEAVES).fill(undefined);
+    const left = kept.range.left;
+    const starting = this.starting.get(left);
+    if (starting) starting.push(kept);
+    else this.starting.set(left, [kept]);
+    this.count++;
+    this.update(left);
+  }
+
+  remove(kept: KeptRange): void {
+    const left = kept.range.left;
+    const starting = this.starting.get(left);
+    const at = starting ? starting.indexOf(kept) : -1;
+    if (!starting || at === -1) return;
+    starting.splice(at, 1);
+    if (starting.length === 0) this.starting.delete(left);
+    this.count--;
+    this.update(left);
+  }
+
+  private update(left: number): void {
+    const nodes = this.nodes;
+    let node = RangesByColumn.LEAVES + left - 1;
+    nodes[node] = (this.starting.get(left) ?? []).reduce<KeptRange | undefined>((best, kept) => RangesByColumn.better(best, kept), undefined);
+    for (node >>= 1; node >= 1; node >>= 1) {
+      const best = RangesByColumn.better(nodes[2 * node], nodes[2 * node + 1]);
+      if (nodes[node] === best) break;
+      nodes[node] = best;
+    }
+  }
+
+  /**
+   * The range that holds this column, if one does. Of the ranges that start at or before it, the one
+   * that reaches furthest holds it if any does (ranges of an array formula do not overlap in Excel).
+   */
+  at(column: number): ArrayRange | undefined {
+    if (this.count === 0) return undefined;
+    const nodes = this.nodes;
+    let best: KeptRange | undefined;
+    let low = RangesByColumn.LEAVES;
+    let high = RangesByColumn.LEAVES + Math.min(column, RangesByColumn.LEAVES);
+    while (low < high) {
+      if (low & 1) best = RangesByColumn.better(best, nodes[low++]);
+      if (high & 1) best = RangesByColumn.better(best, nodes[--high]);
+      low >>= 1;
+      high >>= 1;
+    }
+    return best && best.range.right >= column ? best.range : undefined;
+  }
+}
+
+/** The first place in `list`, sorted by `key`, whose key is more than `value`. */
+function placeAfter(list: readonly KeptRange[], key: (range: ArrayRange) => number, value: number): number {
+  let low = 0;
+  let high = list.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (key(list[middle]!.range) <= value) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+const topOf = (range: ArrayRange) => range.top;
+const bottomOf = (range: ArrayRange) => range.bottom;
+
 /**
  * The array formulas of one sheet whose range is kept (since 0.99.15), for the cached zeros of
  * their other cells. A sheet keeps up to `MAX_ARRAY_FORMULAS`, and each cached zero of a workbook
  * calculated when opened is looked up: not one range after another (4,096 checks a cell took
- * longer than an ingest's 2 minutes), but by a binary search over the ranges that hold the row
- * being read, sorted by their first column.
+ * longer than an ingest's 2 minutes), but in a tree, by column, of the ranges that hold the row
+ * being read (`RangesByColumn`). No row sorts the ranges again: a range goes into the tree at its
+ * first row and out after its last, each in about 15 steps (round 3: re-sorting them all on each
+ * row where that set changed, or on every row once a row number went down, made a sheet slow again).
  *
  * While row numbers only go up, a range is `pending` until its first row, `active` from it to its
- * last, then `done`: it no longer counts toward the cap, and frees room for the next. The latest
- * `MAX_ARRAY_FORMULAS` done are still kept: once a row number goes down (rows out of order, which
- * Excel never writes), they count again with the others, and none is dropped for the rest of the
- * sheet; each row then looks over all of them once, at its first cached zero.
+ * last (two heaps: by first row, and by last), then `done`: it no longer counts toward the cap, and
+ * frees room for the next. The latest `MAX_ARRAY_FORMULAS` done are still kept: once a row number
+ * goes down (rows out of order, which Excel never writes), they are looked up again with the
+ * others, and none is dropped for the rest of the sheet. From then on, the cap counts the ranges
+ * active or pending at that point and those added after, not the remembered done ones. The ranges
+ * are then kept sorted by first row and by last row, and going from one row to the next takes in or
+ * out only the ranges with a first or last row between the two.
  */
 class ArrayRanges {
-  private pending: ArrayRange[] = [];
-  /** In order: the ranges that hold the row being read. Out of order: all those kept. */
-  private active: ArrayRange[] = [];
-  private done: ArrayRange[] = [];
-  /** The first row of the pending range that starts first, and the last row of the active one that ends first. */
-  private pendingStart = Infinity;
-  private activeEnd = Infinity;
+  private readonly holding = new RangesByColumn();
   private ordered = true;
   private row = 0;
-  /** The ranges that hold `row`, by their first column, and at each place the one of those up to it that reaches furthest right. */
-  private sorted: ArrayRange[] = [];
-  private reach: number[] = [];
-  private stale = true;
+  private order = 0;
+  /** In order: by first row, the ranges still to come; by last row, those that hold the row. */
+  private readonly pending = new LowestFirst<KeptRange>((kept) => kept.range.top);
+  private readonly active = new LowestFirst<KeptRange>((kept) => kept.range.bottom);
+  private done: KeptRange[] = [];
+  /** Out of order: all the ranges kept, by first row and by last row, and how many count toward the cap. */
+  private byTop: KeptRange[] = [];
+  private byBottom: KeptRange[] = [];
+  private counted = 0;
 
   /** Whether a range is kept: if none is, no cell is looked up. */
   get empty(): boolean {
-    return this.active.length === 0 && this.pending.length === 0;
+    return this.ordered ? this.active.size === 0 && this.pending.size === 0 : this.byTop.length === 0;
   }
 
   /** A row starts, with this number. */
   startRow(row: number): void {
-    if (this.ordered && row < this.row) {
-      this.ordered = false;
-      this.active = [...this.done, ...this.active, ...this.pending];
-      this.done = [];
-      this.pending = [];
-    }
+    if (this.ordered && row < this.row) this.unorder();
+    const from = this.row;
     this.row = row;
     if (!this.ordered) {
-      this.stale = true;
+      this.move(from, row);
       return;
     }
-    if (row > this.activeEnd) {
-      const still: ArrayRange[] = [];
-      for (const range of this.active) (range.bottom >= row ? still : this.done).push(range);
-      this.active = still;
-      this.activeEnd = still.reduce((end, range) => Math.min(end, range.bottom), Infinity);
-      this.stale = true;
+    for (let first = this.active.peek(); first && first.range.bottom < row; first = this.active.peek()) {
+      this.active.pop();
+      this.release(first);
+      this.done.push(first);
     }
-    if (row >= this.pendingStart) {
-      const later: ArrayRange[] = [];
-      for (const range of this.pending) {
-        if (range.top > row) later.push(range);
-        else if (range.bottom >= row) {
-          this.active.push(range);
-          this.activeEnd = Math.min(this.activeEnd, range.bottom);
-        } else this.done.push(range);
-      }
-      this.pending = later;
-      this.pendingStart = later.reduce((start, range) => Math.min(start, range.top), Infinity);
-      this.stale = true;
+    for (let first = this.pending.peek(); first && first.range.top <= row; first = this.pending.peek()) {
+      this.pending.pop();
+      if (first.range.bottom >= row) this.take(first);
+      else this.done.push(first);
     }
     // The latest done are kept, at most twice the cap at a time.
     if (this.done.length >= 2 * MAX_ARRAY_FORMULAS) this.done = this.done.slice(-MAX_ARRAY_FORMULAS);
@@ -611,43 +738,69 @@ class ArrayRanges {
 
   /** The first cell of an array formula closed, in the row being read: its range is kept, if it has rows still to come and there is room. */
   add(range: ArrayRange): void {
-    if (range.bottom < this.row || this.active.length + this.pending.length >= MAX_ARRAY_FORMULAS) return;
-    if (!this.ordered || range.top <= this.row) {
-      this.active.push(range);
-      if (this.ordered) this.activeEnd = Math.min(this.activeEnd, range.bottom);
-      this.stale = true;
-    } else {
-      this.pending.push(range);
-      this.pendingStart = Math.min(this.pendingStart, range.top);
+    if (range.bottom < this.row) return;
+    if (this.ordered ? this.active.size + this.pending.size >= MAX_ARRAY_FORMULAS : this.counted >= MAX_ARRAY_FORMULAS) return;
+    const kept: KeptRange = { range, order: this.order++, holds: false };
+    if (this.ordered) {
+      if (range.top <= this.row) this.take(kept);
+      else this.pending.push(kept);
+      return;
     }
+    this.counted++;
+    this.byTop.splice(placeAfter(this.byTop, topOf, range.top), 0, kept);
+    this.byBottom.splice(placeAfter(this.byBottom, bottomOf, range.bottom), 0, kept);
+    if (range.top <= this.row) this.take(kept);
   }
 
   /** The array formula whose range holds this column of the row being read, if one does. */
   at(column: number): ArrayRange | undefined {
-    if (this.active.length === 0) return undefined;
-    if (this.stale) {
-      const row = this.row;
-      this.sorted = (this.ordered ? this.active.slice() : this.active.filter((range) => range.top <= row && range.bottom >= row)).sort((left, right) => left.left - right.left);
-      this.reach = [];
-      let furthest = -1;
-      for (const [index, range] of this.sorted.entries()) {
-        if (furthest === -1 || range.right > this.sorted[furthest]!.right) furthest = index;
-        this.reach.push(furthest);
+    return this.holding.at(column);
+  }
+
+  private take(kept: KeptRange): void {
+    kept.holds = true;
+    this.holding.add(kept);
+    if (this.ordered) this.active.push(kept);
+  }
+
+  private release(kept: KeptRange): void {
+    kept.holds = false;
+    this.holding.remove(kept);
+  }
+
+  /** A row number went down: from now on, all the ranges kept are looked up, and none is dropped. */
+  private unorder(): void {
+    this.ordered = false;
+    this.counted = this.active.size + this.pending.size;
+    const all = [...this.done, ...this.active.items, ...this.pending.items];
+    this.done = [];
+    this.byTop = all.slice().sort((one, other) => one.range.top - other.range.top);
+    this.byBottom = all.sort((one, other) => one.range.bottom - other.range.bottom);
+  }
+
+  /** Out of order, from row `from` to row `to`: the ranges with a first or last row between the two go in or out of the tree. */
+  private move(from: number, to: number): void {
+    if (to > from) {
+      // Out: those whose last row is in [from, to). In: those whose first row is in (from, to] and that reach `to`.
+      for (let at = placeAfter(this.byBottom, bottomOf, from - 1); at < this.byBottom.length && this.byBottom[at]!.range.bottom < to; at++) {
+        const kept = this.byBottom[at]!;
+        if (kept.holds) this.release(kept);
       }
-      this.stale = false;
+      for (let at = placeAfter(this.byTop, topOf, from); at < this.byTop.length && this.byTop[at]!.range.top <= to; at++) {
+        const kept = this.byTop[at]!;
+        if (!kept.holds && kept.range.bottom >= to) this.take(kept);
+      }
+    } else if (to < from) {
+      // Out: those whose first row is in (to, from]. In: those whose last row is in [to, from) and that start by `to`.
+      for (let at = placeAfter(this.byTop, topOf, to); at < this.byTop.length && this.byTop[at]!.range.top <= from; at++) {
+        const kept = this.byTop[at]!;
+        if (kept.holds) this.release(kept);
+      }
+      for (let at = placeAfter(this.byBottom, bottomOf, to - 1); at < this.byBottom.length && this.byBottom[at]!.range.bottom < from; at++) {
+        const kept = this.byBottom[at]!;
+        if (!kept.holds && kept.range.top <= to) this.take(kept);
+      }
     }
-    // The last range that starts at or before the column: of those up to it, the one that reaches
-    // furthest holds the column if any does (ranges of an array formula do not overlap in Excel).
-    let low = 0;
-    let high = this.sorted.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (this.sorted[middle]!.left <= column) low = middle + 1;
-      else high = middle;
-    }
-    if (low === 0) return undefined;
-    const range = this.sorted[this.reach[low - 1]!]!;
-    return range.right >= column ? range : undefined;
   }
 }
 
