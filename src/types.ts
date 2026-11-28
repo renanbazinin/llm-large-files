@@ -202,6 +202,14 @@ export type DocumentMeta = {
    * none, and on documents from before 0.99.15. New in 0.99.15.
    */
   formulaZeros?: CellList;
+  /**
+   * For a workbook: how many of the custom date formats its cell styles name write the day before
+   * the month (dd/mm/yyyy) and the month before the day (mm/dd/yyyy). `aggregate_table` reads it as
+   * part of what the file proves about the order of a date column that has no proof of its own
+   * (decision 34). Counts only. Absent when there are none, and on documents from before 0.99.15.
+   * New in 0.99.15.
+   */
+  dateFormats?: { dayFirst: number; monthFirst: number };
   pages?: number;
   /**
    * The older encoding a text file was read in, because it is not UTF-8: "windows-1255" for a
@@ -429,7 +437,7 @@ export type ExtractedText = {
   /**
    * What the built-in extractors of 0.99.15 find besides the text, kept as the `DocumentMeta`
    * fields of the same names: `partial` (XLSX), `filledCells` (XLSX, DOCX), `totalHints`,
-   * `textNumberCells` and `formulaZeros` (XLSX), and `tableJoins` and `runningLines` (PDF). Their lines are lines of
+   * `textNumberCells`, `formulaZeros` and `dateFormats` (XLSX), and `tableJoins` and `runningLines` (PDF). Their lines are lines of
    * `text`, from 1: `ingest` moves each down by the pieces of the lines split at 2,000 characters
    * before it, and keeps none of them when the text it stores does not have the same lines. An
    * extractor that wraps a built-in one passes them on. New in 0.99.15.
@@ -441,6 +449,7 @@ export type ExtractedText = {
   runningLines?: number[];
   textNumberCells?: CellList;
   formulaZeros?: CellList;
+  dateFormats?: { dayFirst: number; monthFirst: number };
 };
 
 export type ExtractInput = {

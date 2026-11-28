@@ -204,6 +204,10 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
         ...fieldsOf(result, AGGREGATE_COVERAGE_FIELDS),
         ...(Array.isArray(result.groups) ? { groups: result.groups.slice(0, KEPT_GROUPS) } : {}),
+        // How its dates were read (TOOLS-2, since 0.99.15): an order assumed or in conflict outlives the shortening.
+        ...(result.date_order && typeof result.date_order === "object" ? { date_order: result.date_order } : {}),
+        ...(Array.isArray(result.date_filters) ? { date_filters: result.date_filters } : {}),
+        ...(typeof result.date_note === "string" ? { date_note: result.date_note } : {}),
         note: "This result was shown to you earlier and was shortened to make room: the largest groups are kept. Run aggregate_table again for the others.",
       };
     case TOOL_NAMES.analyze: {

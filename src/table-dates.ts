@@ -1,9 +1,21 @@
 // The dates of a table, as `aggregate_table` reads them: the order day and month are read in, the
 // part of a date a group is keyed by, and the dates of filters, minimums and maximums. Split out of
-// src/aggregate.ts in 0.99.15 with no change of behavior: today only ISO dates (2026-03-14) are
-// dates, and they compare as text. The dates area (TOOLS-2) fills in `TableDates`.
+// src/aggregate.ts in 0.99.15, and filled in by TOOLS-2 in 0.99.15: one reader of dates for
+// filters, groups, minimums, maximums and the order of keys.
+//
+// The reader (`readDate`) takes ISO dates (2026-03-14, 2026/03/14, with a time or not) and dates
+// written day and month first (14/03/2026, 14.03.2026, 14-03-2026, 2.4.2026, 01.03.26), with the
+// same separator twice and a year of 2 or 4 digits, checked against the calendar: 31/04/2026 and
+// 29/02/2025 are no dates. A value of two parts (14.03) is no date: it may well be a number.
+//
+// The order of day and month is decided once per column, from what the whole column proves, every
+// row of it, before the filters, hidden rows and total rows included (decisions 7, 34, 35 and 38):
+// 14/03/2026 can only be day first, 03/14/2026 only month first, 05/03/2026 can be either. See
+// `TableDates` for the order of the decision.
+import type { AggregateRequest } from "./aggregate.js";
+import { columnLetter } from "./table-columns.js";
+import type { TableKind, TableRow } from "./table-rows.js";
 import type { DateOrder, DocumentMeta } from "./types.js";
-import type { TableRow } from "./table-rows.js";
 
 export type { DateOrder } from "./types.js";
 export const DATE_ORDERS: readonly DateOrder[] = ["day-first", "month-first"];
@@ -14,7 +26,7 @@ export const DEFAULT_DATE_ORDER: DateOrder = "day-first";
 /** A date column grouped by a part of its dates: `"Date:month"` groups 2026-03-14 under 2026-03. */
 export type DatePart = "year" | "month" | "day";
 
-/** An ISO date at the start of a value: what `Date:month` and comparisons of dates read. */
+/** An ISO date at the start of a value. Kept for the importers of 0.99.14; the reader is `readDate`. */
 export const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 
 /**
@@ -26,7 +38,10 @@ export const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
  * - `fallback`: the library's (`LargeFilesOptions.dateOrder`, day-first by default), for a column
  *   with no proof of its own, when no other date column of the table or the file lends one.
  */
-export type DateSettings = { asked?: DateOrder; forced?: DateOrder; fallback: DateOrder };
+export type DateSettings = { asked?: DateOrder; forced?: DateOrder; fallback: DateOrder; formats?: DateFormatOrders };
+
+/** A workbook's custom date formats, by the order they write day and month in (`DocumentMeta.dateFormats`). */
+export type DateFormatOrders = { dayFirst: number; monthFirst: number };
 
 /** A date order given from outside (an argument, an option, stored metadata), or undefined when it is not one. */
 export function dateOrderOf(value: unknown): DateOrder | undefined {
@@ -36,65 +51,651 @@ export function dateOrderOf(value: unknown): DateOrder | undefined {
 /** The settings of one `aggregate_table` call: its argument, the document's order, and the library's fallback. */
 export function dateSettingsOf(meta: DocumentMeta, asked: DateOrder | undefined, fallback: DateOrder | undefined): DateSettings {
   const forced = dateOrderOf(meta.dateOrder);
-  return { ...(asked ? { asked } : {}), ...(forced ? { forced } : {}), fallback: fallback ?? DEFAULT_DATE_ORDER };
+  const formats = meta.dateFormats;
+  return { ...(asked ? { asked } : {}), ...(forced ? { forced } : {}), fallback: fallback ?? DEFAULT_DATE_ORDER, ...(formats ? { formats } : {}) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The reader.
+
+/**
+ * How a value reads as a date:
+ * - `iso`: year first (2026-03-14), one reading, never a proof of an order;
+ * - `day`: only day first fits (14/03/2026), a proof of day first;
+ * - `month`: only month first fits (03/14/2026), a proof of month first;
+ * - `both`: both fit and give two dates (05/03/2026): ambiguous;
+ * - `same`: both fit and give the same date (05/05/2026): neither a proof nor ambiguous.
+ * Each reading is a number of seconds from 1970-01-01 00:00 (the day's start for a date alone).
+ */
+export type DateReading = {
+  kind: "iso" | "day" | "month" | "both" | "same";
+  /** The date read day first (the only reading of `iso` and `same`), unless only month first fits. */
+  dayFirst?: number;
+  /** The date read month first (the only reading of `iso` and `same`), unless only day first fits. */
+  monthFirst?: number;
+  /** True when the value has a time of day: a date alone is the whole day. */
+  timed: boolean;
+  /** True when its year was written with 2 digits, and its century came from Excel's 2029 rule. */
+  twoDigitYear: boolean;
+};
+
+/** Direction marks and isolates, which a right-to-left export puts around a date: ignored, as in numbers. */
+const MARKS = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
+const HAS_MARK = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/;
+/** Year first, 4 digits, the same separator twice, then a time and a zone, which is ignored (the time is as written). */
+const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:(?:T|\s+)(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?)?(?:\s*(?:Z|[+-]\d{2}(?::?\d{2})?))?$/i;
+/** Day and month first, in either order, the same separator twice, a year of 2 or 4 digits, then a time. */
+const DAY_MONTH = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?:(?:T|,?\s+)(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?m\.?)?)?$/i;
+
+/** The days of a month of a year (Gregorian, leap years included). */
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+}
+
+/** Days from 1970-01-01 to a date of the proleptic Gregorian calendar (H. Hinnant's days_from_civil). */
+function daysFrom(year: number, month: number, day: number): number {
+  const y = month <= 2 ? year - 1 : year;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146_097 + doe - 719_468;
+}
+
+/** The date of a count of days from 1970-01-01 (H. Hinnant's civil_from_days). */
+function dateOf(days: number): [number, number, number] {
+  const z = days + 719_468;
+  const era = Math.floor(z / 146_097);
+  const doe = z - era * 146_097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36_524) - Math.floor(doe / 146_096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const day = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const month = mp + (mp < 10 ? 3 : -9);
+  return [era * 400 + yoe + (month <= 2 ? 1 : 0), month, day];
+}
+
+/** The seconds of a date, or undefined when the calendar has no such day. */
+function instant(year: number, month: number, day: number, seconds: number): number | undefined {
+  if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return undefined;
+  return daysFrom(year, month, day) * 86_400 + seconds;
+}
+
+/** The seconds into the day of a time, or undefined when it is no time (25:00, 13 PM). */
+function timeOf(hours: string | undefined, minutes: string | undefined, seconds: string | undefined, half: string | undefined): number | undefined {
+  if (hours === undefined) return 0;
+  let hour = Number(hours);
+  const minute = Number(minutes);
+  const second = seconds === undefined ? 0 : Number(seconds);
+  if (half) {
+    if (hour < 1 || hour > 12) return undefined;
+    hour = (hour % 12) + (half.toLowerCase() === "p" ? 12 : 0);
+  }
+  if (hour > 23 || minute > 59 || second > 59) return undefined;
+  return hour * 3600 + minute * 60 + second;
+}
+
+/** A year of 2 digits by Excel's 2029 rule, always in effect for dates imported: 00-29 are 2000-2029, 30-99 are 1930-1999. */
+export function fullYear(year: string): number {
+  const number = Number(year);
+  return year.length === 2 ? (number <= 29 ? 2000 + number : 1900 + number) : number;
 }
 
 /**
- * What the dates of a table say: the order used per column, its basis and proof, conflicts (R2 +
- * R4, decision 38). Empty today; `datesResultFields` turns it into fields of the tool's result.
+ * How a value reads as a date (`DateReading`), or undefined when it is none. Direction marks and the
+ * white space around it are ignored. A year written first has 4 digits: a year of 2 digits is never
+ * read first, so 99-03-01 is no date, and 26-03-01 is read day, month, year (26 March 2001). Year
+ * first is always year, month, day, never year, day, month.
  */
-export interface DatesReport {}
+export function readDate(value: string): DateReading | undefined {
+  let text = value;
+  const first = text.charCodeAt(0);
+  // Most cells are no dates: a cell that does not start with a digit is told at once, unless a mark
+  // or a space comes first.
+  if (!(first >= 48 && first <= 57)) {
+    if (!(first === 32 || first === 9 || first === 0x200e || first === 0x200f || first === 0x061c || (first >= 0x202a && first <= 0x202e) || (first >= 0x2066 && first <= 0x2069))) return undefined;
+    text = text.replace(MARKS, "").trim();
+    if (!/^\d/.test(text)) return undefined;
+  } else {
+    // 1.2.26 is the shortest date; a short number is told at once.
+    if (text.length < 6) return undefined;
+    if (HAS_MARK.test(text) || /\s$/.test(text)) text = text.replace(MARKS, "").trim();
+  }
+  if (text.length < 6 || text.length > 40) return undefined;
+  const iso = YEAR_FIRST.exec(text);
+  if (iso) {
+    const seconds = timeOf(iso[5], iso[6], iso[7], undefined);
+    const at = seconds === undefined ? undefined : instant(Number(iso[1]), Number(iso[3]), Number(iso[4]), seconds);
+    return at === undefined ? undefined : { kind: "iso", dayFirst: at, monthFirst: at, timed: iso[5] !== undefined, twoDigitYear: false };
+  }
+  const parts = DAY_MONTH.exec(text);
+  if (!parts) return undefined;
+  const seconds = timeOf(parts[5], parts[6], parts[7], parts[8]);
+  if (seconds === undefined) return undefined;
+  const a = Number(parts[1]);
+  const b = Number(parts[3]);
+  const year = fullYear(parts[4]!);
+  const dayFirst = instant(year, b, a, seconds);
+  const monthFirst = instant(year, a, b, seconds);
+  const timed = parts[5] !== undefined;
+  const twoDigitYear = parts[4]!.length === 2;
+  if (dayFirst !== undefined && monthFirst !== undefined) {
+    return { kind: dayFirst === monthFirst ? "same" : "both", dayFirst, monthFirst, timed, twoDigitYear };
+  }
+  if (dayFirst !== undefined) return { kind: "day", dayFirst, timed, twoDigitYear };
+  if (monthFirst !== undefined) return { kind: "month", monthFirst, timed, twoDigitYear };
+  return undefined;
+}
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/** A date as ISO text: 2026-03-14, or 2026-03-14 09:30 (and :15 for seconds) when it has a time. */
+export function isoText(seconds: number, timed: boolean): string {
+  const days = Math.floor(seconds / 86_400);
+  const [year, month, day] = dateOf(days);
+  const date = `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
+  if (!timed) return date;
+  const rest = seconds - days * 86_400;
+  const second = rest % 60;
+  return `${date} ${pad(Math.floor(rest / 3600))}:${pad(Math.floor(rest / 60) % 60)}${second ? `:${pad(second)}` : ""}`;
+}
+
+/** A date read in an order: its seconds, or undefined when it does not fit that order. */
+function readIn(reading: DateReading, order: DateOrder): number | undefined {
+  return order === "day-first" ? reading.dayFirst : reading.monthFirst;
+}
 
 /**
- * The dates of one table, for one pass over its rows. The hook of the dates area:
- * - `observe` sees every row of the table, before filters, to count the proof of each column's order;
- * - `groupKey` gives the key a row is grouped under by a part of a date;
- * - `compare` orders a cell against a filter's value as dates, or says it does not;
- * - `extreme` gives the text a `min` or `max` of dates compares;
- * - `rescan` asks for one more pass, once, when the orders found differ from those the pass used;
+ * Dates written day and month first anywhere in a line of text, for what the rest of a file
+ * proves (`TableDates.fileLine`): not inside a longer run of digits and separators, so neither
+ * 2026-03-14 nor 1.2.3.4 holds one.
+ */
+const DATE_IN_TEXT = /(?<![\d./-])\d{1,2}([./-])\d{1,2}\1(?:\d{4}|\d{2})(?![\d]|[./-]\d)/g;
+
+// ---------------------------------------------------------------------------------------------
+// What a column proves.
+
+/** Distinct values of a column whose reading is kept; past it, a value is read each time. */
+const MEMO_VALUES = 4_096;
+/** Lines of proof listed per order, at most. */
+const PROOF_LINES = 3;
+/** A column that is not used, whose first this many values are no dates, is no longer looked at. */
+const DATELESS_AFTER = 1_000;
+
+/** What one column's values prove, counted over every row of the table. */
+class ColumnEvidence {
+  private readonly memo = new Map<string, DateReading | null>();
+  /** Cells that fit only day first, only month first, both. */
+  day = 0;
+  month = 0;
+  both = 0;
+  twoDigitYears = 0;
+  readonly dayLines: number[] = [];
+  readonly monthLines: number[] = [];
+  /** Values seen, and those that were dates. */
+  seen = 0;
+  dated = 0;
+  /** True when the column was found to hold no dates, and is no longer looked at. */
+  dateless = false;
+
+  read(text: string): DateReading | undefined {
+    const known = this.memo.get(text);
+    if (known !== undefined) return known ?? undefined;
+    const reading = readDate(text);
+    if (this.memo.size < MEMO_VALUES) this.memo.set(text, reading ?? null);
+    return reading;
+  }
+
+  count(reading: DateReading, line: number): void {
+    this.dated++;
+    if (reading.twoDigitYear) this.twoDigitYears++;
+    if (reading.kind === "day") {
+      this.day++;
+      if (this.dayLines.length < PROOF_LINES) this.dayLines.push(line);
+    } else if (reading.kind === "month") {
+      this.month++;
+      if (this.monthLines.length < PROOF_LINES) this.monthLines.push(line);
+    } else if (reading.kind === "both") {
+      this.both++;
+    }
+  }
+}
+
+/** Where a column's order came from (`basis` of the report). */
+export type DateBasis = "column" | "table" | "file" | "fallback" | "forced" | "argument";
+
+/** The order decided for a column. */
+type Decision = {
+  order: DateOrder | "conflict";
+  /** The order ambiguous values of the column (and of its filters) are read in. */
+  readAs: DateOrder;
+  basis: DateBasis;
+  assumed: boolean;
+  /** A conflict with as many proofs of each order: ambiguous values read by the fallback. */
+  tie?: boolean;
+  /** Proofs of opposite orders in the other date columns of the table, or in the rest of the file: none borrowed. */
+  borrowConflict?: { from: "table" | "file"; day: number; month: number };
+  /** With an order given (`forced`, `argument`): the order cells that fit only the other order were not read in. */
+  strict?: DateOrder;
+};
+
+/** What a request does with its columns that may be dates (`TableDates.start`). */
+export type DatesPlan = {
+  /** The names of the table's columns. */
+  header: string[];
+  /** The filters: the column, the op and the value, or the column the value names. */
+  filters: Array<{ column: number; op: string; value: string; against?: number }>;
+  /** Columns grouped by a part of their dates (`Date:month`). */
+  parts: number[];
+  /** Columns of a `min` or `max` metric. */
+  extremes: number[];
+  /** Columns grouped by their whole value with the groups in the order of their keys. */
+  keyed: number[];
+};
+
+/** How one column's dates were read, as the result says it (R2, decision 38). */
+export type DateColumnReport = {
+  order: DateOrder | "conflict";
+  ambiguous_read_as: DateOrder;
+  basis: DateBasis;
+  proof_cells: number;
+  ambiguous_cells: number;
+  day_first?: { cells: number; lines: number[] };
+  month_first?: { cells: number; lines: number[] };
+  assumed: boolean;
+  tie?: true;
+  borrow_conflict?: { from: "table" | "file"; day_first_cells: number; month_first_cells: number };
+  two_digit_years?: number;
+  values_not_dates?: { cells: number; lines: number[] };
+};
+
+/** How a filter's value was read as a date (R4, decision 38). Only values written day and month first are echoed. */
+export type DateFilterEcho = { column: string; op: string; value: string; read_as: string | null; how: string };
+
+/**
+ * What the dates of a table say: the order used per column the request uses as dates, its basis and
+ * proof, conflicts (R2), how each filter value written day and month first was read (R4), and one
+ * sentence when an order was assumed, or the column is in conflict. Lines are line numbers only;
+ * the proof lines stay out of the evidence of the result (src/evidence.ts), so citations do not change.
+ */
+export type DatesReport = { columns: Record<string, DateColumnReport>; filters: DateFilterEcho[]; note?: string };
+
+const words = (order: DateOrder) => (order === "day-first" ? "day/month" : "month/day");
+const other = (order: DateOrder): DateOrder => (order === "day-first" ? "month-first" : "day-first");
+
+/**
+ * The dates of one table, for one pass over its rows (the hook of the dates area, TOOLS-2):
+ * - `start` is told what the request does with the columns (filters, groups by a part of a date,
+ *   min and max, groups in the order of their keys), once the header is known;
+ * - `observe` sees every row of the table, before filters and total rows, hidden rows included, to
+ *   count what each column proves;
+ * - `fileLine` sees the rows of the file's other tables, for what the rest of the file proves;
+ * - `groupKey` gives the key a row is grouped under by a part of a date (ISO: 2026, 2026-03, 2026-03-14);
+ * - `compare` and `compareCells` order a cell against a filter's value, or another cell, as dates;
+ * - `extreme` gives the ISO text a `min` or `max` of dates compares; `sortKey` the key of a group;
+ * - `rescan` asks for one more pass, once, when the order decided for a column differs from the one
+ *   the pass read its ambiguous values in;
  * - `report` says what the result tells.
- * Today it does what 0.99.14 did: ISO dates only, compared as text, and never a second pass.
- * New in 0.99.15.
+ *
+ * The order of a column, decided once all its rows are seen:
+ * 1. the `date_order` argument (`basis: "argument"`), else the order given at ingest
+ *    (`basis: "forced"`): inference off, and cells that fit only the other order are no dates
+ *    (`values_not_dates`);
+ * 2. the column's own proof (`basis: "column"`). Proofs of both orders: `order: "conflict"`, each
+ *    proof cell read the only way it fits, and the ambiguous ones by the order most proofs show
+ *    (decision 7); as many of each: by the fallback (`tie`);
+ * 3. else what the other date columns of the table prove (`basis: "table"`), else what the rest of
+ *    the file proves, its other tables and a workbook's custom date formats (`basis: "file"`). When
+ *    those prove opposite orders, none is borrowed: the fallback, with `borrow_conflict`;
+ * 4. else the fallback (`LargeFilesOptions.dateOrder`, day first by default), `assumed: true`.
+ * The first pass reads ambiguous values in the order given, else the fallback; a second pass, never
+ * a third, rereads them when a column used decides otherwise. New in 0.99.15.
  */
 export class TableDates {
-  constructor(readonly settings: DateSettings, readonly previous?: TableDates) {}
+  /** What each column proves, by its index: shared with a second pass, which counts nothing again. */
+  private readonly columns: Array<ColumnEvidence | undefined>;
+  /** What the rest of the file proves: its other tables, and a workbook's custom date formats. */
+  private readonly file: { day: number; month: number };
+  private readonly decisions: Map<number, Decision>;
+  /** Filter values read, by column and value. */
+  private readonly values = new Map<string, DateReading | null>();
+  private plan: DatesPlan | undefined;
+  /** The columns the request may use as dates. Empty: this pass has nothing to do with dates. */
+  private readonly used = new Set<number>();
 
-  /** Sees a row of the table before its filters (and its total rows too). */
-  observe(_row: TableRow): void {}
-
-  /** The value a cell is grouped under for a part of its date: the cell itself when it is not an ISO date. */
-  groupKey(cell: string, part: DatePart, _column: number): string {
-    const date = ISO_DATE.exec(cell.trim());
-    if (!date) return cell;
-    return part === "year" ? date[1]! : part === "month" ? `${date[1]}-${date[2]}` : `${date[1]}-${date[2]}-${date[3]}`;
+  constructor(readonly settings: DateSettings, readonly previous?: TableDates) {
+    this.columns = previous ? previous.columns : [];
+    this.file = previous ? previous.file : { day: 0, month: 0 };
+    this.decisions = previous ? previous.decisions : new Map();
   }
 
   /**
-   * The order of a cell against a filter's value as dates (-1, 0 or 1), or undefined to compare
-   * them as numbers or text. Today undefined: ISO dates compare as text, which orders them.
+   * Whether a request may use dates, before its table's header is known: a filter whose value reads
+   * as a date or may name a column, a group by a part of a date, a `min` or `max`, or groups in the
+   * order of their keys. Only then are the file's other tables looked at (`fileLine`).
    */
-  compare(_cell: string, _value: string, _column: number): number | undefined {
+  static mayUse(request: AggregateRequest): boolean {
+    if ((request.filters ?? []).some((filter) => {
+      const value = filter.value === undefined || filter.value === null ? "" : String(filter.value);
+      return readDate(value) !== undefined || ([">", ">=", "<", "<="].includes(filter.op) && !/^[\s\d.,+-]*$/.test(value));
+    })) return true;
+    if ((request.groupBy ?? []).some((column) => /:(?:year|month|day)\s*$/i.test(String(column)))) return true;
+    if ((request.metrics ?? []).some((metric) => /^\s*(?:min|max)\s*:/i.test(String(metric)))) return true;
+    return request.orderBy === "key" && (request.groupBy?.length ?? 0) > 0;
+  }
+
+  /**
+   * The hook that sees the rows of the file's other tables, for a first pass of a request that may
+   * use dates in a file of more than one table; undefined otherwise.
+   */
+  fileHook(request: AggregateRequest, kind: TableKind): ((text: string) => void) | undefined {
+    if (this.previous || kind === "csv" || !TableDates.mayUse(request)) return undefined;
+    return (text) => this.fileLine(text);
+  }
+
+  /** Told, once the header is known, what the request does with the columns that may be dates. */
+  start(plan: DatesPlan): void {
+    this.plan = plan;
+    for (const filter of plan.filters) {
+      if (filter.against !== undefined) {
+        this.used.add(filter.column);
+        this.used.add(filter.against);
+      } else if (readDate(filter.value) !== undefined) {
+        this.used.add(filter.column);
+      }
+    }
+    for (const column of [...plan.parts, ...plan.extremes, ...plan.keyed]) this.used.add(column);
+  }
+
+  /** Sees a row of the table before its filters (and its total rows too): what each column proves. */
+  observe(row: TableRow): void {
+    if (this.previous || this.used.size === 0) return;
+    const cells = row.cells;
+    for (let index = 0; index < cells.length; index++) {
+      const text = cells[index]!;
+      if (text === "") continue;
+      let evidence = this.columns[index];
+      if (!evidence) evidence = this.columns[index] = new ColumnEvidence();
+      if (evidence.dateless) continue;
+      evidence.seen++;
+      const reading = evidence.read(text);
+      if (reading) evidence.count(reading, row.line);
+      else if (evidence.dated === 0 && evidence.seen >= DATELESS_AFTER && !this.used.has(index)) evidence.dateless = true;
+    }
+  }
+
+  /** Sees a row of another table of the file: the dates it holds that fit only one order. */
+  fileLine(text: string): void {
+    if (this.previous) return;
+    DATE_IN_TEXT.lastIndex = 0;
+    for (let match = DATE_IN_TEXT.exec(text); match; match = DATE_IN_TEXT.exec(text)) {
+      const kind = readDate(match[0])?.kind;
+      if (kind === "day") this.file.day++;
+      else if (kind === "month") this.file.month++;
+    }
+  }
+
+  /** The order given for the call or the file, which turns inference off. */
+  private get strict(): DateOrder | undefined {
+    return this.settings.asked ?? this.settings.forced;
+  }
+
+  /** The order this pass reads a column's ambiguous values in: the one decided, in a second pass. */
+  private orderOf(column: number): DateOrder {
+    if (this.previous) return this.decide(column).readAs;
+    return this.strict ?? this.settings.fallback;
+  }
+
+  /** The order of a column, decided from everything the first pass saw (see the class). */
+  private decide(column: number): Decision {
+    const known = this.decisions.get(column);
+    if (known) return known;
+    const decision = this.decideNow(column);
+    this.decisions.set(column, decision);
+    return decision;
+  }
+
+  private decideNow(column: number): Decision {
+    const { asked, forced, fallback } = this.settings;
+    if (asked) return { order: asked, readAs: asked, basis: "argument", assumed: false, strict: asked };
+    if (forced) return { order: forced, readAs: forced, basis: "forced", assumed: false, strict: forced };
+    const own = this.columns[column];
+    const day = own?.day ?? 0;
+    const month = own?.month ?? 0;
+    if (day > 0 && month > 0) {
+      if (day === month) return { order: "conflict", readAs: fallback, basis: "fallback", assumed: true, tie: true };
+      return { order: "conflict", readAs: day > month ? "day-first" : "month-first", basis: "column", assumed: false };
+    }
+    if (day > 0) return { order: "day-first", readAs: "day-first", basis: "column", assumed: false };
+    if (month > 0) return { order: "month-first", readAs: "month-first", basis: "column", assumed: false };
+    // No proof of its own: what the other date columns of the table prove, else the rest of the file.
+    let tableDay = 0;
+    let tableMonth = 0;
+    this.columns.forEach((evidence, index) => {
+      if (!evidence || index === column) return;
+      tableDay += evidence.day;
+      tableMonth += evidence.month;
+    });
+    const borrowed = this.borrow("table", tableDay, tableMonth) ?? this.borrow("file", this.file.day + (this.settings.formats?.dayFirst ?? 0), this.file.month + (this.settings.formats?.monthFirst ?? 0));
+    return borrowed ?? { order: fallback, readAs: fallback, basis: "fallback", assumed: true };
+  }
+
+  /** The order proofs elsewhere lend, undefined when they prove none, or the fallback when they prove both (guardrail 2). */
+  private borrow(from: "table" | "file", day: number, month: number): Decision | undefined {
+    if (day > 0 && month > 0) {
+      const fallback = this.settings.fallback;
+      return { order: fallback, readAs: fallback, basis: "fallback", assumed: true, borrowConflict: { from, day, month } };
+    }
+    if (day > 0) return { order: "day-first", readAs: "day-first", basis: from, assumed: false };
+    if (month > 0) return { order: "month-first", readAs: "month-first", basis: from, assumed: false };
     return undefined;
   }
 
-  /** The text a `min` or `max` of dates compares for a cell that is not a number, or undefined when it is no date. */
-  extreme(raw: string, _column: number): string | undefined {
-    const text = raw.trim();
-    return ISO_DATE.test(text) ? text : undefined;
+  /** A cell of a column read as a date in this pass: its seconds and whether it has a time, or undefined. */
+  private cellDate(cell: string, column: number): { at: number; timed: boolean } | undefined {
+    const evidence = this.columns[column];
+    const reading = evidence ? evidence.read(cell) : readDate(cell);
+    if (!reading) return undefined;
+    const at = this.readingIn(reading, column);
+    return at === undefined ? undefined : { at, timed: reading.timed };
   }
 
-  /** True when the rows must be read once more, with the orders this pass found. Never today. */
+  /**
+   * A reading in a column's order: ambiguous values in the order of the pass; a proof the only way it
+   * fits, unless an order was given, which it does not fit (then it is no date).
+   */
+  private readingIn(reading: DateReading, column: number): number | undefined {
+    if (reading.kind === "both") return readIn(reading, this.orderOf(column));
+    const strict = this.strict;
+    if (strict && (reading.kind === "day" || reading.kind === "month")) return readIn(reading, strict);
+    return reading.dayFirst ?? reading.monthFirst;
+  }
+
+  /** A filter's value read as a date for a column, memoized by both. */
+  private valueReading(value: string, column: number): DateReading | undefined {
+    const key = `${column}\u0000${value}`;
+    const known = this.values.get(key);
+    if (known !== undefined) return known ?? undefined;
+    const reading = readDate(value);
+    if (this.values.size < MEMO_VALUES) this.values.set(key, reading ?? null);
+    return reading;
+  }
+
+  /** The keys of groups by a part of a date, by column and part, then by cell: the order is the same for the whole pass. */
+  private readonly keys = new Map<string, Map<string, string>>();
+
+  /** The value a cell is grouped under for a part of its date (ISO), or the cell itself when it is no date. */
+  groupKey(cell: string, part: DatePart, column: number): string {
+    const name = `${column}:${part}`;
+    let keys = this.keys.get(name);
+    if (!keys) this.keys.set(name, keys = new Map());
+    const known = keys.get(cell);
+    if (known !== undefined) return known;
+    const date = this.cellDate(cell, column);
+    let key = cell;
+    if (date) {
+      const iso = isoText(date.at, false);
+      key = part === "year" ? iso.slice(0, 4) : part === "month" ? iso.slice(0, 7) : iso;
+    }
+    if (keys.size < MEMO_VALUES) keys.set(cell, key);
+    return key;
+  }
+
+  /**
+   * The order of a cell against a filter's value as dates (-1, 0 or 1), null when the value is a
+   * date and the cell is not (it matches only `!=`), or undefined when the value is no date (then
+   * they compare as numbers or text). A date alone is the whole day: against 2026-03-31, a cell of
+   * 2026-03-31 17:30 is 0 (inside), so `<=` keeps it and `>` does not. A cell of a date alone
+   * against a value with a time counts from the day's start.
+   */
+  compare(cell: string, value: string, column: number): number | null | undefined {
+    const reading = this.valueReading(value, column);
+    if (!reading) return undefined;
+    const wanted = this.readingIn(reading, column);
+    if (wanted === undefined) return undefined;
+    const date = this.cellDate(cell, column);
+    if (!date) return null;
+    if (reading.timed) return Math.sign(date.at - wanted);
+    return date.at < wanted ? -1 : date.at >= wanted + 86_400 ? 1 : 0;
+  }
+
+  /** The order of two cells of a row as dates (a filter whose value names a column), or undefined when either is no date. */
+  compareCells(left: string, leftColumn: number, right: string, rightColumn: number): number | undefined {
+    const a = this.cellDate(left, leftColumn);
+    const b = a && this.cellDate(right, rightColumn);
+    return a && b ? Math.sign(a.at - b.at) : undefined;
+  }
+
+  /** The ISO text a `min` or `max` of dates compares for a cell that is not a number, or undefined when it is no date. */
+  extreme(raw: string, column: number): string | undefined {
+    const date = this.cellDate(raw, column);
+    return date ? isoText(date.at, date.timed) : undefined;
+  }
+
+  /** The key a group of a column is sorted by when the groups are in the order of their keys: ISO for a date. */
+  sortKey(value: string, column: number): string | undefined {
+    const date = this.cellDate(value, column);
+    return date ? isoText(date.at, date.timed) : undefined;
+  }
+
+  /** Whether a column holds values written day and month first. */
+  private hasDayMonth(column: number): boolean {
+    const evidence = this.columns[column];
+    return evidence !== undefined && evidence.day + evidence.month + evidence.both > 0;
+  }
+
+  /**
+   * True when the rows must be read once more: a column used reads its ambiguous values (cells, or
+   * a filter's value) in another order than the one decided. Never in a second pass.
+   */
   rescan(): boolean {
+    if (this.previous || this.used.size === 0 || this.strict) return false;
+    const tentative = this.settings.fallback;
+    const ambiguousValue = new Set(this.plan!.filters.flatMap((filter) => (filter.against === undefined && readDate(filter.value)?.kind === "both" ? [filter.column] : [])));
+    for (const column of this.used) {
+      if ((this.columns[column]?.both ?? 0) === 0 && !ambiguousValue.has(column)) continue;
+      if (this.decide(column).readAs !== tentative) return true;
+    }
     return false;
   }
 
-  /** What the result says of the dates, or undefined when there is nothing to say. */
+  /** What the result says of the dates, or undefined when no column used holds dates written day and month first. */
   report(): DatesReport | undefined {
-    return undefined;
+    const plan = this.plan;
+    if (!plan || this.used.size === 0) return undefined;
+    const names = new Map<number, string>();
+    const nameOf = (column: number) => {
+      let name = names.get(column);
+      if (name === undefined) {
+        const given = plan.header[column] ?? columnLetter(column + 1);
+        name = plan.header.indexOf(given) === column ? given : `${given} (${columnLetter(column + 1)})`;
+        names.set(column, name);
+      }
+      return name;
+    };
+    const columns: Record<string, DateColumnReport> = {};
+    const notes: string[] = [];
+    for (const column of [...this.used].sort((a, b) => a - b)) {
+      if (!this.hasDayMonth(column)) continue;
+      const evidence = this.columns[column]!;
+      const decision = this.decide(column);
+      const name = nameOf(column);
+      const misfits = decision.strict === "day-first" ? { cells: evidence.month, lines: evidence.monthLines } : decision.strict === "month-first" ? { cells: evidence.day, lines: evidence.dayLines } : undefined;
+      columns[name] = {
+        order: decision.order,
+        ambiguous_read_as: decision.readAs,
+        basis: decision.basis,
+        proof_cells: evidence.day + evidence.month,
+        ambiguous_cells: evidence.both,
+        ...(evidence.day > 0 ? { day_first: { cells: evidence.day, lines: [...evidence.dayLines] } } : {}),
+        ...(evidence.month > 0 ? { month_first: { cells: evidence.month, lines: [...evidence.monthLines] } } : {}),
+        assumed: decision.assumed,
+        ...(decision.tie ? { tie: true as const } : {}),
+        ...(decision.borrowConflict ? { borrow_conflict: { from: decision.borrowConflict.from, day_first_cells: decision.borrowConflict.day, month_first_cells: decision.borrowConflict.month } } : {}),
+        ...(evidence.twoDigitYears > 0 ? { two_digit_years: evidence.twoDigitYears } : {}),
+        ...(misfits && misfits.cells > 0 ? { values_not_dates: { cells: misfits.cells, lines: [...misfits.lines] } } : {}),
+      };
+      const note = noteOf(name, decision, evidence);
+      if (note) notes.push(note);
+    }
+    const filters: DateFilterEcho[] = [];
+    for (const filter of plan.filters) {
+      if (filter.against !== undefined) continue;
+      const reading = readDate(filter.value);
+      if (!reading || reading.kind === "iso") continue;
+      filters.push(this.echo(filter, reading, nameOf(filter.column)));
+    }
+    if (Object.keys(columns).length === 0 && filters.length === 0) return undefined;
+    return { columns, filters, ...(notes.length > 0 ? { note: notes.join(" ") } : {}) };
+  }
+
+  /** How a filter's value written day and month first was read (R4). */
+  private echo(filter: DatesPlan["filters"][number], reading: DateReading, column: string): DateFilterEcho {
+    const decision = this.decide(filter.column);
+    const at = this.readingIn(reading, filter.column);
+    const base = { column, op: filter.op, value: filter.value };
+    if (at === undefined) {
+      const fits = reading.kind === "day" ? "day-first" : "month-first";
+      return { ...base, read_as: null, how: `only ${fits} fits, not the order ${decision.strict} given: compared as text` };
+    }
+    const read_as = isoText(at, reading.timed);
+    if (reading.kind === "same") return { ...base, read_as, how: "the same date either way" };
+    if (reading.kind !== "both") return { ...base, read_as, how: `only ${reading.kind === "day" ? "day-first" : "month-first"} fits` };
+    const order = decision.readAs;
+    const how = decision.basis === "argument" ? `${order}, as date_order says`
+      : decision.basis === "forced" ? `${order}, the order the file was uploaded with`
+        : decision.basis === "column" ? (decision.order === "conflict" ? `${order}, as most of the column's dates prove` : `${order}, as the column's dates prove`)
+          : decision.basis === "table" ? `${order}, as the table's other date columns prove`
+            : decision.basis === "file" ? `${order}, as the file's other dates prove`
+              : `${order}, the default: no date of the column shows the order`;
+    return { ...base, read_as, how };
   }
 }
 
-/** The fields of the tool's result that say how the dates of the table were read (`TableDates.report`). None today. */
-export function datesResultFields(_report: DatesReport | undefined): Record<string, unknown> {
-  return {};
+/** The one sentence the result says of a column whose order was assumed, or is in conflict; undefined otherwise. */
+function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
+  const column = JSON.stringify(name);
+  if (decision.order === "conflict" && !decision.tie) {
+    return `Column ${column} mixes date orders: ${evidence.day} ${evidence.day === 1 ? "cell fits" : "cells fit"} only day/month and ${evidence.month} only month/day, each read the only way it fits, and the ${evidence.both} that fit both were read ${words(decision.readAs)}, as most proofs show; if the answer depends on them, say so.`;
+  }
+  if (decision.tie) {
+    return `Column ${column} has as many cells that fit only day/month as only month/day (${evidence.day} each), so the ${evidence.both} that fit both were read ${words(decision.readAs)}, the default; say so in your answer if it depends on them.`;
+  }
+  if (!decision.assumed || evidence.both === 0) return undefined;
+  if (decision.borrowConflict) {
+    const where = decision.borrowConflict.from === "table" ? "the other date columns of this table" : "the other dates of this file";
+    return `No cell of ${column} shows whether it is day/month or month/day, and ${where} prove both orders, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
+  }
+  return `No date of ${column} or of this file shows whether it is day/month or month/day, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
+}
+
+/** The fields of the tool's result that say how the dates of the table were read (`TableDates.report`): none for a table with no such dates. */
+export function datesResultFields(report: DatesReport | undefined): Record<string, unknown> {
+  if (!report) return {};
+  return {
+    ...(Object.keys(report.columns).length > 0 ? { date_order: report.columns } : {}),
+    ...(report.filters.length > 0 ? { date_filters: report.filters } : {}),
+    ...(report.note ? { date_note: report.note } : {}),
+  };
 }

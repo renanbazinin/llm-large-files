@@ -1,5 +1,5 @@
 // The fields of `DocumentMeta` that 0.99.15's extractors fill (`partial`, `filledCells`,
-// `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`): their caps, how what an extractor
+// `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`, `dateFormats`): their caps, how what an extractor
 // returns is checked, and how its lines become lines of the stored text. Declared once here, so
 // that each area fills its own field and none edits the plumbing. New in 0.99.15.
 import type { CellList, DocumentMeta, ExtractedText, PartialRead, TableJoin, TotalHint } from "./types.js";
@@ -14,7 +14,7 @@ export const MAX_PARTIAL_PARTS = 4_096;
 const MAX_CELL_INDEX = 16_383;
 
 /** The fields an extractor may return besides its text, by the name they keep in the metadata. */
-export const EXTRACTED_META_FIELDS = ["partial", "filledCells", "totalHints", "tableJoins", "runningLines", "textNumberCells", "formulaZeros"] as const satisfies ReadonlyArray<keyof ExtractedText & keyof DocumentMeta>;
+export const EXTRACTED_META_FIELDS = ["partial", "filledCells", "totalHints", "tableJoins", "runningLines", "textNumberCells", "formulaZeros", "dateFormats"] as const satisfies ReadonlyArray<keyof ExtractedText & keyof DocumentMeta>;
 
 /** Those fields, as an extractor returns them: lines of its text, before lines are split. */
 export type ExtractedMetaFields = Pick<ExtractedText, (typeof EXTRACTED_META_FIELDS)[number]>;
@@ -82,6 +82,14 @@ function partialOf(given: unknown): PartialRead | undefined {
   return { sheets: kept };
 }
 
+/** A workbook's custom date formats by order (`dateFormats`): two counts, not both 0. */
+function dateFormatsOf(given: unknown): DocumentMeta["dateFormats"] {
+  if (typeof given !== "object" || given === null) return undefined;
+  const { dayFirst, monthFirst } = given as { dayFirst?: unknown; monthFirst?: unknown };
+  if (!isCount(dayFirst) || !isCount(monthFirst) || dayFirst + monthFirst === 0) return undefined;
+  return { dayFirst, monthFirst };
+}
+
 /**
  * The fields an extractor returned besides its text, checked: a field of another shape is left out
  * whole (an extractor of your own may return anything), and the lists are cut to their caps.
@@ -95,6 +103,7 @@ export function extractedMetaFields(extracted: ExtractedText): ExtractedMetaFiel
   const runningLines = lineListOf(extracted.runningLines);
   const textNumberCells = cellListOf(extracted.textNumberCells);
   const formulaZeros = cellListOf(extracted.formulaZeros);
+  const dateFormats = dateFormatsOf(extracted.dateFormats);
   return {
     ...(partial ? { partial } : {}),
     ...(filledCells ? { filledCells } : {}),
@@ -103,10 +112,11 @@ export function extractedMetaFields(extracted: ExtractedText): ExtractedMetaFiel
     ...(runningLines ? { runningLines } : {}),
     ...(textNumberCells ? { textNumberCells } : {}),
     ...(formulaZeros ? { formulaZeros } : {}),
+    ...(dateFormats ? { dateFormats } : {}),
   };
 }
 
-/** Whether any of the fields holds a line of the text (all but `partial`). */
+/** Whether any of the fields holds a line of the text (all but `partial` and `dateFormats`). */
 export const holdsLines = (fields: ExtractedMetaFields): boolean => fields.filledCells !== undefined || fields.totalHints !== undefined || fields.tableJoins !== undefined || fields.runningLines !== undefined || fields.textNumberCells !== undefined || fields.formulaZeros !== undefined;
 
 /**
@@ -134,19 +144,20 @@ export function storedLineOf(continued: readonly number[] | undefined): (line: n
  * The fields as the metadata keeps them, their lines moved to lines of the stored text. Those that
  * hold lines are left out when where the lines went is not known: the text cleaned did not keep the
  * extracted lines (`keptLines` false), or lines were split and their pieces were too many to list
- * (`wrapped` above 0, `continued` absent). `partial` holds no line, and is kept.
+ * (`wrapped` above 0, `continued` absent). `partial` and `dateFormats` hold no line, and are kept.
  */
 export function storedMetaFields(fields: ExtractedMetaFields, where: { keptLines: boolean | undefined; wrapped: number; continued: readonly number[] | undefined }): ExtractedMetaFields {
-  const { partial, ...lined } = fields;
+  const { partial, dateFormats, ...lined } = fields;
+  const unlined = { ...(partial ? { partial } : {}), ...(dateFormats ? { dateFormats } : {}) };
   const known = where.keptLines !== false && (where.wrapped === 0 || where.continued !== undefined);
-  if (!known || !holdsLines(fields)) return partial ? { partial } : {};
+  if (!known || !holdsLines(fields)) return unlined;
   const at = storedLineOf(where.continued);
   const cells = (list: CellList | undefined): CellList | undefined => list && { cells: list.cells.map(([line, column]) => [at(line), column]), total: list.total };
   const filledCells = cells(lined.filledCells);
   const textNumberCells = cells(lined.textNumberCells);
   const formulaZeros = cells(lined.formulaZeros);
   return {
-    ...(partial ? { partial } : {}),
+    ...unlined,
     ...(filledCells ? { filledCells } : {}),
     ...(lined.totalHints ? { totalHints: lined.totalHints.map((hint) => ({ ...hint, line: at(hint.line) })) } : {}),
     ...(lined.tableJoins ? { tableJoins: lined.tableJoins.map((join) => ({ ...join, lines: [at(join.lines[0]), at(join.lines[1])] as [number, number] })) } : {}),

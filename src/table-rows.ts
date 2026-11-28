@@ -522,9 +522,11 @@ export type TablesRead = { kind: TableKind; tables: number; title: string; repor
  * separator is found from its first 20 lines that are not blank, and a quoted field may hold line
  * breaks, up to `MAX_RECORD_LINES` lines a record.
  */
-export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: { joins?: TableJoins | undefined } = {}, signal?: AbortSignal): Promise<TablesRead> {
+export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: { joins?: TableJoins | undefined; elsewhere?: ((text: string) => void) | undefined } = {}, signal?: AbortSignal): Promise<TablesRead> {
   const kind = tableKindOf(source.meta.format);
   const joins = hooks.joins;
+  /** The rows of the tables not chosen, as text: what the rest of the file proves about dates (TOOLS-2). */
+  const elsewhere = hooks.elsewhere;
   let tableNumber = 0;
   let chosenTitle = "";
   let chosen = false;
@@ -556,7 +558,11 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       chosen = sink.open() && chooseTable(wanted, tableNumber, `table ${tableNumber}`);
       if (chosen) chosenTitle = `table ${tableNumber}`;
     }
-    if (!chosen || SEPARATOR_ROW.test(trimmed)) return;
+    if (!chosen) {
+      elsewhere?.(trimmed);
+      return;
+    }
+    if (SEPARATOR_ROW.test(trimmed)) return;
     sink.row({ cells: pipeCells(trimmed), line });
   };
 
@@ -578,14 +584,21 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       }
       return;
     }
-    if (tableNumber !== chosenSheet) return;
+    if (tableNumber !== chosenSheet) {
+      // The rows of the other sheets: what the rest of the file proves about dates (TOOLS-2).
+      if (elsewhere && text.startsWith("Row ")) elsewhere(text);
+      return;
+    }
     // The sheet's autoFilter, written after its rows: the columns it filters by (TXT-5).
     if (text.startsWith("AutoFilter: ")) {
       const by = / filtering by columns? (.+)$/.exec(text);
       if (by) filtering = by[1];
       return;
     }
-    if (!chosen) return;
+    if (!chosen) {
+      if (elsewhere && text.startsWith("Row ")) elsewhere(text);
+      return;
+    }
     const row = sheetRowOf(text);
     if (row) sink.row({ cells: pipeCells(row.cells), line, sheetRow: row.row, ...(row.hidden ? { hidden: true } : {}) });
   };

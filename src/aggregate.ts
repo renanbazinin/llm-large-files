@@ -210,6 +210,14 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     });
     notNumbers = metrics.map(() => 0);
     visible = new VisibleRows(metrics);
+    // What the request does with columns that may hold dates (TOOLS-2).
+    dates.start({
+      header: columns,
+      filters: filters.map((filter) => ({ column: filter.column.index, op: filter.op, value: filter.value, ...(filter.against ? { against: filter.against.index } : {}) })),
+      parts: groupColumns.flatMap((column) => (column.datePart ? [column.index] : [])),
+      extremes: metrics.flatMap((metric) => ((metric.op === "min" || metric.op === "max") && metric.column ? [metric.column.index] : [])),
+      keyed: request.orderBy === "key" ? groupColumns.flatMap((column) => (column.datePart ? [] : [column.index])) : [],
+    });
     totals = createTotalsClassifier({
       meta: source.meta,
       kind,
@@ -372,7 +380,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     end: () => {
       if (!header && pending.length > 0) decideHeader();
     },
-  }, { joins }, signal);
+  }, { joins, elsewhere: dates.fileHook(request, kind) }, signal);
   const tableNumber = read.tables;
   // A table that ended before its header was decided (no row of data, fewer than 20 rows).
   if (!header && pending.length > 0) decideHeader();
@@ -404,7 +412,10 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     return typeof value === "number" ? value : Number.NEGATIVE_INFINITY;
   };
   if (request.orderBy === "key") {
-    results.sort((left, right) => compareKeys(Object.values(left.key), Object.values(right.key)));
+    results.sort((left, right) => compareKeys(Object.values(left.key), Object.values(right.key), (value, index) => {
+      const column = groupColumns[index];
+      return column && !column.datePart ? dates.sortKey(value, column.index) : undefined;
+    }));
   } else {
     results.sort((left, right) => valueOf(right) - valueOf(left) || (left.lines[0] ?? 0) - (right.lines[0] ?? 0));
   }
@@ -439,11 +450,20 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   };
 }
 
-/** Group keys in order: numbers as numbers, the rest as text. */
-function compareKeys(left: string[], right: string[]): number {
+/**
+ * Group keys in order: dates in time order (`dateKey`, the ISO text of a key that is a date, since
+ * 0.99.15), numbers as numbers, the rest as text.
+ */
+function compareKeys(left: string[], right: string[], dateKey?: (value: string, index: number) => string | undefined): number {
   for (let index = 0; index < Math.max(left.length, right.length); index++) {
     const a = left[index] ?? "";
     const b = right[index] ?? "";
+    const dateA = dateKey?.(a, index);
+    const dateB = dateA === undefined ? undefined : dateKey?.(b, index);
+    if (dateA !== undefined && dateB !== undefined) {
+      if (dateA !== dateB) return dateA < dateB ? -1 : 1;
+      continue;
+    }
     const x = parseNumber(a);
     const y = parseNumber(b);
     const order = x !== undefined && y !== undefined ? x - y : valueKey(a) < valueKey(b) ? -1 : valueKey(a) > valueKey(b) ? 1 : 0;
