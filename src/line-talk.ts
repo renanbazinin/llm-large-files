@@ -20,7 +20,7 @@ const FORMS: Array<{ word: "L" | "line" | "row" | "שורה" | "copy"; pattern: 
 ];
 const normalized = (text: string) => text.normalize("NFC").replace(/[‎‏‪-‮֑-ׇ]/g, "").replace(/(?<=\d),(?=\d{3})/g, "");
 /** The cells of a line that name something: a number of 2 digits or more, or several words. */
-const cellsOf = (line: string | undefined) => (line ?? "").replace(/^Row \d+:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
+const cellsOf = (line: string | undefined) => (line ?? "").replace(/^Row \d+(?: \(hidden\))?:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
 
 type Kind = keyof LineTalk["left"]["harmless"] | keyof LineTalk["left"]["harmful"];
 

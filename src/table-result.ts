@@ -1,0 +1,79 @@
+// The result of an `aggregate_table` call as the model gets it, from what `aggregateTable` read.
+// Moved here from src/tools.ts in 0.99.15 with no change of a byte: the fields of 0.99.14 come
+// first, in their order, then the fields of each area, each only when it has something to say, in
+// a fixed order, then the note, the groups and how to cite them. Each area writes its fields in its
+// own file (`totalsResultFields` in src/table-totals.ts and so on), and none edits this one.
+import type { AggregateRequest, AggregateResult } from "./aggregate.js";
+import { MAX_GROUP_KEYS } from "./groups.js";
+import { datesResultFields } from "./table-dates.js";
+import { joinsResultFields } from "./table-joins.js";
+import { numbersResultFields } from "./table-numbers.js";
+import { rowsResultFields } from "./table-rows.js";
+import { totalsResultFields } from "./table-totals.js";
+import { olderTextNote } from "./text-versions.js";
+import type { DocumentMeta, ToolResult } from "./types.js";
+
+/** The most columns a result names; past them, "… N more". */
+const SHOWN_COLUMNS = 60;
+
+/**
+ * The fields of the result that the areas of 0.99.15 add, in this order: total rows, numbers,
+ * dates, rows (split, hidden, a file read in part), PDF tables joined across pages, then the note
+ * that the file was read by an older version of the library (decision 10). Empty when none has
+ * anything to say, as for every table 0.99.14 read.
+ */
+export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<string, unknown> {
+  const older = olderTextNote(meta);
+  return {
+    ...totalsResultFields(result.totals),
+    ...numbersResultFields(result.numbers),
+    ...datesResultFields(result.dates),
+    ...rowsResultFields(result.rows, meta),
+    ...joinsResultFields(result.joins),
+    ...(older ? { older_version_note: older } : {}),
+  };
+}
+
+/**
+ * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
+ * "groups"). `inline` is true for a document sent whole, whose result says how to cite its lines.
+ */
+export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean): ToolResult {
+  const groups = result.groups.map((group) => ({
+    ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
+    ...group.values,
+    ...(group.values.count === undefined ? { rows: group.count } : {}),
+    lines: group.lines,
+  }));
+  const shownColumns = result.columns.slice(0, SHOWN_COLUMNS);
+  const base = {
+    document: meta.name,
+    table: result.table,
+    ...(result.tables > 1 ? { tables_in_file: result.tables } : {}),
+    header_line: result.headerLine,
+    ...(result.headerRows !== 1 ? { header_rows: result.headerRows } : {}),
+    ...(result.title !== undefined ? { title: result.title } : {}),
+    columns: result.columns.length > shownColumns.length ? [...shownColumns, `… ${result.columns.length - shownColumns.length} more`] : shownColumns,
+    rows_read: result.rowsRead,
+    rows_matched: result.rowsMatched,
+    ...(result.totalGroups > 1 || (request.groupBy?.length ?? 0) > 0 ? { total_groups: result.totalGroups } : {}),
+    ...(result.otherRows > 0 ? { other_rows: result.otherRows, other_note: `Rows of groups past the first ${MAX_GROUP_KEYS.toLocaleString("en-US")} found.` } : {}),
+    ...(Object.keys(result.notNumbers).length > 0 ? { values_not_numbers: result.notNumbers, values_note: "Cells of these columns that are not numbers were left out of the metric." } : {}),
+    ...(result.repeatedHeaders > 0 ? { repeated_header_rows: result.repeatedHeaders } : {}),
+    ...(result.distinctCapped ? { distinct_note: "count_distinct stopped telling values apart after 1,000,000 in all: its counts are lower bounds. Filter, or group by fewer values." } : {}),
+    ...(result.irregularRows > 0 ? { irregular_rows: result.irregularRows, irregular_note: "Rows with values past the header's columns: check columns and header_rows." } : {}),
+    // A filter whose value named a column compared two cells of each row (since 0.10.0): said, so that no one takes it for a value.
+    ...(result.compared ? { filter_note: result.compared.map((one) => `Each row's ${JSON.stringify(one.column)} was compared with its own ${JSON.stringify(one.with)} (${one.op}), as the filter's value names that column.`).join(" ") } : {}),
+    ...areaFields(result, meta),
+  };
+  const note = groups.length < result.totalGroups
+    ? { note: `${groups.length} of the ${result.totalGroups} groups are shown, ${request.orderBy === "key" ? "in the order of their values" : "the largest first"}. Raise limit, or filter, for the others.` }
+    : {};
+  // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
+  // result says how to cite the lines it lists, with the file's name (since 0.10.0).
+  const firstLines = groups[0]?.lines ?? [];
+  const cite = inline && firstLines.length > 0
+    ? { cite: `Cite the lines listed in your answer, like (${meta.name} ${firstLines.map((line) => `L${line}`).join(", ")}).` }
+    : {};
+  return { ...base, ...note, groups, ...cite };
+}

@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
-import { aggregateSideOf, claimAround, deriveLocatorTables, locatorOfLine, locatorsOfRange, numberingOf, resolveCitation, type CitationToResolve, type LocatorTables } from "../src/locators.js";
+import { aggregateSideOf, claimAround, deriveLocatorTables, KNOWN_TEXT_VERSIONS, locatorOfLine, locatorsOfRange, numberingOf, resolveCitation, type CitationToResolve, type LocatorTables } from "../src/locators.js";
 import type { SourceLocator } from "../src/sources.js";
 import { buildTextIndex } from "../src/text-index.js";
+import { TEXT_VERSIONS } from "../src/text-versions.js";
 import type { DocumentMeta } from "../src/types.js";
 
 type Expect = { kind: string; sheet?: string; excelRow?: number; line?: number; headings?: string[]; clause?: string; slide?: number; notes?: boolean; page?: number };
@@ -95,8 +96,10 @@ const tablesOf = (id: string, mode: "v1" | "v2"): LocatorTables => {
 };
 
 describe("ingest records what locators need (0.99.14)", () => {
-  it("writes textVersion 1, the pieces of split lines, and a deck's real notes markers", () => {
-    for (const { meta } of Object.values(documents)) expect(meta.textVersion).toBe(1);
+  it("writes the textVersion of each format, the pieces of split lines, and a deck's real notes markers", () => {
+    // 0.99.15: XLSX, DOCX and PDF 2, the others 1.
+    for (const { meta } of Object.values(documents)) expect(meta.textVersion).toBe(TEXT_VERSIONS[meta.format]);
+    expect(documents["syn-book"]!.meta.textVersion).toBe(2);
     expect(documents["syn-long-row"]!.meta.lineSplits).toEqual([6]);
     expect(documents["syn-long-record"]!.meta.lineSplits).toEqual([4]);
     expect(documents["syn-events"]!.meta.lineSplits).toEqual([5, 6]);
@@ -139,9 +142,30 @@ describe("locatorOfLine against the ground truth", () => {
 
   it("a newer text version gives the sheet only", () => {
     const { meta, text } = documents["syn-book"]!;
-    const t = deriveLocatorTables({ meta: { ...meta, textVersion: 2 }, text });
+    const t = deriveLocatorTables({ meta: { ...meta, textVersion: KNOWN_TEXT_VERSIONS.xlsx + 1 }, text });
     const line = text.split("\n").findIndex((one) => one.startsWith("Row 8: | Center")) + 1;
     expect(locatorOfLine(t, line).locator).toEqual({ kind: "sheet", sheetIndex: 1, sheet: "Summary" });
+  });
+
+  it("knows every version ingest writes, so 0.99.15's text keeps exact rows (0.99.15)", () => {
+    expect(KNOWN_TEXT_VERSIONS).toEqual(TEXT_VERSIONS);
+    const { meta, text } = documents["syn-book"]!;
+    const line = text.split("\n").findIndex((one) => one.startsWith("Row 8: | Center")) + 1;
+    for (const textVersion of [1, 2]) {
+      expect(locatorOfLine(deriveLocatorTables({ meta: { ...meta, textVersion }, text }), line).locator).toEqual({ kind: "row", sheetIndex: 1, sheet: "Summary", row: 8 });
+    }
+  });
+
+  it("reads \"Row R (hidden):\" as row R of its sheet (TXT-5's text, 0.99.15)", () => {
+    const { meta, text } = documents["syn-book"]!;
+    const lines = text.split("\n");
+    const at = lines.findIndex((one) => one.startsWith("Row 8: | Center"));
+    const hidden = lines.map((one, index) => (index === at ? one.replace(/^Row 8: /, "Row 8 (hidden): ") : one)).join("\n");
+    const t = deriveLocatorTables({ meta: { ...meta, textVersion: 2 }, text: hidden });
+    expect(locatorOfLine(t, at + 1).locator).toEqual({ kind: "row", sheetIndex: 1, sheet: "Summary", row: 8 });
+    expect(t.sheetRows.get(1)?.get(8)).toBe(at + 1);
+    // And as a range: rows 8 to 9, the hidden row first.
+    expect(locatorsOfRange(t, at + 1, at + 2).locators).toEqual([{ kind: "row", sheetIndex: 1, sheet: "Summary", row: 8, toRow: 9 }]);
   });
 
   it("a range across two sheets gives one part per sheet; past the end is unresolved", () => {

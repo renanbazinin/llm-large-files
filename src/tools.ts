@@ -1,7 +1,10 @@
 import { TOOL_NAMES } from "./tool-names.js";
 import { DocumentTextError, safeErrorMessage } from "./errors.js";
 import { until } from "./http.js";
-import { aggregateTable, FILTER_OPS, MAX_SHOWN_GROUPS, type AggregateRequest, type FilterOp } from "./aggregate.js";
+import { aggregateTable, FILTER_OPS, MAX_SHOW_ROWS, MAX_SHOWN_GROUPS, type AggregateRequest, type FilterOp } from "./aggregate.js";
+import { DATE_ORDERS, dateOrderOf } from "./table-dates.js";
+import { aggregateToolResult } from "./table-result.js";
+import { olderTextNote } from "./text-versions.js";
 import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from "./groups.js";
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
@@ -13,7 +16,7 @@ import { estimateParts, formatBytes, outlineLines, REQUEST_BYTES_MARGIN } from "
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
-import type { Budget, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
+import type { Budget, DateOrder, DocumentMeta, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
 const DEFAULT_READ_LINES = 200;
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
@@ -558,6 +561,12 @@ async function locationsOf(document: DocumentSource, matches: LineMatch[]): Prom
   return { section: outline.length > 0 ? section : () => undefined, headers: [...headers].map(([line, text]) => ({ line, text })) };
 }
 
+/** `older_version_note` of a document whose text an older version of the library wrote (decision 10, since 0.99.15), or nothing. */
+function olderNote(meta: DocumentMeta): { older_version_note?: string } {
+  const note = olderTextNote(meta);
+  return note ? { older_version_note: note } : {};
+}
+
 /** A list of strings the model sent: an array, or one string (which a model sometimes sends for a list of one). */
 function stringList(value: unknown, name: string): string[] | undefined {
   if (value === undefined || value === null || value === "") return undefined;
@@ -588,7 +597,22 @@ export function aggregateRequest(args: Record<string, unknown>): AggregateReques
     orderBy: args.order_by === "key" ? "key" : "metric",
     limit: integer(args.limit, 50, 1, MAX_SHOWN_GROUPS),
     ...(args.header_rows !== undefined && args.header_rows !== null && args.header_rows !== "" ? { headerRows: integer(args.header_rows, 1, 0, 5) } : {}),
+    // Accepted since 0.99.15, not declared yet: each only when given, so a call without them keeps its key.
+    ...(given(args.include_total_rows) ? { includeTotalRows: flag(args.include_total_rows) } : {}),
+    ...(given(args.show_rows) ? { showRows: integer(args.show_rows, 0, 0, MAX_SHOW_ROWS) } : {}),
+    ...(given(args.join_pages) ? { joinPages: flag(args.join_pages) } : {}),
+    ...(given(args.date_order) ? { dateOrder: dateOrderArgument(args.date_order) } : {}),
   };
+}
+
+/** Whether the model gave an argument: not left out, null or empty, as a database gives a field that is not set. */
+const given = (value: unknown): boolean => value !== undefined && value !== null && value !== "";
+
+/** `date_order` as `aggregate_table` reads it: "day-first" or "month-first", in any case; another value is an error. */
+function dateOrderArgument(value: unknown): DateOrder {
+  const order = dateOrderOf(typeof value === "string" ? value.trim().toLowerCase() : value);
+  if (!order) throw new Error(`date_order must be ${DATE_ORDERS.map((name) => `"${name}"`).join(" or ")}.`);
+  return order;
 }
 
 const searchMode = (mode: unknown): "keywords" | "exact" | "regex" => (mode === "exact" || mode === "regex" ? mode : "keywords");
@@ -607,7 +631,7 @@ const rangeLine = (value: unknown): number | undefined => (value === undefined |
  * The arguments of a search that choose which lines it looks at and how it shows them, as the
  * search reads them. The search, its key and its label all read them here, so that they agree.
  */
-function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine?: number; order: "first" | "last"; groupBy?: GroupBy; wholeWord: boolean; caseSensitive: boolean } {
+function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine?: number; order: "first" | "last"; groupBy?: GroupBy; wholeWord: boolean; caseSensitive: boolean; includePrefixed?: boolean; allowPrefixes?: boolean } {
   const fromLine = rangeLine(args.from_line);
   const toLine = rangeLine(args.to_line);
   let groupBy: GroupBy | undefined;
@@ -623,6 +647,10 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
     ...(groupBy ? { groupBy } : {}),
     wholeWord: flag(args.whole_word),
     caseSensitive: flag(args.case_sensitive),
+    // Hebrew prefixes in whole-word search (TOOLS-6, decision 6), accepted since 0.99.15 and not
+    // declared yet: each only when given. Read by the hebrew-search area.
+    ...(given(args.include_prefixed) ? { includePrefixed: flag(args.include_prefixed) } : {}),
+    ...(given(args.allow_prefixes) ? { allowPrefixes: flag(args.allow_prefixes) } : {}),
   };
 }
 
@@ -658,7 +686,7 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
         sheets.push({ name: heading[1]! });
         continue;
       }
-      const row = /^Row (\d+): /.exec(text);
+      const row = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
       const sheet = sheets.at(-1);
       if (!row || !sheet) continue;
       const number = Number(row[1]);
@@ -701,11 +729,13 @@ export function toolCallKey(name: string, args: Record<string, unknown>): string
     } catch {
       return undefined;
     }
-    const { fromLine, toLine, order, groupBy, wholeWord, caseSensitive } = searchScope(args);
-    // The arguments of 0.8.0 are added only when given: a call without them has the key it had.
+    const { fromLine, toLine, order, groupBy, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
+    // The arguments of 0.8.0 are added only when given: a call without them has the key it had. So
+    // are those of 0.99.15.
     const scope = [
       ...(fromLine !== undefined || toLine !== undefined ? [fromLine ?? 1, toLine ?? null] : []),
       ...(mode !== "keywords" && (order === "last" || groupBy || wholeWord) ? [order, groupBy ?? null, mode === "exact" && wholeWord] : []),
+      ...(includePrefixed !== undefined || allowPrefixes !== undefined ? [{ includePrefixed: includePrefixed ?? null, allowPrefixes: allowPrefixes ?? null }] : []),
     ];
     return JSON.stringify(mode === "keywords"
       ? [name, id, args.query, mode, integer(args.max_results, 5, 1, 10), ...scope]
@@ -975,6 +1005,11 @@ export function createDocumentTools(options: {
    * 0.10.0.
    */
   inline?: readonly string[];
+  /**
+   * The order of day and month `aggregate_table` falls back on for a date column with no proof
+   * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
+   */
+  dateOrder?: DateOrder;
 }): ToolSet {
   const allowed = new Set(options.documentIds);
   const viewable = new Set(options.loadOriginal ? options.viewableIds ?? [] : []);
@@ -1276,6 +1311,8 @@ export function createDocumentTools(options: {
         // One line longer than the room: its text was cut, so the lines are not all shown.
         ...(cut ? { text_cut: true } : {}),
         ...(to < total ? { next_start_line: to + 1 } : { note: "End of file." }),
+        // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
+        ...olderNote(document.meta),
       };
       // Cut short of the range asked by the size limit: the way to all of the file, when there is
       // one. Left out when it would take the result past its cap.
@@ -1316,43 +1353,8 @@ export function createDocumentTools(options: {
       const limit = limitOf(limits);
       const document = await documentFor(args, signal);
       const request = aggregateRequest(args);
-      const result = await aggregateTable(document, request, signal);
-      const groups = result.groups.map((group) => ({
-        ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
-        ...group.values,
-        ...(group.values.count === undefined ? { rows: group.count } : {}),
-        lines: group.lines,
-      }));
-      const shownColumns = result.columns.slice(0, 60);
-      const base = {
-        document: document.meta.name,
-        table: result.table,
-        ...(result.tables > 1 ? { tables_in_file: result.tables } : {}),
-        header_line: result.headerLine,
-        ...(result.headerRows !== 1 ? { header_rows: result.headerRows } : {}),
-        ...(result.title !== undefined ? { title: result.title } : {}),
-        columns: result.columns.length > shownColumns.length ? [...shownColumns, `… ${result.columns.length - shownColumns.length} more`] : shownColumns,
-        rows_read: result.rowsRead,
-        rows_matched: result.rowsMatched,
-        ...(result.totalGroups > 1 || (request.groupBy?.length ?? 0) > 0 ? { total_groups: result.totalGroups } : {}),
-        ...(result.otherRows > 0 ? { other_rows: result.otherRows, other_note: `Rows of groups past the first ${MAX_GROUP_KEYS.toLocaleString("en-US")} found.` } : {}),
-        ...(Object.keys(result.notNumbers).length > 0 ? { values_not_numbers: result.notNumbers, values_note: "Cells of these columns that are not numbers were left out of the metric." } : {}),
-        ...(result.repeatedHeaders > 0 ? { repeated_header_rows: result.repeatedHeaders } : {}),
-        ...(result.distinctCapped ? { distinct_note: "count_distinct stopped telling values apart after 1,000,000 in all: its counts are lower bounds. Filter, or group by fewer values." } : {}),
-        ...(result.irregularRows > 0 ? { irregular_rows: result.irregularRows, irregular_note: "Rows with values past the header's columns: check columns and header_rows." } : {}),
-        // A filter whose value named a column compared two cells of each row (since 0.10.0): said, so that no one takes it for a value.
-        ...(result.compared ? { filter_note: result.compared.map((one) => `Each row's ${JSON.stringify(one.column)} was compared with its own ${JSON.stringify(one.with)} (${one.op}), as the filter's value names that column.`).join(" ") } : {}),
-      };
-      const note = groups.length < result.totalGroups
-        ? { note: `${groups.length} of the ${result.totalGroups} groups are shown, ${request.orderBy === "key" ? "in the order of their values" : "the largest first"}. Raise limit, or filter, for the others.` }
-        : {};
-      // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
-      // result says how to cite the lines it lists, with the file's name (since 0.10.0).
-      const firstLines = groups[0]?.lines ?? [];
-      const cite = inline.has(document.meta.id) && firstLines.length > 0
-        ? { cite: `Cite the lines listed in your answer, like (${document.meta.name} ${firstLines.map((line) => `L${line}`).join(", ")}).` }
-        : {};
-      return fit({ ...base, ...note, groups, ...cite }, "groups", limit);
+      const result = await aggregateTable(document, request, signal, { dateOrder: options.dateOrder ?? "day-first" });
+      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id)), "groups", limit);
     },
 
     async [TOOL_NAMES.analyze](args, limits, hooks, signal) {

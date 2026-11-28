@@ -39,7 +39,7 @@ type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number
 type SentLine = { text: string; redacted: boolean };
 
 const LINE_PREFIX = /^\s*(\d{1,9})\| ?(.*)$/;
-const ROW_PREFIX = /^Row \d+: /;
+const ROW_PREFIX = /^Row \d+(?: \(hidden\))?: /;
 
 export type SourceTrackerOptions = {
   documents: readonly DocumentMeta[];
