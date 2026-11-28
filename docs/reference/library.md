@@ -2063,6 +2063,7 @@ type ExtractedText = {
   totalHints?: TotalHint[];
   tableJoins?: TableJoin[];
   runningLines?: number[];
+  tableGaps?: number[];
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
@@ -2080,7 +2081,7 @@ type ExtractedText = {
 
 | `notesLines` | `number[] \| undefined` | A deck's speaker-notes markers: the line of `text`, from 1, of each `[Speaker notes]` line the extractor wrote before a slide's notes. Kept as `DocumentMeta.notesLines` when the stored text has the same lines. Read for a PPTX only. New in 0.99.14. |
 | `partial`, `filledCells`, `totalHints`, `textNumberCells`, `formulaZeros`, `dateFormats` | see [`DocumentMeta`](#documentmeta) | What the built-in XLSX extractor finds besides the text (`filledCells` also the DOCX one): what was not read, the cells filled from a merge, the rows marked as totals, the numbers stored as text, the formula zeros, the date formats. New in 0.99.15. |
-| `tableJoins`, `runningLines` | see [`DocumentMeta`](#documentmeta) | What the built-in PDF extractor finds besides the text: the tables that run on across pages, and the running headers and footers. New in 0.99.15. |
+| `tableJoins`, `runningLines`, `tableGaps` | see [`DocumentMeta`](#documentmeta) | What the built-in PDF extractor finds besides the text: the tables that run on across pages, the running headers and footers, and the table rows below a gap on their page. New in 0.99.15. |
 
 The fields of 0.99.15 give lines of `text`, from 1, and columns from 0 (the index of a cell in its
 row). `ingest` checks each (a field of another shape is dropped whole), caps it, and moves its lines
@@ -2129,7 +2130,7 @@ with the code of its words ([`ingestErrorCodeOf`](#ingesterrorcodeofmessage)):
 - `This DOCX does not contain word/document.xml.`, `This PPTX does not contain any slides.`, `This XLSX does not contain xl/workbook.xml.` and `This XLSX does not contain any sheets with cells.`
 - `This XLSX has more than 2,097,152 different texts, more than a workbook holds. It may be built to exhaust the server, so it is not read.`
 - `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`maxTextBytes`; `… than is read from one file.` past 32 million characters, or when its shared strings alone pass them; since 0.99.15 a workbook whose rows pass the limit is read in part, and this is said only when not one row fits)
-- `This XLSX has a part that unpacks to <n> MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` (new in 0.99.15, code `"too_much_text"`: the size the workbook's ZIP directory gives for its shared strings or a sheet, before any of it is unpacked; `… read from a file of its size.` when a small file's limit is lower than 128 MB)
+- `This XLSX has a part that unpacks to <n> MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` (new in 0.99.15, code `"too_much_text"`: the declared size, in UTF-8 bytes, that the workbook's ZIP directory gives for its shared strings or a sheet, before any of it is unpacked, against a limit that counts characters, so a part of Hebrew text declared a little over it is refused too; `… read from a file of its size.` when a small file's limit is lower than 128 MB)
 - `This DOCX unpacks to more than <n> MB, over 100 times its size. A file that grows that much is not read: it may be a zip bomb. Save it as text or PDF, and attach that.` (past the first 16 MB; `PPTX` for a presentation)
 - `This DOCX unpacks to more than 128 MB of XML, more than is read from one file. Save it as text or PDF, and attach that.`
 - `This PDF has <n> pages, more than the <m> read from one file. Split it, and attach the part you need.` (`maxPdfPages`, before any page is read)
@@ -2166,8 +2167,10 @@ fewer than 3 headings, when it finds 3 or more of these. Since 0.99.15 it also r
 `tableJoins`, the tables that run on from the bottom of a page to the top of the next, which
 `aggregate_table` reads as one ([PDF tables across pages](./tools.md#pdf-tables-across-pages)), and
 `runningLines`, the running headers and footers, which exact searches count apart
-([Running headers and footers](./tools.md#running-headers-and-footers)). The text itself is the
-same as in 0.99.14.
+([Running headers and footers](./tools.md#running-headers-and-footers)), and `tableGaps`, the
+table rows below a gap on their page, where `aggregate_table` starts a new table when the row
+repeats the header ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)),
+for a PDF of one page too. The text itself is the same as in 0.99.14.
 It throws the PDF messages listed under [`defaultExtractors`](#defaultextractors).
 
 ```ts
@@ -2307,6 +2310,7 @@ type DocumentMeta = {
   totalHints?: TotalHint[];
   tableJoins?: TableJoin[];
   runningLines?: number[];
+  tableGaps?: number[];
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
@@ -2352,11 +2356,12 @@ browser instead.
 | `notesLines` | `number[] \| undefined` | For a deck: the line of each slide's `[Speaker notes]` marker, so that a source can tell a slide's notes from its text. New in 0.99.14. |
 | `textVersion` | `number \| undefined` | The version of the extractor's text for this format, 1 when absent: 1 for every format until 0.99.15, and since 0.99.15 2 for XLSX, DOCX and PDF. A source names only the sheet, page or slide of a document whose text is of a version newer than the library reading it knows, and `aggregate_table` and `read_document` say when it is older than the one this version writes ([Files read by an older version](./tools.md#files-read-by-an-older-version)). New in 0.99.14. |
 | `dateOrder` | [`DateOrder`](#dateorder) `\| undefined` | The order of day and month the application gave at ingest (`IngestInput.dateOrder`): every date column of the document is read in it. Absent when none was given. New in 0.99.15. |
-| `partial` | [`PartialRead`](#table-metadata) `\| undefined` | For a workbook read in part: each sheet cut short or not read, by its number, with its rows read and not read ([A file read in part](./tools.md#a-file-read-in-part)). Absent for a document read whole. New in 0.99.15. |
+| `partial` | [`PartialRead`](#table-metadata) `\| undefined` | For a workbook read in part: each sheet cut short or not read, by its number, with its rows read and not read ([A file read in part](./tools.md#a-file-read-in-part)). `rowsRead` counts the rows with a value, **the header row among them**, unlike `aggregate_table`'s `rows_read`, which counts the rows below the header: a sheet of a header and 2,105 rows kept has `rowsRead: 2106` and `rows_read: 2105`. Absent for a document read whole. New in 0.99.15. |
 | `filledCells` | [`CellList`](#table-metadata) `\| undefined` | The cells filled from a merged cell above them (a workbook, a Word table), so a total row is still told by its cells as the file wrote them. New in 0.99.15. |
 | `totalHints` | [`TotalHint[]`](#table-metadata) `\| undefined` | For a workbook: the rows the file marks as totals, by a SUM, SUBTOTAL or AGGREGATE formula or as the totals row of an Excel table ([Total and subtotal rows](./tools.md#total-and-subtotal-rows)). Up to 4,096. New in 0.99.15. |
 | `tableJoins` | [`TableJoin[]`](#table-metadata) `\| undefined` | For a PDF: the tables joined across pages ([PDF tables across pages](./tools.md#pdf-tables-across-pages)). Up to 4,096. New in 0.99.15. |
 | `runningLines` | `number[] \| undefined` | For a PDF: the lines of its running headers and footers, which exact searches count apart. Up to 4,096; past that, none are listed. New in 0.99.15. |
+| `tableGaps` | `number[] \| undefined` | For a PDF: the lines that are a table row below a gap on its page (a step from the row above more than twice the table's usual one, or the first row of a table written right under another), in order. `aggregate_table` and `get_document_overview` start a new table at such a row when it repeats the header of the table above ([Two tables in one run of rows](./tools.md#two-tables-in-one-run-of-rows)). The first 4,096. Absent when there are none, and on documents from before 0.99.15. New in 0.99.15. |
 | `textNumberCells` | [`CellList`](#table-metadata) `\| undefined` | For a workbook: the cells whose number is stored as text, which `aggregate_table` leaves out of sums, as Excel's SUM does, and always reports ([Numbers](./tools.md#numbers)). New in 0.99.15. |
 | `formulaZeros` | [`CellList`](#table-metadata) `\| undefined` | For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the formulas whose stored result is a 0 that may never have been calculated. New in 0.99.15. |
 | `dateFormats` | `{ dayFirst, monthFirst } \| undefined` | For a workbook: how many custom date formats of its styles write the day before the month by number, and how many the month first. Part of what the file proves about the order of a date column with no proof of its own. New in 0.99.15. |
@@ -2396,7 +2401,7 @@ type TableProfile = {
   tables: Array<{
     table: string;
     rows: number;
-    columns: Array<{ name: string; type: "number" | "date" | "text" | "mixed"; filled: number; distinct: number; distinctCapped?: boolean; min?: number | string; max?: number | string; top?: Array<[string, number]>; storedAsText?: number }>;
+    columns: Array<{ name: string; type: "number" | "date" | "text" | "mixed"; filled: number; distinct: number; distinctCapped?: boolean; min?: number | string; max?: number | string; top?: Array<[string, number]>; storedAsText?: number; storedAsTextUnlisted?: true }>;
     columnsNotProfiled?: number;
     totalRowsLeftOut?: number;
   }>;
@@ -2411,8 +2416,8 @@ The types of the `DocumentMeta` fields of 0.99.15, all exported by `llm-large-fi
 | `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names, with `unlistedLines`, the first and last line they are on: a cell outside those lines is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines` (an extractor of your own) may leave out a cell on any line from its last entry's on. |
 | `TotalHint` | A row the file marks as a total: its line, `kind` (a `"formula"`, or the totals row of an Excel `"table"`), `columns` (the first and last index of the cells that mark it, or of the Excel table, so a table beside it is not marked), and `notSum` for a MAX, MIN or COUNT total, which is no printed sum. |
 | `TableJoin` | A PDF table joined across pages: `page`, where its second part starts; `lines`, the lines between the two parts; `flagged`, when the second part has no header of its own and the join rests on the column types. |
-| `PartialRead` | What of a workbook was not read: each sheet cut short or left out, by its number from 1, with `rowsRead` (rows with a value, its header among them), `rowsNotRead` (null when they were not counted) and `firstRowNotRead`, as Excel numbers it. |
-| `TableProfile` | The first 10 tables of a CSV file or a workbook, each with its rows below its header and its first 12 columns with values: a column's `type` is that of 4 in 5 of its values, else `"mixed"`; `filled`, its cells with a value; `distinct`, its different values up to 1,000 (`distinctCapped` past that); `min` and `max`, its smallest and largest number or ISO date; `top`, the commonest values of a column of text, each with how many cells hold it; `storedAsText`, the cells of numbers the workbook stores as text, counted in `filled` and `distinct` and as numbers for `type`, and left out of `min` and `max`. `totalRowsLeftOut`, the total rows left out of `rows` and the columns. |
+| `PartialRead` | What of a workbook was not read: each sheet cut short or left out, by its number from 1, with `rowsRead` (rows with a value, its header among them: one more than `aggregate_table`'s `rows_read` for a sheet with a header of one row), `rowsNotRead` (null when they were not counted) and `firstRowNotRead`, as Excel numbers it. |
+| `TableProfile` | The first 10 tables of a CSV file or a workbook, each with its rows below its header and its first 12 columns with values: a column's `type` is that of 4 in 5 of its values, else `"mixed"`; `filled`, its cells with a value; `distinct`, its different values up to 1,000 (`distinctCapped` past that); `min` and `max`, its smallest and largest number or ISO date; `top`, the commonest values of a column of text, each with how many cells hold it; `storedAsText`, the cells of numbers the workbook stores as text, counted in `filled` and `distinct` and as numbers for `type`, and left out of `min` and `max`; `storedAsTextUnlisted`, when some of the column's cells fall past the 4,096 runs `textNumberCells` lists, where numbers stored as text may be unlisted: `storedAsText` is then a lower bound, and the column has no `min` and `max`. `totalRowsLeftOut`, the total rows left out of `rows` and the columns. |
 
 ### `DocumentSummary`
 

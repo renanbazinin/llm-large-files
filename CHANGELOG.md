@@ -51,8 +51,8 @@ search finds a Hebrew word with its prefixes and a number in its written forms; 
 Code written for 0.99.14 compiles, with one exception:
 
 - **Some types have more optional keys:** `DocumentMeta` and `ExtractedText` have `partial`,
-  `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros` and
-  `dateFormats`, and `DocumentMeta` also `dateOrder` and `tableProfile`; `LargeFilesOptions` and
+  `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `tableGaps`, `textNumberCells`,
+  `formulaZeros` and `dateFormats`, and `DocumentMeta` also `dateOrder` and `tableProfile`; `LargeFilesOptions` and
   `IngestInput` have `dateOrder`; the options of the adapters (`GeminiModelOptions`,
   `GeminiOwnOptions`, `OpenAiCompatibleOptions`, `OpenAiResponsesOptions`, `AnthropicOptions`) have
   `outputLimits`. A `Record<keyof DocumentMeta, …>` fails with TS2740 (TS2739 when fewer keys are
@@ -95,10 +95,16 @@ defaults this version was planned with.
   rules; what needs the new metadata needs a new upload: merged labels, hidden rows, formats, PDF
   joins and running lines, the workbook's formula marks of totals, and the text-stored numbers.
   **What to do:** nothing; to read a file the new way, ask the user to upload it again.
-- **During a rolling deploy**, a 0.99.14 server that reads a workbook uploaded by 0.99.15 names
-  only its sheet in a source (its text is of a version 0.99.14 does not know), and its
-  `aggregate_table` skips the rows Excel hides, written `Row 12 (hidden):`. Finish the rollout
-  before it matters, or accept a few minutes of it.
+- **During a rolling deploy**, a 0.99.14 server that reads a workbook uploaded by 0.99.15:
+  - names only its sheet in a source (its text is of a version 0.99.14 does not know);
+  - drops from `aggregate_table` the rows Excel hides, written `Row 12 (hidden): | … |`, which
+    0.99.14 does not read as rows: they are missing from its counts and sums, with nothing said;
+  - gives no read-in-part note for a workbook 0.99.15 stored in part: 0.99.14 does not know
+    `meta.partial`, and reads the `[Not read: …]` line as no row, so its numbers cover the rows
+    kept as if they were the whole sheet, with no `coverage`, `partial_note` or line on the card.
+
+  **What to do:** finish the rollout before new workbooks are uploaded
+  ([Rolling deploys](docs/upgrading-0.99.md#rolling-deploys)).
 - **The request bytes change.** The model is sent four new arguments of `aggregate_table`
   (`include_total_rows`, `show_rows`, `join_pages`, `date_order`), one of `search_document`
   (`include_prefixed`), two corrected sentences of `aggregate_table`, and " it has" in the tool
@@ -122,9 +128,12 @@ defaults this version was planned with.
   up to the limit, a `[Not read: …]` line says where they stop, and `meta.partial` says what was not
   read; every tool and the card say so to the model. Before, it was refused with "This XLSX holds
   more text than is kept from one file" (code `"too_much_text"`). It is still refused when not one
-  row fits, and at once when a part of it says, in its ZIP directory, that it unpacks to more than
-  is read from one file (128 MB, less for a small file). **Who:** apps that counted on the refusal. **What to do:** read `meta.partial` to tell
-  the user ([A file read in part](docs/reference/tools.md#a-file-read-in-part)).
+  row fits, and at once when the declared size of a part (its shared strings or a sheet), in UTF-8
+  bytes as its ZIP directory gives it, is over what is read from one file (128 MB, less for a small
+  file). That limit counts characters, so a part of Hebrew text declared a little over it is
+  refused too. **Who:** apps that counted on the refusal. **What to do:** read `meta.partial` to tell
+  the user (its `rowsRead` counts the header row, unlike `aggregate_table`'s `rows_read`)
+  ([A file read in part](docs/reference/tools.md#a-file-read-in-part)).
 - **More of a file reaches the model, and some of it without `onToolResult`.** The card of a CSV
   file or a workbook now names each column's commonest values and its smallest and largest, and a
   workbook's text holds its cell notes and comments. Tool results have new fields that quote cells:
@@ -166,10 +175,13 @@ defaults this version was planned with.
     `show_rows`;
   - numbers: `values_not_numbers_samples`, `values_not_numbers_kinds`, `values_not_compared`,
     `currencies`, `numbers_stored_as_text`, `formula_zeros_left_out`, `percent_note`;
-  - dates: `date_order` (the order of each column, its basis and its proof cells), `date_filters`
+  - dates: `date_order` (the order of each column, its basis, its proof cells, and
+    `file_disagrees` when the table's order wins over the file's), `date_filters`
     (how each filter value was read), `date_note`, `dates_not_compared`;
   - workbooks: `hidden_rows_matched` and `without_hidden_rows`, `filter_active`, `coverage` for a
     sheet read in part;
+  - `tables_split`, when the table read was split from the one above or below it in one run of
+    `| cell |` rows ([Changed](#changed-what-works-differently));
   - PDF: `pages` and `continued_without_header` for a table joined across pages;
   - `older_version_note`.
 
@@ -186,13 +198,13 @@ defaults this version was planned with.
   read in part. **`analyze_whole_document`**: `file_read_in_part`.
 - **`DocumentMeta` fields**, all optional, which hold line numbers, column indexes and counts, never
   text, but `tableProfile`: `dateOrder`,
-  `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`,
+  `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `tableGaps`, `textNumberCells`,
   `formulaZeros`, `dateFormats` and `tableProfile`, and the public types `DateOrder`, `CellList`,
   `TotalHint`, `TableJoin`, `PartialRead` and `TableProfile`
   ([`DocumentMeta`](docs/reference/library.md#documentmeta)). No `metaVersion` change: 0.99.14
   ignores them.
 - **`ExtractedText`** takes the same fields but `dateOrder` and `tableProfile`, with lines of the extractor's own
-  text, and the built-in PDF extractor returns `tableJoins` and `runningLines`. An extractor that
+  text, and the built-in PDF extractor returns `tableJoins`, `runningLines` and `tableGaps`. An extractor that
   wraps a built-in one and keeps its text passes them on
   ([`ExtractedText`](docs/reference/library.md#extractedtext)).
 - **`createOutputLimits()` and an `outputLimits` option** on `gemini()`, `askGemini()`,
@@ -228,6 +240,25 @@ defaults this version was planned with.
     has 6 sheets." or "Ambiguous sheet: …", with no sheet name;
   - a PDF table joined across pages counts once, so a PDF's later tables are numbered one lower:
     "table 2" may name another table than in 0.99.14;
+  - two tables with the same columns in one run of `| cell |` rows (two tables one under the other
+    on a PDF page, as the layout pass writes them) are read as two: a new table starts where a row
+    with text in its first cell only, or a gap on the page (`DocumentMeta.tableGaps`: a step from
+    the row above more than twice the table's usual one, or a table written right under another),
+    is followed by the header of the table above again. A label row with no header after it (the
+    Operating and Marketing sections of a P&L) stays in its table. Such a PDF has one table more,
+    so the tables after it are numbered one higher, and the result says where it split in
+    `tables_split` ([Two tables in one run of rows](docs/reference/tools.md#two-tables-in-one-run-of-rows));
+  - a hidden sheet's name in `table` ends in " (hidden sheet)" (`"Sheet 1: Lookup (hidden sheet)"`),
+    whether the call named it or it was read as the first sheet; it is found by its name with the
+    mark or without it;
+  - a date column with no proof of its own borrows the order each other date column decided by
+    majority, so one typo cell in a lending column no longer stops the lending; lenders that decide
+    opposite orders (or a lender with a tie) still lend nothing. The order a table lends wins over
+    the other tables of the file, and when they decide the opposite order the column gets
+    `file_disagrees` (table or sheet numbers only) and a sentence in `date_note`;
+  - a result shortened to make room keeps the counts of `numbers_stored_as_text` (without its
+    samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`
+    and `formula_zeros_note`, so a `sum: null` stays explained;
   - rows Excel hides are reported (`hidden_rows_matched`, `without_hidden_rows`); they stay in the
     metrics, as Excel's SUM keeps them;
   - a cell that is not a date never matches a date comparison but `!=`; it was compared as text;
@@ -243,8 +274,8 @@ defaults this version was planned with.
   - `section` comes from a list known to be complete, or is left out, and `table_headers` gives a
     table's real header rows, never a title line.
 - **`get_document_overview`** cuts long lines to fit, before it falls back to a cut JSON prefix.
-- **Steps** end in ", partial" for an exact or regex search of a file read in part (one with
-  `partial_note`; a keyword search's step does not), an aggregate with `coverage.complete: false`,
+- **Steps** end in ", partial" for a search of a file read in part (one with `partial_note`), in
+  every mode, keyword searches included (` — 3 passages, partial`), an aggregate with `coverage.complete: false`,
   and a whole-file read with `file_read_in_part`.
 - **In the library's evals**, 47 of 96 recordings get other tool results or texts, each from one of
   the changes above (some recordings have two causes, so the counts add up to more than 47): the
@@ -319,9 +350,35 @@ fails none now.
   the range is now left out and counted, and a date-formatted one is written as the array's formula,
   never as 1900-01-00.
 - **`join_pages`** (verification fixes): a value that is not a boolean (`"yes"`, `"on"`, 2) was
-  read as `false`, turning off the join it defaults to. Only `true`, `"true"`, 1 and `false`,
-  `"false"`, 0 are read; anything else is taken as not given, and the default holds. The other
-  boolean arguments are read as before.
+  read as `false`, turning off the join it defaults to. It is read as a flag: `true`, 1, `"true"`,
+  `"1"`, `"yes"`, `"on"` and `"y"` are true; `false`, 0, `"false"`, `"0"`, `"no"`, `"off"` and
+  `"n"` are false (a string trimmed, in any case); anything else (2, 0.5, `""`, `"maybe"`) is taken
+  as not given, and the default holds. The other boolean arguments are read as before.
+- **Two tables on one PDF page** (review fixes, decision 39): two tables with the same columns, one
+  under the other (Credits, then Debits), were read as one table and summed together, the second
+  header dropped as repeated. They are read as two, as [Changed](#changed-what-works-differently)
+  says.
+- **Dates** (review fixes, decisions 40 and 41): one typo cell in a date column (3 cells that fit
+  only day first, 1 only month first) stopped every other column of the table from borrowing its
+  order, and so did one cell of another sheet; each column now lends the order most of its proof
+  cells show. The YY-MM-DD sentence agrees in number ("1 cell … proves no order").
+- **Numbers** (review fixes): `1’234.50` and `1ʼ000`, thousands written with U+2019 or U+02BC as
+  Swiss files write them, are numbers, read only between groups of 3 digits, so `'1500` stays text.
+  Excel's Euro formats (`[$€-x-euro1]`, `[$€-x-euro2]`) lost their € sign; it is written with the
+  number and counted in `currencies`.
+- **The card past the 4,096 runs** (review fixes): a column whose numbers stored as text may be past
+  the list said an exact count and a range that could include them; it says `at least N numbers
+  stored as text` (or `some may be numbers stored as text`) and gives no range
+  (`TableProfile` column `storedAsTextUnlisted`).
+- **Array formulas** (review fixes): in a workbook calculated on opening, each cached zero was
+  checked against every array range a sheet keeps (up to 4,096), so a crafted 6.5 MB workbook of
+  4,096 array formulas and 170,000 rows of zeros hit the 2-minute ingest limit; each zero is now one
+  binary search, and the file reads about as fast as with plain formulas. A sheet whose rows go back
+  to an earlier row inside a range already passed (which Excel never writes) left that row's cached
+  zeros in the sums; the last 4,096 ranges passed are remembered and count again.
+
+Known limits of these fixes are listed in
+[Known limits](docs/reference/tools.md#known-limits).
 
 ## 0.99.14 — 2026-11-28
 

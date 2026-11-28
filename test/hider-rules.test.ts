@@ -148,6 +148,12 @@ describe("CitationHider, 0.99.14 rules (CIT-4)", () => {
     expect(hideCitations("Yael (Row 9 (hidden)).", SHEET, [marked])).toBe("Yael (Row 9 (hidden)).");
     // "(hidden)" after the citation's brackets: the citation goes, the word stays.
     expect(hideCitations("Yael (Row 9) (hidden).", SHEET, [marked])).toBe("Yael (hidden).");
+    // The same in Hebrew: ", מוסתרת" after the number leaves the word; the marker copied whole stays.
+    expect(hideCitations("יעל (שורה 9, מוסתרת).", SHEET, [marked])).toBe("יעל (מוסתרת).");
+    expect(hideCitations("יעל (שורה 9 (מוסתרת)).", SHEET, [marked])).toBe("יעל (שורה 9 (מוסתרת)).");
+    // The word beside the number with no comma, after it or before it: nothing is taken out.
+    expect(hideCitations("Yael (Row 9 hidden).", SHEET, [marked])).toBe("Yael (Row 9 hidden).");
+    expect(hideCitations("Yael (hidden Row 9).", SHEET, [marked])).toBe("Yael (hidden Row 9).");
   });
 
   it("leaves a bare run outside brackets as it is written, and records it nowhere (out of scope)", () => {

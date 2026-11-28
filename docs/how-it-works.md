@@ -319,7 +319,10 @@ A card holds:
   `  the CSV file: 400 rows; Date (date, 84 values, 2026-01-01 to 2026-12-28), Region (text, 4 values: South ×100, East ×100, West ×100, North ×100), Amount (number, 400 values, 23 to 999)`.
   Total rows are left out of it. A column of a workbook with numbers stored as text counts those
   cells as values, out of its smallest and largest, and says so: `Amount (number, 4 values, 4
-  numbers stored as text)`. Documents stored before 0.99.15 have none.
+  numbers stored as text)`. Past the 4,096 runs of such cells a workbook lists, a column whose
+  cells fall where unlisted ones may be says `at least 4 numbers stored as text` (or `some may be
+  numbers stored as text` when none of its cells is listed), and gives no smallest and largest,
+  which could include them. Documents stored before 0.99.15 have none.
 - For a workbook read in part (since 0.99.15), a line that says what was not read, and that
   counts, sums and searches cover only the rows read.
 - The first 25 lines, numbered, each cut to 300 characters.
@@ -591,8 +594,10 @@ table as a person reading it would, and says in its result what it did:
   possible ([Total and subtotal rows](./reference/tools.md#total-and-subtotal-rows)).
 - **Dates** written day and month first are read in each column's own order: from the column's
   cells, else borrowed from the other date columns of the table or the file, else
-  `LargeFilesOptions.dateOrder`, day first by default. The result says the order, and why
-  ([Dates](./reference/tools.md#dates)).
+  `LargeFilesOptions.dateOrder`, day first by default. Each column lends the order most of its
+  cells prove, so one typo does not stop it; columns that lend opposite orders lend nothing, and
+  the order a table lends wins over the rest of the file, which is flagged when it disagrees. The
+  result says the order, and why ([Dates](./reference/tools.md#dates)).
 - **Numbers** are read with their direction marks, minus signs and currencies, added exactly, and
   averaged to the decimals of the cells plus 2. A number a workbook stores as text is left out, as
   Excel's SUM leaves it out, and always reported ([Numbers](./reference/tools.md#numbers)).
@@ -601,6 +606,11 @@ table as a person reading it would, and says in its result what it did:
   a sheet read in part said to be ([Workbooks](./reference/tools.md#workbooks)).
 - **A PDF table across pages** is one table, and a join the extractor could not be sure of gives
   both answers ([PDF tables across pages](./reference/tools.md#pdf-tables-across-pages)).
+- **Two tables with the same columns, one under the other** on a PDF page, which the layout pass
+  writes as one run of `| cell |` rows, are read as two: a new table starts where a row with text
+  in its first cell only, or a gap on the page, is followed by the header again. A section row with
+  no header after it (Operating, Marketing) stays in its table
+  ([Two tables in one run of rows](./reference/tools.md#two-tables-in-one-run-of-rows)).
 
 Each of these adds fields to the result only when it applies, and the fields that quote cells reach
 events only with `eventResults: true`: steps stay counts. The offline suite of the tables

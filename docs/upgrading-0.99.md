@@ -303,10 +303,19 @@ and apps whose database gives `version` back as text.
     `geminiToolTurns`, `openAiToolTurns`, `anthropicToolTurns` and `compactToolTurns`
     ([Servers of two versions](./guides/deployment.md#servers-of-two-versions)).
 - **Text versions** (0.99.15). A document keeps the text the version that stored it wrote. A
-  0.99.14 server that reads an XLSX, DOCX or PDF uploaded by 0.99.15 (`textVersion: 2`) names only
-  its sheet, page or slide in a source, and its `aggregate_table` skips the rows Excel hides
-  (`Row 12 (hidden):`), which 0.99.14 does not read as rows. A 0.99.15 server reads the documents
-  of 0.99.14 as they are, and says that a new upload reads them better.
+  0.99.14 server that reads an XLSX, DOCX or PDF uploaded by 0.99.15 (`textVersion: 2`):
+  - names only its sheet, page or slide in a source;
+  - drops from `aggregate_table` the rows a workbook hides, which 0.99.15 writes `Row 12 (hidden): | … |`
+    and 0.99.14 does not read as rows: they are missing from its counts and sums, with nothing said;
+  - says nothing of a workbook 0.99.15 stored in part. 0.99.14 does not know `meta.partial`, and
+    its `aggregate_table` reads the `[Not read: …]` line as no row, so its numbers cover the rows
+    kept as if they were the whole sheet, with no `coverage`, no `partial_note` and no line on the
+    card. A call on a sheet that was not read at all gets "No table … in this file" or "The table
+    is empty.", not the error that says the sheet was not read.
+
+  **Finish the rollout before new workbooks are uploaded**: a workbook uploaded by a 0.99.15
+  server while 0.99.14 servers still answer questions can get those answers. A 0.99.15 server reads
+  the documents of 0.99.14 as they are, and says that a new upload reads them better.
 
 ## New and optional
 
@@ -557,7 +566,7 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
 
 | Code of yours | The error | What to write |
 |---|---|---|
-| A `Record<keyof DocumentMeta, …>` | TS2740: `dateOrder`, `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`, `formulaZeros`, `dateFormats` and `tableProfile` are missing | Add the keys. A `DocumentMeta` built by hand needs none of them: they are optional |
+| A `Record<keyof DocumentMeta, …>` | TS2740: `dateOrder`, `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `tableGaps`, `textNumberCells`, `formulaZeros`, `dateFormats` and `tableProfile` are missing | Add the keys. A `DocumentMeta` built by hand needs none of them: they are optional |
 | A `Record<keyof ExtractedText, …>` | TS2740: the same keys but `dateOrder` and `tableProfile` | Add the keys |
 | A `Record<keyof LargeFilesOptions, …>` or `Record<keyof IngestInput, …>` | TS2741: `dateOrder` is missing | Add the key |
 | A `Record<keyof …>` of an adapter's options (`GeminiModelOptions`, `GeminiOwnOptions`, `OpenAiCompatibleOptions`, `OpenAiResponsesOptions`, `AnthropicOptions`) | TS2741: `outputLimits` is missing | Add the key |
@@ -593,8 +602,10 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
   is read again. Merged labels, hidden rows, formats, PDF joins and the text-stored numbers need a
   new upload.
 - **Rolling deploys:** a 0.99.14 server that reads a workbook uploaded by 0.99.15 names only its
-  sheet in a source, and its `aggregate_table` skips the rows Excel hides (`Row 12 (hidden):`).
-  Finish the rollout before it matters ([Rolling deploys](#rolling-deploys)).
+  sheet in a source, its `aggregate_table` drops the rows Excel hides (`Row 12 (hidden):`), and it
+  gives no read-in-part note for a workbook 0.99.15 stored in part, whose numbers it gives as if
+  the sheet were whole. Finish the rollout before new workbooks are uploaded
+  ([Rolling deploys](#rolling-deploys)).
 - **The request bytes change:** new arguments of `aggregate_table` and `search_document` (their
   declarations grow by 1,082 bytes, about 300 tokens), two corrected sentences, two words in the
   tool guide ("it reads every row it has"), a profile of the tables on the card of a CSV file

@@ -290,8 +290,8 @@ Since 0.99.15 (text version 2; documents stored before keep their text, and the 
   limit, `[Not read: 895 more rows of this sheet, rows 2,107 to 3,001, past the most text kept from
   one file]` is written where they stop, and each later sheet keeps its heading and a `[Not read: …]`
   line ([A file read in part](../reference/tools.md#a-file-read-in-part)). It is refused only when
-  not one row fits, or at once when a part of it says, in its ZIP directory, that it unpacks to more
-  than is read from one file.
+  not one row fits, or at once when the declared size of a part (its shared strings or a sheet), as
+  its ZIP directory gives it, is over what is read from one file.
 - Beside the text, the extractor returns what `aggregate_table` needs: the cells filled from a
   merge, the rows the workbook marks as totals, the numbers stored as text, the formula zeros, and
   the date formats ([`DocumentMeta`](../reference/library.md#documentmeta)).
@@ -346,7 +346,7 @@ An application that wants other wording maps the codes itself
 | A DOCX or PPTX of more than 1,000,000 paragraphs with text, or of more than 1,000,000 paragraphs and table cells, empty ones included | `This DOCX has more than 1,000,000 paragraphs, more than a document holds. It may be built to exhaust the server, so it is not read.`, or `… paragraphs and table cells, …` |
 | An XLSX of more than 2,097,152 different texts | `This XLSX has more than 2,097,152 different texts, more than a workbook holds. It may be built to exhaust the server, so it is not read.` |
 | An XLSX of which not one row fits `maxTextBytes`, or 32 million characters. Since 0.99.15 a workbook with more text than that is read in part, not refused | `This XLSX holds more text than is kept from one file. Split it, and attach the part you need.` (`… than is read from one file.` past 32 million characters) |
-| An XLSX with a part that its ZIP directory says unpacks to more than is read from one file, refused before it is unpacked (since 0.99.15) | `This XLSX has a part that unpacks to 191 MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` |
+| An XLSX with a part (its shared strings or a sheet) whose declared size, in UTF-8 bytes as its ZIP directory gives it, is over what is read from one file (128 MB, less for a small file), refused before it is unpacked (since 0.99.15). The limit counts characters, so a part of Hebrew text declared a little over it is refused even if its characters would fit | `This XLSX has a part that unpacks to 191 MB of XML, more than the 128 MB read from one file. Save the sheet you need as CSV, or split the workbook, and attach that.` |
 | A DOCX or PPTX with paragraphs nested more than 32 deep | `This DOCX nests paragraphs more than 32 deep, which no document does. It may be built to exhaust the server, so it is not read.` |
 | A DOCX or PPTX of more than 20,000 parts, counted the way JSZip will read them, whatever count the file gives | `This DOCX has more than 20,000 parts, more than an Office document has. It may be built to exhaust the server, so it is not read.` |
 | A DOCX or PPTX with more than 80,000 extra fields, or more than 8 MB of names, comments and extra-field data that JSZip would turn into text or go through byte by byte | `This DOCX lists its parts in a way that no Office program does: reading the list would take far more memory or time than an Office document needs. It may be built to exhaust the server, so it is not read.` |
@@ -534,8 +534,12 @@ returns those joins beside the text, which does not change, and `aggregate_table
 parts as one table. A join on the types alone is flagged, and the result gives the totals with and
 without it ([PDF tables across pages](../reference/tools.md#pdf-tables-across-pages)). It also
 returns the running headers and footers, which exact searches count apart
-([Running headers and footers](../reference/tools.md#running-headers-and-footers)). An extractor
-that wraps `createPdfExtractor()` and keeps its text passes `tableJoins` and `runningLines` on.
+([Running headers and footers](../reference/tools.md#running-headers-and-footers)), and the table
+rows below a gap on their page (`tableGaps`), where `aggregate_table` starts
+a new table when the row repeats the header of the one above
+([Two tables in one run of rows](../reference/tools.md#two-tables-in-one-run-of-rows)). An
+extractor that wraps `createPdfExtractor()` and keeps its text passes `tableJoins`, `runningLines`
+and `tableGaps` on.
 
 ### PDF outline
 
@@ -1306,8 +1310,8 @@ What the library does with what you return:
   of them are found ([PDF outline](#pdf-outline)): each is looked for among the lines of its page,
   after the line `--- Page N ---`, by its text without spaces, past the `skip` lines of its page
   that read the same. New in 0.10.0.
-- `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `textNumberCells`,
-  `formulaZeros` and `dateFormats`, what the built-in extractors find besides the text, become the
+- `partial`, `filledCells`, `totalHints`, `tableJoins`, `runningLines`, `tableGaps`,
+  `textNumberCells`, `formulaZeros` and `dateFormats`, what the built-in extractors find besides the text, become the
   `DocumentMeta` fields of the same names, with their lines moved past split lines. An extractor
   that wraps a built-in one and keeps its text passes them on; one that changes the lines leaves
   them out ([`ExtractedText`](../reference/library.md#extractedtext)). New in 0.99.15.
