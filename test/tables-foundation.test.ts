@@ -115,7 +115,7 @@ describe("the metadata fields the areas fill", () => {
       tableJoins: [{ page: 2, lines: [10, 12], flagged: true }],
       textNumberCells: { cells: [[3, 1]], total: 7 },
       formulaZeros: { cells: [[0, 1]], total: 1 },
-      partial: { parts: [{ part: 1, rowsRead: 100, rowsNotRead: null }] },
+      partial: { sheets: [{ sheet: 1, rowsRead: 100, rowsNotRead: null }] },
     } as ExtractedText);
     expect(fields.filledCells!.cells.length).toBe(MAX_META_CELLS);
     expect(fields.filledCells!.total).toBe(MAX_META_CELLS + 10);

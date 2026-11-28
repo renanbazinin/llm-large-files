@@ -5,6 +5,7 @@ import { aggregateTable, FILTER_OPS, MAX_SHOW_ROWS, MAX_SHOWN_GROUPS, type Aggre
 import { DATE_ORDERS, dateOrderOf } from "./table-dates.js";
 import { aggregateToolResult } from "./table-result.js";
 import { olderTextNote } from "./text-versions.js";
+import { partialAnalysisNote, partialEndNote, partialSearchNote, partialSummary } from "./partial-read.js";
 import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from "./groups.js";
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
@@ -231,7 +232,7 @@ export const ITEMS_SHOWN = /The first \d+ items? (?:is|are) shown(?:, to stay wi
  * The result of a read that lists items (`output: "items"`): the totals, counted by code from the
  * items each part listed and checked against its lines, and the first items in the order of the file.
  */
-function itemsResult(file: string, task: string, read: WholeItemsResult): ToolResult {
+function itemsResult(file: string, task: string, read: WholeItemsResult, partialNote?: string): ToolResult {
   const shown = read.items.slice(0, MAX_SHOWN_ITEMS);
   const more = read.items.length - shown.length;
   const notes = [
@@ -241,6 +242,8 @@ function itemsResult(file: string, task: string, read: WholeItemsResult): ToolRe
     ...(read.unverified > 0 ? [`${read.unverified} listed ${plural(read.unverified, "item")} ${read.unverified === 1 ? "is" : "are"} not counted: ${read.unverified === 1 ? "its" : "their"} quote is not on the line ${read.unverified === 1 ? "it names" : "they name"}, nor on just one other line of the part.`] : []),
     ...(read.failedParts > 0 ? [`${read.failedParts} ${plural(read.failedParts, "part")} could not be read (${read.firstFailure ?? "see the notes"}), so items may be missing: tell the user the count may be incomplete.`] : []),
     ...(read.truncatedParts > 0 ? [`${read.truncatedParts} ${plural(read.truncatedParts, "part")} listed more items than fit the model's output limit, even read in smaller pieces, so items may be missing: tell the user the count may be incomplete.`] : []),
+    // A workbook read in part (TXT-6, since 0.99.15).
+    ...(partialNote ? [partialNote] : []),
   ];
   return {
     document: file,
@@ -252,6 +255,7 @@ function itemsResult(file: string, task: string, read: WholeItemsResult): ToolRe
     parts_read: read.parts,
     ...(read.failedParts > 0 ? { parts_failed: read.failedParts } : {}),
     ...(read.truncatedParts > 0 ? { parts_cut_short: read.truncatedParts } : {}),
+    ...(partialNote ? { file_read_in_part: true } : {}),
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   };
 }
@@ -561,6 +565,9 @@ async function locationsOf(document: DocumentSource, matches: LineMatch[]): Prom
   return { section: outline.length > 0 ? section : () => undefined, headers: [...headers].map(([line, text]) => ({ line, text })) };
 }
 
+/** A field of a result, when its value is given. */
+const partialField = (name: string, value: string | undefined): Record<string, string> => (value ? { [name]: value } : {});
+
 /** `older_version_note` of a document whose text an older version of the library wrote (decision 10, since 0.99.15), or nothing. */
 function olderNote(meta: DocumentMeta): { older_version_note?: string } {
   const note = olderTextNote(meta);
@@ -851,23 +858,25 @@ export function eventErrorTextOf(result: ToolResult): string | undefined {
  */
 export function toolResultSummary(label: string, result: ToolResult): string {
   if (typeof result.error === "string") return ` — failed: ${eventErrorTextOf(result) ?? result.error}`;
+  // A count over a workbook read in part says so (TXT-6, since 0.99.15), with no text of the file.
+  const partial = typeof result.partial_note === "string" || (typeof result.coverage === "object" && result.coverage !== null && (result.coverage as { complete?: unknown }).complete === false) ? ", partial" : "";
   if (typeof result.total_matching_lines === "number") {
     const groups = typeof result.total_groups === "number" ? ` in ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}`;
+    return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}${partial}`;
   }
   if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}`;
   if (typeof result.rows_matched === "number") {
     const groups = typeof result.total_groups === "number" ? `, ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}`;
+    return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}${partial}`;
   }
   if (typeof result.total_items === "number" && typeof result.parts_read === "number") {
     const unverified = typeof result.unverified_items === "number" && result.unverified_items > 0 ? `, ${result.unverified_items.toLocaleString("en-US")} not counted` : "";
-    const incomplete = result.parts_failed || result.parts_cut_short ? ", incomplete" : "";
+    const incomplete = result.parts_failed || result.parts_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.total_items.toLocaleString("en-US")} ${plural(result.total_items, "item")} in ${result.parts_read} ${plural(result.parts_read, "part")}${unverified}${incomplete}`;
   }
   if (typeof result.parts_read === "number") {
     // A read that lost parts is incomplete too, since 0.99.13 (LOOP-5).
-    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : "";
+    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
   // A read reports its range only when it was cut short of what was asked.
@@ -1257,6 +1266,8 @@ export function createDocumentTools(options: {
         ...searched,
         total_matching_lines: result.totalMatchingLines,
         ...(where.headers.length > 0 ? { table_headers: where.headers } : {}),
+        // A workbook read in part: the counts cover the text read (TXT-6, since 0.99.15).
+        ...partialField("partial_note", partialSearchNote(document.meta)),
       };
       const stopped = result.stoppedEarly ? { note: "The scan stopped early; the counts are lower bounds." } : {};
       if (result.groups) return groupedResult({ ...base, group_by: groupBy!, ...stopped }, result.groups, shownGroups, limit);
@@ -1310,7 +1321,7 @@ export function createDocumentTools(options: {
         text: cut ? sliceWhole(body, Math.floor((limit - 500) / 2)) : body,
         // One line longer than the room: its text was cut, so the lines are not all shown.
         ...(cut ? { text_cut: true } : {}),
-        ...(to < total ? { next_start_line: to + 1 } : { note: "End of file." }),
+        ...(to < total ? { next_start_line: to + 1 } : { note: partialEndNote(document.meta) ?? "End of file." }),
         // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
         ...olderNote(document.meta),
       };
@@ -1339,6 +1350,7 @@ export function createDocumentTools(options: {
         lines: meta.lines,
         estimated_tokens: meta.estimatedTokens,
         ...(meta.pages ? { pages: meta.pages } : {}),
+        ...partialField("partial", partialSummary(meta)),
         parts_for_whole_document_analysis: parts,
         ...(parts > options.budget.maxMapChunks ? { whole_document_analysis: `Not available for this file: it would take about ${parts} parts, and the limit is ${options.budget.maxMapChunks}. Use search_document and read_document.` } : {}),
         // 0.5.0 stored some log templates cut inside an emoji: half of a character is not sent.
@@ -1411,7 +1423,7 @@ export function createDocumentTools(options: {
       }
       failedWholeReads.delete(id);
       const room = limitOf(limits, Math.max(cap, ANALYSIS_RESULT_CHARACTERS));
-      if ("items" in result) return withReadLines(fitAnswer(itemsResult(document.meta.name, task, result), room), result.lineNotes);
+      if ("items" in result) return withReadLines(fitAnswer(itemsResult(document.meta.name, task, result, partialAnalysisNote(document.meta)), room), result.lineNotes);
       const notesCutShort = result.truncatedParts + result.truncatedMerges;
       const cutNote = notesCutShort ? " Some of them were cut off at the output limit, so they are incomplete: tell the user." : "";
       // Since 0.99.13 a read that lost parts says so in its note too, after any other (LOOP-5).
@@ -1423,7 +1435,8 @@ export function createDocumentTools(options: {
           : result.notesLeftOut
             ? notesLeftOutNote(result.notesLeftOut, result.relevantParts)
             : notesCutShort || result.answerTruncated ? INCOMPLETE_ANALYSIS : "";
-      const note = [otherNote, failedNote].filter(Boolean).join(" ");
+      // A workbook read in part: the answer covers the text read (TXT-6, since 0.99.15).
+      const note = [otherNote, failedNote, partialAnalysisNote(document.meta) ?? ""].filter(Boolean).join(" ");
       return withReadLines(fitAnswer({
         document: document.meta.name,
         parts_read: result.parts,
@@ -1433,6 +1446,7 @@ export function createDocumentTools(options: {
         ...(result.notesLeftOut ? { notes_left_out: result.notesLeftOut } : {}),
         ...(result.answerTruncated ? { answer_cut_short: true } : {}),
         ...(result.answerFailed !== undefined || result.answerSkipped ? { notes_only: true } : {}),
+        ...(partialAnalysisNote(document.meta) ? { file_read_in_part: true } : {}),
         ...(note ? { note } : {}),
         answer: result.answer,
       }, room), result.lineNotes);

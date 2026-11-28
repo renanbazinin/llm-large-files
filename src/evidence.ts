@@ -128,8 +128,14 @@ const KEPT_ITEMS = 20;
  * The fields that say a whole-file read is incomplete, kept by its stand-in with the read's note
  * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items.
  */
-const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short"] as const;
-const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short"] as const;
+const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_in_part"] as const;
+/**
+ * The fields of an `aggregate_table` result that say its numbers leave rows out (a workbook read in
+ * part, TXT-6; rows too long to join, TOOLS-13) or count rows Excel hides (TXT-5): kept by its
+ * stand-in, so that a shortened result does not look complete. New in 0.99.15.
+ */
+const AGGREGATE_COVERAGE_FIELDS = ["coverage", "hidden_rows_matched", "without_hidden_rows", "filter_active"] as const;
 
 /** The fields of `names` that `result` has, as they are. */
 const fieldsOf = (result: ToolResult, names: readonly string[]): ToolResult => Object.fromEntries(names.filter((name) => result[name] !== undefined).map((name) => [name, result[name]]));
@@ -180,6 +186,8 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.mode === "string" ? { mode: result.mode } : {}),
         ...(typeof call.args.query === "string" ? { query: sliceWhole(call.args.query, 200) } : {}),
         ...(typeof result.total_matching_lines === "number" ? { total_matching_lines: result.total_matching_lines } : {}),
+        // A workbook read in part: its counts cover the text read (TXT-6, since 0.99.15).
+        ...(typeof result.partial_note === "string" ? { partial_note: result.partial_note } : {}),
         ...(lines && lines.length > 0 ? { lines_shown: lines } : {}),
         // Counts by group show no lines to read again: the largest groups are kept as they are.
         ...(typeof result.group_by === "string" ? { group_by: result.group_by } : {}),
@@ -194,6 +202,7 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...(typeof result.table === "string" ? { table: result.table } : {}),
         ...(typeof result.rows_matched === "number" ? { rows_matched: result.rows_matched } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
+        ...fieldsOf(result, AGGREGATE_COVERAGE_FIELDS),
         ...(Array.isArray(result.groups) ? { groups: result.groups.slice(0, KEPT_GROUPS) } : {}),
         note: "This result was shown to you earlier and was shortened to make room: the largest groups are kept. Run aggregate_table again for the others.",
       };

@@ -4,7 +4,7 @@ import { dateSettingsOf, TableDates, type DateOrder, type DatesReport } from "./
 import { matchesFilter, resolveFilters, type Filter, type FilterOp, type FilterRequest } from "./table-filters.js";
 import { tableJoinsFor, type JoinsReport } from "./table-joins.js";
 import { MetricNumbers, NumberSum, parseNumber, tidy, valueKey, type NumbersReport } from "./table-numbers.js";
-import { filledCells, hasNumber, joinHeaderRows, readTableRows, tableKindOf, type RowsReport, type TableRow } from "./table-rows.js";
+import { filledCells, hasNumber, joinHeaderRows, readTableRows, tableKindOf, unreadSheetError, VisibleRows, withVisibleRows, type RowsReport, type TableRow } from "./table-rows.js";
 import { createTotalsClassifier, type TotalsClassifier, type TotalsReport } from "./table-totals.js";
 
 /**
@@ -164,6 +164,8 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   let groupColumns: ColumnRef[] = [];
   let metrics: Metric[] = [];
   let totals: TotalsClassifier | undefined;
+  /** The metrics of the rows matched that Excel shows (TXT-5). */
+  let visible: VisibleRows | undefined;
   const groups = new Map<string, GroupState>();
   let rowsRead = 0;
   let rowsMatched = 0;
@@ -196,6 +198,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       return { name: `${op}:${column.name}`, op, column };
     });
     notNumbers = metrics.map(() => 0);
+    visible = new VisibleRows(metrics);
     totals = createTotalsClassifier({
       meta: source.meta,
       kind,
@@ -282,6 +285,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       if (!matchesFilter(row, filter, dates)) return;
     }
     rowsMatched++;
+    visible?.matched(entry.hidden === true);
     const cell = (column: ColumnRef) => row[column.index] ?? "";
     const values = groupColumns.map((column) => groupValue(cell(column), column));
     const key = values.map(valueKey).join("\u0000");
@@ -332,12 +336,14 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
             if (metric.op === "min") group!.minimums[index] = text;
             else group!.maximums[index] = text;
           }
+          if (!entry.hidden) visible?.text(index, text);
           return;
         }
         notNumbers[index]!++;
         return;
       }
       group!.sums[index]!.add(number, raw);
+      if (!entry.hidden) visible?.number(index, number, raw);
       const minimum = group!.minimums[index];
       const maximum = group!.maximums[index];
       if (minimum === undefined || (typeof minimum === "number" && number < minimum)) group!.minimums[index] = number;
@@ -359,6 +365,9 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   // A table that ended before its header was decided (no row of data, fewer than 20 rows).
   if (!header && pending.length > 0) decideHeader();
   if (!header) {
+    // A sheet the file was cut before (TXT-6) says so.
+    const unread = unreadSheetError(read, source.meta);
+    if (unread) throw unread;
     if (tableNumber === 0) throw new Error("This file has no table to aggregate: aggregate_table reads CSV and TSV files, Excel sheets, and tables written as | cell | cell | rows. Use search_document instead.");
     throw new Error(wantedTable !== undefined
       ? `No table ${JSON.stringify(String(wantedTable))} in this file: it has ${tableNumber} ${kind === "sheets" ? (tableNumber === 1 ? "sheet" : "sheets") : tableNumber === 1 ? "table" : "tables"}. Name a sheet or give a number from 1 to ${tableNumber}.`
@@ -392,6 +401,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   const datesReport = dates.report();
   const numbersReport = numbers.report();
   const joinsReport = joins?.report();
+  const rowsReport = withVisibleRows(read.report, visible);
   return {
     table: kind === "pipes" ? `${read.title} of ${tableNumber}` : read.title,
     tables: tableNumber,
@@ -413,7 +423,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     ...(datesReport ? { dates: datesReport } : {}),
     ...(numbersReport ? { numbers: numbersReport } : {}),
     ...(joinsReport ? { joins: joinsReport } : {}),
-    ...(read.report ? { rows: read.report } : {}),
+    ...(rowsReport ? { rows: rowsReport } : {}),
   };
 }
 

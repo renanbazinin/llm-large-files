@@ -8,9 +8,11 @@
 //   pages, skipped so that the table goes on (TOOLS-7);
 // - `chooseTable`: the sheet or table a request names (TOOLS-4);
 // - `TableRow.hidden`: a workbook row the extractor marks "Row N (hidden):" (TXT-5).
+import { DocumentTextError } from "./errors.js";
 import type { DocumentMeta } from "./types.js";
 import { scanSource, type DocumentSource } from "./search.js";
-import { parseNumber, valueKey } from "./table-numbers.js";
+import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
+import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableJoins } from "./table-joins.js";
 
 /** Columns a row may have, at most: past it, the rest are left out. */
@@ -138,7 +140,8 @@ export function splitCsvLine(line: string, separator: string, carry?: { fields: 
  * Whether the table numbered `number`, titled `title` (a sheet's name, or "table 3"), is the one a
  * request names: the first when it names none; by its number when it gives digits; else by its
  * name, ignoring case and a "Sheet 2:" before it, or a name of 3 characters or more that its name
- * holds. The hook of TOOLS-4 (a sheet chosen by its exact name first).
+ * holds. Since 0.99.15 a workbook's sheet is chosen by `chooseSheet` first; this is what the
+ * `| cell |` tables of other documents are chosen by.
  */
 export function chooseTable(wanted: string | number | undefined, number: number, title: string): boolean {
   if (wanted === undefined || wanted === "") return number === 1;
@@ -146,6 +149,79 @@ export function chooseTable(wanted: string | number | undefined, number: number,
   if (/^\d+$/.test(given)) return Number(given) === number;
   const name = valueKey(given.replace(/^sheet\s*\d*\s*:?\s*/i, ""));
   return valueKey(title) === name || valueKey(title).includes(name) && name.length >= 3;
+}
+
+/** The sheets an error lists by "N: name", at most. */
+const LISTED_SHEETS = 60;
+
+/** What events, steps and SSE say of an error that names a workbook's sheets: a count, no name. New in 0.99.15. */
+export function noSuchSheet(sheets: number, ambiguous = false): string {
+  const count = `${sheets.toLocaleString("en-US")} ${sheets === 1 ? "sheet" : "sheets"}`;
+  return ambiguous ? `Ambiguous sheet: the name given matches more than one of the ${count} of this workbook.` : `No such sheet in this workbook, which has ${count}.`;
+}
+
+/**
+ * The number of the sheet a request names (TOOLS-4, decision 22), from the names of the sheets in
+ * order: a sheet whose name is the one given, ignoring case; "Sheet N" (with its name after a colon,
+ * or not); a number only when no sheet has that name ("2" is the sheet named "2" when there is one,
+ * else the second); a part of a name only when exactly one sheet's name holds it. Otherwise an error
+ * that lists the sheets as "N: name" for the model, and says only how many there are to events,
+ * steps and SSE (`DocumentTextError`, principle 9). New in 0.99.15.
+ */
+export function chooseSheet(wanted: string | number, names: string[]): number {
+  const given = String(wanted).trim();
+  const key = valueKey(given);
+  const keys = names.map(valueKey);
+  const exact = keys.indexOf(key);
+  if (exact !== -1) return exact + 1;
+  const sheet = /^sheet\s*(\d+)\s*(?::\s*(.*))?$/i.exec(given);
+  if (sheet) {
+    const number = Number(sheet[1]);
+    const name = sheet[2] === undefined ? undefined : valueKey(sheet[2]);
+    if (number >= 1 && number <= names.length && (!name || keys[number - 1] === name)) return number;
+    if (name) {
+      const named = keys.indexOf(name);
+      if (named !== -1) return named + 1;
+    }
+  }
+  if (/^\d+$/.test(given) && Number(given) >= 1 && Number(given) <= names.length) return Number(given);
+  const listed = (numbers: number[]) => numbers.slice(0, LISTED_SHEETS).map((number) => `${number}: ${names[number - 1]}`).join(", ") + (numbers.length > LISTED_SHEETS ? `, … ${numbers.length - LISTED_SHEETS} more` : "");
+  const quoted = JSON.stringify(sliceWhole(given, 80));
+  if (key.length >= 3) {
+    const holding = keys.flatMap((name, index) => (name.includes(key) ? [index + 1] : []));
+    if (holding.length === 1) return holding[0]!;
+    if (holding.length > 1) throw new DocumentTextError(`${quoted} is part of the names of ${holding.length} sheets: ${listed(holding)}. Name one of them in full, or give its number.`, noSuchSheet(names.length, true));
+  }
+  throw new DocumentTextError(`No sheet ${quoted} in this workbook. Its sheets are: ${listed(names.map((_, index) => index + 1))}. Name one of them, or give its number.`, noSuchSheet(names.length));
+}
+
+/** The names of a workbook's sheets from its outline, when it lists every sheet in order (it does unless the workbook has more than 400). */
+function sheetNamesOfOutline(meta: DocumentMeta): string[] | undefined {
+  if (!Array.isArray(meta.outline) || typeof meta.pages !== "number" || meta.outline.length !== meta.pages) return undefined;
+  const names: string[] = [];
+  for (const [index, entry] of meta.outline.entries()) {
+    const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(entry.title);
+    if (!sheet || Number(sheet[1]) !== index + 1) return undefined;
+    names.push(sheet[2]!);
+  }
+  return names;
+}
+
+/** The names of a workbook's sheets, in order: from its outline, or from its text. */
+async function sheetNames(source: DocumentSource, signal: AbortSignal | undefined): Promise<string[]> {
+  const known = sheetNamesOfOutline(source.meta);
+  if (known) return known;
+  const names: string[] = [];
+  await scanSource(source, (chunk) => {
+    const count = chunk.lines.lineCount;
+    for (let local = 1; local <= count; local++) {
+      const text = chunk.lines.line(local);
+      if (!text.startsWith("## Sheet ")) continue;
+      const sheet = SHEET_HEADING.exec(text);
+      if (sheet && Number(sheet[1]) === names.length + 1) names.push(sheet[2]!);
+    }
+  }, signal);
+  return names;
 }
 
 /**
@@ -181,41 +257,250 @@ export function joinHeaderRows(rows: string[][]): string[] {
   });
 }
 
+/** Splits a stored line has, at most, to be joined back (`MAX_RECORD_LINES`): a row of 2 MB. */
+const MAX_PIECES = MAX_RECORD_LINES;
+/** A piece of a line split at 2,000 characters, before its last, has at least four fifths of them (`wrapLongLines`). */
+const LEAST_PIECE = Math.floor(MAX_LINE_CHARACTERS * 0.8);
+
 /**
- * The lines of a document as the table reader reads them. The hook of TOOLS-13: a line split at
- * 2,000 characters (`DocumentMeta.lineSplits` names its pieces after the first) is to be given to
- * the reader once, joined, at the line it starts on. Today each stored line is given as it is, as
- * 0.99.14 read them: the first piece of a split workbook row is no row, and the row is left out.
- * New in 0.99.15.
+ * A line the XLSX extractor writes that is no piece of a row: a heading, the `Columns:` line, a
+ * row, the lines after a sheet's rows (hidden columns, autoFilter, notes, what was not read), an
+ * empty line. Any other line of a workbook's text continues the line before it, when its split
+ * lines were too many to record. Kept in step with `isSheetOnlyLine` (src/locators.ts).
+ */
+export function isSheetLine(text: string): boolean {
+  return text === "" || text.startsWith("## Sheet ") || text.startsWith("Columns: ") || /^Row \d+(?: \(hidden\))?: /.test(text)
+    || text.startsWith("[No values on this sheet]") || text.startsWith("[Not read:") || text.startsWith("Hidden columns: ")
+    || text.startsWith("AutoFilter: ") || text === "Notes:" || /^Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: /.test(text);
+}
+
+/** Whether a stored line may be a piece of a line split at 2,000 characters, before its last: as long as one, and cut where `wrapLongLines` cuts. */
+const mayBePiece = (text: string): boolean => text.length === MAX_LINE_CHARACTERS || (text.length > LEAST_PIECE && text.length < MAX_LINE_CHARACTERS && /[ ,;}]$/.test(text));
+
+/**
+ * The lines of a document as the table reader reads them (TOOLS-13, since 0.99.15): a line that
+ * ingest split at 2,000 characters is given to the reader once, joined, at the line it starts on.
+ * The pieces are those `DocumentMeta.lineSplits` names (the stored lines that continue a split
+ * line), joined as they were cut, with nothing between. When the pieces were too many to record
+ * (more than 4,096), a workbook's text tells them by its own lines (`isSheetLine`), and a `| cell |`
+ * row by its last "|"; a CSV file's cannot be told, and a record that may have been split is left
+ * out and counted (`rowsNotJoined`), so that no row is read in pieces.
  */
 export class LineJoiner {
-  constructor(readonly meta: DocumentMeta) {}
+  private readonly kind: TableKind;
+  private readonly continued: ReadonlySet<number> | undefined;
+  private readonly unlisted: boolean;
+  private held: { text: string; line: number; pieces: number } | undefined;
+  /** Rows given joined from pieces, and rows left out because their pieces could not be told. */
+  private joined = 0;
+  private notJoined = 0;
+  /** CSV with unlisted pieces: whether the line before may have been a piece. */
+  private inPieces = false;
+
+  constructor(readonly meta: DocumentMeta) {
+    this.kind = tableKindOf(meta.format);
+    const listed = Array.isArray(meta.lineSplits) ? meta.lineSplits.filter((line) => Number.isSafeInteger(line)) : [];
+    this.continued = listed.length > 0 ? new Set(listed) : undefined;
+    this.unlisted = !this.continued && (meta.wrappedLines ?? 0) > 0;
+  }
 
   /** Takes the stored line `line`, and gives `read` the lines it completes. */
   push(text: string, line: number, read: (text: string, line: number) => void): void {
-    read(text, line);
+    if (this.continued) {
+      if (this.held && this.continued.has(line)) {
+        this.held.text += text;
+        this.held.pieces++;
+        if (!this.continued.has(line + 1) || this.held.pieces >= MAX_PIECES) this.give(read);
+        return;
+      }
+      this.give(read);
+      if (this.continued.has(line + 1)) this.held = { text, line, pieces: 1 };
+      else read(text, line);
+      return;
+    }
+    if (!this.unlisted) {
+      read(text, line);
+      return;
+    }
+    if (this.kind === "sheets") {
+      if (this.held && !isSheetLine(text) && this.held.pieces < MAX_PIECES) {
+        this.held.text += text;
+        this.held.pieces++;
+        return;
+      }
+      this.give(read);
+      if (/^Row \d+(?: \(hidden\))?: /.test(text)) this.held = { text, line, pieces: 1 };
+      else read(text, line);
+    } else if (this.kind === "pipes") {
+      if (this.held) {
+        this.held.text += text;
+        this.held.pieces++;
+        if (text.trimEnd().endsWith("|") || this.held.pieces >= MAX_PIECES) this.give(read);
+        return;
+      }
+      const trimmed = text.trim();
+      if (trimmed.startsWith("|") && !trimmed.endsWith("|") && mayBePiece(text)) this.held = { text, line, pieces: 1 };
+      else read(text, line);
+    } else {
+      // A CSV record that may have been split is not read: its pieces are counted as one row.
+      const piece = mayBePiece(text);
+      if (this.inPieces || piece) {
+        if (!this.inPieces) this.notJoined++;
+        this.inPieces = piece;
+        return;
+      }
+      read(text, line);
+    }
   }
 
-  /** At the end of the text: gives `read` a line still held. Nothing today. */
-  flush(_read: (text: string, line: number) => void): void {}
+  /** Gives `read` the line held, joined, at the line it starts on. */
+  private give(read: (text: string, line: number) => void): void {
+    const held = this.held;
+    if (!held) return;
+    this.held = undefined;
+    if (held.pieces > 1) this.joined++;
+    read(held.text, held.line);
+  }
 
-  /** What the result says of the rows read: split rows joined, or left out past the cap. Nothing today. */
+  /** At the end of the text: gives `read` a line still held. */
+  flush(read: (text: string, line: number) => void): void {
+    this.give(read);
+  }
+
+  /** What the result says of the rows read: rows joined from pieces, and CSV records left out. */
   report(): RowsReport | undefined {
-    return undefined;
+    if (this.joined === 0 && this.notJoined === 0) return undefined;
+    return { ...(this.joined > 0 ? { joinedRows: this.joined } : {}), ...(this.notJoined > 0 ? { rowsNotJoined: this.notJoined } : {}) };
   }
 }
 
 /**
- * What the result says of the rows of the table read, past the counts: split rows joined (TOOLS-13),
- * hidden rows among those matched (`without_hidden_rows`, TXT-5). Empty today; `rowsResultFields`
- * turns it into fields of the tool's result, with what `DocumentMeta.partial` says of a file read
- * in part (TXT-6).
+ * What the result says of the rows of the table read, past the counts (new in 0.99.15): the sheet
+ * read (for what `DocumentMeta.partial` says of it, TXT-6), rows joined from the pieces of a split
+ * line and CSV records that could not be (TOOLS-13), the sheet's autoFilter, and the rows matched
+ * that Excel hides with the metrics without them (TXT-5). `rowsResultFields` turns it into fields
+ * of the tool's result.
  */
-export interface RowsReport {}
+export type RowsReport = {
+  sheet?: number;
+  joinedRows?: number;
+  rowsNotJoined?: number;
+  /** The columns the sheet's autoFilter filters by ("B, D"), when it has criteria. */
+  filtering?: string;
+  hidden?: { rows: number; visible: number; values: Record<string, number | string | null> };
+};
 
-/** The fields of the tool's result that say how the rows were read, and what of the file was not read. None today. */
-export function rowsResultFields(_report: RowsReport | undefined, _meta: DocumentMeta): Record<string, unknown> {
-  return {};
+/**
+ * The metrics of the rows matched that Excel does not hide (TXT-5, decision 38): the numbers a
+ * person sees in Excel's status bar, or with SUBTOTAL, on a filtered sheet. Hidden rows stay in the
+ * metrics themselves, as Excel's SUM counts them (decision 22). Of every group together.
+ * `count_distinct` is not given. New in 0.99.15.
+ */
+export class VisibleRows {
+  private hidden = 0;
+  private visible = 0;
+  private readonly sums: NumberSum[];
+  private readonly extremes: Array<number | string | undefined>;
+
+  constructor(private readonly metrics: ReadonlyArray<{ name: string; op: string }>) {
+    this.sums = metrics.map(() => new NumberSum());
+    this.extremes = metrics.map(() => undefined);
+  }
+
+  /** A row matched, and whether Excel hides it. */
+  matched(hidden: boolean): void {
+    if (hidden) this.hidden++;
+    else this.visible++;
+  }
+
+  /** The number of metric `index` in a row matched that Excel shows. */
+  number(index: number, value: number, raw: string): void {
+    this.sums[index]!.add(value, raw);
+    const op = this.metrics[index]!.op;
+    const current = this.extremes[index];
+    if (current === undefined || (typeof current === "number" && (op === "min" ? value < current : value > current))) this.extremes[index] = value;
+  }
+
+  /** A text (a date) of a `min` or `max` metric in a row matched that Excel shows. */
+  text(index: number, text: string): void {
+    const op = this.metrics[index]!.op;
+    const current = this.extremes[index];
+    if (current === undefined || (typeof current === "string" && (op === "min" ? text < current : text > current))) this.extremes[index] = text;
+  }
+
+  /** Undefined when no row matched is hidden. */
+  report(): RowsReport["hidden"] {
+    if (this.hidden === 0) return undefined;
+    const values: Record<string, number | string | null> = {};
+    this.metrics.forEach((metric, index) => {
+      if (metric.op === "count") values[metric.name] = this.visible;
+      else if (metric.op === "sum") values[metric.name] = this.sums[index]!.sum();
+      else if (metric.op === "avg") values[metric.name] = this.sums[index]!.average();
+      else if (metric.op === "min" || metric.op === "max") {
+        const extreme = this.extremes[index];
+        values[metric.name] = extreme === undefined ? null : typeof extreme === "number" ? tidy(extreme) : extreme;
+      }
+    });
+    return { rows: this.hidden, visible: this.visible, values };
+  }
+}
+
+/** The report of the rows read, with what `VisibleRows` says. */
+export function withVisibleRows(report: RowsReport | undefined, visible: VisibleRows | undefined): RowsReport | undefined {
+  const hidden = visible?.report();
+  return hidden ? { ...report, hidden } : report;
+}
+
+const count = (value: number) => value.toLocaleString("en-US");
+
+/**
+ * The fields of the tool's result that say how the rows were read and what of the table was not:
+ * `coverage` when rows of the sheet were not read (the file was past the text kept, TXT-6) or CSV
+ * records could not be joined (TOOLS-13); `hidden_rows_matched`, `without_hidden_rows` and
+ * `filter_active` when rows matched are hidden in Excel (TXT-5). None for a table read whole with no
+ * hidden row. They hold counts, row numbers and column letters, never text of the file.
+ */
+export function rowsResultFields(report: RowsReport | undefined, meta: DocumentMeta): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  const part = report?.sheet !== undefined && Array.isArray(meta.partial?.sheets) ? meta.partial.sheets.find((entry) => entry.sheet === report.sheet) : undefined;
+  if (part) {
+    const missing = part.rowsNotRead;
+    const from = part.firstRowNotRead !== undefined ? ` from row ${count(part.firstRowNotRead)}` : "";
+    fields.coverage = {
+      complete: false,
+      rows_not_read: missing,
+      ...(part.firstRowNotRead !== undefined ? { first_row_not_read: part.firstRowNotRead } : {}),
+      note: missing === null
+        ? `This sheet was read in part: the file holds more than is kept from one file, so its rows${from} on were not read, nor counted. These numbers cover only the rows read: tell the user so. To read all of it, the user can split the file and attach the part needed.`
+        : `This sheet was read in part: the file holds more than is kept from one file, so ${count(missing)} of its rows${from} were not read. These numbers cover only the rows read: tell the user so. To read all of it, the user can split the file and attach the part needed.`,
+    };
+  } else if (report?.rowsNotJoined) {
+    fields.coverage = {
+      complete: false,
+      rows_not_read: report.rowsNotJoined,
+      note: `${count(report.rowsNotJoined)} ${report.rowsNotJoined === 1 ? "row is" : "rows are"} longer than 2,000 characters, and could not be read whole, so ${report.rowsNotJoined === 1 ? "it was" : "they were"} left out of these numbers: tell the user so.`,
+    };
+  }
+  const hidden = report?.hidden;
+  if (hidden) {
+    fields.hidden_rows_matched = hidden.rows;
+    fields.without_hidden_rows = { rows: hidden.visible, values: hidden.values };
+    if (report?.filtering) fields.filter_active = report.filtering;
+    fields.hidden_note = `${count(hidden.rows)} of the rows matched ${hidden.rows === 1 ? "is" : "are"} hidden in Excel ("(hidden)" in their line)${report?.filtering ? `, by the sheet's filter on column ${report.filtering}` : ""}. They are counted in the metrics, as Excel's SUM counts them; without_hidden_rows gives the numbers without them, as Excel shows them on the sheet (its status bar, SUBTOTAL). Say which one you give.`;
+  }
+  return fields;
+}
+
+/**
+ * The error of a sheet chosen whose rows give no table: a sheet the file was cut before (TXT-6),
+ * said in counts and numbers only; undefined for any other table, which keeps the error it had.
+ */
+export function unreadSheetError(read: TablesRead, meta: DocumentMeta): Error | undefined {
+  const sheet = read.report?.sheet;
+  const part = sheet !== undefined && Array.isArray(meta.partial?.sheets) ? meta.partial.sheets.find((entry) => entry.sheet === sheet) : undefined;
+  if (!part || part.rowsRead > 0) return undefined;
+  const rows = part.rowsNotRead === null ? "its rows were not counted" : `it has ${count(part.rowsNotRead)} ${part.rowsNotRead === 1 ? "row" : "rows"} with values`;
+  return new Error(`Sheet ${sheet} was not read: the file holds more than is kept from one file, and the reading stopped before this sheet (${rows}). Tell the user it was not read; they can split the file and attach the part they need.`);
 }
 
 /** What the table reader tells the reader of rows. */
@@ -275,14 +560,29 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     sink.row({ cells: pipeCells(trimmed), line });
   };
 
+  // A workbook's sheet asked for is found by its name first (TOOLS-4): the names are known before
+  // the rows are read.
+  const wantedSheet = kind === "sheets" && wanted !== undefined && wanted !== "" ? chooseSheet(wanted, await sheetNames(source, signal)) : kind === "sheets" ? 1 : undefined;
+  let chosenSheet: number | undefined;
+  let filtering: string | undefined;
   const sheetLine = (text: string, line: number) => {
-    const sheet = SHEET_HEADING.exec(text);
+    const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
     if (sheet) {
       endTable();
       tableNumber = Number(sheet[1]);
       const title = `Sheet ${tableNumber}: ${sheet[2]}`;
-      chosen = sink.open() && chooseTable(wanted, tableNumber, sheet[2]!);
-      if (chosen) chosenTitle = title;
+      chosen = sink.open() && tableNumber === wantedSheet;
+      if (chosen) {
+        chosenTitle = title;
+        chosenSheet = tableNumber;
+      }
+      return;
+    }
+    if (tableNumber !== chosenSheet) return;
+    // The sheet's autoFilter, written after its rows: the columns it filters by (TXT-5).
+    if (text.startsWith("AutoFilter: ")) {
+      const by = / filtering by columns? (.+)$/.exec(text);
+      if (by) filtering = by[1];
       return;
     }
     if (!chosen) return;
@@ -341,6 +641,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
     open = undefined;
     sink.row({ cells: fields, line: started });
   }
-  const report = joiner.report();
+  const joined = joiner.report();
+  const report: RowsReport | undefined = joined || chosenSheet !== undefined ? { ...joined, ...(chosenSheet !== undefined ? { sheet: chosenSheet } : {}), ...(filtering ? { filtering } : {}) } : undefined;
   return { kind, tables: tableNumber, title: chosenTitle, ...(report ? { report } : {}) };
 }

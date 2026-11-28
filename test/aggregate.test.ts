@@ -72,7 +72,8 @@ describe("aggregateTable", () => {
     const raw = await aggregateTable(doc("xlsx", text), { table: 3, metrics: ["sum:B"] });
     expect(raw.columns).toEqual(["A", "B"]);
     expect(raw.groups[0]!.values).toEqual({ "sum:B": 30 });
-    await expect(aggregateTable(doc("xlsx", text), { table: "Budget" })).rejects.toThrow('No table "Budget" in this file: it has 3 sheets. Name a sheet or give a number from 1 to 3.');
+    // Since 0.99.15 (TOOLS-4) the error lists the sheets for the model, and events get a count.
+    await expect(aggregateTable(doc("xlsx", text), { table: "Budget" })).rejects.toThrow('No sheet "Budget" in this workbook. Its sheets are: 1: Notes, 2: Sales 2026, 3: Raw. Name one of them, or give its number.');
   });
 
   it("reads the | cell | tables of other documents, by number", async () => {
