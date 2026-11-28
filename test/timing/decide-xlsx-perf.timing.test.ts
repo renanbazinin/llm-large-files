@@ -108,3 +108,45 @@ describe("the cached zeros of a sheet that keeps 4,096 array formulas (xlsx-perf
     expect(array.ms).toBeLessThan(plain.ms * 2 + 500);
   });
 });
+
+/**
+ * A workbook with 4,096 array formulas on row 2 (column CV + i over rows 100,000 + i to
+ * 900,000 - i: each with a first and last row of its own), then `rows` rows whose numbers go low and
+ * high by turns (3, 500000, 4, 500001, …), so going from one row to the next crosses every first and
+ * last row. Each row has a number in A (`cells: "number"`) or nothing (`<row r=".."/>`).
+ */
+function jumpWorkbook(mode: "array" | "plain", options: { rows: number; cells: "number" | "empty"; calculated: boolean }): Promise<Uint8Array> {
+  const parts: string[] = [`<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>`];
+  parts.push(`<row r="2">${Array.from({ length: 4_096 }, (_, index) => {
+    const name = letters(100 + index);
+    return mode === "array" ? `<c r="${name}2"><f t="array" ref="${name}${100_000 + index}:${name}${900_000 - index}">1</f><v>5</v></c>` : `<c r="${name}2"><f>1</f><v>5</v></c>`;
+  }).join("")}</row>`);
+  for (let index = 0; index < options.rows; index++) {
+    const row = index % 2 === 0 ? 3 + index / 2 : 500_000 + (index - 1) / 2;
+    parts.push(options.cells === "empty" ? `<row r="${row}"/>` : `<row r="${row}"><c r="A${row}"><v>1</v></c></row>`);
+  }
+  return zip({
+    "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets>${options.calculated ? '<calcPr calcId="124519" fullCalcOnLoad="1"/>' : ""}</workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships ${RELS}><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+    "xl/worksheets/sheet1.xml": `<worksheet ${S}><sheetData>${parts.join("")}</sheetData></worksheet>`,
+  });
+}
+
+describe("rows that jump back and forth over the first and last rows of 4,096 array formulas (xlsx3)", () => {
+  // Round 3 went from one row to the next on every row once a row number went down, empty rows too,
+  // and kept the ranges in a workbook not calculated when opened: 4,000 such rows took about 9 s
+  // (plain formulas 0.2 s), and 60,000 timed out an ingest.
+  for (const shape of [
+    { rows: 4_000, cells: "number", calculated: true },
+    { rows: 4_000, cells: "empty", calculated: false },
+    { rows: 4_000, cells: "number", calculated: false },
+  ] as const) {
+    it(`reads rows with ${shape.cells === "number" ? "a number and no zero" : "nothing"}, ${shape.calculated ? "" : "not "}calculated when opened, about as fast as with plain formulas`, async () => {
+      const plain = await fastest(await jumpWorkbook("plain", shape));
+      const array = await fastest(await jumpWorkbook("array", shape));
+      expect(array.read.formulaZeros).toBeUndefined();
+      expect(array.read.text).toBe(plain.read.text);
+      expect(array.ms).toBeLessThan(plain.ms * 2 + 500);
+    });
+  }
+});
