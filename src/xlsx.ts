@@ -1,8 +1,10 @@
 import { MAX_META_CELLS, MAX_PARTIAL_PARTS } from "./meta-fields.js";
+import { columnsLineWithFormats, formattedCell, numberFormatOf, tallyFormat, type ColumnFormats, type NumberFormat } from "./number-formats.js";
 import { isMergedLabel, megabytes, MOST_OFFICE_CHARACTERS, officeReader, openOffice, UnpackLimitReached, type OfficeParts } from "./office.js";
+import { parseNumber } from "./table-numbers.js";
 import { isTotalFormula } from "./table-totals.js";
 import { MAX_LINE_CHARACTERS, sliceWhole, wellFormed } from "./text.js";
-import type { Extractor, TotalHint } from "./types.js";
+import type { CellList, Extractor, TotalHint } from "./types.js";
 import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml-stream.js";
 
 /**
@@ -35,7 +37,17 @@ import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml
  * - the rows the workbook marks as totals are returned beside the text, as `totalHints` (lines of
  *   the text): a row with a cell whose formula is a SUM, SUBTOTAL or AGGREGATE of the cells above it
  *   in its column (`isTotalFormula`), and the totals row of an Excel table (`totalsRowCount` in
- *   `xl/tables/tableN.xml`). The text itself does not change (TOOLS-1).
+ *   `xl/tables/tableN.xml`). The text itself does not change (TOOLS-1);
+ * - a number keeps its raw value, and what its format adds is told apart (TXT-2, decisions 9 and
+ *   33, src/number-formats.ts): an identifier mask is written as Excel shows it ("012345678"), a
+ *   currency sign is written with the raw number ("₪1200.5"), and the `Columns:` line names the
+ *   format of each column whose format changes what a person sees, with an example of how Excel
+ *   shows a value ("B: #,##0,,"M" (e.g. 12345678 shown 12M)");
+ * - a shared formula's other cells, with no value cached, are written with their own formula
+ *   ("=E3*3"), as the first cell's is (TXT-10);
+ * - the cells that hold a number stored as text, and the cached zeros of formulas in a workbook
+ *   that asks to be calculated when it is opened (`fullCalcOnLoad`), are listed apart
+ *   (`textNumberCells`, `formulaZeros`), for `aggregate_table` to leave them out as Excel's SUM does.
  */
 
 /** The shared strings of a workbook, at most: Excel's rows (1,048,576) times two. */
@@ -52,6 +64,8 @@ const LAST_SERIAL = 2_958_465.99999;
 const MAX_COLUMN = 16_384;
 /** Written under the heading of a sheet with no value. */
 const NO_VALUES = "[No values on this sheet]";
+/** Shared formulas of a sheet kept to expand into their other cells, at most. */
+const MAX_SHARED_FORMULAS = 65_536;
 /** The rows marked as totals (`totalHints`) a workbook lists, at most, as the metadata keeps them. */
 const MAX_TOTAL_HINTS = 4_096;
 /** The Excel tables of one sheet whose totals row is looked up, at most. */
@@ -202,14 +216,23 @@ function numberText(value: number): string {
 
 /**
  * What a workbook says of itself: its sheets in order, the part of its shared strings, the 1904
- * date system, and how each cell style shows a number.
+ * date system, whether it asks to be calculated when opened, and how each cell style shows a number.
  */
+/** How a cell style shows a number: its kind, and its number format (since 0.99.15). */
+type CellStyle = { kind: ValueKind; format?: NumberFormat };
+
 type Workbook = {
   sheets: Array<{ name: string; part: string; hidden: boolean }>;
   sharedStrings: string | undefined;
   date1904: boolean;
-  /** The kind of value each cell style (`s`) shows, by its index. */
-  styles: ValueKind[];
+  /**
+   * `<calcPr fullCalcOnLoad="1">`: Excel calculates every formula when it opens the file. Writers
+   * that never calculate (XlsxWriter, openpyxl) set it, and XlsxWriter caches 0 as every formula's
+   * value. Read since 0.99.15.
+   */
+  fullCalcOnLoad: boolean;
+  /** How each cell style (`s`) shows a number, by its index. */
+  styles: CellStyle[];
   /** The custom date formats the cell styles name, by the order they write day and month in (`dateFormatOrder`). */
   dateFormats: { dayFirst: number; monthFirst: number } | undefined;
 };
@@ -249,9 +272,11 @@ async function readWorkbook(read: OfficeParts, names: string[]): Promise<Workboo
   const sheets: Workbook["sheets"] = [];
   const listed = new Set<string>();
   let date1904 = false;
+  let fullCalcOnLoad = false;
   readXml(workbookXml, {
     open(name, attributes) {
       if (name === "workbookPr" || name.endsWith(":workbookPr")) date1904 = attributes.date1904 === "1" || attributes.date1904 === "true";
+      if (name === "calcPr" || name.endsWith(":calcPr")) fullCalcOnLoad = attributes.fullCalcOnLoad === "1" || attributes.fullCalcOnLoad === "true";
       if (name !== "sheet" && !name.endsWith(":sheet")) return;
       const id = attributes["r:id"] ?? Object.entries(attributes).find(([key]) => key.endsWith(":id"))?.[1];
       const relationship = id ? relationships.get(id) : undefined;
@@ -271,39 +296,51 @@ async function readWorkbook(read: OfficeParts, names: string[]): Promise<Workboo
     },
   });
   const styles = related("styles", "xl/styles.xml");
-  return { sheets, sharedStrings: related("sharedStrings", "xl/sharedStrings.xml"), date1904, ...readCellStyles(styles ? await read.small(styles) : undefined) };
+  return { sheets, sharedStrings: related("sharedStrings", "xl/sharedStrings.xml"), date1904, fullCalcOnLoad, ...readCellStyles(styles ? await read.small(styles) : undefined) };
 }
 
 /**
- * The kind of value each cell style shows, from the number format it names; and the custom date
- * formats the styles name, counted once each by the order they write day and month in.
+ * How each cell style shows a number, from the number format it names: its kind, and the format
+ * itself for a number or a percentage (TXT-2); and the custom date formats the styles name, counted
+ * once each by the order they write day and month in (TOOLS-2).
  */
 function readCellStyles(xml: string | undefined): Pick<Workbook, "styles" | "dateFormats"> {
   if (!xml) return { styles: [], dateFormats: undefined };
-  /** The kind of each custom format, worked out once: a workbook may name one in thousands of styles. */
-  const custom = new Map<number, ValueKind>();
+  /** The code of each custom format. */
+  const codes = new Map<number, string>();
+  /** Each format's style, worked out once: a workbook may name one in thousands of styles. */
+  const known = new Map<number, CellStyle>();
   /** The order of each custom date format, and those a style names. */
   const orders = new Map<number, "day-first" | "month-first">();
   const named = new Set<number>();
-  const styles: ValueKind[] = [];
+  const styles: CellStyle[] = [];
   let inCellStyles = false;
+  const styleOf = (id: number): CellStyle => {
+    let style = known.get(id);
+    if (style) return style;
+    const code = codes.get(id);
+    const kind: ValueKind = code !== undefined ? formatKind(code)
+      : BUILT_IN_DATES.has(id) ? "date"
+        : BUILT_IN_TIMES.has(id) ? "time"
+          : BUILT_IN_DURATIONS.has(id) ? "duration"
+            : BUILT_IN_PERCENT.has(id) ? "percent" : "number";
+    const format = kind === "number" || kind === "percent" ? numberFormatOf(id, code) : undefined;
+    style = format ? { kind, format } : { kind };
+    known.set(id, style);
+    return style;
+  };
   readXml(xml, {
     open(name, attributes) {
       const local = name.slice(name.indexOf(":") + 1);
       if (local === "numFmt") {
-        custom.set(Number(attributes.numFmtId), formatKind(attributes.formatCode ?? ""));
+        codes.set(Number(attributes.numFmtId), attributes.formatCode ?? "");
         const order = dateFormatOrder(attributes.formatCode ?? "");
         if (order) orders.set(Number(attributes.numFmtId), order);
       } else if (local === "cellXfs") inCellStyles = true;
       else if (inCellStyles && local === "xf") {
         const id = Number(attributes.numFmtId ?? 0);
         if (orders.has(id)) named.add(id);
-        const kind = custom.get(id);
-        styles.push(kind !== undefined ? kind
-          : BUILT_IN_DATES.has(id) ? "date"
-            : BUILT_IN_TIMES.has(id) ? "time"
-              : BUILT_IN_DURATIONS.has(id) ? "duration"
-                : BUILT_IN_PERCENT.has(id) ? "percent" : "number");
+        styles.push(styleOf(id));
       }
     },
     close(name) {
@@ -369,10 +406,50 @@ async function readSharedStrings(read: OfficeParts, part: string): Promise<strin
  * A cell as it is read: its type (`t`), style (`s`), cached value and formula. In a sheet's rows
  * that are counted, not kept, only whether it holds a value (`filled`) and a shared string's number.
  */
-type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean };
+type CellReading = { column: number; type: string; style: number; value: string[]; formula: string[]; inline: string[]; filled: boolean; hasFormula?: boolean; shared?: string };
+
+/** An A1 reference in a formula: not part of a name or a function ("LOG10("), nor a sheet's name ("Q1!"). */
+const FORMULA_REFERENCE = /(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_.(!])/g;
+
+/**
+ * A shared formula as one of its other cells has it: its references moved by as many rows and
+ * columns as that cell is from the first, those fixed with "$" left as they are, and text in quotes
+ * and quoted sheet names ('Q1 2026'!A1) unchanged. As SheetJS, exceljs and openpyxl expand them. New in 0.99.15 (TXT-10).
+ */
+export function shiftFormula(formula: string, rows: number, columns: number): string {
+  return formula.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part, index) => (index % 2 === 1 ? part : part.replace(FORMULA_REFERENCE, (found, fixedColumn: string, letters: string, fixedRow: string, digits: string) => {
+    const at = cellAt(`${letters}${digits}`);
+    if (!at || at.column > MAX_COLUMN || at.row > 1_048_576) return found;
+    const column = fixedColumn ? at.column : at.column + columns;
+    const row = fixedRow ? at.row : at.row + rows;
+    if (column < 1 || row < 1 || column > MAX_COLUMN || row > 1_048_576) return "#REF!";
+    return `${fixedColumn}${columnName(column)}${fixedRow}${row}`;
+  }))).join("");
+}
+
+/**
+ * What the reader of a sheet is given and fills besides its rows, since 0.99.15: the number formats
+ * of each column (`formats`, by column number, when the workbook has a format worth naming), and
+ * whether a shared string is a number. The cells that hold a number stored as text or a cached zero
+ * a formula may never have computed are marked on their row (`SheetRow.marks`).
+ */
+type SheetFindings = {
+  formats?: Map<number, ColumnFormats>;
+  /** Whether the shared string of this index is a number (`parseNumber`), worked out once per string. */
+  numberString: (index: number) => boolean;
+};
 
 /** A row of a sheet as it is read: its number in Excel, whether Excel hides it, and its cells from column `start` (A is 1). New in 0.99.15. */
-type SheetRow = { number: number; hidden: boolean; start: number; cells: string[]; total?: TotalHint["kind"] };
+type SheetRow = {
+  number: number;
+  hidden: boolean;
+  start: number;
+  cells: string[];
+  /** The kind of total the workbook marks the row as (TOOLS-1). */
+  total?: TotalHint["kind"];
+  /** Its cells, by column, that hold a number stored as text, or a cached zero of a formula (since 0.99.15). */
+  marks?: Array<[column: number, kind: "text" | "zero"]>;
+};
 
 /** A range of cells, by its first and last row and column. */
 type CellRange = { top: number; left: number; bottom: number; right: number };
@@ -424,7 +501,7 @@ function rangeAt(reference: string | undefined): CellRange | undefined {
  * there on, the rows are only counted, as they are when `countOnly`. Its hidden columns, autoFilter
  * and merged cells are read in either way. Empty rows are left out.
  */
-function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean, tableTotals: ReadonlySet<number> = new Set()): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
+function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean, found: SheetFindings, tableTotals: ReadonlySet<number> = new Set()): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
   const rows: SheetRow[] = [];
   const facts: SheetFacts = { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } };
   let counting = countOnly;
@@ -455,6 +532,10 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
   let inPhonetic = 0;
   let inAutoFilter = false;
   let inCustomView = 0;
+  /** The first cell of each shared formula of the sheet, by its group (`si`): its formula, row and column (TXT-10). */
+  const sharedFormulas = new Map<string, { formula: string; row: number; column: number }>();
+  /** The cells of the row being read that are a number stored as text, or a cached zero (since 0.99.15). */
+  let marks: Array<[column: number, kind: "text" | "zero"]> = [];
   /** The value of a cell other than a shared string, as Excel shows it. */
   const valueOf = (reading: CellReading): string => {
     const raw = reading.value.join("");
@@ -467,15 +548,26 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
     }
     if (raw === "") {
       const formula = reading.formula.join("");
-      return formula ? `=${decodeEscapes(formula)}` : "";
+      if (formula) return `=${decodeEscapes(formula)}`;
+      // Another cell of a shared formula, with no value: the first cell's formula, moved (TXT-10).
+      const first = reading.shared !== undefined ? sharedFormulas.get(reading.shared) : undefined;
+      return first ? `=${decodeEscapes(shiftFormula(first.formula, rowNumber - first.row, reading.column - first.column))}` : "";
     }
     const number = Number(raw);
     if (!Number.isFinite(number)) return raw;
-    const kind = workbook.styles[reading.style] ?? "number";
+    const style = workbook.styles[reading.style];
+    const kind = style?.kind ?? "number";
     if (kind === "date" || kind === "time") return excelDate(number, kind, workbook.date1904);
     if (kind === "duration") return excelDuration(number);
-    if (kind === "percent") return `${numberText(number * 100)}%`;
-    return numberText(number);
+    // A cached 0 of a formula, in a workbook that asks to be calculated when opened (since 0.99.15).
+    if (workbook.fullCalcOnLoad && reading.hasFormula && number === 0) marks.push([reading.column, "zero"]);
+    const text = kind === "percent" ? `${numberText(number * 100)}%` : formattedCell(style?.format, number, numberText(number));
+    if (found.formats) {
+      let formats = found.formats.get(reading.column);
+      if (!formats) found.formats.set(reading.column, (formats = new Map()));
+      tallyFormat(formats, style?.format, number);
+    }
+    return text;
   };
   const local = (name: string) => name.slice(name.indexOf(":") + 1);
   const xml = new XmlStream({
@@ -488,6 +580,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
         totalFormula = false;
+        marks = [];
         nextColumn = 1;
         held = 0;
         rowFilled = false;
@@ -501,7 +594,11 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
         cell = empty || column > MAX_COLUMN ? undefined : { column, type: attributes.t ?? "n", style: Number(attributes.s ?? 0), value: [], formula: [], inline: [], filled: false };
       } else if (cell) {
         if (tag === "v" && !empty) reading = "value";
-        else if (tag === "f" && !empty) reading = "formula";
+        else if (tag === "f") {
+          cell.hasFormula = true;
+          if (attributes.t === "shared" && attributes.si !== undefined) cell.shared = attributes.si;
+          if (!empty) reading = "formula";
+        }
         else if (tag === "is" && !empty) inInline = true;
         else if (tag === "rPh" && !empty) inPhonetic++;
         else if (tag === "t" && inInline && !empty) reading = "inline";
@@ -559,8 +656,15 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
             const index = cell.value.join("").trim();
             text = /^\d+$/.test(index) ? strings[Number(index)] ?? "" : "";
             hold(text.length);
+            if (text !== "" && found.numberString(Number(index))) marks.push([cell.column, "text"]);
           } else {
+            // The first cell of a shared formula: kept, for its other cells (TXT-10).
+            if (cell.shared !== undefined && cell.formula.length > 0 && !sharedFormulas.has(cell.shared) && sharedFormulas.size < MAX_SHARED_FORMULAS) {
+              sharedFormulas.set(cell.shared, { formula: cell.formula.join(""), row: rowNumber, column: cell.column });
+            }
             text = cellText(valueOf(cell));
+            // A number stored as text: an inline string, or a formula's text result (since 0.99.15).
+            if ((cell.type === "inlineStr" || cell.type === "str") && text !== "" && parseNumber(text) !== undefined) marks.push([cell.column, "text"]);
           }
           if (text !== "" && row) row.set(cell.column, text);
           else if (text !== "" && counting) rowFilled = true;
@@ -580,7 +684,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
           const cells: string[] = [];
           for (let column = first; column <= last; column++) cells.push(row.get(column) ?? "");
           const total = tableTotals.has(rowNumber) ? "table" : totalFormula ? "formula" : undefined;
-          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells, ...(total ? { total } : {}) };
+          const rowMarks = marks.filter(([column]) => row!.has(column));
+          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells, ...(total ? { total } : {}), ...(rowMarks.length > 0 ? { marks: rowMarks } : {}) };
           if (sink.keep(read)) rows.push(read);
           else toCounting();
         }
@@ -815,6 +920,19 @@ type SheetRead = {
   notesLeftOut: number;
   /** The cells its merged ranges filled. */
   filled: Array<[row: SheetRow, column: number]>;
+  /** The number formats of its columns, by column number, when the workbook names formats (TXT-2). */
+  formats: Map<number, ColumnFormats> | undefined;
+};
+
+/** What `sheetLines` tells of the lines it writes, each line as its index among them (from 1). */
+type SheetLineFacts = {
+  /** Each cell filled by a merged range: its line, and its index in the row written. */
+  filled: Array<[line: number, column: number]>;
+  /** Each row line the workbook marks as a total (TOOLS-1). */
+  totals: Array<[line: number, kind: TotalHint["kind"]]>;
+  /** Each cell of a number stored as text, and each cached zero of a formula: its line and index in the row written (since 0.99.15). */
+  textNumbers: Array<[line: number, column: number]>;
+  formulaZeros: Array<[line: number, column: number]>;
 };
 
 /** The rows of a sheet that were not read: null when not all of them were counted. */
@@ -842,10 +960,11 @@ function notReadLine(sheet: SheetRead, why: string): string {
 /**
  * The lines of a sheet's section after its heading, as kept: its `Columns:` line from the widest
  * row kept, its rows, where its rows stop being read, its hidden columns, its autoFilter and its
- * notes. `filled` gets the index among these lines of each row line with a cell filled, and the
- * cell's index in its row; `totals` the index of each row line the workbook marks as a total (TOOLS-1).
+ * notes. The `Columns:` line names the number formats of the columns (TXT-2, decision 33). `facts`
+ * gets the lines of the cells filled, of the total rows, of the numbers stored as text and of the
+ * cached zeros, with the cell's index in its row.
  */
-function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number, column: number]>, totals?: Array<[line: number, kind: TotalHint["kind"]]>): string[] {
+function sheetLines(sheet: SheetRead, why: string, facts?: SheetLineFacts): string[] {
   const kept = sheet.rows.slice(0, sheet.keep);
   if (kept.length === 0) return [isPartial(sheet) ? notReadLine(sheet, why) : NO_VALUES];
   let first = sheet.facts.dimensionStart ?? 1;
@@ -856,13 +975,18 @@ function sheetLines(sheet: SheetRead, why: string, filled?: Array<[line: number,
   }
   const lines: string[] = [];
   const columns = columnsLine(first, last);
-  if (columns) lines.push(columns);
+  // The formats of the columns, on the sheet's `Columns:` line (TXT-2, decision 33): no line moves.
+  const formats = sheet.formats && sheet.formats.size > 0 ? new Map([...sheet.formats].sort(([left], [right]) => left - right).map(([column, tally]) => [columnName(column), tally])) : undefined;
+  if (columns) lines.push(formats ? columnsLineWithFormats(columns, formats) : columns);
   const filledRows = new Map<SheetRow, number[]>();
   for (const [row, column] of sheet.filled) filledRows.set(row, [...filledRows.get(row) ?? [], column]);
   for (const row of kept) {
     const at = filledRows.get(row);
-    if (at && filled) for (const column of at) filled.push([lines.length + 1, column - first]);
-    if (row.total && totals) totals.push([lines.length + 1, row.total]);
+    if (facts) {
+      if (at) for (const column of at) facts.filled.push([lines.length + 1, column - first]);
+      if (row.total) facts.totals.push([lines.length + 1, row.total]);
+      for (const [column, kind] of row.marks ?? []) (kind === "text" ? facts.textNumbers : facts.formulaZeros).push([lines.length + 1, column - first]);
+    }
     lines.push(rowLine(row, first));
   }
   if (isPartial(sheet)) lines.push(notReadLine(sheet, why));
@@ -924,6 +1048,15 @@ export const xlsx: Extractor = async (bytes, input) => {
     }
   }
   const strings = workbook.sharedStrings ? await readSharedStrings(read, workbook.sharedStrings) : [];
+  /** Whether each shared string is a number, worked out the first time a cell names it: 1 yes, 2 no (since 0.99.15). */
+  const numberStrings = new Uint8Array(strings.length);
+  const numberString = (index: number): boolean => {
+    if (index >= strings.length) return false;
+    if (numberStrings[index] === 0) numberStrings[index] = parseNumber(strings[index]!) !== undefined ? 1 : 2;
+    return numberStrings[index] === 1;
+  };
+  /** Whether a format worth naming on a `Columns:` line is in the workbook at all: else no cell is tallied (TXT-2). */
+  const namesFormats = workbook.styles.some((style) => style.format?.shown);
   const tooMuch = () => new Error(read.limits.byTextLimit
     ? "This XLSX holds more text than is kept from one file. Split it, and attach the part you need."
     : "This XLSX holds more text than is read from one file. Split it, and attach the part you need.");
@@ -956,7 +1089,7 @@ export const xlsx: Extractor = async (bytes, input) => {
     }
     const later = why !== undefined;
     if (later) countingSince ??= Date.now();
-    const entry: SheetRead = { heading, rows: [], keep: 0, facts: { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } }, counted: false, notes: undefined, notesLeftOut: 0, filled: [] };
+    const entry: SheetRead = { heading, rows: [], keep: 0, facts: { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } }, counted: false, notes: undefined, notesLeftOut: 0, filled: [], formats: namesFormats && !later ? new Map() : undefined };
     sheets.push(entry);
     // The sheets after a cut are counted while the unpacking and the time allow; past that, not.
     if (later && (read.spent() || Date.now() - countingSince! > COUNT_LATER_MS)) continue;
@@ -980,7 +1113,7 @@ export const xlsx: Extractor = async (bytes, input) => {
         return false;
       },
       ...(later ? { counted() { if (Date.now() - countingSince! > COUNT_LATER_MS) throw new CountTimeUp(); } } : {}),
-    }, later, tableTotals);
+    }, later, { ...(entry.formats ? { formats: entry.formats } : {}), numberString }, tableTotals);
     entry.facts = reader.facts;
     entry.rows = reader.rows;
     try {
@@ -1056,15 +1189,21 @@ export const xlsx: Extractor = async (bytes, input) => {
   let filledTotal = 0;
   // The rows the workbook marks as totals, by their line in the text (TOOLS-1).
   const totalHints: TotalHint[] = [];
+  // The cells of numbers stored as text, and the cached zeros of formulas (since 0.99.15).
+  const textNumbers: CellList = { cells: [], total: 0 };
+  const formulaZeros: CellList = { cells: [], total: 0 };
   const sections: string[] = [];
   let line = 1;
   for (const sheet of sheets) {
-    const filled: Array<[number, number]> = [];
-    const totals: Array<[number, TotalHint["kind"]]> = [];
-    const lines = sheetLines(sheet, why ?? "past the most text kept from one file", filled, totals);
-    filledTotal += filled.length;
-    for (const [at, column] of filled) if (filledCells.length < MAX_META_CELLS) filledCells.push([line + at, column]);
-    for (const [at, kind] of totals) if (totalHints.length < MAX_TOTAL_HINTS) totalHints.push({ line: line + at, kind });
+    const facts: SheetLineFacts = { filled: [], totals: [], textNumbers: [], formulaZeros: [] };
+    const lines = sheetLines(sheet, why ?? "past the most text kept from one file", facts);
+    filledTotal += facts.filled.length;
+    for (const [at, column] of facts.filled) if (filledCells.length < MAX_META_CELLS) filledCells.push([line + at, column]);
+    for (const [at, kind] of facts.totals) if (totalHints.length < MAX_TOTAL_HINTS) totalHints.push({ line: line + at, kind });
+    for (const [list, found] of [[textNumbers, facts.textNumbers], [formulaZeros, facts.formulaZeros]] as const) {
+      list.total += found.length;
+      for (const [at, column] of found) if (list.cells.length < MAX_META_CELLS) list.cells.push([line + at, column]);
+    }
     sections.push(`${sheet.heading}\n${lines.join("\n")}`);
     line += lines.length + 2;
   }
@@ -1080,6 +1219,8 @@ export const xlsx: Extractor = async (bytes, input) => {
     ...(filledTotal > 0 ? { filledCells: { cells: filledCells, total: filledTotal } } : {}),
     ...(partial.length > 0 ? { partial: { sheets: partial.slice(0, MAX_PARTIAL_PARTS) } } : {}),
     ...(totalHints.length > 0 ? { totalHints } : {}),
+    ...(textNumbers.total > 0 ? { textNumberCells: textNumbers } : {}),
+    ...(formulaZeros.total > 0 ? { formulaZeros } : {}),
     // The order of the workbook's custom date formats, as counts (TOOLS-2, since 0.99.15).
     ...(workbook.dateFormats ? { dateFormats: workbook.dateFormats } : {}),
   };

@@ -217,7 +217,8 @@ describe("hidden rows, hidden columns, autoFilters and notes (TXT-5)", () => {
     const all = await run("aggregate_table", { metrics: ["sum:Pay", "count", "max:Pay", "avg:Pay"] });
     expect([all.rows_read, (all.groups as Array<Record<string, number>>)[0]!["sum:Pay"]]).toEqual([4, 52000]);
     expect(all.hidden_rows_matched).toBe(1);
-    expect(all.without_hidden_rows).toEqual({ rows: 3, values: { "sum:Pay": 38000, count: 3, "max:Pay": 15000, "avg:Pay": 12666.6666666667 } });
+    // The average without the hidden rows is rounded as every average is (LP-6).
+    expect(all.without_hidden_rows).toEqual({ rows: 3, values: { "sum:Pay": 38000, count: 3, "max:Pay": 15000, "avg:Pay": 12666.67 } });
     expect(all.filter_active).toBe("B");
     expect(all.hidden_note).toMatch(/counted in the metrics, as Excel's SUM counts them/);
     // No hidden row among those matched: none of those fields.
