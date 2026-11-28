@@ -17,14 +17,32 @@ const letters = (column: number) => {
  * `step` columns), as array formulas down to Excel's last row or as plain ones, and `rows` rows of
  * 20 cached zeros in the columns `zeroColumn(0..19)`.
  */
-function workbook(mode: "array" | "plain", options: { anchors: number; rows: number; from: number; step: number; zeroColumn: (index: number) => number }): Promise<Uint8Array> {
+function workbook(mode: "array" | "plain", options: { anchors: number; rows: number; from: number; step: number; zeroColumn: (index: number) => number; shuffled?: boolean; rowDown?: boolean; arrayEachRow?: boolean }): Promise<Uint8Array> {
   const parts: string[] = [`<row r="1">${Array.from({ length: 20 }, (_, index) => `<c r="${letters(options.zeroColumn(index))}1" t="inlineStr"><is><t>h${index}</t></is></c>`).join("")}</row>`];
-  parts.push(`<row r="2">${Array.from({ length: options.anchors }, (_, index) => {
-    const name = letters(options.from + index * options.step);
+  const anchors = Array.from({ length: options.anchors }, (_, index) => options.from + index * options.step);
+  if (options.shuffled) {
+    // The same columns, declared in an order of their own (a fixed seed).
+    let seed = 7;
+    for (let index = anchors.length - 1; index > 0; index--) {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      const other = seed % (index + 1);
+      [anchors[index], anchors[other]] = [anchors[other]!, anchors[index]!];
+    }
+  }
+  parts.push(`<row r="2">${anchors.map((column) => {
+    const name = letters(column);
     return mode === "array" ? `<c r="${name}2"><f t="array" ref="${name}2:${name}1048576">1</f><v>5</v></c>` : `<c r="${name}2"><f>1</f><v>5</v></c>`;
   }).join("")}</row>`);
   const zeros = Array.from({ length: 20 }, (_, index) => `<c r="${letters(options.zeroColumn(index))}@"><v>0</v></c>`).join("");
-  for (let row = 3; row < options.rows + 3; row++) parts.push(`<row r="${row}">${zeros.replaceAll("@", String(row))}</row>`);
+  const order = Array.from({ length: options.rows }, (_, index) => index + 3);
+  // Rows 4, 3, 5, 6, …: a single row number goes down.
+  if (options.rowDown) [order[0], order[1]] = [order[1]!, order[0]!];
+  for (const row of order) {
+    // A one-row array formula in A:B of each row (zero in B), so the ranges that hold the row change every row.
+    const first = !options.arrayEachRow ? "" : mode === "array" ? `<c r="A${row}"><f t="array" ref="A${row}:B${row}">1</f><v>5</v></c>` : `<c r="A${row}"><f>1</f><v>5</v></c>`;
+    const zeroB = options.arrayEachRow ? `<c r="B${row}"><v>0</v></c>` : "";
+    parts.push(`<row r="${row}">${first}${zeroB}${zeros.replaceAll("@", String(row))}</row>`);
+  }
   return zip({
     "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="124519" fullCalcOnLoad="1"/></workbook>`,
     "xl/_rels/workbook.xml.rels": `<Relationships ${RELS}><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
@@ -63,6 +81,28 @@ describe("the cached zeros of a sheet that keeps 4,096 array formulas (xlsx-perf
     const plain = await fastest(await workbook("plain", shape));
     const array = await fastest(await workbook("array", shape));
     // Column B's zero of each row is the array formula's.
+    expect(array.read.formulaZeros?.total).toBe(3_000);
+    expect(plain.read.formulaZeros).toBeUndefined();
+    expect(array.ms).toBeLessThan(plain.ms * 2 + 500);
+  });
+
+  it("keeps that speed once a single row number goes down", async () => {
+    // Rows 4, 3, 5, …: before, from the row that goes down on, every row sorted all 4,096 ranges again.
+    const shape = { anchors: 4_096, rows: 3_000, from: 100, step: 1, zeroColumn: (index: number) => index + 1, rowDown: true };
+    const plain = await fastest(await workbook("plain", shape));
+    const array = await fastest(await workbook("array", shape));
+    expect(array.read.formulaZeros).toBeUndefined();
+    expect(array.read.text).toBe(plain.read.text);
+    expect(array.ms).toBeLessThan(plain.ms * 2 + 500);
+  });
+
+  it("keeps that speed when a one-row array formula comes on every row, with the long ones declared in shuffled column order", async () => {
+    // 4,095 long ranges declared out of column order, and A_r:B_r on each row: before, every row
+    // sorted the 4,096 ranges that hold it again.
+    const shape = { anchors: 4_095, rows: 3_000, from: 100, step: 1, zeroColumn: (index: number) => index + 3, shuffled: true, arrayEachRow: true };
+    const plain = await fastest(await workbook("plain", shape));
+    const array = await fastest(await workbook("array", shape));
+    // Column B's zero of each row is its one-row array formula's.
     expect(array.read.formulaZeros?.total).toBe(3_000);
     expect(plain.read.formulaZeros).toBeUndefined();
     expect(array.ms).toBeLessThan(plain.ms * 2 + 500);
