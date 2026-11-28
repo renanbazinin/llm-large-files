@@ -1170,7 +1170,8 @@ The credentials are the application default credentials, as on your servers: see
 
 The repository has an eval suite in `evals/`: about 50 Hebrew and English questions over synthetic
 files (a Hebrew policy in Word, a budget workbook with two header rows, a windows-1255 CSV of 3,000
-rows, a deck, a 3 MB service log, a shift diary, Hebrew PDFs, a contract), each with the facts its
+rows, a deck, a 3 MB service log, a shift diary, Hebrew PDFs, a contract, and small Israeli tables
+with a total row, merged labels, day-first dates and ERP negatives), each with the facts its
 answer must hold. It is how the library checks that a change to what it sends a model keeps the
 answers right. It is not part of the package. To run it, clone the repository and `npm install`:
 

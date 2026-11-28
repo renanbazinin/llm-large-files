@@ -114,7 +114,7 @@ const ask = (question: string, documentIds: string[], facts: Fact[]): EvalTurn =
 
 /** The cases, with the facts of `facts`. */
 export function evalCases(facts: EvalFacts): EvalCase[] {
-  const { policy, contract, budget, invoices, deck, sales, orders, log, diary, report, statement, cleaning, november: november2026, invoicesWorkbook } = facts;
+  const { policy, contract, budget, invoices, deck, sales, orders, log, diary, report, statement, cleaning, november: november2026, invoicesWorkbook, expenses, receipts, branches, salesSheets, ledger, workOrders } = facts;
   const POLICY = ["policy-1"];
   // Each region's average next to its name, to within 0.06 (rounded to one decimal at most): West's
   // and Center's are 0.38 apart, so a looser check would take one for the other.
@@ -130,6 +130,13 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
   // The rows of East, which an answer may name: Excel rows, not the lines of the text the model reads.
   const eastRows = rowsOf("sales-1", sales.east.rows);
   const salaryDate: Fact = saysAs(`${statement.salaryDate} (3 January)`, /(?<![\d.])0?3[./-]0?1(?![\d])|(?<!\d)0?1\/0?3\/(?:20)?26(?!\d)|2026-01-03(?!\d)|Jan(?:uary)?\.? 0?3(?:rd)?(?!\d)|(?<!\d)0?3(?:rd)? (?:of )?Jan(?:uary)?/i);
+  // A region's sales said of that region (0.99.15, merged cells): the number after the region's name
+  // with no digit between, nor the other region; or the number just before it in the same clause
+  // ("175 ש"ח באזור הצפון", not the "100. דרום" of a sentence about the north).
+  const regionSum = (region: string, other: string, value: number): Fact => saysAs(`${value} for ${region}`, new RegExp(`${region}(?:(?!${other})[^\\n\\d]){0,60}?(?<![\\d.,])${value}(?!\\d|[.,]\\d)`), new RegExp(`(?<![\\d.,])${value}(?!\\d|[.,]\\d)(?:(?!${other})[^\\n\\d.,:;|]){0,30}?${region}`));
+  // The ledger's net, negative: a minus before it or after it (with or without ₪), in parentheses, or in words.
+  const net = Math.abs(ledger.balance).toString().replace(".", "\\.");
+  const negativeNet: Fact = saysAs(`${ledger.balance}`, new RegExp(`(?:[-−–]\\s?₪?\\s?|₪\\s?[-−–]\\s?)${net}0?(?!\\d)|(?<![\\d.,])${net}0?\\s?₪?\\s?[-−–](?!\\d)|\\(\\s?₪?\\s?${net}0?\\s?₪?\\s?\\)|מינוס\\s?₪?\\s?${net}|${net}0?[^\\n\\d]{0,25}(?:במינוס|שלילי)`));
   return [
     // The Hebrew HR policy, sent whole: Word numbering, merged cells, a planted instruction.
     chat("policy-days", "he", ["lookup", "follow-up"], [
@@ -336,5 +343,38 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     ], {
       failsOn: { "gemini-3.5-flash-lite": "Flash-Lite's recorded answer finds the title and its units, and says the title is in row 3: the text line of Excel row 1 (the rows fact)." },
     }),
+
+    // Tables you can trust (0.99.15): one case for each bug of the tables, on the fixtures of
+    // specs/04-tables. Each answer needs the fix: the old wrong number is what 0.99.14's
+    // aggregate_table gave. The small tables are sent whole, with the tools; the work orders are
+    // searched (over 2,000 estimated tokens). Not recorded yet.
+    chat("expenses-total-row", "he", ["count", "inline-table"], [
+      ask("מה הסכום הכולל של החשבוניות בגיליון ההוצאות, ובכמה חשבוניות מדובר?", ["expenses-1"], [number(expenses.sum), countOf(expenses.count), notClaim({ number: expenses.allRows })]),
+    ]),
+    chat("receipts-day-first", "he", ["count", "inline-table"], [
+      ask("כמה תקבולים התקבלו מ-1 במרץ 2026 ואילך, ומה הסכום הכולל שלהם?", ["receipts-1"], [countOf(receipts.fromMarch.n), number(receipts.fromMarch.sum), notClaim({ number: receipts.asText.sum })]),
+    ]),
+    chat("branches-merged", "he", ["lookup", "inline-table"], [
+      ask("מה סך המכירות בכל אזור, ולאיזה אזור שייך סניף נהריה?", ["branches-1"], [
+        regionSum("צפון", "דרום", branches.north),
+        regionSum("דרום", "צפון", branches.south),
+        saysAs(`נהריה in ${branches.nahariya.region}`, new RegExp(`נהריה(?:(?!דרום)[^\\n]){0,80}?${branches.nahariya.region}|${branches.nahariya.region}(?:(?!דרום)[^\\n]){0,120}?נהריה`)),
+        notClaim({ number: branches.emptyRegion }),
+        notClaim({ number: branches.emptyRegionWithTotals }),
+      ]),
+    ]),
+    chat("sales-sheet-name-en", "en", ["lookup", "inline-table"], [
+      ask("In the sales report, what is the total amount on the Sales sheet?", ["sales-sheets-1"], [number(salesSheets.sales), notClaim({ number: salesSheets.summary })]),
+    ]),
+    chat("ledger-credits-lrm", "he", ["count", "inline-table"], [
+      ask("מה סכום כל התנועות בקובץ (היתרה נטו), ומה סך הזיכויים?", ["ledger-1"], [
+        negativeNet,
+        number(Math.abs(ledger.credits.sum)),
+        { mustNotClaim: new RegExp(`(?:יתרה|נטו|סכום כל התנועות)[^\\n\\d]{0,40}?(?<![\\d.,])${ledger.plainOnly}(?!\\d|[.,]\\d)`), name: `does not claim a net of ${ledger.plainOnly}` },
+      ]),
+    ]),
+    chat("work-orders-wide-row-en", "en", ["count", "lookup", "searched"], [
+      ask("What is the total amount of all the work orders in the file, and what is the amount of order 1004?", ["work-orders-1"], [number(workOrders.sum), number(workOrders.order1004), notClaim({ number: workOrders.shortRowsOnly })]),
+    ], { budget: SEARCHED }),
   ];
 }

@@ -304,6 +304,12 @@ defaults this version was planned with.
   `--cases <id>` replays any case alone, and `--order reverse` runs them backwards. Two Gemini 3.8
   Flash recordings, cleaning-sanctions and diary-planted-nothing, were made after another case had
   learned the limit: their replay starts from that state, read from their own first part read.
+  Six cases are new, one for each bug of the tables, on the fixtures of `specs/04-tables`:
+  `expenses-total-row` (a סה"כ row), `receipts-day-first` (day-first dates), `branches-merged`
+  (merged labels), `sales-sheet-name-en` ("Sales" beside "Sales Summary"), `ledger-credits-lrm`
+  (credits with an LRM before the minus) and `work-orders-wide-row-en` (a row longer than 2,000
+  characters). Each answer needs its fix: the facts reject the number 0.99.14's `aggregate_table`
+  gave. 54 cases in all; the six are not recorded yet, and a replay reports them as not recorded.
 
 ### Fixed
 
