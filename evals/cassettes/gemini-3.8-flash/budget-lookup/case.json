@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 261",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 4142,
    "cachedInputTokens": 1905,
@@ -76,7 +106,88 @@
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", שורה 9, Row 7)."
+   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח).",
+   "modelText": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", שורה 9, Row 7).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 70,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:9-9",
+      "budget-1:7-7"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:9-9",
+     "documentId": "budget-1",
+     "from": 9,
+     "to": 9,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "hebrew_row_cells_match_text_line+row_prefix"
+    },
+    {
+     "key": "budget-1:7-7",
+     "documentId": "budget-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "english_row_is_excel_row"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 40,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

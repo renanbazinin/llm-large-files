@@ -21,6 +21,37 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 100",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim 999 for Sales",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 2344,
    "cachedInputTokens": 0,
@@ -76,7 +107,88 @@
      "toolCalls": 0
     }
    ],
-   "answer": "On the **Sales** sheet (Sheet 2), the total amount is **100** (Row 2, `sales-report-2026.xlsx` L9)."
+   "answer": "On the **Sales** sheet (Sheet 2), the total amount is **100**.",
+   "modelText": "On the **Sales** sheet (Sheet 2), the total amount is **100** (Row 2, `sales-report-2026.xlsx` L9).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 61,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-sheets-1:2-2",
+      "sales-sheets-1:9-9"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-sheets-1:2-2",
+     "documentId": "sales-sheets-1",
+     "from": 2,
+     "to": 2,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 2,
+       "sheet": "Sales",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "english_row_sheet_by_cells"
+    },
+    {
+     "key": "sales-sheets-1:9-9",
+     "documentId": "sales-sheets-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 2,
+       "sheet": "Sales",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

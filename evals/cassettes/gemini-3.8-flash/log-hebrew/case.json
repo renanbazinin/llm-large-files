@@ -26,6 +26,40 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "says worker-3",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 5,
    "inputTokens": 26597,
    "cachedInputTokens": 12299,
@@ -162,7 +196,125 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג ישנן **37** שגיאות של `PAY-5031`.\n\nכולן נרשמו ב-**`worker-3`** (החל משורה 17280 ועד שורה 25680), עם ההודעה:\n`PAY-5031 card processor timeout after 30000ms order=...`"
+   "answer": "בלוג ישנן **37** שגיאות של `PAY-5031`.\n\nכולן נרשמו ב-**`worker-3`**, עם ההודעה:\n`PAY-5031 card processor timeout after 30000ms order=...`",
+   "modelText": "בלוג ישנן **37** שגיאות של `PAY-5031`.\n\nכולן נרשמו ב-**`worker-3`** (החל משורה 17280 ועד שורה 25680), עם ההודעה:\n`PAY-5031 card processor timeout after 30000ms order=...`",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "document_id": "log-1",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "group_by": "capture",
+      "query": "PAY-5031.*(worker-\\d+)",
+      "document_id": "log-1",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "query": "\\[(worker-\\d+)\\] PAY-5031",
+      "document_id": "log-1",
+      "group_by": "capture"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "log-1",
+      "start_line": 17278,
+      "end_line": 17282
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 67,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280",
+      "log-1:25680-25680"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_form_read_as_line+line_and_time"
+    },
+    {
+     "key": "log-1:25680-25680",
+     "documentId": "log-1",
+     "from": 25680,
+     "to": 25680,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 25680,
+       "time": "2026-11-12T09:47:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_form_read_as_line+line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 31,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -178,6 +330,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 09:12",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 1,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 6058,
    "cachedInputTokens": 1760,
@@ -230,7 +412,67 @@
      "toolCalls": 0
     }
    ],
-   "answer": "השגיאה הראשונה נרשמה ב-**2026-11-12 בשעה 09:12:00.000Z** (שורה 17280):\n\n```\n2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960\n```"
+   "answer": "השגיאה הראשונה נרשמה ב-**2026-11-12 בשעה 09:12:00.000Z**:\n\n```\n2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960\n```",
+   "modelText": "השגיאה הראשונה נרשמה ב-**2026-11-12 בשעה 09:12:00.000Z** (שורה 17280):\n\n```\n2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960\n```",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 56,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 11,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

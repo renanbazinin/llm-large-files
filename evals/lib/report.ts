@@ -4,8 +4,10 @@
 // the plan, figured for each model; and the facts lost against the baseline. Written as JSON (every
 // run with its answers, for the next gate to compare with) and as Markdown.
 import type { EvalCase } from "../cases.js";
-import type { LostFact } from "./gate.js";
+import { phase2Gates, type LostFact } from "./gate.js";
 import type { CaseRun, QuestionRun } from "./runner.js";
+import { countCitations } from "./score.js";
+import { UNIT_NAMES } from "../../src/units.js";
 
 /** A results file: what the runs were, and every run. */
 export type Results = { title: string; notes: string[]; runs: CaseRun[] };
@@ -220,6 +222,7 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
       }
     }
   }
+  lines.push(...citationSections(results.runs, models));
   const known = cases.filter((one) => one.failsOn090);
   if (known.length) {
     lines.push("", "## Why cases fail on 0.9.0", "");
@@ -231,4 +234,52 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
     for (const one of knownOnModel) for (const [model, why] of Object.entries(one.failsOn!)) lines.push(`- **${one.id}** on ${model}: ${why}`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+/** A run of the control arm of the live A/B: every unit off (0.99.16). */
+const isControl = (run: CaseRun) => run.unitsOff !== undefined && UNIT_NAMES.every((unit) => run.unitsOff!.includes(unit));
+
+/**
+ * The sections of 0.99.16's citation scoring (CIT-16), when some run has it: per model, where the
+ * citations went and the coverage; the facts on what the model wrote that fail (rows and claims,
+ * reported apart from the gate); the facts whose verdict differs on the answer kept with its
+ * citations (one release); and the phase-2 gates against the control arm when the results hold one.
+ */
+function citationSections(runs: CaseRun[], models: string[]): string[] {
+  const lines: string[] = [];
+  const scored = runs.some((run) => run.questions.some((question) => question.score));
+  if (scored) {
+    lines.push("", "## Citations", "", "Every citation the model wrote: each chip by its status, and each left in the text. A right chip covers a place a fact names; a wrong one opens a row a `rows` fact does not allow. Counted over every run.", "");
+    lines.push("| Model | Answers | Citing | With a valid chip | Harmful line talk | Wrong workbook rows | Chips | Right | Wrong | Ambiguous | Unresolved | Left in text | Removed but needed | Coverage |");
+    lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+    for (const model of models) {
+      const counts = countCitations(askedIn(runs.filter((run) => run.model === model)).map(({ question }) => question.score));
+      lines.push(`| ${model} | ${counts.answers} | ${counts.citing} | ${counts.validChip} | ${counts.harmful} | ${counts.wrongWorkbookRows} | ${counts.chips} | ${counts.right} | ${counts.wrong} | ${counts.ambiguous} | ${counts.unresolved} | ${counts.leftInText} | ${counts.removedButNeeded} | ${counts.coverage.withChip} of ${counts.coverage.sentences} |`);
+    }
+  }
+  const believed = askedIn(runs).filter(({ question }) => question.modelPassed === false);
+  if (believed.length) {
+    lines.push("", "## Facts on what the model wrote", "", "Rows and claims checked on `modelText`, which goes back as history: apart from the gate.", "");
+    for (const { run, question } of believed) {
+      const failed = (question.modelFacts ?? []).filter((fact) => fact.status === "fail" && /^(names only|does not claim)/.test(fact.fact));
+      for (const fact of failed) lines.push(`- **${run.model}/${run.case}** run ${run.run}, question ${question.turn}: ${cell(fact.fact)}${fact.detail ? ` (${cell(fact.detail)})` : ""}.`);
+    }
+  }
+  const differ = askedIn(runs).flatMap(({ run, question }) => (question.modelFacts ?? []).flatMap((fact, index) => (question.facts[index] && question.facts[index]!.status !== fact.status ? [{ run, question, fact, shown: question.facts[index]! }] : [])));
+  if (differ.length) {
+    lines.push("", "## Facts kept with citations", "", "Facts whose verdict on the answer with its citations (`modelText`, the keep mode) differs from the one on the text shown. Reported for one release (decision 84).", "");
+    for (const { run, question, fact, shown } of differ) lines.push(`- **${run.model}/${run.case}** run ${run.run}, question ${question.turn}: ${cell(fact.fact)}: ${shown.status} shown, ${fact.status} kept.`);
+  }
+  const control = runs.filter(isControl);
+  const treatment = runs.filter((run) => run.unitsOff !== undefined && !isControl(run));
+  if (control.length && treatment.length) {
+    lines.push("", "## Phase 2 gates against the control arm", "", "Counts per model over every run (decision 86): the control arm has every unit off.", "");
+    lines.push("| Model | Gate | Control | Treatment | Bar | Met |", "| --- | --- | --- | --- | --- | --- |");
+    for (const model of models) {
+      for (const gate of phase2Gates(control.filter((run) => run.model === model), treatment.filter((run) => run.model === model))) {
+        lines.push(`| ${model} | ${gate.name} | ${cell(gate.control)} | ${cell(gate.treatment)} | ${gate.bar} | ${gate.met === null ? "—" : gate.met ? "yes" : "no ✗"} |`);
+      }
+    }
+  }
+  return lines;
 }

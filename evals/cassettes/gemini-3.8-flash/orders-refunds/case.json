@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass"
+    },
+    {
+     "fact": "number 127550 ±1",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 140870,
    "cachedInputTokens": 68238,
@@ -113,7 +143,135 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500 (e.g., orders.csv L7, L13, L19, L25)\n* **Total amount refunded:** $127,550.00"
+   "answer": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount refunded:** $127,550.00",
+   "modelText": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500 (e.g., orders.csv L7, L13, L19, L25)\n* **Total amount refunded:** $127,550.00",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "orders-1",
+      "metrics": [
+       "count",
+       "sum:Amount"
+      ],
+      "filters": [
+       {
+        "column": "Status",
+        "op": "=",
+        "value": "refunded"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 72,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "orders-1:7-7",
+      "orders-1:13-13",
+      "orders-1:19-19",
+      "orders-1:25-25"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "orders-1:7-7",
+     "documentId": "orders-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:13-13",
+     "documentId": "orders-1",
+     "from": 13,
+     "to": 13,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 13
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:19-19",
+     "documentId": "orders-1",
+     "from": 19,
+     "to": 19,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 19
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:25-25",
+     "documentId": "orders-1",
+     "from": 25,
+     "to": 25,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 25
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

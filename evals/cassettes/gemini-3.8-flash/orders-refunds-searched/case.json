@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass"
+    },
+    {
+     "fact": "number 127550 ±1",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 3,
    "inputTokens": 11383,
    "cachedInputTokens": 3188,
@@ -100,7 +130,70 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount:** 127,550.00"
+   "answer": "Based on `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount:** 127,550.00",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "orders-1",
+      "metrics": [
+       "count",
+       "sum:Amount"
+      ],
+      "filters": [
+       {
+        "value": "refunded",
+        "op": "=",
+        "column": "Status"
+       }
+      ]
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 2,
+      "end_line": 15,
+      "document_id": "orders-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 0,
+     "times": 0
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

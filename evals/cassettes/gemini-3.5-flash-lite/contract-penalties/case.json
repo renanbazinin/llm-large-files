@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 6,
    "inputTokens": 53821,
    "cachedInputTokens": 28418,
@@ -160,7 +190,91 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה ישנם **37** סעיפי קנס (סעיפים שבהם מפורט תשלום קנס מצד הספק למזמין בגין הפרות שונות)."
+   "answer": "בחוזה ישנם **37** סעיפי קנס (סעיפים שבהם מפורט תשלום קנס מצד הספק למזמין בגין הפרות שונות).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "query": "קנס"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "group_by": "shape",
+      "document_id": "contract-1",
+      "query": "קנס"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "query": "(ישְׁלַם|ישלם).*קנס",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "(ישְׁלַם|ישלם).*קנס",
+      "from_line": 109,
+      "to_line": 198,
+      "document_id": "contract-1",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "from_line": 190,
+      "mode": "regex",
+      "query": "קנס",
+      "to_line": 202
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 5,
+     "times": 9
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

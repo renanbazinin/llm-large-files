@@ -17,6 +17,32 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 15",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 245160,
    "cachedInputTokens": 118726,
@@ -197,7 +223,307 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **15** invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972)."
+   "answer": "There are **15** invoices that belong to the customer 'לקוח 17'.",
+   "modelText": "There are **15** invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "invoices-1",
+      "filters": [
+       {
+        "column": "לקוח",
+        "op": "=",
+        "value": "לקוח 17"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 63,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:18-18",
+      "invoices-1:229-229",
+      "invoices-1:440-440",
+      "invoices-1:651-651",
+      "invoices-1:862-862",
+      "invoices-1:1073-1073",
+      "invoices-1:1284-1284",
+      "invoices-1:1495-1495",
+      "invoices-1:1706-1706",
+      "invoices-1:1917-1917",
+      "invoices-1:2128-2128",
+      "invoices-1:2339-2339",
+      "invoices-1:2550-2550",
+      "invoices-1:2761-2761",
+      "invoices-1:2972-2972"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:18-18",
+     "documentId": "invoices-1",
+     "from": 18,
+     "to": 18,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 18
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:229-229",
+     "documentId": "invoices-1",
+     "from": 229,
+     "to": 229,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 229
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:440-440",
+     "documentId": "invoices-1",
+     "from": 440,
+     "to": 440,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 440
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:651-651",
+     "documentId": "invoices-1",
+     "from": 651,
+     "to": 651,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 651
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:862-862",
+     "documentId": "invoices-1",
+     "from": 862,
+     "to": 862,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 862
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:1073-1073",
+     "documentId": "invoices-1",
+     "from": 1073,
+     "to": 1073,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1073
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:1284-1284",
+     "documentId": "invoices-1",
+     "from": 1284,
+     "to": 1284,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1284
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:1495-1495",
+     "documentId": "invoices-1",
+     "from": 1495,
+     "to": 1495,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1495
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:1706-1706",
+     "documentId": "invoices-1",
+     "from": 1706,
+     "to": 1706,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1706
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:1917-1917",
+     "documentId": "invoices-1",
+     "from": 1917,
+     "to": 1917,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1917
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:2128-2128",
+     "documentId": "invoices-1",
+     "from": 2128,
+     "to": 2128,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2128
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:2339-2339",
+     "documentId": "invoices-1",
+     "from": 2339,
+     "to": 2339,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2339
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:2550-2550",
+     "documentId": "invoices-1",
+     "from": 2550,
+     "to": 2550,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2550
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:2761-2761",
+     "documentId": "invoices-1",
+     "from": 2761,
+     "to": 2761,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2761
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:2972-2972",
+     "documentId": "invoices-1",
+     "from": 2972,
+     "to": 2972,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2972
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 111,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

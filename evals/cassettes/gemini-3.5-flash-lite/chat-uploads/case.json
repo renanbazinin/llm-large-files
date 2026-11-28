@@ -25,6 +25,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 18",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7527,
    "cachedInputTokens": 0,
@@ -72,7 +107,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (ולימים נוספים בהתאם לוותק) (`מדיניות משאבי אנוש 2026.docx` L17)."
+   "answer": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (ולימים נוספים בהתאם לוותק).",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (ולימים נוספים בהתאם לוותק) (`מדיניות משאבי אנוש 2026.docx` L17).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 117,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:17-17"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:17-17",
+     "documentId": "policy-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -92,6 +188,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 87",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 8027,
    "cachedInputTokens": 0,
@@ -139,7 +270,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד באזור הדרום עמד על **87%** (יעד של 900 אלף ש\"ח לעומת ביצוע של 783 אלף ש\"ח) (`סקירה רבעונית.pptx` L11)."
+   "answer": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד באזור הדרום עמד על **87%** (יעד של 900 אלף ש\"ח לעומת ביצוע של 783 אלף ש\"ח).",
+   "modelText": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד באזור הדרום עמד על **87%** (יעד של 900 אלף ש\"ח לעומת ביצוע של 783 אלף ש\"ח) (`סקירה רבעונית.pptx` L11).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 117,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:11-11"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "deck-1:11-11",
+     "documentId": "deck-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 25,
+     "times": 8
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 3,
@@ -159,6 +351,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 23447,
    "cachedInputTokens": 10172,
@@ -225,7 +452,54 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג שירות התשלומים (`payments-service.log`) יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות timeout של מעבד כרטיסי האשראי, המופיעות כולן בשורות כגון L17280 ואילך)."
+   "answer": "בלוג שירות התשלומים (`payments-service.log`) יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות timeout של מעבד כרטיסי האשראי, המופיעות כולן בשורות כגון L17280 ואילך).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "query": "PAY-5031",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 1,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "e3d47efba4562d0a"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 23,
+     "times": 12
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

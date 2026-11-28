@@ -30,6 +30,45 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 6",
+     "status": "pass"
+    },
+    {
+     "fact": "cites policy-1 at \"עד 6 ימי חופשה\"",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 11357,
    "cachedInputTokens": 2004,
@@ -98,7 +137,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סעיף 3.4 בנוהל משאבי אנוש (policy-1 L23), ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים."
+   "answer": "על פי סעיף 3.4 בנוהל משאבי אנוש, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "על פי סעיף 3.4 בנוהל משאבי אנוש (policy-1 L23), ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "להעביר לשנה הבאה",
+      "document_id": "policy-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 31,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:23-23"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:23-23",
+     "documentId": "policy-1",
+     "from": 23,
+     "to": 23,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 13,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -118,6 +227,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 2.35",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 16264,
    "cachedInputTokens": 10034,
@@ -186,7 +330,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סעיף 6.1 בנוהל משאבי אנוש (policy-1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת."
+   "answer": "על פי סעיף 6.1 בנוהל משאבי אנוש, החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "modelText": "על פי סעיף 6.1 בנוהל משאבי אנוש (policy-1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "policy-1",
+      "query": "רכב פרטי"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 31,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:47-47"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:47-47",
+     "documentId": "policy-1",
+     "from": 47,
+     "to": 47,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "6.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 13,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

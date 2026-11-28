@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "says worker-3",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 4,
+     "withChip": 1
+    }
+   },
    "requests": 4,
    "inputTokens": 20472,
    "cachedInputTokens": 8663,
@@ -145,7 +175,103 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** `PAY-5031` errors in the log, and all of them were logged by **`worker-3`** (first occurrence at line 17280, last at line 25680):\n\n* **Count:** 37\n* **Worker:** `worker-3`\n* **Example log line:**\n  > `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` (line 17280)"
+   "answer": "There are **37** `PAY-5031` errors in the log, and all of them were logged by **`worker-3`** (first occurrence at line 17280, last at line 25680):\n\n* **Count:** 37\n* **Worker:** `worker-3`\n* **Example log line:**\n  > `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960`",
+   "modelText": "There are **37** `PAY-5031` errors in the log, and all of them were logged by **`worker-3`** (first occurrence at line 17280, last at line 25680):\n\n* **Count:** 37\n* **Worker:** `worker-3`\n* **Example log line:**\n  > `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` (line 17280)",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "query": "PAY-5031",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "case_sensitive": false,
+      "query": "ERROR \\[(worker-\\d+)\\] PAY-5031",
+      "group_by": "capture",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "query": "(INFO|WARN|ERROR) \\[(worker-\\d+)\\] PAY-5031",
+      "group_by": "capture",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 318,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 2,
+     "numbers": 2,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 2,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "99187c9699f4b11a",
+      "1f1753d34023abf4"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 11,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

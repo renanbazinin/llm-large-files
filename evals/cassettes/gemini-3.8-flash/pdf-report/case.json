@@ -25,6 +25,40 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 135",
+     "status": "pass"
+    },
+    {
+     "fact": "says רבעון 2 for Center",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 1,
    "inputTokens": 2568,
    "cachedInputTokens": 554,
@@ -80,7 +114,91 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח (דוח הכנסות.pdf L5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2 (דוח הכנסות.pdf L6)."
+   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח.\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2.",
+   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח (דוח הכנסות.pdf L5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2 (דוח הכנסות.pdf L6).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 67,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "report-1:5-5"
+     ]
+    },
+    {
+     "at": 114,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "report-1:6-6"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "report-1:5-5",
+     "documentId": "report-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    },
+    {
+     "key": "report-1:6-6",
+     "documentId": "report-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 18,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

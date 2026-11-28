@@ -7,11 +7,15 @@ import { askWithFiles, type AskOptions, type AskResult, type ChatMessage, type C
 import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js";
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
-import { checkFact, citationsOf, describeFact, type FactContext, type FactResult } from "./facts.js";
-import { recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
+import { checkFact, citationsOf, describeFact, type Fact, type FactContext, type FactResult } from "./facts.js";
+import { lenientFetch, recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
+import { scoreCitations, type AnchorRun, type CitationScore, type SourceRun } from "./score.js";
 import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, unitsOff, withUnits, type UnitName, type Units } from "../../src/units.js";
 
 export type RunMode = "record" | "replay" | "live";
+
+/** A tool call of a question as its tool round kept it: the arguments the model sent, and the error the tool returned (0.99.16, CIT-16). */
+export type CallRun = { tool: string; args: Record<string, unknown>; outcome: "ok" | "error"; error?: string };
 
 /** One question of a run, as the report counts it. */
 export type QuestionRun = {
@@ -42,8 +46,31 @@ export type QuestionRun = {
   log: RequestRecord[];
   /** The start of the answer, kept when a fact failed: what the report says the answer was. */
   excerpt?: string;
-  /** The answer, so its facts can be checked again once a fact is fixed (the files are synthetic). */
+  /**
+   * The answer, so its facts can be checked again once a fact is fixed (the files are synthetic).
+   * Since 0.99.16 (CIT-16) the text the user sees, its citations taken out (`citationMarkers:
+   * "remove"`); before, the answer with its citations.
+   */
   answer?: string;
+  /** What the model wrote, with its citations (`AskResult.modelText`), when it is not `answer`. 0.99.16. */
+  modelText?: string;
+  /**
+   * The facts checked on what the model wrote (`modelText`), apart from the gate (0.99.16, CIT-16):
+   * the report of the facts on the answer kept with its citations, for one release, and, for `rows`
+   * and `mustNotClaim`, what the model believed: a wrong row the hider took out of the text stays in
+   * `modelText`, which goes back as history.
+   */
+  modelFacts?: FactResult[];
+  /** Every `rows` and `mustNotClaim` fact holds on `modelText`. Absent when there is none. */
+  modelPassed?: boolean;
+  /** Each tool call with its arguments and error (0.99.16), from the question's tool rounds. */
+  calls?: CallRun[];
+  /** The answer's chips and sources (without quotes), and its `lineTalk` (0.99.16). */
+  anchors?: AnchorRun[];
+  sources?: SourceRun[];
+  lineTalk?: AskResult["lineTalk"];
+  /** Where its citations went, and its coverage (0.99.16, CIT-16). */
+  score?: CitationScore;
 };
 
 /** One run of a case. */
@@ -65,6 +92,8 @@ export type CaseRun = {
    * 0.99.16, which replays with every unit off. Absent from runs of results files of earlier versions.
    */
   unitsOff?: UnitName[];
+  /** The tool turns each question was given (`--close-after`, the forced-closing variant, D33): absent for the case's own limits. */
+  closeAfter?: number;
 };
 
 /** What a recording keeps of its run besides the requests: what the replay compares its facts with. */
@@ -99,7 +128,54 @@ export type RunCaseOptions = {
    * cassette was recorded with (`recordedUnits`); in record and live, to every unit on.
    */
   units?: Units;
+  /**
+   * Replay only (0.99.16, `eval:size`): answer each request with the recorded response of its hash,
+   * else with the next one not used, whatever the request is: the recorded model turns, sent with
+   * requests this build makes. Nothing is compared with the recording.
+   */
+  lenient?: boolean;
+  /** Each request body as it was sent (lenient replay and the size and hybrid modes). */
+  onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
+  /** At most this many tool turns per question, then the closing request: the forced-closing variant (D33, `--close-after`). */
+  closeAfter?: number;
 };
+
+/** A tool round's calls, with their arguments and errors. */
+export function callsOf(toolTurns: AskResult["toolTurns"]): CallRun[] {
+  return toolTurns.flatMap((turn) => turn.calls.map((call): CallRun => {
+    const error = typeof call.result.error === "string" ? call.result.error : undefined;
+    return { tool: call.name, args: call.args, outcome: error === undefined ? "ok" : "error", ...(error === undefined ? {} : { error }) };
+  }));
+}
+
+/** Facts that say what the model believed: `rows` and `mustNotClaim`, checked on `modelText` too. */
+const believed = (fact: Fact) => "rows" in fact || "mustNotClaim" in fact;
+
+/** What an answer gives its facts: the text shown, what the model wrote, and the citations' parts. */
+type Answer = { text: string; modelText?: string; anchors?: AnchorRun[]; sources?: SourceRun[]; lineTalk?: AskResult["lineTalk"] };
+
+/**
+ * The facts of a question on its answer: on the text shown (the gate), and on `modelText` apart,
+ * with the score of its citations when it has chips. `context` holds the evidence; a `mustCite`
+ * fact reads the sources when the answer has them, else `kept` gives its status (a recheck of runs
+ * that kept no evidence).
+ */
+export function checkAnswer(facts: Fact[], answer: Answer, context: FactContext, kept?: FactResult[]): Pick<QuestionRun, "facts" | "passed" | "modelFacts" | "modelPassed" | "score"> {
+  const shown: FactContext = { ...context, ...(answer.sources ? { sources: answer.sources } : {}) };
+  const keep = (fact: Fact) => kept?.find((one) => one.fact === describeFact(fact)) ?? { fact: describeFact(fact), status: "not checked yet" as const };
+  const checked = facts.map((fact) => ("mustCite" in fact && !answer.sources && kept ? keep(fact) : checkFact(fact, answer.text, shown)));
+  const modelText = answer.modelText ?? answer.text;
+  const { sources: _sources, ...withoutSources } = context;
+  const modelChecked = facts.map((fact) => checkFact(fact, modelText, withoutSources));
+  const judged = facts.flatMap((fact, index) => (believed(fact) ? [modelChecked[index]!] : []));
+  return {
+    facts: checked,
+    passed: checked.every((fact) => fact.status !== "fail"),
+    modelFacts: modelChecked,
+    ...(judged.length ? { modelPassed: judged.every((fact) => fact.status !== "fail") } : {}),
+    ...(answer.anchors ? { score: scoreCitations({ text: answer.text, anchors: answer.anchors, sources: answer.sources ?? [], ...(answer.lineTalk ? { lineTalk: answer.lineTalk } : {}), facts, checked, modelChecked, context: shown }) } : {}),
+  };
+}
 
 /**
  * The prompt units a cassette was recorded with, by its case.json's `unitsOff`: every unit off for
@@ -130,12 +206,18 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   let fetchImpl: typeof fetch;
   let replay: ReturnType<typeof replayFetch> | undefined;
   let recorded: CaseFile | undefined;
-  if (mode === "replay") {
+  if (mode === "replay" && options.lenient) {
+    if (!existsSync(caseFile)) {
+      return { case: evalCase.id, model, mode, run: options.run ?? 1, language: evalCase.language, kinds: evalCase.kinds, questions: [], passed: false, replayProblems: [`not recorded: ${path.relative(process.cwd(), folder)} has no case.json.`] };
+    }
+    recorded = JSON.parse(readFileSync(caseFile, "utf8")) as CaseFile;
+    fetchImpl = lenientFetch(folder, options.onRequest ? { onRequest: options.onRequest } : {});
+  } else if (mode === "replay") {
     if (!existsSync(caseFile)) {
       return { case: evalCase.id, model, mode, run: options.run ?? 1, language: evalCase.language, kinds: evalCase.kinds, questions: [], passed: false, replayProblems: [`not recorded: ${path.relative(process.cwd(), folder)} has no case.json. Record it with npm run eval:record.`] };
     }
     recorded = JSON.parse(readFileSync(caseFile, "utf8")) as CaseFile;
-    fetchImpl = replay = replayFetch(folder, { label: `${model}/${evalCase.id}` });
+    fetchImpl = replay = replayFetch(folder, { label: `${model}/${evalCase.id}`, ...(options.onRequest ? { onRequest: options.onRequest } : {}) });
   } else if (mode === "record") {
     rmSync(folder, { recursive: true, force: true });
     mkdirSync(folder, { recursive: true });
@@ -144,12 +226,14 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     fetchImpl = options.fetch ?? globalThis.fetch;
   }
   const units = options.units ?? (mode === "replay" ? recordedUnits(recorded) : ALL_UNITS_ON);
+  // `limits.toolTurns` counts the answer's request: N tool turns, then the closing.
+  const limits = options.closeAfter !== undefined ? { ...evalCase.limits, toolTurns: options.closeAfter + 1 } : evalCase.limits;
   // Each case run has its own memory of output limits (0.99.15): cases record, replay and run live
   // alone, in any order, or at once, starting with nothing learned. Every cassette was recorded so.
   const endpoint = geminiApi({ apiKey: options.apiKey ?? "replay", model });
   const outputLimits = createOutputLimits();
   const adapter = gemini(endpoint, { fetch: fetchImpl, outputLimits });
-  const context: Omit<FactContext, "evidence"> = { names: library.names, formats: library.formats, linesWith: library.linesWith };
+  const context: Omit<FactContext, "evidence"> = { names: library.names, formats: library.formats, linesWith: library.linesWith, ...(library.locatorOf ? { locatorOf: library.locatorOf } : {}) };
 
   const messages: ChatMessage[] = [];
   const questions: QuestionRun[] = [];
@@ -189,10 +273,13 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
         messages: [...messages],
         system: SYSTEM,
         ...(evalCase.budget ? { budget: evalCase.budget } : {}),
-        ...(evalCase.limits ? { limits: evalCase.limits } : {}),
+        ...(limits ? { limits } : {}),
         ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
         // Streamed, as the chatbot shows answers.
         streamText: true,
+        // The facts read what the user sees: citations taken out, with chips (0.99.16, CIT-16). The
+        // requests are those of "keep": the model's own text goes back as history.
+        citationMarkers: "remove",
         onEvent: listener,
         signal: guard.signal,
         // A replay waits for no retry: the recorded failures come back at once.
@@ -204,7 +291,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     const ms = Date.now() - began;
     const log = recorder.requests();
     if (!result) {
-      questions.push({ ...empty(number, error ?? "no result"), log, ms, tools: recorder.tools().map((call) => call.tool) });
+      questions.push({ ...empty(number, error ?? "no result"), log, ms, tools: recorder.tools().map((call) => call.tool), calls: recorder.calls() });
       stopped = `not asked: question ${number} ended with an error`;
       continue;
     }
@@ -213,14 +300,20 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     // with citations shown it is `text`, and with them hidden the requests stay those recorded.
     if (result.answered) messages.push({ role: "assistant", text: result.modelText });
     const factContext: FactContext = { ...context, evidence: result.evidence, documentIds: turn.documentIds, ...(result.citations ? { citations: result.citations } : {}) };
-    const facts = turn.facts.map((fact) => checkFact(fact, result.text, factContext));
-    const passed = facts.every((fact) => fact.status !== "fail");
+    const answer: Answer = {
+      text: result.text,
+      ...(result.modelText !== result.text ? { modelText: result.modelText } : {}),
+      ...(result.anchors ? { anchors: result.anchors.map(({ at, status, kind, sources }) => ({ at, status, kind, sources })) } : {}),
+      ...(result.sources ? { sources: result.sources.map(({ key, documentId, from, to, form, locators, seen, reason }): SourceRun => ({ key, ...(documentId !== undefined ? { documentId } : {}), from, to, form, locators, seen, ...(reason !== undefined ? { reason } : {}) })) } : {}),
+      ...(result.lineTalk ? { lineTalk: result.lineTalk } : {}),
+    };
+    const checked = checkAnswer(turn.facts, answer, factContext);
+    const passed = checked.passed;
     const tools = recorder.tools().map((call) => call.tool);
     questions.push({
       turn: number,
       answered: result.answered,
-      facts,
-      passed,
+      ...checked,
       requests: result.usage.requests,
       inputTokens: result.usage.inputTokens,
       cachedInputTokens: result.usage.cachedInputTokens,
@@ -235,6 +328,11 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
       log,
       ...(passed ? {} : { excerpt: result.text.trim().slice(0, 400) }),
       answer: result.text,
+      ...(answer.modelText !== undefined ? { modelText: answer.modelText } : {}),
+      calls: callsOf(result.toolTurns),
+      ...(answer.anchors ? { anchors: answer.anchors } : {}),
+      ...(answer.sources ? { sources: answer.sources } : {}),
+      ...(answer.lineTalk ? { lineTalk: answer.lineTalk } : {}),
     });
   }
 
@@ -242,10 +340,14 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     case: evalCase.id, model, mode, run: options.run ?? 1, language: evalCase.language, kinds: evalCase.kinds,
     questions, passed: questions.length > 0 && questions.every((question) => question.passed),
     unitsOff: offUnits(units),
+    ...(options.closeAfter !== undefined ? { closeAfter: options.closeAfter } : {}),
   };
   if (mode === "record") {
     const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff };
     writeFileSync(caseFile, `${JSON.stringify(kept, null, 1)}\n`);
+  }
+  if (mode === "replay" && options.lenient && recorded) {
+    for (const question of run.questions) question.ms = recorded.questions[question.turn - 1]?.ms ?? 0;
   }
   if (mode === "replay" && recorded && replay) {
     // Latency is the recording's: a replay takes no time.
@@ -264,17 +366,26 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   return run;
 }
 
-/** Checks the facts of a run again on its answers, with the facts of `evalCase` as they are now. A cited-line fact keeps its status: its evidence is not kept. */
+/**
+ * Checks the facts of a run again on its answers, with the facts of `evalCase` as they are now. A
+ * cited-line fact is checked on the answer's sources when the run kept them (0.99.16), else keeps
+ * its status: the evidence is not kept. An answer of an earlier version holds its citations: its
+ * facts then read it as the citations' numbers taken out, close to the text the user sees.
+ */
 export function recheckRun(run: CaseRun, evalCase: EvalCase, context: Omit<FactContext, "evidence">): CaseRun {
   const questions = run.questions.map((question) => {
     const turn = evalCase.turns[question.turn - 1];
     if (!turn || question.answer === undefined || question.error) return question;
-    const facts = turn.facts.map((fact): FactResult => {
-      if ("mustCite" in fact) return question.facts.find((kept) => kept.fact === describeFact(fact)) ?? { fact: describeFact(fact), status: "not checked yet" };
-      return checkFact(fact, question.answer!, { ...context, evidence: [] });
-    });
-    const passed = facts.every((fact) => fact.status !== "fail");
-    return { ...question, facts, passed, ...(passed ? {} : { excerpt: question.answer.trim().slice(0, 400) }) };
+    const answer: Answer = {
+      text: question.answer,
+      ...(question.modelText !== undefined ? { modelText: question.modelText } : {}),
+      ...(question.anchors ? { anchors: question.anchors } : {}),
+      ...(question.sources ? { sources: question.sources } : {}),
+      ...(question.lineTalk ? { lineTalk: question.lineTalk } : {}),
+    };
+    const checked = checkAnswer(turn.facts, answer, { ...context, evidence: [], documentIds: turn.documentIds }, question.facts);
+    const { excerpt: _excerpt, ...rest } = question;
+    return { ...rest, ...checked, ...(checked.passed ? {} : { excerpt: question.answer.trim().slice(0, 400) }) };
   });
   return { ...run, questions, passed: questions.length > 0 && questions.every((question) => question.passed) };
 }
@@ -311,8 +422,10 @@ function compare(recorded: CaseFile, run: CaseRun, replay: ReturnType<typeof rep
       if (fact.status === "pass" && now.facts[at]?.status === "fail") problems.push(`question ${index + 1}: the fact "${fact.fact}" held when recorded and does not now (${now.facts[at]!.detail ?? ""})`);
     }
   }
-  if (evalCase.failsOn && Object.hasOwn(evalCase.failsOn, run.model) && run.passed && !replay.misses.length) {
-    problems.push(`known to fail, and passes: case "${run.model}/${run.case}" is in failsOn for ${run.model}, and its recorded answer passes every fact. Take it out of failsOn in evals/cases.ts.`);
+  // Stale only when what the model wrote holds too (0.99.16, CIT-16): a wrong row the hider took out
+  // of the text is still in modelText, which goes back as history.
+  if (evalCase.failsOn && Object.hasOwn(evalCase.failsOn, run.model) && run.passed && run.questions.every((question) => question.modelPassed !== false) && !replay.misses.length) {
+    problems.push(`known to fail, and passes: case "${run.model}/${run.case}" is in failsOn for ${run.model}, and its recorded answer passes every fact, on the text shown and on what the model wrote. Take it out of failsOn in evals/cases.ts.`);
   }
   return problems;
 }

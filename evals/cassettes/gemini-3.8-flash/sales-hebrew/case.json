@@ -29,6 +29,45 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32133",
+     "status": "pass"
+    },
+    {
+     "fact": "number 22",
+     "status": "pass"
+    },
+    {
+     "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 7265,
    "cachedInputTokens": 1496,
@@ -88,7 +127,61 @@
      "toolCalls": 0
     }
    ],
-   "answer": "עבור אזור **East** בגיליון Sales:\n\n* **מספר שורות (עסקאות):** 22\n* **סך כל ההכנסות (Revenue):** 32,133"
+   "answer": "עבור אזור **East** בגיליון Sales:\n\n* **מספר שורות (עסקאות):** 22\n* **סך כל ההכנסות (Revenue):** 32,133",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "sales-1",
+      "metrics": [
+       "count",
+       "sum:Revenue"
+      ],
+      "filters": [
+       {
+        "op": "=",
+        "value": "East",
+        "column": "Region"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 8,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

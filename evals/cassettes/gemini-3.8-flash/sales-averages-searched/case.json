@@ -33,6 +33,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 1447.31 ±0.06 next to West",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1446.93 ±0.06 next to Center",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1445.22 ±0.06 next to North",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1447.91 ±0.06 next to South",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1460.59 ±0.06 next to East",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 5,
+     "withChip": 0
+    }
+   },
    "requests": 3,
    "inputTokens": 11785,
    "cachedInputTokens": 3405,
@@ -112,7 +154,74 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in **sales-2026.xlsx** (*Sheet 1: Sales*), here is the average revenue per region:\n\n| Region | Record Count | Total Revenue | Average Revenue |\n| :--- | :---: | :---: | :---: |\n| **East** | 22 | $32,133 | **$1,460.59** (exact: $1,460.5909...) |\n| **South** | 293 | $424,237 | **$1,447.91** (exact: $1,447.9078...) |\n| **West** | 294 | $425,508 | **$1,447.31** (exact: $1,447.3061...) |\n| **Center** | 295 | $426,845 | **$1,446.93** (exact: $1,446.9322...) |\n| **North** | 295 | $426,340 | **$1,445.22** (exact: $1,445.2203...) |"
+   "answer": "Based on the data in **sales-2026.xlsx** (*Sheet 1: Sales*), here is the average revenue per region:\n\n| Region | Record Count | Total Revenue | Average Revenue |\n| :--- | :---: | :---: | :---: |\n| **East** | 22 | $32,133 | **$1,460.59** (exact: $1,460.5909...) |\n| **South** | 293 | $424,237 | **$1,447.91** (exact: $1,447.9078...) |\n| **West** | 294 | $425,508 | **$1,447.31** (exact: $1,447.3061...) |\n| **Center** | 295 | $426,845 | **$1,446.93** (exact: $1,446.9322...) |\n| **North** | 295 | $426,340 | **$1,445.22** (exact: $1,445.2203...) |",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "table": "Sales",
+      "metrics": [
+       "avg:Revenue",
+       "count"
+      ],
+      "group_by": [
+       "Region"
+      ],
+      "document_id": "sales-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:Revenue",
+       "count",
+       "avg:Revenue"
+      ],
+      "table": "Sales",
+      "document_id": "sales-1",
+      "group_by": [
+       "Region"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 9,
+     "times": 11
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

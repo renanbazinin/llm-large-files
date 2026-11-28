@@ -425,6 +425,8 @@ export type ReplayOptions = {
   match?: "hash" | "order";
   /** The name errors give the cassette. Defaults to the folder's name. */
   label?: string;
+  /** Each request as it is sent: its normalized body, its hash and its bytes (0.99.16, the size and hybrid modes). */
+  onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
 };
 
 /** What a replay can say after a run: the misses it threw, and the recordings no request took. */
@@ -479,11 +481,51 @@ export function replayFetch(directory: string, options: ReplayOptions = {}): typ
     const signal = init?.signal ?? (typeof input === "object" && !(input instanceof URL) ? input.signal : undefined);
     signal?.throwIfAborted();
     const request = await recordedRequestOf(input, init);
-    const entry = take(requestHash(request), outlineOf(request.body), () => true, (one) => one.request.url === request.url && one.request.method === request.method, { method: request.method, url: request.url });
+    const hash = requestHash(request);
+    options.onRequest?.({ body: request.body, hash, bytes: Buffer.byteLength(bodyText(request.body)) });
+    const entry = take(hash, outlineOf(request.body), () => true, (one) => one.request.url === request.url && one.request.method === request.method, { method: request.method, url: request.url });
     if ("error" in entry.response) throw Object.assign(new Error(entry.response.error.message), { name: entry.response.error.name });
     return responseOf(entry.response, signal);
   };
   return Object.assign(replay as typeof fetch, { misses, unused });
+}
+
+/**
+ * A fetch that answers from the cassette in `directory` whatever the request is (0.99.16, the size
+ * mode): the recording of the request's hash when one is left, else the next recording not used of
+ * the same method and URL, else the next not used. So the recorded model turns come back in order
+ * while the requests are those this build makes. A request with no recording left throws
+ * CassetteMissError. `misses` and `unused` as for `replayFetch`; `changed` counts the requests
+ * answered by a recording of another hash.
+ */
+export function lenientFetch(directory: string, options: Pick<ReplayOptions, "label" | "onRequest"> = {}): typeof fetch & ReplayReport & { changed(): number } {
+  const label = options.label ?? path.basename(directory);
+  const entries = readCassette(directory);
+  const used = new Set<number>();
+  const misses: CassetteMissError[] = [];
+  let changed = 0;
+  let requests = 0;
+  const replay = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const signal = init?.signal ?? (typeof input === "object" && !(input instanceof URL) ? input.signal : undefined);
+    signal?.throwIfAborted();
+    const request = await recordedRequestOf(input, init);
+    const hash = requestHash(request);
+    const n = ++requests;
+    options.onRequest?.({ body: request.body, hash, bytes: Buffer.byteLength(bodyText(request.body)) });
+    const open = entries.filter((entry) => !used.has(entry.n));
+    const same = open.find((entry) => entry.request.hash === hash);
+    const entry = same ?? open.find((one) => one.request.url === request.url && one.request.method === request.method) ?? open[0];
+    if (!entry) {
+      const miss = new CassetteMissError(label, n, "request", `the recording has no request left (it holds ${entries.length}).`);
+      misses.push(miss);
+      throw miss;
+    }
+    used.add(entry.n);
+    if (!same) changed++;
+    if ("error" in entry.response) throw Object.assign(new Error(entry.response.error.message), { name: entry.response.error.name });
+    return responseOf(entry.response, signal);
+  };
+  return Object.assign(replay as typeof fetch, { misses, unused: () => entries.filter((entry) => !used.has(entry.n)).map((entry) => entry.n), changed: () => changed });
 }
 
 // Models.
@@ -656,10 +698,12 @@ export function runRecorder(): {
   events(): AskEvent[];
   notices(): string[];
   tools(): Array<{ tool: string; outcome?: string }>;
+  /** The tool calls with the arguments the model sent: "error" for an outcome that is not "ok" (an event's error is generic). */
+  calls(): Array<{ tool: string; args: Record<string, unknown>; outcome: "ok" | "error" }>;
 } {
   const events: AskEvent[] = [];
   const requests = new Map<string, RequestRecord>();
-  const tools = new Map<string, { tool: string; outcome?: string }>();
+  const tools = new Map<string, { tool: string; outcome?: string; args?: Record<string, unknown> }>();
   return {
     listener(event) {
       events.push({ ...event, runId: "<run>", time: 0, ...("ms" in event ? { ms: 0 } : {}), ...("delayMs" in event ? { delayMs: 0 } : {}) } as AskEvent);
@@ -683,7 +727,7 @@ export function runRecorder(): {
           ...(event.error ? { error: event.error.message } : {}),
         });
       } else if (event.type === "tool.start") {
-        tools.set(event.callId, { tool: event.tool });
+        tools.set(event.callId, { tool: event.tool, args: event.args });
       } else if (event.type === "tool.end") {
         const call = tools.get(event.callId);
         if (call) call.outcome = event.outcome;
@@ -692,6 +736,7 @@ export function runRecorder(): {
     requests: () => [...requests.values()].map((record) => ({ ...record })),
     events: () => [...events],
     notices: () => events.flatMap((event) => (event.type === "notice" ? [event.code] : [])),
-    tools: () => [...tools.values()].map((call) => ({ ...call })),
+    tools: () => [...tools.values()].map(({ tool, outcome }) => ({ tool, ...(outcome !== undefined ? { outcome } : {}) })),
+    calls: () => [...tools.values()].map(({ tool, outcome, args }) => ({ tool, args: args ?? {}, outcome: outcome === undefined || outcome === "ok" ? "ok" as const : "error" as const })),
   };
 }

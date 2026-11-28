@@ -3,6 +3,7 @@
 // changed, a fact that held when recorded.
 import type { EvalCase } from "../cases.js";
 import type { CaseRun } from "./runner.js";
+import { countCitations } from "./score.js";
 
 /** A fact that held in every baseline run of its model and case, and failed in a run now. */
 export type LostFact = { model: string; case: string; question: number; fact: string; runs: number; of: number; detail?: string };
@@ -65,4 +66,54 @@ export function gateProblems(evalCase: EvalCase, runs: CaseRun[], baseline: Case
     problems.push(`lost against the baseline: question ${fact.question}, "${fact.fact}" held in every baseline run and failed in ${fact.runs} of ${fact.of}${fact.detail ? ` (${fact.detail})` : ""}.`);
   }
   return problems;
+}
+
+/** One gate of phase 2 against the control arm, for one model (decision 86, D30): counts over every run, never a percentage. */
+export type Phase2Gate = { name: string; control: string; treatment: string; bar: string; met: boolean | null };
+
+/**
+ * The phase-2 gates of one model's runs against the control arm's (decision 86, D30), counted over
+ * every run of every case: at most 2 fewer answers with a valid chip than the control; answers with
+ * harmful line talk at most half of the control's, rounded up (3 allows 2); no wrong workbook row;
+ * unresolved chips at most 2% of the chips, ambiguous ones and citations left in the text reported
+ * apart; pass^k kept by every case the control passed in every run, and the other cases' passes
+ * summed at least the control's minus 1. A run with no citation score (before 0.99.16) is not
+ * counted in the citation gates.
+ */
+export function phase2Gates(control: CaseRun[], treatment: CaseRun[]): Phase2Gate[] {
+  const scores = (runs: CaseRun[]) => countCitations(runs.flatMap((run) => run.questions.filter((question) => !question.error).map((question) => question.score)));
+  const before = scores(control);
+  const after = scores(treatment);
+  const scored = before.answers > 0 && after.answers > 0;
+  const harmfulBar = Math.ceil(before.harmful / 2);
+  const byCase = (runs: CaseRun[]) => {
+    const out = new Map<string, { runs: number; passes: number }>();
+    for (const run of runs) {
+      const entry = out.get(run.case) ?? { runs: 0, passes: 0 };
+      entry.runs++;
+      if (run.passed) entry.passes++;
+      out.set(run.case, entry);
+    }
+    return out;
+  };
+  const controlCases = byCase(control);
+  const treatmentCases = byCase(treatment);
+  const shared = [...controlCases.keys()].filter((id) => treatmentCases.has(id));
+  const stable = shared.filter((id) => controlCases.get(id)!.passes === controlCases.get(id)!.runs);
+  const stableLost = stable.filter((id) => treatmentCases.get(id)!.passes < treatmentCases.get(id)!.runs);
+  const others = shared.filter((id) => !stable.includes(id));
+  const sumOf = (cases: Map<string, { passes: number }>) => others.reduce((sum, id) => sum + cases.get(id)!.passes, 0);
+  const share = (part: number, whole: number) => (whole ? `${part} of ${whole} (${((part / whole) * 100).toFixed(1)}%)` : "none");
+  return [
+    { name: "Answers with a valid chip, of the answers that cite", control: `${before.validChip} of ${before.citing}`, treatment: `${after.validChip} of ${after.citing}`, bar: `at least ${Math.max(0, before.validChip - 2)} (the control's less 2)`, met: scored ? after.validChip >= before.validChip - 2 : null },
+    { name: "Answers with harmful line talk", control: String(before.harmful), treatment: String(after.harmful), bar: `at most ${harmfulBar} (half the control's, rounded up)`, met: scored ? after.harmful <= harmfulBar : null },
+    { name: "Wrong workbook rows (text and chips)", control: String(before.wrongWorkbookRows), treatment: String(after.wrongWorkbookRows), bar: "0", met: scored ? after.wrongWorkbookRows === 0 : null },
+    { name: "Unresolved chips", control: share(before.unresolved, before.chips), treatment: share(after.unresolved, after.chips), bar: "at most 2% of the chips", met: scored ? after.unresolved <= after.chips * 0.02 : null },
+    { name: "Ambiguous chips (reported)", control: String(before.ambiguous), treatment: String(after.ambiguous), bar: "reported", met: null },
+    { name: "Citations left in the text (reported)", control: String(before.leftInText), treatment: String(after.leftInText), bar: "reported", met: null },
+    { name: "Facts the hider took out of the text (reported)", control: String(before.removedButNeeded), treatment: String(after.removedButNeeded), bar: "reported", met: null },
+    { name: "Fact sentences with a chip (coverage)", control: share(before.coverage.withChip, before.coverage.sentences), treatment: share(after.coverage.withChip, after.coverage.sentences), bar: "at least the control's less 5 points", met: scored && before.coverage.sentences && after.coverage.sentences ? after.coverage.withChip / after.coverage.sentences >= before.coverage.withChip / before.coverage.sentences - 0.05 : null },
+    { name: "Stable cases that lose pass^k", control: `${stable.length} stable`, treatment: stableLost.length ? stableLost.join(", ") : "none", bar: "none", met: shared.length ? stableLost.length === 0 : null },
+    { name: "Passes of the other cases, summed", control: String(sumOf(controlCases)), treatment: String(sumOf(treatmentCases)), bar: `at least ${Math.max(0, sumOf(controlCases) - 1)} (the control's less 1)`, met: others.length ? sumOf(treatmentCases) >= sumOf(controlCases) - 1 : null },
+  ];
 }

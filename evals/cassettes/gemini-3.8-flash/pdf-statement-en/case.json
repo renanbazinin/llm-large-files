@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 2400",
+     "status": "pass"
+    },
+    {
+     "fact": "says 03/01 (3 January)",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 2591,
    "cachedInputTokens": 0,
@@ -68,7 +98,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "A salary of **2,400.00 NIS** was credited to the account on **03/01** (דף חשבון ינואר.pdf L5)."
+   "answer": "A salary of **2,400.00 NIS** was credited to the account on **03/01**.",
+   "modelText": "A salary of **2,400.00 NIS** was credited to the account on **03/01** (דף חשבון ינואר.pdf L5).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 69,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "statement-1:5-5"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "statement-1:5-5",
+     "documentId": "statement-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 22,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

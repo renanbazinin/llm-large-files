@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 750",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 245239,
    "cachedInputTokens": 120427,
@@ -105,7 +135,118 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\" (למשל: חשבוניות.csv L4, L8, L12)."
+   "answer": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\".",
+   "modelText": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\" (למשל: חשבוניות.csv L4, L8, L12).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "invoices-1",
+      "metrics": [
+       "count"
+      ],
+      "filters": [
+       {
+        "op": "=",
+        "value": "באיחור",
+        "column": "סטטוס"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 41,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:4-4",
+      "invoices-1:8-8",
+      "invoices-1:12-12"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:4-4",
+     "documentId": "invoices-1",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:8-8",
+     "documentId": "invoices-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:12-12",
+     "documentId": "invoices-1",
+     "from": 12,
+     "to": 12,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 12
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 31,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

@@ -17,6 +17,32 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 4,
    "inputTokens": 40645,
    "cachedInputTokens": 22377,
@@ -129,7 +155,113 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** `PAY-5031` errors in the log file (`payments-service.log`). \n\nEach of these errors represents a card processor timeout after 30000ms (e.g., L17280, L25680)."
+   "answer": "There are **37** `PAY-5031` errors in the log file (`payments-service.log`). \n\nEach of these errors represents a card processor timeout after 30000ms.",
+   "modelText": "There are **37** `PAY-5031` errors in the log file (`payments-service.log`). \n\nEach of these errors represents a card processor timeout after 30000ms (e.g., L17280, L25680).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "exact": true,
+      "query": "PAY-5031",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "document_id": "log-1",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 149,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280",
+      "log-1:25680-25680"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_name_content_one+line_and_time"
+    },
+    {
+     "key": "log-1:25680-25680",
+     "documentId": "log-1",
+     "from": 25680,
+     "to": 25680,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 25680,
+       "time": "2026-11-12T09:47:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_name_content_one+line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 23,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -141,6 +273,32 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 25861,
    "cachedInputTokens": 14236,
@@ -200,7 +358,60 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** pending orders in `orders.csv`."
+   "answer": "There are **500** pending orders in `orders.csv`.",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "column": "Status",
+        "op": "=",
+        "value": "pending"
+       }
+      ],
+      "document_id": "orders-1",
+      "metrics": [
+       "count"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 0,
+     "times": 0
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

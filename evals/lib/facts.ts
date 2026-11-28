@@ -1,18 +1,25 @@
 // The facts an answer must hold, and how each is checked. A fact is checked on the answer's text
-// only: never on what the model was sent.
-import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence } from "../../src/index.js";
+// only: never on what the model was sent. Since 0.99.16 (CIT-16) the text is the one the user sees
+// (`citationMarkers: "remove"`), and `mustCite` reads the answer's sources.
+import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence, type SourceLocator } from "../../src/index.js";
 
 /**
  * What an answer must hold. Each is checked on the answer with its markdown emphasis (`**`, `_`,
  * backticks) and direction marks taken out, and its spaces made single:
- * - `{ number, tolerance }`: a number in the answer within `tolerance` of it (thousands separators
- *   are read: 4,167.90 is 4167.9). With `near`, the number must stand after that label on its line,
- *   before any of the `stop` labels: a value tied to its row, not any value of the answer;
+ * - `{ number, tolerance }`: a number in the first 3 non-empty lines of the answer (the headline,
+ *   0.99.16), within `tolerance` of it (thousands separators are read: 4,167.90 is 4167.9). With
+ *   `anywhere`, a number anywhere in the answer: a summary or a list, where no one number leads.
+ *   With `near`, the number must stand after that label on its line, anywhere in the answer, before
+ *   any of the `stop` labels: a value tied to its row, where several numbers compete. The numbers of
+ *   citations are not read ("L12", "[6]", "⟦6⟧"), nor those of rows ("Row 6", "שורה 6"), unless the
+ *   fact is of `kind` "row": then the row is the answer;
  * - `{ says }`: one of these texts or patterns;
- * - `{ mustCite }`: a line citation of `document` at a line that holds `text`, read by
- *   `checkCitations` ("not checked yet" while it is not available): the citation names the file,
- *   or the question has that file alone;
- * - `{ mustNotClaim }`: none of this text, pattern, or number;
+ * - `{ mustCite }`: a source of `document` at a place that holds `text`: with the answer's sources
+ *   (`AskResult.sources`, 0.99.16), one whose cited lines hold it or whose locator covers it; on an
+ *   answer kept with its citations, a line citation read by `checkCitations` ("not checked yet"
+ *   while it is not available), which names the file, or the question has that file alone;
+ * - `{ mustNotClaim }`: none of this text, pattern, or number (a number read as for `number`, from
+ *   the whole answer);
  * - `{ rows: { document, valid } }`: every sheet row the answer names is one of `valid`, the Excel
  *   rows of the answer in the workbook `document`: a right number told with a wrong row fails
  *   (0.99.13). It reads "Row N", "שורה N", "שורות N-M" and the list that follows ("שורה 55, 108,
@@ -24,10 +31,10 @@ import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence 
  *   with no Hebrew (a gloss) are left out.
  */
 export type Fact = (
-  | { number: number; tolerance?: number; near?: { label: string; stop?: string[] } }
+  | { number: number; tolerance?: number; near?: { label: string; stop?: string[] }; anywhere?: true; kind?: "row" }
   | { says: string | RegExp | Array<string | RegExp> }
   | { mustCite: { document: string; text: string } }
-  | { mustNotClaim: string | RegExp | { number: number } }
+  | { mustNotClaim: string | RegExp | { number: number; kind?: "row" } }
   | { rows: { document: string; valid: number[] } }
   | { language: "he" }
 ) & {
@@ -39,6 +46,9 @@ export type Fact = (
 export type FactStatus = "pass" | "fail" | "not checked yet";
 export type FactResult = { fact: string; status: FactStatus; detail?: string };
 
+/** A source of an answer as the evals keep it: `CitedSource` without its quote. */
+export type FactSource = { documentId?: string; from: number; to: number; form: "line" | "row"; locators: SourceLocator[]; seen?: string; reason?: string };
+
 /** What a check needs beyond the text: the evidence of the answer, and the documents' names and lines. */
 export type FactContext = {
   evidence: Evidence[];
@@ -49,6 +59,13 @@ export type FactContext = {
   citations?: CitationCheck;
   /** The documents of the question: a citation without a file name goes with its one document. All of `names` when not given. */
   documentIds?: string[];
+  /**
+   * The answer's sources (`AskResult.sources`), when its citations were taken out of the text
+   * (0.99.16): `mustCite` reads them, not the text. Absent for an answer kept with its citations.
+   */
+  sources?: FactSource[];
+  /** Where a line of a document is, as a chip says it: `mustCite` takes a source whose locator covers it. */
+  locatorOf?(id: string, line: number): SourceLocator | undefined;
 };
 
 /** A fact in words, for the report. */
@@ -87,8 +104,23 @@ export function rowsNamed(text: string): number[] {
   return [...plainAnswer(text).matchAll(ROW_REF)].flatMap((match) => (match[1]!.match(/\d+/g) ?? []).map(Number));
 }
 
-/** The text without its line citations in the library's form (L12, L12-14), whose numbers are no answer. */
-const withoutCitations = (text: string) => text.replace(/\bL\d+(?:\s*[-–]\s*L?\d+)?\b/g, " ");
+/** Citation forms whose numbers are no answer: "L12", "L12-14", "L12, L15", "line 12", "lines 12–14", "[6]", "[6, 7]", "⟦6⟧". */
+const CITATION_NUMBERS = /\bL\d+(?:\s*[-–]\s*L?\d+|\s*,\s*L\d+)*\b|(?<![\p{L}\p{N}_])lines?\s+\d+(?:\s*(?:[-–]|,|and|to)\s*\d+)*(?![\p{L}\p{N}_])|\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]|⟦\s*\d+(?:\s*[,–-]\s*\d+)*\s*⟧/giu;
+
+/**
+ * The text without the numbers of its citations, whose numbers are no answer (0.99.16, CIT-16):
+ * "L12", "line 12", "[6]", "⟦6⟧", and the rows it names ("Row 6", "שורה 6", "שורות 5, 7 ו-9"),
+ * unless `rows` is true: for a fact of kind "row", whose answer is a row.
+ */
+export function withoutCitations(text: string, rows = false): string {
+  const plain = text.replace(CITATION_NUMBERS, " ");
+  return rows ? plain : plain.replace(ROW_REF, " ");
+}
+
+/** The first `count` non-empty lines of a text: where a headline number stands (0.99.16, CIT-16). */
+export function headlineOf(text: string, count = 3): string {
+  return text.split("\n").filter((line) => line.trim() !== "").slice(0, count).join("\n");
+}
 
 /**
  * The answer as its facts read it: NFC, without direction marks, without markdown emphasis
@@ -193,17 +225,26 @@ export function checkFact(fact: Fact, text: string, context: FactContext): FactR
   const plain = plainAnswer(text);
   if ("number" in fact) {
     const tolerance = fact.tolerance ?? 0.005;
+    const read = withoutCitations(plain, fact.kind === "row");
+    const near = (value: number) => Math.abs(value - fact.number) <= tolerance;
     if (fact.near) {
-      const found = textNear(withoutCitations(plain), fact.near).map(numbersIn);
-      return result(found.some((values) => values.some((value) => Math.abs(value - fact.number) <= tolerance)), found.length ? `numbers next to ${fact.near.label}: ${found.flat().slice(0, 12).join(", ") || "none"}` : `${fact.near.label} is not in the answer`);
+      const found = textNear(read, fact.near).map(numbersIn);
+      return result(found.some((values) => values.some(near)), found.length ? `numbers next to ${fact.near.label}: ${found.flat().slice(0, 12).join(", ") || "none"}` : `${fact.near.label} is not in the answer`);
     }
-    const found = numbersIn(withoutCitations(plain));
-    return result(found.some((value) => Math.abs(value - fact.number) <= tolerance), `numbers in the answer: ${found.slice(0, 12).join(", ") || "none"}`);
+    if (fact.anywhere) {
+      const found = numbersIn(read);
+      return result(found.some(near), `numbers in the answer: ${found.slice(0, 12).join(", ") || "none"}`);
+    }
+    // The headline: the number in the first 3 non-empty lines (0.99.16, CIT-16).
+    const found = numbersIn(headlineOf(read));
+    if (found.some(near)) return result(true);
+    const later = numbersIn(read).some(near);
+    return result(false, `${later ? `${fact.number} is in the answer, past its first 3 lines; ` : ""}numbers in its first 3 lines: ${found.slice(0, 12).join(", ") || "none"}`);
   }
   if ("says" in fact) return result([fact.says].flat().some((pattern) => matches(plain, pattern)), "not in the answer");
   if ("mustNotClaim" in fact) {
     const claim = fact.mustNotClaim;
-    if (typeof claim === "object" && !(claim instanceof RegExp)) return result(!numbersIn(withoutCitations(plain)).includes(claim.number), `the answer gives ${claim.number}`);
+    if (typeof claim === "object" && !(claim instanceof RegExp)) return result(!numbersIn(withoutCitations(plain, claim.kind === "row")).includes(claim.number), `the answer gives ${claim.number}`);
     return result(!matches(plain, claim), "the answer has it");
   }
   if ("rows" in fact) {
@@ -220,9 +261,49 @@ export function checkFact(fact: Fact, text: string, context: FactContext): FactR
     const share = hebrewShare(text, Object.values(context.names));
     return result(share >= 0.6, `${Math.round(share * 100)}% of its letters are Hebrew`);
   }
+  // mustCite on an answer whose citations were taken out: a source of the document at the place.
+  if (context.sources) return sourceAt(fact.mustCite, context.sources, context, result);
   // mustCite: a citation of the document, as checkCitations reads it, at a line that holds the text.
   if (!citationsOf(text, context)) return { fact: named, status: "not checked yet", detail: "checkCitations is not available in this version" };
   const lines = context.linesWith(fact.mustCite.document, fact.mustCite.text);
   const { at, cited } = citationsAt(text, fact.mustCite.document, lines, context);
   return result(at, `cited ${cited.length ? `L${cited.join(", L")}` : "nothing"} of ${context.names[fact.mustCite.document] ?? fact.mustCite.document}; the fact is at ${lines.length ? `L${lines.join(", L")}` : "no line"}`);
+}
+
+/** True when `outer` covers the place `inner` names: the same kind, sheet, section or file, and a range that holds it. */
+export function locatorCovers(outer: SourceLocator, inner: SourceLocator): boolean {
+  const within = (from: number, to: number | undefined, at: number, atTo?: number) => from <= at && (atTo ?? at) <= (to ?? from);
+  switch (outer.kind) {
+    case "row":
+      return inner.kind === "row" && (outer.sheetIndex === undefined || outer.sheetIndex === inner.sheetIndex) && within(outer.row, outer.toRow, inner.row, inner.toRow);
+    case "page":
+      return inner.kind === "page" && within(outer.page, outer.toPage, inner.page, inner.toPage);
+    case "slide":
+      return inner.kind === "slide" && within(outer.slide, outer.toSlide, inner.slide, inner.toSlide) && Boolean(outer.notes) === Boolean(inner.notes);
+    case "line":
+      return inner.kind === "line" && outer.line !== undefined && inner.line !== undefined && within(outer.line, outer.toLine, inner.line, inner.toLine);
+    case "section":
+      // The same headings and, when the fact's line has one, the same numbering.
+      return inner.kind === "section" && JSON.stringify(outer.headings ?? []) === JSON.stringify(inner.headings ?? []) && (inner.numbering === undefined || outer.numbering === inner.numbering);
+    case "sheet":
+    case "cell":
+    case "document":
+      // A sheet or the file alone covers no one place.
+      return false;
+  }
+}
+
+/** A source in the report's words: "L17-18" or "Row 32", and its locators. */
+const sourceWords = (source: FactSource) => `${source.form === "row" ? "Row " : "L"}${source.from}${source.to !== source.from ? `-${source.to}` : ""}${source.locators.length ? ` (${source.locators.map((locator) => locator.kind).join(", ")})` : ""}`;
+
+/** `mustCite` read from the answer's sources: one of the document whose lines hold the fact's text, or whose locator covers its line. */
+function sourceAt(cite: { document: string; text: string }, sources: FactSource[], context: FactContext, result: (ok: boolean, detail?: string) => FactResult): FactResult {
+  const lines = context.linesWith(cite.document, cite.text);
+  const own = sources.filter((source) => source.documentId === cite.document);
+  const places = context.locatorOf ? lines.flatMap((line) => {
+    const locator = context.locatorOf!(cite.document, line);
+    return locator ? [locator] : [];
+  }) : [];
+  const at = own.some((source) => (source.form === "line" && lines.some((line) => source.from <= line && line <= source.to)) || source.locators.some((outer) => places.some((inner) => locatorCovers(outer, inner))));
+  return result(at, `sources of ${context.names[cite.document] ?? cite.document}: ${own.length ? own.map(sourceWords).join(", ") : "none"}; the fact is at ${lines.length ? `L${lines.join(", L")}` : "no line"}`);
 }

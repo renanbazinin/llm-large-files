@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 4.18.2",
+     "status": "pass"
+    },
+    {
+     "fact": "says 10:05",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 0
+    }
+   },
    "requests": 3,
    "inputTokens": 12312,
    "cachedInputTokens": 3514,
@@ -109,7 +139,88 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the log (`payments-service.log` L30000):\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`\n\n> `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started`"
+   "answer": "Based on the log:\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`\n\n> `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started`",
+   "modelText": "Based on the log (`payments-service.log` L30000):\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`\n\n> `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started`",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "deploy|version|release|build",
+      "mode": "regex",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 29998,
+      "document_id": "log-1",
+      "end_line": 30005
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 16,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:30000-30000"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:30000-30000",
+     "documentId": "log-1",
+     "from": 30000,
+     "to": 30000,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 30000,
+       "time": "2026-11-12T10:05:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 30,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

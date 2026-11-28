@@ -89,7 +89,9 @@ describe("the rows fact", () => {
     });
   });
 
-  it("fails exactly the recorded answers that failsOn lists on its cases, of every model in evals/cassettes", async () => {
+  // Since 0.99.16 (D28) the facts read the text shown, where the hider took the wrong rows out; the
+  // rows of what the model wrote (`modelText`, which goes back as history) keep failsOn's entries.
+  it("fails exactly the recorded answers that failsOn lists on its cases, on what the model wrote, of every model in evals/cassettes", async () => {
     const cassettes = path.join(fileURLToPath(new URL("..", import.meta.url)), "evals", "cassettes");
     const models = readdirSync(cassettes, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
     const cases = evalCases((await buildFixtures()).facts as EvalFacts);
@@ -100,13 +102,16 @@ describe("the rows fact", () => {
       if (!facts.some((turnFacts) => turnFacts.length)) continue;
       for (const model of models) if (one.failsOn && Object.hasOwn(one.failsOn, model)) listed.push(`${model}/${one.id}`);
       for (const model of models) {
-        const recorded = JSON.parse(readFileSync(path.join(cassettes, model, one.id, "case.json"), "utf8")) as { questions: Array<{ answer: string; facts: Array<{ fact: string; status: string }> }> };
+        const recorded = JSON.parse(readFileSync(path.join(cassettes, model, one.id, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string; facts: Array<{ fact: string; status: string }>; modelFacts?: Array<{ fact: string; status: string }> }> };
         recorded.questions.forEach((question, at) => {
           for (const fact of facts[at] ?? []) {
             // Its status does not depend on the lines the text has, only on the rows the answer names.
-            const now = checkFact(fact, question.answer, { ...context, linesWith: () => [] });
-            expect(question.facts.find((kept) => kept.fact === now.fact)?.status, `${model}/${one.id}`).toBe(now.status);
-            if (now.status === "fail") failing.push(`${model}/${one.id}`);
+            const shown = checkFact(fact, question.answer, { ...context, linesWith: () => [] });
+            expect(question.facts.find((kept) => kept.fact === shown.fact)?.status, `${model}/${one.id}`).toBe(shown.status);
+            expect(shown.status, `${model}/${one.id}: the text shown names no wrong row`).toBe("pass");
+            const believed = checkFact(fact, question.modelText ?? question.answer, { ...context, linesWith: () => [] });
+            expect(question.modelFacts?.find((kept) => kept.fact === believed.fact)?.status, `${model}/${one.id}`).toBe(believed.status);
+            if (believed.status === "fail") failing.push(`${model}/${one.id}`);
           }
         });
       }
@@ -139,7 +144,7 @@ describe("failsOn", () => {
     await runCase({ ...shared, mode: "record", evalCase: tiny, apiKey: "test-key", fetch: answer.fetch });
     expect((await runCase({ ...shared, mode: "replay", evalCase: { ...tiny, failsOn: { "gemini-other": "elsewhere" } } })).replayProblems).toEqual([]);
     expect((await runCase({ ...shared, mode: "replay", evalCase: { ...tiny, failsOn: { "gemini-test": "It used to fail." } } })).replayProblems).toEqual([
-      'known to fail, and passes: case "gemini-test/tiny" is in failsOn for gemini-test, and its recorded answer passes every fact. Take it out of failsOn in evals/cases.ts.',
+      'known to fail, and passes: case "gemini-test/tiny" is in failsOn for gemini-test, and its recorded answer passes every fact, on the text shown and on what the model wrote. Take it out of failsOn in evals/cases.ts.',
     ]);
   });
 });

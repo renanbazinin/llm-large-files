@@ -25,6 +25,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32133",
+     "status": "pass"
+    },
+    {
+     "fact": "number 22",
+     "status": "pass"
+    },
+    {
+     "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 3,
    "inputTokens": 12104,
    "cachedInputTokens": 4233,
@@ -104,7 +139,71 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in **sales-2026.xlsx** (`Sheet 1: Sales`):\n\n* **Number of East rows:** 22\n* **Total revenue for East region:** 32,133"
+   "answer": "Based on the data in **sales-2026.xlsx** (`Sheet 1: Sales`):\n\n* **Number of East rows:** 22\n* **Total revenue for East region:** 32,133",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "op": "=",
+        "value": "East",
+        "column": "Region"
+       }
+      ],
+      "document_id": "sales-1",
+      "metrics": [
+       "count",
+       "sum:Revenue"
+      ],
+      "table": "Sales"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "query": "East",
+      "document_id": "sales-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 9,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

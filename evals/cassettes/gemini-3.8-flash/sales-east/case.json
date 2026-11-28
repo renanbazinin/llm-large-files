@@ -25,6 +25,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32133",
+     "status": "pass"
+    },
+    {
+     "fact": "number 22",
+     "status": "pass"
+    },
+    {
+     "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 2,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 3,
    "inputTokens": 102055,
    "cachedInputTokens": 63104,
@@ -153,7 +188,142 @@
      "toolCalls": 0
     }
    ],
-   "answer": "For the **East** region in `sales-2026.xlsx`:\n\n- **Number of East rows:** 22 (sales-2026.xlsx L55, L108, L161)\n- **Total Revenue:** $32,133 (sales-2026.xlsx L55, L108, L161)"
+   "answer": "For the **East** region in `sales-2026.xlsx`:\n\n- **Number of East rows:** 22\n- **Total Revenue:** $32,133",
+   "modelText": "For the **East** region in `sales-2026.xlsx`:\n\n- **Number of East rows:** 22 (sales-2026.xlsx L55, L108, L161)\n- **Total Revenue:** $32,133 (sales-2026.xlsx L55, L108, L161)",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "value": "East",
+        "column": "Region",
+        "op": "="
+       }
+      ],
+      "document_id": "sales-1",
+      "metrics": [
+       "count",
+       "sum:Revenue"
+      ]
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "| East |",
+      "document_id": "sales-1",
+      "case_sensitive": true,
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 76,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:55-55",
+      "sales-1:108-108",
+      "sales-1:161-161"
+     ]
+    },
+    {
+     "at": 105,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:55-55",
+      "sales-1:108-108",
+      "sales-1:161-161"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-1:55-55",
+     "documentId": "sales-1",
+     "from": 55,
+     "to": 55,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "Sales"
+      }
+     ],
+     "seen": "shown",
+     "reason": "computed_over_sheet"
+    },
+    {
+     "key": "sales-1:108-108",
+     "documentId": "sales-1",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "Sales"
+      }
+     ],
+     "seen": "shown",
+     "reason": "computed_over_sheet"
+    },
+    {
+     "key": "sales-1:161-161",
+     "documentId": "sales-1",
+     "from": 161,
+     "to": 161,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "Sales"
+      }
+     ],
+     "seen": "shown",
+     "reason": "computed_over_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 32,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true
