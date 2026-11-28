@@ -6,13 +6,13 @@ import { aggregateTable } from "../src/aggregate.js";
 import { excelDate, shiftFormula, dateFormatOrder } from "../src/xlsx.js";
 import { createLargeFiles, MemoryDocumentStore, askWithFiles } from "../src/index.js";
 import { calls, fakeModel, says } from "../src/testing/index.js";
-import { CellListBuilder, cellLookup } from "../src/meta-fields.js";
+import { CellListBuilder, cellLookup, extractedMetaFields, MAX_META_CELLS, storedMetaFields } from "../src/meta-fields.js";
 import { numberFormatOf, renderFormat } from "../src/number-formats.js";
 import { SearchableDocument } from "../src/search.js";
 import { readDate } from "../src/table-dates.js";
-import { numbersResultFields, parseNumber } from "../src/table-numbers.js";
-import { totalLabelOf, totalsResultFields } from "../src/table-totals.js";
-import { profileTables } from "../src/table-profile.js";
+import { MetricNumbers, numbersResultFields, parseNumber } from "../src/table-numbers.js";
+import { createTotalsClassifier, totalLabelOf, totalsResultFields } from "../src/table-totals.js";
+import { profileLines, profileTables } from "../src/table-profile.js";
 import type { DocumentFormat, DocumentMeta } from "../src/types.js";
 import { read, REL, RELS, S, zip } from "./xlsx-fixtures.js";
 
@@ -198,7 +198,7 @@ describe("numbers (review fixes)", () => {
     const list = builder.list()!;
     expect(list).toEqual({ cells: [[4, 1, 6], [6, 2], [8, 1], [9, 2]], total: 6 });
     const lookup = cellLookup(list)!;
-    expect([lookup.has(5, 1), lookup.has(7, 1), lookup.has(6, 2), lookup.has(5, 2), lookup.last, lookup.unlisted]).toEqual([true, false, true, false, 9, 0]);
+    expect([lookup.has(5, 1), lookup.has(7, 1), lookup.has(6, 2), lookup.has(5, 2), lookup.mayBeUnlisted(9), lookup.unlisted]).toEqual([true, false, true, false, false, 0]);
   });
 
   it("counts a cell that is not a number once among the kinds, however many metrics read it", async () => {
@@ -406,5 +406,99 @@ describe("search (review fixes)", () => {
     expect(Array.isArray(overview.tables)).toBe(true);
     expect(overview.tables_total).toBe(60);
     expect(JSON.stringify(overview).length).toBeLessThanOrEqual(12_000);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+
+describe("numbers stored as text past the cap, and on the card (verification fixes)", () => {
+  /** A ledger on lines 4 to 10,003: column 0 (an account id) stored as text on every line, column 1 (an amount) on every second line. */
+  const ledger = () => {
+    const builder = new CellListBuilder();
+    for (let at = 0; at < 10_000; at++) {
+      builder.add(4 + at, 0);
+      if (at % 2 === 0) builder.add(4 + at, 1);
+    }
+    return builder.list()!;
+  };
+
+  it("never sums an unlisted text cell silently when another column's run keeps growing past the cap (guardrail 1)", () => {
+    const list = ledger();
+    expect([list.total, list.cells.length, list.unlisted]).toEqual([15_000, MAX_META_CELLS, 905]);
+    // The unlisted cells are the amounts from the first one past the cap to the last.
+    expect(list.unlistedLines).toEqual([8_194, 10_002]);
+    const numbers = new MetricNumbers({ textNumberCells: list } as DocumentMeta);
+    let sum = 0;
+    for (let at = 0; at < 10_000; at++) sum += numbers.read("10", 4 + at, 1, "sum:Amount", "sum") ?? 0;
+    expect(sum).toBe(59_050);
+    const fields = numbersResultFields(numbers.report());
+    expect(fields.unlisted_text_numbers_note).toBe("This workbook stores more numbers as text than were listed when it was read (905 more cells): those cells could not be told apart, and were counted as numbers. Say so in your answer: Excel's SUM leaves them out.");
+  });
+
+  it("gives no unlisted note for a clean sheet after one past the cap", () => {
+    const builder = new CellListBuilder();
+    // Sheet "Messy": a text amount on every second line, 4,500 cells; sheet "Clean" from line 9,010 holds only numbers.
+    for (let at = 0; at < 4_500; at++) builder.add(4 + 2 * at, 1);
+    const list = builder.list()!;
+    expect([list.unlisted, list.unlistedLines]).toEqual([404, [8_196, 9_002]]);
+    const clean = new MetricNumbers({ textNumberCells: list } as DocumentMeta);
+    for (let line = 9_010; line < 9_017; line++) expect(clean.read("5", line, 1, "sum:Amount", "sum")).toBe(5);
+    expect(numbersResultFields(clean.report()).unlisted_text_numbers_note).toBeUndefined();
+    // Read inside the unlisted lines, the note is given.
+    const messy = new MetricNumbers({ textNumberCells: list } as DocumentMeta);
+    expect(messy.read("5", 9_000, 1, "sum:Amount", "sum")).toBe(5);
+    expect(numbersResultFields(messy.report()).unlisted_text_numbers_note).toMatch(/^This workbook stores more numbers as text than were listed/);
+  });
+
+  it("keeps the unlisted lines through the stored metadata, moved with the lines split, and reads a list without them as before", () => {
+    const list = ledger();
+    const checked = extractedMetaFields({ text: "", textNumberCells: list }).textNumberCells!;
+    expect(checked.unlistedLines).toEqual([8_194, 10_002]);
+    // Two pieces of a split line before line 9,000: the lines after it move down by two.
+    const stored = storedMetaFields({ textNumberCells: checked }, { keptLines: true, wrapped: 2, continued: [100, 101] }).textNumberCells!;
+    expect(stored.unlistedLines).toEqual([8_196, 10_004]);
+    // A list cut short by the check itself names the lines of the entries it left out.
+    const long = { cells: Array.from({ length: MAX_META_CELLS + 3 }, (_, at): [number, number] => [10 + 2 * at, 1]), total: MAX_META_CELLS + 3 };
+    expect(extractedMetaFields({ text: "", textNumberCells: long }).textNumberCells).toMatchObject({ unlisted: 3, unlistedLines: [10 + 2 * MAX_META_CELLS, 10 + 2 * (MAX_META_CELLS + 2)] });
+    // A malformed range is dropped, and the list kept.
+    expect(extractedMetaFields({ text: "", textNumberCells: { cells: [[3, 1]], total: 9, unlisted: 8, unlistedLines: [9, 4] } as never }).textNumberCells).toEqual({ cells: [[3, 1]], total: 9, unlisted: 8 });
+    // A list without unlisted lines (an extractor of your own): every line from its last entry on may hold one.
+    const old = cellLookup({ cells: [[3, 1], [7, 1, 9]], total: 50, unlisted: 46 })!;
+    expect([old.mayBeUnlisted(2), old.mayBeUnlisted(7), old.mayBeUnlisted(10), old.mayBeUnlisted(1e6)]).toEqual([false, true, true, true]);
+    expect(cellLookup({ cells: [], total: 5, unlisted: 5 })!.mayBeUnlisted(1)).toBe(true);
+  });
+
+  it("takes a merged label for a filled cell past the cap when another column's run keeps growing (filledCells)", () => {
+    const builder = new CellListBuilder();
+    for (let line = 1; line <= 9_002; line++) {
+      if (line % 2 === 1 && line < 8_990) builder.add(line, 0);
+      builder.add(line, 5);
+    }
+    // "Total" merged down rows 9,000 and 9,001: the second cell is filled, past the cap.
+    builder.add(9_001, 0);
+    const classifier = createTotalsClassifier({ meta: { format: "xlsx", filledCells: builder.list() } as DocumentMeta, kind: "sheets", header: ["Region", "Amount"], metricColumns: [1], sumColumns: [1], groupColumns: [], includeTotalRows: false });
+    const left = ([[8_998, ["A", "10"]], [8_999, ["B", "20"]], [9_000, ["Total", "30"]], [9_001, ["Total", "7"]]] as const).map(([line, cells]) => classifier.leavesOut({ line, cells: [...cells] } as never));
+    expect(left).toEqual([false, false, true, false]);
+  });
+
+  it("counts a text-stored cell once in the note, however many metrics read it", async () => {
+    const rows = Array.from({ length: 4 }, (_, at) => row(at + 2, [`r${at}`, String((at + 1) * 250), String(at + 1)])).join("");
+    const { run } = await opened("t.xlsx", await book([{ xml: `${row(1, ["Name", "Amount", "Qty"])}${rows}` }]));
+    const result = await run("aggregate_table", { metrics: ["sum:Amount", "avg:Amount", "max:Amount", "sum:Qty"] });
+    expect(result.numbers_stored_as_text).toMatchObject({ "sum:Amount": { count: 4 }, "avg:Amount": { count: 4 }, "max:Amount": { count: 4 }, "sum:Qty": { count: 4 } });
+    expect(String(result.numbers_stored_as_text_note)).toMatch(/^8 cells hold numbers that the workbook stores as text\./);
+  });
+
+  it("profiles a column of numbers stored as text: its cells filled, none in its range, and marked (card)", async () => {
+    const lines = ["## Sheet 1: Data", "Columns: | A | B |", "Row 1: | Name | Amount |", "Row 2: | a | 250 |", "Row 3: | b | 500 |", "Row 4: | c | 750 |", "Row 5: | d | 1000 |"];
+    const all = (await profileTables(lines, "xlsx", undefined, { format: "xlsx", textNumberCells: { cells: [[4, 1, 7]], total: 4 } } as DocumentMeta))!;
+    expect(all.tables[0]!.columns).toEqual([
+      { name: "Name", type: "text", filled: 4, distinct: 4 },
+      { name: "Amount", type: "number", filled: 4, distinct: 4, storedAsText: 4 },
+    ]);
+    expect(profileLines(all)[1]).toBe("  Sheet 1: Data: 4 rows; Name (text, 4 values), Amount (number, 4 values, 4 numbers stored as text)");
+    const some = (await profileTables(lines, "xlsx", undefined, { format: "xlsx", textNumberCells: { cells: [[4, 1], [7, 1]], total: 2 } } as DocumentMeta))!;
+    expect(some.tables[0]!.columns[1]).toEqual({ name: "Amount", type: "number", filled: 4, distinct: 4, min: 500, max: 750, storedAsText: 2 });
+    expect(profileLines(some)[1]).toContain("Amount (number, 4 values, 500 to 750, 2 numbers stored as text)");
   });
 });

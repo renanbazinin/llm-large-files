@@ -2386,6 +2386,7 @@ type CellList = {
   cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>;
   total: number;
   unlisted?: number;
+  unlistedLines?: [first: number, last: number];
 };
 type TotalHint = { line: number; kind: "formula" | "table"; columns?: [from: number, to: number]; notSum?: true };
 type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };
@@ -2394,7 +2395,7 @@ type TableProfile = {
   tables: Array<{
     table: string;
     rows: number;
-    columns: Array<{ name: string; type: "number" | "date" | "text" | "mixed"; filled: number; distinct: number; distinctCapped?: boolean; min?: number | string; max?: number | string; top?: Array<[string, number]> }>;
+    columns: Array<{ name: string; type: "number" | "date" | "text" | "mixed"; filled: number; distinct: number; distinctCapped?: boolean; min?: number | string; max?: number | string; top?: Array<[string, number]>; storedAsText?: number }>;
     columnsNotProfiled?: number;
     totalRowsLeftOut?: number;
   }>;
@@ -2406,11 +2407,11 @@ The types of the `DocumentMeta` fields of 0.99.15, all exported by `llm-large-fi
 
 | Type | What it holds |
 |---|---|
-| `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names. |
+| `CellList` | Cells of the stored text, as `[line, column]`: the line from 1, the cell's index in its row from 0 (column A of a sheet). `[line, column, lastLine]` is a run: that column on every line from `line` to `lastLine`, so a whole column costs one entry. `cells` lists the first 4,096 entries, `total` counts every cell, and `unlisted` the cells no entry names, with `unlistedLines`, the first and last line they are on: a cell outside those lines is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines` (an extractor of your own) may leave out a cell on any line from its last entry's on. |
 | `TotalHint` | A row the file marks as a total: its line, `kind` (a `"formula"`, or the totals row of an Excel `"table"`), `columns` (the first and last index of the cells that mark it, or of the Excel table, so a table beside it is not marked), and `notSum` for a MAX, MIN or COUNT total, which is no printed sum. |
 | `TableJoin` | A PDF table joined across pages: `page`, where its second part starts; `lines`, the lines between the two parts; `flagged`, when the second part has no header of its own and the join rests on the column types. |
 | `PartialRead` | What of a workbook was not read: each sheet cut short or left out, by its number from 1, with `rowsRead` (rows with a value, its header among them), `rowsNotRead` (null when they were not counted) and `firstRowNotRead`, as Excel numbers it. |
-| `TableProfile` | The first 10 tables of a CSV file or a workbook, each with its rows below its header and its first 12 columns with values: a column's `type` is that of 4 in 5 of its values, else `"mixed"`; `filled`, its cells with a value; `distinct`, its different values up to 1,000 (`distinctCapped` past that); `min` and `max`, its smallest and largest number or ISO date; `top`, the commonest values of a column of text, each with how many cells hold it. `totalRowsLeftOut`, the total rows left out of `rows` and the columns. |
+| `TableProfile` | The first 10 tables of a CSV file or a workbook, each with its rows below its header and its first 12 columns with values: a column's `type` is that of 4 in 5 of its values, else `"mixed"`; `filled`, its cells with a value; `distinct`, its different values up to 1,000 (`distinctCapped` past that); `min` and `max`, its smallest and largest number or ISO date; `top`, the commonest values of a column of text, each with how many cells hold it; `storedAsText`, the cells of numbers the workbook stores as text, counted in `filled` and `distinct` and as numbers for `type`, and left out of `min` and `max`. `totalRowsLeftOut`, the total rows left out of `rows` and the columns. |
 
 ### `DocumentSummary`
 

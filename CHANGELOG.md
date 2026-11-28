@@ -270,6 +270,20 @@ fails none now.
   workbook of 450 sheets was labelled sheet 8. `table_headers` named a CSV file's title line as its
   header.
 - **Citations:** a cited row that Excel hides gets its quote and `seen: "shown"`.
+- **Numbers stored as text** (verification fixes):
+  - past the 4,096 runs a workbook lists, a column stored all as text kept its run growing, and the
+    text cells of another column below the cap were summed with no `unlisted_text_numbers_note`
+    (a ledger summed to 59,050 where Excel's SUM gives 50,000). The list now keeps the first and
+    last line of the cells it does not name (`CellList.unlistedLines`), and the note is given for
+    a number read on those lines. A clean sheet after one past the cap no longer gets the note.
+    The cells filled from a merge (`filledCells`) are read the same way;
+  - `numbers_stored_as_text_note` counted a cell once for each metric that read it ("8 cells" for
+    4 read by `sum` and `avg`); it counts each cell once;
+  - the card left out a column of numbers stored as text, or showed it almost empty: its cells
+    count as values, out of the smallest and largest, and the column says `4 numbers stored as text`.
+- **Currencies:** a format with a BCP-47 tag (`[$₪-he-IL] #,##0.00`, `[$$-en-US]`, with or without
+  a calendar after a comma) lost its currency sign; it is written with the number (`₪1200.5`) as
+  `[$₪-40D]` is. `1,200 שקל` and `שקלים 1,200` read as ₪1,200.
 
 ## 0.99.14 — 2026-11-28
 

@@ -1078,19 +1078,29 @@ function filledLines(paragraphs: string[], filled: Array<{ text: number; cells: 
   let total = 0;
   let line = 1;
   let next = 0;
+  /** The first and last line of the cells past the cap (`CellList.unlistedLines`). */
+  let first = 0;
+  let last = 0;
   for (const [index, text] of paragraphs.entries()) {
     const entry = filled[next];
     if (entry?.text === index) {
       next++;
       total += entry.cells.length;
-      for (const [row, column] of entry.cells) if (cells.length < MAX_META_CELLS) cells.push([line + row, column]);
+      for (const [row, column] of entry.cells) {
+        if (cells.length < MAX_META_CELLS) {
+          cells.push([line + row, column]);
+          continue;
+        }
+        if (first === 0 || line + row < first) first = line + row;
+        last = Math.max(last, line + row);
+      }
     }
     let breaks = 0;
     for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) breaks++;
     line += breaks + 1;
     if (next >= filled.length) break;
   }
-  return total > 0 ? { cells, total } : undefined;
+  return total > 0 ? { cells, total, ...(total > cells.length ? { unlisted: total - cells.length, unlistedLines: [first, last] as [number, number] } : {}) } : undefined;
 }
 
 /** Speaker notes of a slide are written after this line. */

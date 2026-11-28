@@ -33,7 +33,8 @@ export type LogProfile = {
  * A column's `type` is that of 4 in 5 of its values ("number", "date", "text"), else "mixed";
  * `distinct` counts its different values up to 1,000 (`distinctCapped` past that); `min` and `max`
  * are its smallest and largest number, or ISO date; `top`, the commonest values of a column of
- * text, with how many cells hold each. It holds text of the document, as `outline` does: an event
+ * text, with how many cells hold each; `storedAsText`, the cells of numbers a workbook stores as
+ * text, counted as numbers for the type and left out of `min` and `max`. It holds text of the document, as `outline` does: an event
  * has it only with `eventResults: true`. New in 0.99.15.
  */
 export type TableProfile = {
@@ -49,6 +50,8 @@ export type TableProfile = {
       min?: number | string;
       max?: number | string;
       top?: Array<[string, number]>;
+      /** The cells of numbers the workbook stores as text: filled values, out of `min` and `max` (since 0.99.15's verification fixes). */
+      storedAsText?: number;
     }>;
     columnsNotProfiled?: number;
     /** Total and subtotal rows left out of `rows` and of the columns, as `aggregate_table` leaves them out (since 0.99.15's review). */
@@ -276,9 +279,11 @@ export type DateOrder = "day-first" | "month-first";
  * the cell of that column on every line from `line` to `lastLine`, so a column of a sheet costs one
  * entry however long it is. `cells` lists the first `MAX_META_CELLS` (4,096) entries, in the order
  * of the text; `total` counts every cell, and `unlisted` those no entry names, so a list cut short
- * says so. New in 0.99.15.
+ * says so. `unlistedLines` are the first and the last line of the cells no entry names: a cell
+ * outside them is listed or is not one of the list's. A list with `unlisted` and no `unlistedLines`
+ * (an extractor of your own) may leave out a cell on any line from its last entry's on. New in 0.99.15.
  */
-export type CellList = { cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>; total: number; unlisted?: number };
+export type CellList = { cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>; total: number; unlisted?: number; unlistedLines?: [first: number, last: number] };
 
 /**
  * A row the file marks as a total (`DocumentMeta.totalHints`): its line, and what marks it. `columns`

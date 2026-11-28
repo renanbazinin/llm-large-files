@@ -40,10 +40,11 @@ export const withoutMarks = (value: string): string => (value.includes("‎") ||
 
 /**
  * The currency each sign or code stands for, as `currencies` names it. "US$" is how Intl writes a
- * dollar in pt-BR and ar-EG, "￥" (U+FFE5) a yen in ja-JP.
+ * dollar in pt-BR and ar-EG, "￥" (U+FFE5) a yen in ja-JP. The Hebrew words for a shekel, "שקל" and
+ * "שקלים", are ₪ too (the longer first in `CURRENCY`, so that "שקלים" is read whole).
  */
-const CURRENCY_OF: Record<string, string> = { "₪": "₪", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", $: "$", US$: "$", USD: "$", C$: "C$", CAD: "C$", A$: "A$", AUD: "A$", "€": "€", EUR: "€", "£": "£", GBP: "£", "¥": "¥", "￥": "¥", JPY: "¥", "₹": "₹" };
-const CURRENCY = String.raw`US\$|C\$|A\$|[$€£¥￥₪₹]|USD|CAD|AUD|EUR|GBP|JPY|ILS|NIS|ש"ח|ש״ח`;
+const CURRENCY_OF: Record<string, string> = { "₪": "₪", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", "שקל": "₪", "שקלים": "₪", $: "$", US$: "$", USD: "$", C$: "C$", CAD: "C$", A$: "A$", AUD: "A$", "€": "€", EUR: "€", "£": "£", GBP: "£", "¥": "¥", "￥": "¥", JPY: "¥", "₹": "₹" };
+const CURRENCY = String.raw`US\$|C\$|A\$|[$€£¥￥₪₹]|USD|CAD|AUD|EUR|GBP|JPY|ILS|NIS|ש"ח|ש״ח|שקלים|שקל`;
 const LEADING_CURRENCY = new RegExp(String.raw`^([-+]?)\s*(${CURRENCY})\s*`, "i");
 /** A currency or a percent sign after the number, and a minus after it ("1,234.50 ₪-"). */
 const TRAILING_CURRENCY = new RegExp(String.raw`\s*(${CURRENCY}|%)(\s*-)?$`, "i");
@@ -285,6 +286,8 @@ export interface NumbersReport {
   /** The cells a filter with a date could not read as dates. */
   datesNotCompared?: Record<string, LeftOut>;
   textNumbers?: Record<string, LeftOut>;
+  /** Of the cells in `textNumbers`, how many distinct cells: a cell read by two metrics counts once. */
+  textNumberCells?: number;
   /** Text-stored numbers of the workbook past the first 4,096 listed, which could not be told apart. */
   textNumbersUnlisted?: number;
   formulaZeros?: Record<string, number>;
@@ -325,6 +328,9 @@ export class MetricNumbers {
   /** Plain numbers of each `sum` and `avg` metric before any cell with "%". */
   private readonly plain = new Map<string, number>();
   private unlistedSeen = false;
+  /** The distinct cells left out as numbers stored as text, each counted once: the line last counted for each column. */
+  private readonly textLine = new Map<number, number>();
+  private textCellCount = 0;
   /** The distinct cells not numbers that are formulas or times, each counted once: the line last counted for each column. */
   private readonly kindLine = new Map<number, number>();
   private kinds = { formulas: 0, times: 0 };
@@ -348,9 +354,14 @@ export class MetricNumbers {
     if (this.textCells) {
       if (this.textCells.has(line, column)) {
         addTo(this.textNumbers, name, raw, line);
+        // The metrics of a row read its cells one after another: a cell already counted has its line here.
+        if (this.textLine.get(column) !== line) {
+          this.textCellCount++;
+          this.textLine.set(column, line);
+        }
         return null;
       }
-      if (this.textCells.unlisted > 0 && line > this.textCells.last) this.unlistedSeen = true;
+      if (this.textCells.mayBeUnlisted(line)) this.unlistedSeen = true;
     }
     if (reading.value === 0 && this.zeroCells?.has(line, column)) {
       this.formulaZeros[name] = (this.formulaZeros[name] ?? 0) + 1;
@@ -409,7 +420,10 @@ export class MetricNumbers {
     }
     if (Object.keys(this.notCompared).length) report.notCompared = this.notCompared;
     if (Object.keys(this.datesNotCompared).length) report.datesNotCompared = this.datesNotCompared;
-    if (Object.keys(this.textNumbers).length) report.textNumbers = this.textNumbers;
+    if (Object.keys(this.textNumbers).length) {
+      report.textNumbers = this.textNumbers;
+      report.textNumberCells = this.textCellCount;
+    }
     if (this.unlistedSeen && this.textCells) report.textNumbersUnlisted = this.textCells.unlisted;
     if (Object.keys(this.formulaZeros).length) report.formulaZeros = this.formulaZeros;
     // Only the groups whose own cells mix currencies: grouped by currency, none does.
@@ -449,7 +463,8 @@ export function numbersResultFields(report: NumbersReport | undefined): Record<s
   if (!report) return {};
   const fields: Record<string, unknown> = {};
   if (report.textNumbers) {
-    const total = Object.values(report.textNumbers).reduce((sum, entry) => sum + entry.count, 0);
+    // The distinct cells: one read by two metrics counts once. A report without the count (made by hand) adds the metrics' counts.
+    const total = report.textNumberCells ?? Object.values(report.textNumbers).reduce((sum, entry) => sum + entry.count, 0);
     fields.numbers_stored_as_text = report.textNumbers;
     fields.numbers_stored_as_text_note = `${plural(total, "cell holds a number", "cells hold numbers")} that the workbook stores as text. Excel's SUM leaves such cells out, and so did this metric: say so in your answer, and add them only if the user wants them counted.`;
   }

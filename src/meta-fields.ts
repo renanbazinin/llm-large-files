@@ -22,14 +22,19 @@ export type ExtractedMetaFields = Pick<ExtractedText, (typeof EXTRACTED_META_FIE
 const isLine = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1;
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
+/** Two lines, the first not after the last (`CellList.unlistedLines`); undefined for anything else. */
+const linesOf = (given: unknown): [number, number] | undefined => (Array.isArray(given) && given.length === 2 && isLine(given[0]) && isLine(given[1]) && given[0] <= given[1] ? [given[0], given[1]] : undefined);
+
 function cellListOf(given: unknown): CellList | undefined {
   if (typeof given !== "object" || given === null) return undefined;
-  const { cells, total, unlisted } = given as { cells?: unknown; total?: unknown; unlisted?: unknown };
+  const { cells, total, unlisted, unlistedLines } = given as { cells?: unknown; total?: unknown; unlisted?: unknown; unlistedLines?: unknown };
   if (!Array.isArray(cells)) return undefined;
   const kept: CellList["cells"] = [];
-  /** The cells the entries kept name, and those of the entries left out past the cap. */
+  /** The cells the entries kept name, and those of the entries left out past the cap, with their first and last line. */
   let listed = 0;
   let cut = 0;
+  let cutFirst = Infinity;
+  let cutLast = 0;
   for (const cell of cells) {
     if (!Array.isArray(cell) || (cell.length !== 2 && cell.length !== 3) || !isLine(cell[0]) || !isCount(cell[1]) || cell[1] > MAX_CELL_INDEX) return undefined;
     if (cell.length === 3 && (!isLine(cell[2]) || cell[2] < cell[0])) return undefined;
@@ -39,17 +44,26 @@ function cellListOf(given: unknown): CellList | undefined {
       listed += size;
     } else {
       cut += size;
+      cutFirst = Math.min(cutFirst, cell[0]);
+      cutLast = Math.max(cutLast, cell.length === 3 ? cell[2] : cell[0]);
     }
   }
   const counted = isCount(total) ? Math.max(total, listed + cut, isCount(unlisted) ? listed + cut + unlisted : 0) : listed + cut;
   // Every cell counted that no kept entry names.
   const left = counted - listed;
-  return counted > 0 ? { cells: kept, total: counted, ...(left > 0 ? { unlisted: left } : {}) } : undefined;
+  // Where those cells are: the lines the list gave for its own, and those of the entries cut here.
+  // Unknown when it gave none for cells of its own; then the lookup takes every line from the last entry's on.
+  const stated = linesOf(unlistedLines);
+  const own = left - cut;
+  const lines: [number, number] | undefined = own > 0 && !stated ? undefined : cut > 0 ? [Math.min(stated?.[0] ?? Infinity, cutFirst), Math.max(stated?.[1] ?? 0, cutLast)] : stated;
+  return counted > 0 ? { cells: kept, total: counted, ...(left > 0 ? { unlisted: left, ...(lines ? { unlistedLines: lines } : {}) } : {}) } : undefined;
 }
 
 /**
  * Builds a `CellList` in the order of the text: a cell on the line after the last one of the same
- * column extends that run, and past `MAX_META_CELLS` entries the cells are only counted.
+ * column extends that run, and past `MAX_META_CELLS` entries the cells are only counted, with the
+ * first and last line of those (`unlistedLines`). A run still grows past the cap: what it names is
+ * exact, and the cells of other columns below its end are within `unlistedLines`.
  */
 export class CellListBuilder {
   private readonly cells: CellList["cells"] = [];
@@ -57,6 +71,8 @@ export class CellListBuilder {
   private readonly lastOf = new Map<number, number>();
   private total = 0;
   private unlisted = 0;
+  private firstUnlisted = 0;
+  private lastUnlisted = 0;
 
   add(line: number, column: number): void {
     const at = this.lastOf.get(column);
@@ -73,6 +89,8 @@ export class CellListBuilder {
     this.total++;
     if (this.cells.length >= MAX_META_CELLS) {
       this.unlisted++;
+      if (this.firstUnlisted === 0) this.firstUnlisted = line;
+      this.lastUnlisted = Math.max(this.lastUnlisted, line);
       this.lastOf.delete(column);
       return;
     }
@@ -81,12 +99,16 @@ export class CellListBuilder {
   }
 
   list(): CellList | undefined {
-    return this.total > 0 ? { cells: this.cells, total: this.total, ...(this.unlisted > 0 ? { unlisted: this.unlisted } : {}) } : undefined;
+    return this.total > 0 ? { cells: this.cells, total: this.total, ...(this.unlisted > 0 ? { unlisted: this.unlisted, unlistedLines: [this.firstUnlisted, this.lastUnlisted] as [number, number] } : {}) } : undefined;
   }
 }
 
-/** A `CellList` as a lookup: whether it names a cell, the columns it names, its last line, and the cells it does not name. */
-export type CellLookup = { has(line: number, column: number): boolean; columns: ReadonlySet<number>; last: number; unlisted: number };
+/**
+ * A `CellList` as a lookup: whether it names a cell, the columns it names, the cells it does not
+ * name (`unlisted`), and whether a cell of a line may be one of those (`mayBeUnlisted`: on the
+ * list's `unlistedLines`, or without them on any line from its last entry's on).
+ */
+export type CellLookup = { has(line: number, column: number): boolean; columns: ReadonlySet<number>; unlisted: number; mayBeUnlisted(line: number): boolean };
 
 /** `list` as a lookup; undefined when it has no cell. */
 export function cellLookup(list: CellList | undefined): CellLookup | undefined {
@@ -94,12 +116,13 @@ export function cellLookup(list: CellList | undefined): CellLookup | undefined {
   const single = new Map<number, Set<number>>();
   const runs = new Map<number, Array<[number, number]>>();
   const columns = new Set<number>();
-  let last = 0;
+  /** The line of the last entry: in the order of the text, a cell not listed comes on it or after it. */
+  let lastStart = 0;
   for (const cell of list.cells) {
     const [line, column] = cell;
     const end = cell.length === 3 ? cell[2] : line;
     columns.add(column);
-    if (end > last) last = end;
+    if (line > lastStart) lastStart = line;
     if (end === line) {
       let set = single.get(line);
       if (!set) single.set(line, (set = new Set()));
@@ -112,10 +135,12 @@ export function cellLookup(list: CellList | undefined): CellLookup | undefined {
   }
   for (const list of runs.values()) list.sort((left, right) => left[0] - right[0]);
   const unlisted = typeof list.unlisted === "number" ? list.unlisted : list.cells.every((cell) => cell.length === 2) ? Math.max(0, list.total - list.cells.length) : 0;
+  const lines = linesOf(list.unlistedLines);
+  const [from, to] = lines ?? [lastStart, Infinity];
   return {
     columns,
-    last,
     unlisted,
+    mayBeUnlisted: (line) => unlisted > 0 && line >= from && line <= to,
     has(line, column) {
       if (single.get(line)?.has(column)) return true;
       const ranges = runs.get(column);
@@ -262,7 +287,7 @@ export function storedMetaFields(fields: ExtractedMetaFields, where: { keptLines
   const cells = (list: CellList | undefined): CellList | undefined => list && {
     cells: list.cells.map((cell): CellList["cells"][number] => (cell.length === 3 ? [at(cell[0]), cell[1], at(cell[2])] : [at(cell[0]), cell[1]])),
     total: list.total,
-    ...(list.unlisted ? { unlisted: list.unlisted } : {}),
+    ...(list.unlisted ? { unlisted: list.unlisted, ...(list.unlistedLines ? { unlistedLines: [at(list.unlistedLines[0]), at(list.unlistedLines[1])] as [number, number] } : {}) } : {}),
   };
   const filledCells = cells(lined.filledCells);
   const textNumberCells = cells(lined.textNumberCells);

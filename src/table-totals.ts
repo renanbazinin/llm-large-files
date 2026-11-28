@@ -473,9 +473,9 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
   return {
     leavesOut(row) {
       // The cells as the file wrote them: one filled from a merged cell above it is empty. Past the
-      // end of a list of filled cells cut short, a text cell the same as the row above's may have
-      // been filled, and is taken for empty.
-      const unknown = filled !== undefined && filled.unlisted > 0 && row.line > filled.last;
+      // lines of a list of filled cells cut short that it does not name, a text cell the same as the
+      // row above's may have been filled, and is taken for empty.
+      const unknown = filled !== undefined && filled.mayBeUnlisted(row.line);
       const cells = filled
         ? row.cells.map((cell, column) => (filled.has(row.line, column) || (unknown && cell !== "" && above?.[column] === cell && numberOf(cell.trim()) === undefined) ? "" : cell))
         : row.cells;

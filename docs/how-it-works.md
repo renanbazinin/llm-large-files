@@ -317,7 +317,9 @@ A card holds:
   of the first 10 tables, its rows, and for each of its first 12 columns its type, how many
   different values it has, its smallest and largest, and its commonest values:
   `  the CSV file: 400 rows; Date (date, 84 values, 2026-01-01 to 2026-12-28), Region (text, 4 values: South ×100, East ×100, West ×100, North ×100), Amount (number, 400 values, 23 to 999)`.
-  Total rows are left out of it. Documents stored before 0.99.15 have none.
+  Total rows are left out of it. A column of a workbook with numbers stored as text counts those
+  cells as values, out of its smallest and largest, and says so: `Amount (number, 4 values, 4
+  numbers stored as text)`. Documents stored before 0.99.15 have none.
 - For a workbook read in part (since 0.99.15), a line that says what was not read, and that
   counts, sums and searches cover only the rows read.
 - The first 25 lines, numbered, each cut to 300 characters.

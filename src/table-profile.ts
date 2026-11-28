@@ -217,12 +217,12 @@ function columnNames(table: WalkedTable, kind: TableKind, width: number): string
 }
 
 /** What one column's cells tell, as they are read. */
-type ColumnStats = { filled: number; numbers: number; dates: number; min?: number; max?: number; minDate?: string; maxDate?: string; values: Map<string, { shown: string; count: number }>; capped: boolean };
+type ColumnStats = { filled: number; numbers: number; dates: number; storedAsText: number; min?: number; max?: number; minDate?: string; maxDate?: string; values: Map<string, { shown: string; count: number }>; capped: boolean };
 
-const newStats = (): ColumnStats => ({ filled: 0, numbers: 0, dates: 0, values: new Map(), capped: false });
+const newStats = (): ColumnStats => ({ filled: 0, numbers: 0, dates: 0, storedAsText: 0, values: new Map(), capped: false });
 
 /** The currency a number may start with (as `parseNumber` reads it). */
-const CURRENCY_START = /^(?:[$€£¥₪₹]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח)/iu;
+const CURRENCY_START = /^(?:[$€£¥₪₹]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח|שקל)/iu;
 
 /** A cell of a column of dates: ISO (2026-03-14), or day, month and year with / . or - (14/03/2026). */
 const DATE_CELL = /^(?:\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})$/;
@@ -255,6 +255,10 @@ function addCell(stats: ColumnStats, cell: string): void {
       if (stats.max === undefined || number > stats.max) stats.max = number;
     }
   }
+  addValue(stats, cell);
+}
+
+function addValue(stats: ColumnStats, cell: string): void {
   if (stats.capped) return;
   const known = stats.values.get(cell);
   if (known) known.count++;
@@ -262,10 +266,22 @@ function addCell(stats: ColumnStats, cell: string): void {
   else stats.values.set(cell, { shown: sliceWhole(cell, MAX_PROFILE_TEXT), count: 1 });
 }
 
+/**
+ * A cell of a number the workbook stores as text (`DocumentMeta.textNumberCells`): filled, a value,
+ * and a number for the column's type, but out of its smallest and largest, as Excel's SUM leaves it
+ * out. Counted apart, so the card says so (since 0.99.15's verification fixes).
+ */
+function addStoredAsText(stats: ColumnStats, cell: string): void {
+  stats.filled++;
+  stats.storedAsText++;
+  addValue(stats, cell);
+}
+
 /** A column's profile from its cells: its type is that of 4 in 5 of its values, else "mixed". */
 function columnProfile(name: string, stats: ColumnStats): TableProfile["tables"][number]["columns"][number] {
   const most = stats.filled * 0.8;
-  const type = stats.numbers >= most ? "number" : stats.dates >= most ? "date" : stats.numbers + stats.dates < stats.filled * 0.2 ? "text" : "mixed";
+  const numbers = stats.numbers + stats.storedAsText;
+  const type = numbers >= most ? "number" : stats.dates >= most ? "date" : numbers + stats.dates < stats.filled * 0.2 ? "text" : "mixed";
   const top = type === "text" && !stats.capped
     ? [...stats.values.values()].filter((value) => value.count > 1).sort((left, right) => right.count - left.count).slice(0, stats.values.size <= ALL_VALUES ? ALL_VALUES : TOP_VALUES).map((value): [string, number] => [value.shown, value.count])
     : [];
@@ -278,6 +294,7 @@ function columnProfile(name: string, stats: ColumnStats): TableProfile["tables"]
     ...(type === "number" && stats.min !== undefined ? { min: tidy(stats.min), max: tidy(stats.max!) } : {}),
     ...(type === "date" && stats.minDate !== undefined ? { min: stats.minDate, max: stats.maxDate! } : {}),
     ...(top.length > 0 ? { top } : {}),
+    ...(stats.storedAsText > 0 ? { storedAsText: stats.storedAsText } : {}),
   };
 }
 
@@ -322,8 +339,10 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
         continue;
       }
       while (columns.length <= index) columns.push(newStats());
-      if (textNumbers?.has(line, index) || formulaZeros?.has(line, index)) continue;
-      addCell(columns[index]!, cell);
+      if (formulaZeros?.has(line, index)) continue;
+      // A number stored as text is a filled cell and a value, out of the range (Excel's SUM leaves it out).
+      if (textNumbers?.has(line, index)) addStoredAsText(columns[index]!, cell);
+      else addCell(columns[index]!, cell);
     }
     return true;
   }, meta);
@@ -369,7 +388,8 @@ export function profileLines(profile: TableProfile | undefined): string[] {
       const values = `${column.distinctCapped ? "over " : ""}${formatCount(column.distinct)} ${column.distinct === 1 && !column.distinctCapped ? "value" : "values"}`;
       const range = column.min !== undefined && column.max !== undefined ? `, ${shownNumber(column.min)} to ${shownNumber(column.max)}` : "";
       const top = column.top && column.top.length > 0 ? `: ${column.top.map(([value, count]) => `${value} ×${formatCount(count)}`).join(", ")}` : "";
-      return `${column.name} (${column.type}, ${values}${range}${top})`;
+      const text = typeof column.storedAsText === "number" && column.storedAsText > 0 ? `, ${formatCount(column.storedAsText)} ${column.storedAsText === 1 ? "number" : "numbers"} stored as text` : "";
+      return `${column.name} (${column.type}, ${values}${range}${top}${text})`;
     });
     const more = table.columnsNotProfiled ? `, and ${table.columnsNotProfiled} more ${table.columnsNotProfiled === 1 ? "column" : "columns"}` : "";
     const leftOut = typeof table.totalRowsLeftOut === "number" && table.totalRowsLeftOut > 0 ? ` (and ${formatCount(table.totalRowsLeftOut)} total ${table.totalRowsLeftOut === 1 ? "row" : "rows"}, left out)` : "";

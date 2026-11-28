@@ -111,6 +111,13 @@ describe("parseNumber (TOOLS-8)", () => {
     expect(decimalsOf("n/a")).toBeUndefined();
   });
 
+  it("reads the Hebrew words for a shekel, before or after the number, as ₪ (verification fixes, 0.99.15)", () => {
+    for (const written of ["1,200 שקל", "שקל 1,200", "1,200 שקלים", "שקלים 1,200", "1,200 ש\"ח", "ש״ח 1,200", "‏1,200 שקלים‏", "-1,200 שקל"]) {
+      expect(readNumber(written), written).toEqual({ value: written.startsWith("-") ? -1200 : 1200, decimals: 0, currency: "₪" });
+    }
+    expect(readNumber("1,200 שקלי")).toBeUndefined();
+  });
+
   it("groups and compares values without their direction marks", () => {
     expect(valueKey(`${RLM}שולם`)).toBe(valueKey("שולם"));
     expect(valueKey(`שולם${LRM}`)).toBe(valueKey("שולם"));
@@ -254,6 +261,14 @@ describe("Excel's number formats (TXT-2, decision 33)", () => {
     expect(render("[$₪-40D] #,##0.00", 1200.5)).toBe("₪ 1,200.50");
     expect(render("#,##0.00 [$₪-40D]", -1200.5)).toBe("-1,200.50 ₪");
     expect(render("[$$-409]#,##0.00", 1200.5)).toBe("$1,200.50");
+    // The BCP-47 tags newer Excel writes, and a calendar after a comma (verification fixes, 0.99.15).
+    expect(render("[$₪-he-IL] #,##0.00", 1200.5)).toBe("₪ 1,200.50");
+    expect(render("#,##0.00 [$₪-he-IL]", -1200.5)).toBe("-1,200.50 ₪");
+    expect(render("[$$-en-US]#,##0.00", 1200.5)).toBe("$1,200.50");
+    expect(render("[$€-de-DE] #,##0.00", 3)).toBe("€ 3.00");
+    expect(render("[$₪-he-IL,8]#,##0.00", 3)).toBe("₪3.00");
+    expect(render("[$-he-IL]#,##0.00", 1200.5)).toBe("1,200.50");
+    expect(render("[$-zh-Hant-TW]#,##0", 12)).toBe("12");
     expect(render("#,##0.00;(#,##0.00)", -1234.5)).toBe("(1,234.50)");
     expect(render("#,##0;#,##0", -500)).toBe("500");
     expect(render("000000000", 1234)).toBe("000001234");
@@ -293,6 +308,9 @@ describe("Excel's number formats (TXT-2, decision 33)", () => {
     expect(cell("[$₪-40D] #,##0.00", 1200.5)).toBe("₪1200.5");
     expect(cell("[$₪-40D] #,##0.00", -1200.5)).toBe("-₪1200.5");
     expect(cell("#,##0.00 [$₪-40D]", 1200.5)).toBe("1200.5 ₪");
+    expect(cell("[$₪-he-IL] #,##0.00", 1200.5)).toBe("₪1200.5");
+    expect(cell("[$₪-he-IL] #,##0.00", -300)).toBe("-₪300");
+    expect(numberFormatOf(164, "[$-he-IL]#,##0.00")?.shown).toBe(false);
     expect(cell('"$"#,##0.00', 3)).toBe("$3");
     // A sign parseNumber does not read is not written: the cell stays a number.
     expect(cell("[$CHF] #,##0.00", 3)).toBe("3");
@@ -410,7 +428,8 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount", "avg:Amount"] });
     expect(result.groups).toEqual([{ "sum:Amount": null, "avg:Amount": null, rows: 4, lines: [4, 5, 6] }]);
     expect(result.numbers_stored_as_text).toMatchObject({ "sum:Amount": { count: 4 }, "avg:Amount": { count: 4 } });
-    expect(String(result.numbers_stored_as_text_note)).toMatch(/^8 cells hold numbers/);
+    // Four cells, each read by two metrics: the note counts the cells (verification fixes, 0.99.15).
+    expect(String(result.numbers_stored_as_text_note)).toMatch(/^4 cells hold numbers/);
     // The same text in a CSV file, which has no types, is summed.
     expect((await aggregateTable(csv(["Name,Amount", "a,250", "b,500"]), { metrics: ["sum:Amount"] })).groups[0]!.values["sum:Amount"]).toBe(750);
   });

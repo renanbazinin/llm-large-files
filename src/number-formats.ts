@@ -41,7 +41,7 @@ const BUILT_IN_CODES: Record<number, string> = {
 const LOCALE_CURRENCY = new Set([5, 6, 7, 8, 42, 44]);
 
 /** The currency signs `parseNumber` reads, so a cell written with one is still a number. */
-const CELL_SIGNS: Record<string, string> = { "₪": "₪", "$": "$", "€": "€", "£": "£", "¥": "¥", "₹": "₹", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", USD: "$", EUR: "€", GBP: "£" };
+const CELL_SIGNS: Record<string, string> = { "₪": "₪", "$": "$", "€": "€", "£": "£", "¥": "¥", "₹": "₹", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", "שקל": "₪", "שקלים": "₪", USD: "$", EUR: "€", GBP: "£" };
 /** A currency sign written as a literal in a code ("$", "₪", or in quotes). */
 const LITERAL_SIGNS = new Set(["₪", "$", "€", "£", "¥", "₹"]);
 /** The colours a section may name: they change nothing of the text. */
@@ -146,8 +146,9 @@ function tokensOf(section: string): Token[] | undefined {
       const body = section.slice(at + 1, end);
       at = end;
       if (COLOURS.test(body)) continue;
-      // A currency or a locale: [$₪-40D] is ₪, [$-409] is nothing.
-      const currency = /^\$([^-]*)(?:-[0-9A-Fa-f]+)?$/.exec(body);
+      // A currency or a locale, as an LCID or a BCP-47 tag, with a calendar after a comma: [$₪-40D]
+      // and [$₪-he-IL] are ₪, [$-409] and [$-he-IL,8] are nothing.
+      const currency = /^\$([^-]*)(?:-(?:[0-9A-Fa-f]+|[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?(?:,[0-9A-Fa-f]+)?$/.exec(body);
       if (!currency) return undefined;
       if (currency[1]) tokens.push({ type: "literal", text: currency[1], ...(signOf(currency[1]) ? { sign: currency[1] } : {}) });
     } else if (char === "0" || char === "#" || char === "?") {
