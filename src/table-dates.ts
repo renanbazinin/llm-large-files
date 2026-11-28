@@ -14,7 +14,7 @@
 // `TableDates` for the order of the decision.
 import type { AggregateRequest } from "./aggregate.js";
 import { columnLetter } from "./table-columns.js";
-import type { TableKind, TableRow } from "./table-rows.js";
+import { pipeCells, type TableKind, type TableRow } from "./table-rows.js";
 import type { DateOrder, DocumentMeta } from "./types.js";
 
 export type { DateOrder } from "./types.js";
@@ -247,6 +247,8 @@ const DATE_IN_TEXT = /(?<![\d./-])\d{1,2}([./-])\d{1,2}\1(?:\d{4}|\d{2})(?![\d]|
 const MEMO_VALUES = 4_096;
 /** Lines of proof listed per order, at most. */
 const PROOF_LINES = 3;
+/** Lenders a borrowing column names, at most (`borrowed_from`, decision 47). */
+const LENDERS_LISTED = 3;
 /** A column that is not used, whose first this many values that start with a digit are no dates, is no longer looked at. */
 const DATELESS_AFTER = 1_000;
 /** The share of a column's values that start with a digit that must be dates for it to lend its order to another column. */
@@ -326,15 +328,20 @@ function leanOf(day: number, month: number): Lean | undefined {
 }
 
 /**
- * A column that may lend its order to a column with no proof (decisions 34 and 41): another date
- * column of the table, a column of another table of the file (`table`, its number), or a
- * workbook's custom date formats (`formats`). It lends the order it decided, not its cells; its
- * proof cells are counted for `borrow_conflict`.
+ * A column that may lend its order to a column with no proof (decisions 34, 41 and 48): another
+ * date column of the table (`column`, its index), a column of another table of the file (`table`,
+ * its number, and `column`, its index there), or a workbook's custom date formats (`formats`). It
+ * lends the order it decided by majority, not its cells; a column with as many proofs of each
+ * order decides none, so is no lender. Its proof cells are counted for `borrow_conflict`, and the
+ * first lines of each order kept, for `borrowed_from` (decision 47).
  */
-type Lender = { lean: Lean; day: number; month: number; table?: number; formats?: true };
+type Lender = { lean: DateOrder; day: number; month: number; column?: number; table?: number; formats?: true; dayLines?: readonly number[]; monthLines?: readonly number[] };
+
+/** What a column of another table of the file proves: its proof cells, and the first lines of each order. */
+type FileTally = { day: number; month: number; dayLines: number[]; monthLines: number[] };
 
 /** What the file's other tables prove: proof cells by table number and column, and what a table is called. */
-type FileEvidence = { tables: Map<number, Map<number, { day: number; month: number }>>; noun: "table" | "sheet" };
+type FileEvidence = { tables: Map<number, Map<number, FileTally>>; noun: "table" | "sheet" };
 
 /** The order decided for a column. */
 type Decision = {
@@ -347,6 +354,8 @@ type Decision = {
   tie?: boolean;
   /** Columns that decide opposite orders among the other date columns of the table, or in the rest of the file: none borrowed. */
   borrowConflict?: { from: "table" | "file"; day: number; month: number };
+  /** With `basis` `table` or `file`: the lenders whose order was borrowed, all deciding it (decision 47). */
+  lentBy?: Lender[];
   /**
    * An order borrowed from the table while other tables of the file (by number), or a workbook's
    * custom date formats, decide the opposite order: the table's order is kept (decision 40).
@@ -382,10 +391,25 @@ export type DateColumnReport = {
   assumed: boolean;
   tie?: true;
   borrow_conflict?: { from: "table" | "file"; day_first_cells: number; month_first_cells: number };
-  file_disagrees?: { order: DateOrder; tables: number[]; date_formats?: true };
+  /**
+   * With `basis` `table` or `file`: the columns the order was borrowed from (decision 47), those
+   * with cells that fit only the other order first, at most 3 (`lenders_not_listed`, the others).
+   * Each names a column of this table by its name (`column`), a column of another table of the file
+   * by the table's number and the column's number from 1 (`table`, `column`), or the workbook's
+   * custom date formats (`date_formats`); and how many of its cells fit only the other order, with
+   * their first lines (`other_order_cells`, `lines`), or of its formats (`other_order_formats`).
+   * Numbers and names of the header only: no cell text.
+   */
+  borrowed_from?: BorrowedFrom[];
+  lenders_not_listed?: number;
+  /** `tables`: left out when only the workbook's date formats decide the opposite order. */
+  file_disagrees?: { order: DateOrder; tables?: number[]; date_formats?: true };
   two_digit_years?: number;
   values_not_dates?: { cells: number; lines: number[] };
 };
+
+/** A column a borrowing column's order came from (`DateColumnReport.borrowed_from`, decision 47). */
+export type BorrowedFrom = { table?: number; column?: string | number; date_formats?: true; other_order_cells?: number; other_order_formats?: number; lines?: number[] };
 
 /** How a filter's value was read as a date (R4, decision 38). Only values written day and month first are echoed. */
 export type DateFilterEcho = { column: string; op: string; value: string; read_as: string | null; how: string };
@@ -425,9 +449,12 @@ const other = (order: DateOrder): DateOrder => (order === "day-first" ? "month-f
  * 3. else the order the other date columns of the table decide (`basis: "table"`), else the order
  *    the columns of the file's other tables and a workbook's custom date formats decide (`basis:
  *    "file"`). Each lends the order it decided by majority, so one typo cell does not stop it
- *    (decision 41). When two of them decide opposite orders, or one has as many proofs of each,
- *    none is borrowed: the fallback, with `borrow_conflict`. An order borrowed from the table is
- *    kept when other tables of the file decide the opposite order, with `file_disagrees` (decision 40);
+ *    (decision 41); one with as many proofs of each decides none, so lends nothing and blocks
+ *    nothing (decision 48). When two of them decide opposite orders, none is borrowed: the
+ *    fallback, with `borrow_conflict`. The borrowing column names its lenders and their cells that
+ *    fit only the other order, with their lines (`borrowed_from`, decision 47). An order borrowed
+ *    from the table is kept when other tables of the file decide the opposite order, with
+ *    `file_disagrees` (decision 40);
  * 4. else the fallback (`LargeFilesOptions.dateOrder`, day first by default), `assumed: true`.
  * The first pass reads ambiguous values in the order given, else the fallback; a second pass, never
  * a third, rereads them when a column used decides otherwise. New in 0.99.15.
@@ -469,10 +496,10 @@ export class TableDates {
    * The hook that sees the rows of the file's other tables, for a first pass of a request that may
    * use dates in a file of more than one table; undefined otherwise.
    */
-  fileHook(request: AggregateRequest, kind: TableKind): ((text: string, table: number) => void) | undefined {
+  fileHook(request: AggregateRequest, kind: TableKind): ((text: string, table: number, line: number) => void) | undefined {
     if (this.previous || kind === "csv" || !TableDates.mayUse(request)) return undefined;
     this.file.noun = kind === "sheets" ? "sheet" : "table";
-    return (text, table) => this.fileLine(text, table);
+    return (text, table, line) => this.fileLine(text, table, line);
   }
 
   /** Told, once the header is known, what the request does with the columns that may be dates. */
@@ -510,24 +537,31 @@ export class TableDates {
   }
 
   /**
-   * Sees a row of another table of the file (`table`, its number): the dates it holds that fit only
-   * one order, counted by column. Only a cell that is wholly a date counts, with a year of 4 digits:
-   * a date inside a code, or a version number such as 2.14.10, proves nothing.
+   * Sees a row of another table of the file (`table`, its number; `line`, its line): the dates it
+   * holds that fit only one order, counted by column. Only a cell that is wholly a date counts, with
+   * a year of 4 digits: a date inside a code, or a version number such as 2.14.10, proves nothing.
+   * The row is split into cells as the chosen table's rows are (`pipeCells`: an escaped pipe `\|`
+   * is no separator), so the columns are numbered alike.
    */
-  fileLine(text: string, table = 0): void {
+  fileLine(text: string, table = 0, line = 0): void {
     if (this.previous) return;
     DATE_IN_TEXT.lastIndex = 0;
     if (!DATE_IN_TEXT.test(text)) return;
-    const cells = text.replace(/^Row \d+(?: \(hidden\))?: /, "").split("|");
+    const cells = pipeCells(text.replace(/^Row \d+(?: \(hidden\))?: /, ""));
     for (let index = 0; index < cells.length; index++) {
-      const reading = readDate(cells[index]!.trim());
+      const reading = readDate(cells[index]!);
       if (!reading || reading.twoDigitYear || (reading.kind !== "day" && reading.kind !== "month")) continue;
       let columns = this.file.tables.get(table);
       if (!columns) this.file.tables.set(table, columns = new Map());
       let tally = columns.get(index);
-      if (!tally) columns.set(index, tally = { day: 0, month: 0 });
-      if (reading.kind === "day") tally.day++;
-      else tally.month++;
+      if (!tally) columns.set(index, tally = { day: 0, month: 0, dayLines: [], monthLines: [] });
+      if (reading.kind === "day") {
+        tally.day++;
+        if (tally.dayLines.length < PROOF_LINES) tally.dayLines.push(line);
+      } else {
+        tally.month++;
+        if (tally.monthLines.length < PROOF_LINES) tally.monthLines.push(line);
+      }
     }
   }
 
@@ -570,51 +604,57 @@ export class TableDates {
     const against = this.fileLenders().filter((lender) => lender.lean === opposite);
     if (against.length === 0) return table;
     const tables = [...new Set(against.flatMap((lender) => (lender.table === undefined ? [] : [lender.table])))].sort((a, b) => a - b);
+    // `tables` may be empty: only the workbook's date formats decide the opposite order.
     return { ...table, fileDisagrees: { order: opposite, tables, formats: against.some((lender) => lender.formats), noun: this.file.noun } };
   }
 
-  /** The table's other date columns, with the order each decided: not a column of version numbers or codes. */
+  /**
+   * The table's other date columns, with the order each decided: not a column of version numbers or
+   * codes, nor one with as many proofs of each order, which decides none (decision 48).
+   */
   private tableLenders(column: number): Lender[] {
     const lenders: Lender[] = [];
     this.columns.forEach((evidence, index) => {
       if (!evidence || index === column || !evidence.lends) return;
       const lean = leanOf(evidence.day, evidence.month);
-      if (lean) lenders.push({ lean, day: evidence.day, month: evidence.month });
+      if (lean && lean !== "both") lenders.push({ lean, day: evidence.day, month: evidence.month, column: index, dayLines: evidence.dayLines, monthLines: evidence.monthLines });
     });
     return lenders;
   }
 
-  /** The columns of the file's other tables, and a workbook's custom date formats, with the order each decided. */
+  /**
+   * The columns of the file's other tables, and a workbook's custom date formats, with the order
+   * each decided: not one with as many proofs of each order, which decides none (decision 48).
+   */
   private fileLenders(): Lender[] {
     const lenders: Lender[] = [];
     for (const [table, columns] of this.file.tables) {
-      for (const { day, month } of columns.values()) {
+      for (const [column, { day, month, dayLines, monthLines }] of columns) {
         const lean = leanOf(day, month);
-        if (lean) lenders.push({ lean, day, month, table });
+        if (lean && lean !== "both") lenders.push({ lean, day, month, table, column, dayLines, monthLines });
       }
     }
     const formats = this.settings.formats;
     const lean = formats ? leanOf(formats.dayFirst, formats.monthFirst) : undefined;
-    if (formats && lean) lenders.push({ lean, day: formats.dayFirst, month: formats.monthFirst, formats: true });
+    if (formats && lean && lean !== "both") lenders.push({ lean, day: formats.dayFirst, month: formats.monthFirst, formats: true });
     return lenders;
   }
 
   /**
    * The order lenders lend: undefined when none decided one; the fallback, flagged, when two decide
-   * opposite orders or one has as many proofs of each (guardrail 2, decision 41).
+   * opposite orders (guardrail 2, decision 41).
    */
   private borrow(from: "table" | "file", lenders: Lender[]): Decision | undefined {
     if (lenders.length === 0) return undefined;
     const leans = new Set(lenders.map((lender) => lender.lean));
-    const [lean] = leans;
-    if (leans.size > 1 || lean === "both") {
+    if (leans.size > 1) {
       const fallback = this.settings.fallback;
       const day = lenders.reduce((sum, lender) => sum + lender.day, 0);
       const month = lenders.reduce((sum, lender) => sum + lender.month, 0);
       return { order: fallback, readAs: fallback, basis: "fallback", assumed: true, borrowConflict: { from, day, month } };
     }
-    const order = lean as DateOrder;
-    return { order, readAs: order, basis: from, assumed: false };
+    const order = lenders[0]!.lean;
+    return { order, readAs: order, basis: from, assumed: false, lentBy: lenders };
   }
 
   /** A cell of a column read as a date in this pass: its seconds and whether it has a time, or undefined. */
@@ -756,6 +796,7 @@ export class TableDates {
       const decision = this.decide(column);
       const name = nameOf(column);
       const misfits = decision.strict ? misfitsOf(evidence, decision.strict) : undefined;
+      const lent = decision.lentBy ? lentOf(decision.lentBy, decision.readAs, nameOf) : undefined;
       columns[name] = {
         order: decision.order,
         ambiguous_read_as: decision.readAs,
@@ -767,11 +808,13 @@ export class TableDates {
         assumed: decision.assumed,
         ...(decision.tie ? { tie: true as const } : {}),
         ...(decision.borrowConflict ? { borrow_conflict: { from: decision.borrowConflict.from, day_first_cells: decision.borrowConflict.day, month_first_cells: decision.borrowConflict.month } } : {}),
-        ...(decision.fileDisagrees ? { file_disagrees: { order: decision.fileDisagrees.order, tables: decision.fileDisagrees.tables, ...(decision.fileDisagrees.formats ? { date_formats: true as const } : {}) } } : {}),
+        ...(lent ? { borrowed_from: lent.listed.map((lender) => lender.report) } : {}),
+        ...(lent && lent.notListed > 0 ? { lenders_not_listed: lent.notListed } : {}),
+        ...(decision.fileDisagrees ? { file_disagrees: { order: decision.fileDisagrees.order, ...(decision.fileDisagrees.tables.length > 0 ? { tables: decision.fileDisagrees.tables } : {}), ...(decision.fileDisagrees.formats ? { date_formats: true as const } : {}) } } : {}),
         ...(evidence.twoDigitYears > 0 ? { two_digit_years: evidence.twoDigitYears } : {}),
         ...(misfits && misfits.cells > 0 ? { values_not_dates: misfits } : {}),
       };
-      const note = noteOf(name, decision, evidence);
+      const note = noteOf(name, decision, evidence, lent?.listed, this.file.noun);
       if (note) notes.push(note);
     }
     const filters: DateFilterEcho[] = [];
@@ -828,9 +871,9 @@ function misfitsOf(evidence: ColumnEvidence, strict: DateOrder): { cells: number
  * cells that do not fit it, followed by the sentence of its YY-MM-DD cells; undefined when there
  * is nothing to say.
  */
-function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
+function noteOf(name: string, decision: Decision, evidence: ColumnEvidence, lent: ListedLender[] | undefined, noun: "table" | "sheet"): string | undefined {
   const column = JSON.stringify(name);
-  const sentences = [orderNote(column, decision, evidence), yearFirstNote(column, decision, evidence)].filter((sentence): sentence is string => sentence !== undefined);
+  const sentences = [orderNote(column, decision, evidence), lentNote(column, decision, evidence, lent, noun), yearFirstNote(column, decision, evidence)].filter((sentence): sentence is string => sentence !== undefined);
   return sentences.length > 0 ? sentences.join(" ") : undefined;
 }
 
@@ -867,6 +910,49 @@ function orderNote(column: string, decision: Decision, evidence: ColumnEvidence)
     return `No cell of ${column} shows whether it is day/month or month/day, and ${where} prove both orders, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
   }
   return `No date of ${column} or of this file shows whether it is day/month or month/day, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
+}
+
+/** A lender as the result names it (`borrowed_from`), with what its sentence needs. */
+type ListedLender = { report: BorrowedFrom; odd: number; oddLines: readonly number[]; lender: Lender; name?: string };
+
+/**
+ * The lenders a borrowing column names (decision 47): those with cells that fit only the other
+ * order first (most such cells first), then in the order of their tables and columns; at most
+ * `LENDERS_LISTED`, and how many more lent.
+ */
+function lentOf(lenders: Lender[], order: DateOrder, nameOf: (column: number) => string): { listed: ListedLender[]; notListed: number } {
+  const all = lenders.map((lender, at): ListedLender & { at: number } => {
+    const odd = order === "day-first" ? lender.month : lender.day;
+    const oddLines = (order === "day-first" ? lender.monthLines : lender.dayLines) ?? [];
+    if (lender.formats) return { at, odd: 0, oddLines: [], lender, report: { date_formats: true, other_order_formats: odd } };
+    const name = lender.table === undefined ? nameOf(lender.column!) : undefined;
+    const where: BorrowedFrom = lender.table === undefined ? { column: name! } : { table: lender.table, column: lender.column! + 1 };
+    return { at, odd, oddLines, lender, ...(name !== undefined ? { name } : {}), report: { ...where, other_order_cells: odd, ...(odd > 0 ? { lines: [...oddLines] } : {}) } };
+  });
+  all.sort((a, b) => b.odd - a.odd || a.at - b.at);
+  const listed = all.slice(0, LENDERS_LISTED).map(({ at: _at, ...rest }) => rest);
+  return { listed, notListed: all.length - listed.length };
+}
+
+/**
+ * The sentence of a column that borrowed its order from columns with cells that fit only the other
+ * order (decision 47): the columns by name or number, the count of those cells and their first
+ * lines; no cell text. Undefined when no listed lender has such cells, or the column has no cell
+ * that fits both orders.
+ */
+function lentNote(column: string, decision: Decision, evidence: ColumnEvidence, lent: ListedLender[] | undefined, noun: "table" | "sheet"): string | undefined {
+  if (!lent || evidence.both === 0) return undefined;
+  const odd = lent.filter((lender) => lender.odd > 0);
+  if (odd.length === 0) return undefined;
+  const cells = odd.reduce((sum, lender) => sum + lender.odd, 0);
+  const lines = [...new Set(odd.flatMap((lender) => lender.oddLines))].sort((a, b) => a - b).slice(0, PROOF_LINES);
+  const inTable = odd.every((lender) => lender.lender.table === undefined);
+  const columns = inTable
+    ? `${odd.length === 1 ? "column" : "columns"} ${listOf(odd.map((lender) => JSON.stringify(lender.name)))} of this table`
+    : `${listOf(odd.map((lender) => `column ${lender.lender.column! + 1} of ${noun} ${lender.lender.table}`))} of this file`;
+  const one = odd.length === 1;
+  const where = cells === 1 ? `line ${lines[0]}` : `${lines.length < cells ? "first lines" : "lines"} ${listOf(lines.map(String))}`;
+  return `Column ${column} was read ${words(decision.readAs)}, borrowed from ${columns}, whose dates are mostly ${words(decision.readAs)}, but ${cells} of ${one ? "its" : "their"} cells ${cells === 1 ? "fits" : "fit"} only ${words(other(decision.readAs))} (${where}); if the answer depends on these dates, say so.`;
 }
 
 /** Items joined as a sentence lists them: "2", "2 and 4", "2, 3 and 4". */

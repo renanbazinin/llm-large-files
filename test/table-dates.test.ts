@@ -197,7 +197,7 @@ describe("the order of a column (TOOLS-2)", () => {
     const TABLE = ["Ordered,Shipped,Amount", "03/04/2026,03/25/2026,1", "04/05/2026,04/06/2026,2"];
     const { result, date_order, date_note } = await fields(csv(TABLE), { groupBy: ["Ordered:month"], metrics: ["sum:Amount"], orderBy: "key" });
     expect(sums(result, "Ordered:month", "sum:Amount")).toEqual({ "2026-03": 1, "2026-04": 2 });
-    expect(date_order).toEqual({ Ordered: { order: "month-first", ambiguous_read_as: "month-first", basis: "table", proof_cells: 0, ambiguous_cells: 2, assumed: false } });
+    expect(date_order).toEqual({ Ordered: { order: "month-first", ambiguous_read_as: "month-first", basis: "table", proof_cells: 0, ambiguous_cells: 2, assumed: false, borrowed_from: [{ column: "Shipped", other_order_cells: 0 }] } });
     expect(date_note).toBeUndefined();
   });
 
@@ -209,15 +209,15 @@ describe("the order of a column (TOOLS-2)", () => {
     expect(date_note).toContain("the other date columns of this table prove both orders");
   });
 
-  it("borrows the order the file's other tables prove (basis file), and nothing when they prove both", async () => {
+  it("borrows the order the file's other tables prove (basis file), and nothing from a column of them that proves both as often (decision 48)", async () => {
     const pipes = (other: string) => doc("pdf", ["| Date | Amount |", "| 03/04/2026 | 1 |", "| 04/05/2026 | 2 |", "", "Payments", "", "| Paid | Sum |", ...other.split("\n")].join("\n"));
     const usFile = await fields(pipes("| 03/25/2026 | 5 |"), { table: 1, groupBy: ["Date:month"], metrics: ["sum:Amount"], orderBy: "key" });
     expect(sums(usFile.result, "Date:month", "sum:Amount")).toEqual({ "2026-03": 1, "2026-04": 2 });
     expect(usFile.date_order?.Date).toMatchObject({ order: "month-first", basis: "file", assumed: false });
     const mixed = await fields(pipes("| 03/25/2026 | 5 |\n| 25/03/2026 | 6 |"), { table: 1, groupBy: ["Date:month"], metrics: ["sum:Amount"], orderBy: "key" });
     expect(sums(mixed.result, "Date:month", "sum:Amount")).toEqual({ "2026-04": 1, "2026-05": 2 });
-    expect(mixed.date_order?.Date).toMatchObject({ order: "day-first", basis: "fallback", assumed: true, borrow_conflict: { from: "file", day_first_cells: 1, month_first_cells: 1 } });
-    expect(mixed.date_note).toContain("the other dates of this file prove both orders");
+    expect(mixed.date_order?.Date).toMatchObject({ order: "day-first", basis: "fallback", assumed: true });
+    expect(mixed.date_order?.Date).not.toHaveProperty("borrow_conflict");
     // The other sheets of a workbook too.
     const book = doc("xlsx", ["## Sheet 1: A", "Columns: | A | B |", "Row 1: | Date | Amount |", "Row 2: | 03/04/2026 | 1 |", "", "## Sheet 2: B", "Columns: | A |", "Row 1: | Paid |", "Row 2: | 03/25/2026 |"].join("\n"));
     expect((await fields(book, { table: 1, metrics: ["max:Date"] })).result.groups[0]!.values["max:Date"]).toBe("2026-03-04");
@@ -231,8 +231,10 @@ describe("the order of a column (TOOLS-2)", () => {
     const us = await fields(csv(rows, { dateFormats: { dayFirst: 0, monthFirst: 2 } }), { metrics: ["min:date"] });
     expect(us.result.groups[0]!.values["min:date"]).toBe("2026-03-04");
     expect(us.date_order?.date).toMatchObject({ order: "month-first", basis: "file" });
+    // As many formats of each order decide none (decision 48): the default, not flagged.
     const both = await fields(csv(rows, { dateFormats: { dayFirst: 1, monthFirst: 1 } }), { metrics: ["min:date"] });
-    expect(both.date_order?.date).toMatchObject({ basis: "fallback", borrow_conflict: { from: "file" } });
+    expect(both.date_order?.date).toMatchObject({ basis: "fallback", assumed: true });
+    expect(both.date_order?.date).not.toHaveProperty("borrow_conflict");
   });
 
   it("with an order forced at ingest, infers nothing, and reports the cells that fit only the other order", async () => {
