@@ -177,11 +177,14 @@ function sectionOf(code: string): Section | undefined {
   if (!tokens) return undefined;
   const digits = tokens.flatMap((token, index) => (token.type === "digit" ? [index] : []));
   const first = digits[0] ?? -1;
-  const point = tokens.findIndex((token, index) => token.type === "point" && index > first);
-  // Commas right after the last digit of the integer part divide by 1,000 each.
+  const point = tokens.findIndex((token) => token.type === "point");
+  // Commas right after the last digit of the integer part, or after the last digit of all (the
+  // decimals of "#,##0.0,,"M""), divide by 1,000 each.
   let scaling = 0;
-  const lastInteger = digits.filter((index) => point === -1 || index < point).at(-1) ?? -1;
-  for (let index = lastInteger + 1; index < tokens.length && tokens[index]!.type === "comma"; index++) scaling++;
+  const lastInteger = digits.filter((index) => point === -1 || index < point).at(-1);
+  if (lastInteger !== undefined) for (let index = lastInteger + 1; index < tokens.length && tokens[index]!.type === "comma"; index++) scaling++;
+  const lastDigit = digits.at(-1);
+  if (lastDigit !== undefined && lastDigit !== lastInteger) for (let index = lastDigit + 1; index < tokens.length && tokens[index]!.type === "comma"; index++) scaling++;
   let sign: Section["sign"];
   let showsSign = false;
   let text = false;
@@ -194,16 +197,38 @@ function sectionOf(code: string): Section | undefined {
   return { tokens, ...(sign ? { sign } : {}), showsSign, text, scaling, percent: tokens.some((token) => token.type === "percent") };
 }
 
-/** Whether a section's code is an identifier mask: digits and literals only, zero padded or with literals between digits. */
+/**
+ * Whether a section's code is an identifier mask: digits and literals only, zero padded (two "0"
+ * or more before any "#" or "?": 00000) or with a literal between digits that is no space nor
+ * apostrophe (000-00-0000), and no text after the last digit. "# ##0", "# ##0" руб."" and
+ * "00" min"" are amounts, grouped or with a unit: their numbers stay numbers.
+ */
 function isMask(section: Section): boolean {
   const { tokens } = section;
   if (tokens.some((token) => token.type === "point" || token.type === "comma" || token.type === "percent" || token.type === "general")) return false;
   const digits = tokens.flatMap((token, index) => (token.type === "digit" ? [index] : []));
   if (digits.length < 2 || section.sign) return false;
-  const zeros = tokens.filter((token) => token.type === "digit" && token.char === "0").length;
-  const between = tokens.some((token, index) => token.type === "literal" && index > digits[0]! && index < digits.at(-1)!);
-  return zeros >= 2 || between;
+  const last = digits.at(-1)!;
+  if (tokens.some((token, index) => index > last && token.type === "literal" && !/^[\s)]*$/.test(token.text))) return false;
+  let padding = 0;
+  for (const index of digits) {
+    if ((tokens[index] as { char: string }).char !== "0") break;
+    padding++;
+  }
+  const between = tokens.some((token, index) => token.type === "literal" && index > digits[0]! && index < last && !/^[\s'’]*$/.test(token.text));
+  return padding >= 2 || between;
 }
+
+/** The tokens of a section as text, to compare two sections. */
+const tokensKey = (tokens: Token[]): string => JSON.stringify(tokens.map((token) => (token.type === "digit" ? token.char : token.type === "literal" ? `"${token.text}` : token.type)));
+
+/** Whether the other sections of a mask are the mask again, with a minus or not, or empty: "00000;-00000". */
+const sameMask = (mask: Section, other: Section): boolean => {
+  if (other.tokens.length === 0) return true;
+  const key = tokensKey(mask.tokens);
+  const first = other.tokens[0];
+  return tokensKey(other.tokens) === key || (first?.type === "literal" && first.text === "-" && tokensKey(other.tokens.slice(1)) === key);
+};
 
 /** Reads a number format: its code (or the built-in table's), its sections, and what it shows. */
 export function numberFormatOf(id: number, given: string | undefined): NumberFormat | undefined {
@@ -217,7 +242,7 @@ export function numberFormatOf(id: number, given: string | undefined): NumberFor
   const parsed = texts.some((text) => /\[[<>=]/.test(text)) ? undefined : texts.slice(0, 3).map(sectionOf);
   const sections = parsed && parsed.every((section) => section !== undefined) ? (parsed as Section[]) : undefined;
   if (!sections) return { id, code, builtIn, shown: true, mask: false, localeCurrency };
-  const mask = sections.length === 1 && isMask(sections[0]!);
+  const mask = isMask(sections[0]!) && sections.slice(1).every((section) => sameMask(sections[0]!, section));
   const hidden = texts.slice(0, 3).some((text) => text === "");
   // A negative section with no minus nor brackets shows -500 as 500.
   const signless = sections.length >= 2 && !sections[1]!.showsSign && sections[1]!.tokens.some((token) => token.type === "digit");
@@ -257,7 +282,7 @@ export function renderFormat(format: NumberFormat, value: number): string | unde
     const text = tokens.map((token) => (token.type === "literal" ? token.text : token.type === "general" ? plain(Math.abs(value)) : token.type === "percent" ? "%" : "")).join("");
     return `${minus && general ? "-" : ""}${text}`;
   }
-  const point = tokens.findIndex((token, index) => token.type === "point" && index > digits[0]!);
+  const point = tokens.findIndex((token) => token.type === "point");
   const integerDigits = digits.filter((index) => point === -1 || index < point);
   const decimalDigits = digits.filter((index) => point !== -1 && index > point);
   const grouping = tokens.some((token, index) => token.type === "comma" && integerDigits.length > 0 && index > integerDigits[0]! && index < integerDigits.at(-1)!);
@@ -299,7 +324,8 @@ export function renderFormat(format: NumberFormat, value: number): string | unde
   for (const [index, token] of tokens.entries()) {
     if (token.type === "literal") out += token.text;
     else if (token.type === "percent") out += "%";
-    else if (token.type === "point") out += ".";
+    // With no digit before the point (".00"), the whole part is written before it all the same.
+    else if (token.type === "point") out += `${integerDigits.length === 0 ? whole : ""}.`;
     else if (token.type === "digit") {
       if (integerDigits.includes(index)) {
         if (grouping) {

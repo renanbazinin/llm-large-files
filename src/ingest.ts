@@ -869,7 +869,8 @@ async function ingestFile(
     ({ pages, reading, text, wrapped, lines, headings } = done);
     lineSplits = done.continued;
     notesLines = done.markers && done.keptLines ? notesLinesIn(done.markers, done.continued, lines) : undefined;
-    metaFields = storedMetaFields(done.fields, { keptLines: done.keptLines, wrapped: done.wrapped, continued: done.continued });
+    // Every piece, past the 4,096 that `lineSplits` keeps: the lines of the metadata are always moved (since 0.99.15).
+    metaFields = storedMetaFields(done.fields, { keptLines: done.keptLines, wrapped: done.wrapped, continued: done.pieces ?? done.continued });
     progress?.end();
     // Bytes given are hashed once the extractor is done with them, a slice at a time: the extractor
     // is called at once at the ingest's turn, as before 0.9.0, so the ingests of one turn reach it
@@ -898,7 +899,9 @@ async function ingestFile(
     if (format === "pdf") outline = await pdfOutline(outline, lines, headings, slicer);
     logProfile = format === "log" ? await buildLogProfileInSlices(lines, slicer) : undefined;
     // The tables of a CSV file or a workbook, for its card (S10, since 0.99.15).
-    tableProfile = await profileTables(lines, format, slicer);
+    // Read as aggregate_table reads them: split lines joined, total rows and the cells Excel's SUM
+    // leaves out left out (since 0.99.15's review).
+    tableProfile = await profileTables(lines, format, slicer, { format, wrappedLines: wrapped, ...(wrapped > 0 && lineSplits ? { lineSplits } : {}), ...metaFields } as DocumentMeta);
     quality = await measureQuality(lines, format, slicer);
     // The line index, so that the text can be read by range: a few bytes a line, built from the
     // UTF-8 bytes the store writes. Kept by any store that can keep it, even one this library

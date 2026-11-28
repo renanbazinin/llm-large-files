@@ -113,32 +113,41 @@ function aligned(above: TableShape, below: TableShape, width: number, cells: num
  * A table's header and what its columns hold, carried over a join to the next page: for each
  * column, how many of its data cells were dates, numbers and text, and whether one was empty.
  */
-type TableSoFar = { header?: string[]; types: Array<Map<CellType, number>>; empty: boolean[]; run: Run; page: number };
+type TableSoFar = { header?: string[]; headerRows?: string[][]; types: Array<Map<CellType, number>>; empty: boolean[]; run: Run; page: number };
 
 /**
  * The header of a run of rows and what its data rows hold in each column. The header is the last
  * row that holds no number and starts the rows below it: the run's first row, or a later one with
  * every cell filled (the header of a second table the layout pass wrote on, under the first). A
  * row with empty cells and no number further down is a line of a cell that wraps, not a header.
- * Rows equal to the header (repeated on a page) are no data.
+ * A run with no number at all (names, roles) has its first row for header. Rows equal to a row of
+ * the header (repeated on a page) are no data. `headerRows` are the rows above the data: a header
+ * of two rows ("Amount" over "USD") is repeated as two.
  */
 function tableOf(rows: string[][], run: Run, page: number, carried: TableSoFar | undefined): TableSoFar {
   let header = carried?.header;
+  let headerRows = carried?.headerRows;
   let first = 0;
   if (!carried) {
-    rows.forEach((row, index) => {
-      if (hasNumber(row, index === 0) || (index === rows.length - 1 && index > 0)) return;
-      if (index === 0 || row.every((cell) => cell.trim() !== "")) {
-        header = row;
-        first = index + 1;
-      }
-    });
+    if (rows.length > 1 && !rows.some((row, index) => hasNumber(row, index === 0))) {
+      header = rows[0];
+      first = 1;
+    } else {
+      rows.forEach((row, index) => {
+        if (hasNumber(row, index === 0) || (index === rows.length - 1 && index > 0)) return;
+        if (index === 0 || row.every((cell) => cell.trim() !== "")) {
+          header = row;
+          first = index + 1;
+        }
+      });
+    }
+    if (first > 0) headerRows = rows.slice(0, Math.min(first, 3));
   }
-  const headerKey = header ? rowKey(header) : undefined;
+  const headerKeys = new Set((headerRows ?? (header ? [header] : [])).map(rowKey));
   const types = carried ? carried.types.map((counts) => new Map(counts)) : [];
   const empty = carried ? [...carried.empty] : [];
   for (const row of rows.slice(first)) {
-    if (headerKey !== undefined && rowKey(row) === headerKey) continue;
+    if (headerKeys.has(rowKey(row))) continue;
     row.forEach((cell, column) => {
       const type = cellType(cell);
       if (type === "empty") {
@@ -149,7 +158,7 @@ function tableOf(rows: string[][], run: Run, page: number, carried: TableSoFar |
       counts.set(type, (counts.get(type) ?? 0) + 1);
     });
   }
-  return { ...(header ? { header } : {}), types, empty, run, page };
+  return { ...(header ? { header } : {}), ...(headerRows ? { headerRows } : {}), types, empty, run, page };
 }
 
 /**
@@ -218,7 +227,9 @@ export function decidePageJoins(pages: readonly JoinPage[], running: RunningLine
     const table = tableOf(rowsA, runA, index, before && before.run.start === runA.start && before.page === index ? before : undefined);
     const first = rowsB[0]!;
     let flagged: boolean;
-    if (table.header && rowKey(first) === rowKey(table.header)) {
+    // The header repeated: its last row, or all its rows in order (a header of two rows).
+    const repeated = table.headerRows && table.headerRows.length > 1 && rowsB.length >= table.headerRows.length && table.headerRows.every((row, at) => rowKey(rowsB[at]!) === rowKey(row));
+    if ((table.header && rowKey(first) === rowKey(table.header)) || repeated) {
       flagged = false;
     } else {
       const checked = rowsB.slice(0, ROWS_CHECKED);

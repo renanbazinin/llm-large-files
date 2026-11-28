@@ -96,9 +96,11 @@ function meets(order: number, op: FilterOp): boolean {
 
 /**
  * Told of a cell that a filter of order (`>`, `>=`, `<`, `<=`) with a number could not compare,
- * because the cell is not a number ("n/a" > 8): for `values_not_compared` (since 0.99.15).
+ * because the cell is not a number ("n/a" > 8): for `values_not_compared` (since 0.99.15). With
+ * `kind` "date": a cell that a filter with a date could not read as one (any op but `!=`), for
+ * `dates_not_compared`.
  */
-export type NotComparable = (filter: Filter, cell: string) => void;
+export type NotComparable = (filter: Filter, cell: string, kind?: "date") => void;
 
 /** Whether a cell meets a filter: a number when it is one, a date as `dates` reads it, or folded text. */
 function compare(cell: string, filter: Filter, dates: TableDates | undefined, notComparable: NotComparable | undefined): boolean {
@@ -113,7 +115,11 @@ function compare(cell: string, filter: Filter, dates: TableDates | undefined, no
   // Dates (the dates area, TOOLS-2): a value that is a date compares with the cell as dates, a date
   // alone being the whole day; a cell that is no date then matches only "!=".
   const dated = dates?.compare(cell, filter.value, filter.column.index);
-  if (dated === null) return filter.op === "!=";
+  if (dated === null) {
+    // A cell the reader takes for no date is counted, never dropped silently (since 0.99.15).
+    if (key !== "" && filter.op !== "!=") notComparable?.(filter, cell, "date");
+    return filter.op === "!=";
+  }
   if (dated !== undefined) return meets(dated, filter.op);
   // Numbers (the numbers area, TOOLS-8).
   const number = parseNumber(cell);

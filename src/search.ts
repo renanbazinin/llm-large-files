@@ -946,7 +946,7 @@ class LineSearch {
         }
         const hit = this.number.matchLine(lineText, plainAt, needle.length, this.settings.csvSeparator);
         this.nextAllowed = start + next;
-        if (hit && this.countLine(line, hit.column, lineText, hit.form)) break;
+        if (hit && this.countLine(line, hit.column, lineText, hit.substring ? undefined : hit.form)) break;
         at = next >= text.length ? -1 : this.find(text, next);
         continue;
       }

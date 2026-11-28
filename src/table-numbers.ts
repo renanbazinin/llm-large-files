@@ -7,6 +7,7 @@
 //   calculated, are left out of the metrics as Excel's SUM leaves them out, and always reported;
 // - samples of the cells that are not numbers, currencies mixed in one sum, and cells a filter
 //   could not compare are reported.
+import { cellLookup } from "./meta-fields.js";
 import type { DocumentMeta } from "./types.js";
 import { composed, foldCase, sliceWhole } from "./text.js";
 
@@ -37,10 +38,15 @@ const TIME_LIKE = /^-?\d+:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 /** A value without its direction marks. */
 export const withoutMarks = (value: string): string => (value.includes("‎") || value.includes("‏") || /[؜‪-‮⁦-⁩]/.test(value) ? value.replace(DIRECTION_MARKS, "") : value);
 
-/** The currency each sign or code stands for, as `currencies` names it. */
-const CURRENCY_OF: Record<string, string> = { "₪": "₪", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", $: "$", USD: "$", "€": "€", EUR: "€", "£": "£", GBP: "£", "¥": "¥", "₹": "₹" };
-const LEADING_CURRENCY = /^([-+]?)\s*([$€£¥₪₹]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח)\s*/i;
-const TRAILING_CURRENCY = /\s*([$€£¥₪₹%]|USD|EUR|GBP|ILS|NIS|ש"ח|ש״ח)$/i;
+/**
+ * The currency each sign or code stands for, as `currencies` names it. "US$" is how Intl writes a
+ * dollar in pt-BR and ar-EG, "￥" (U+FFE5) a yen in ja-JP.
+ */
+const CURRENCY_OF: Record<string, string> = { "₪": "₪", ILS: "₪", NIS: "₪", 'ש"ח': "₪", "ש״ח": "₪", $: "$", US$: "$", USD: "$", C$: "C$", CAD: "C$", A$: "A$", AUD: "A$", "€": "€", EUR: "€", "£": "£", GBP: "£", "¥": "¥", "￥": "¥", JPY: "¥", "₹": "₹" };
+const CURRENCY = String.raw`US\$|C\$|A\$|[$€£¥￥₪₹]|USD|CAD|AUD|EUR|GBP|JPY|ILS|NIS|ש"ח|ש״ח`;
+const LEADING_CURRENCY = new RegExp(String.raw`^([-+]?)\s*(${CURRENCY})\s*`, "i");
+/** A currency or a percent sign after the number, and a minus after it ("1,234.50 ₪-"). */
+const TRAILING_CURRENCY = new RegExp(String.raw`\s*(${CURRENCY}|%)(\s*-)?$`, "i");
 
 /** A number cell as it was read: its value, the decimals it is written with, and its currency sign. */
 export type NumberReading = { value: number; decimals: number; currency?: string };
@@ -74,19 +80,26 @@ function readNumberOnce(raw: string): NumberReading | undefined {
   if (!text || text.length > 64) return undefined;
   text = text.replace(MINUS_SIGNS, "-");
   let negative = false;
+  // Currency signs and codes, before or after, and a percent sign after: outside brackets
+  // ("₪(1,234.50)", "(100)%") or inside them ("(₪1,234.50)").
+  let currency: string | undefined;
+  const strip = (value: string) => value.replace(LEADING_CURRENCY, (_found, sign: string, symbol: string) => {
+    currency ??= CURRENCY_OF[symbol.toUpperCase()] ?? CURRENCY_OF[symbol];
+    return sign === "-" ? "-" : "";
+  }).replace(TRAILING_CURRENCY, (_found, symbol: string, minus: string | undefined) => {
+    if (symbol !== "%") currency ??= CURRENCY_OF[symbol.toUpperCase()] ?? CURRENCY_OF[symbol];
+    return minus ? "-" : "";
+  });
   if (/^\(.*\)$/.test(text)) {
     negative = true;
-    text = text.slice(1, -1).trim();
+    text = strip(text.slice(1, -1).trim());
+  } else {
+    text = strip(text);
+    if (/^\(.*\)$/.test(text)) {
+      negative = true;
+      text = text.slice(1, -1).trim();
+    }
   }
-  // Currency signs and codes, before or after, and a percent sign after.
-  let currency: string | undefined;
-  text = text.replace(LEADING_CURRENCY, (_found, sign: string, symbol: string) => {
-    currency = CURRENCY_OF[symbol.toUpperCase()] ?? CURRENCY_OF[symbol];
-    return sign === "-" ? "-" : "";
-  }).replace(TRAILING_CURRENCY, (_found, symbol: string) => {
-    if (symbol !== "%") currency ??= CURRENCY_OF[symbol.toUpperCase()] ?? CURRENCY_OF[symbol];
-    return "";
-  });
   let minus = false;
   if (text.startsWith("-")) {
     // A minus sign inside brackets says the same as the brackets: "(-100)" is -100, not 100.
@@ -109,7 +122,8 @@ function readNumberOnce(raw: string): NumberReading | undefined {
     if (!/^\d{1,3}(?:[\s']\d{3})+(?:[.,]\d+)?$/.test(text)) return undefined;
     text = text.replace(/[\s']/g, "");
   }
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(text)) text = text.replace(/,/g, "");
+  // Thousands never start with "0,": "0,500" is a half, with a decimal comma.
+  if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(text)) text = text.replace(/,/g, "");
   else if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(text)) text = text.replace(/\./g, "").replace(",", ".");
   else if (/^\d+,\d+$/.test(text)) text = text.replace(",", ".");
   const match = /^(?:\d+\.?(\d*)|\.(\d+))(?:e([-+]?\d+))?$/i.exec(text);
@@ -257,28 +271,22 @@ export type LeftOut = { count: number; samples: CellSample[] };
  */
 export interface NumbersReport {
   notNumbers?: Record<string, { samples: CellSample[]; formulas: number; times: number }>;
+  /** Of the cells not numbers, how many distinct cells are formulas and how many times: a cell read by two metrics counts once. */
+  notNumberKinds?: { formulas: number; times: number };
   notCompared?: Record<string, LeftOut>;
+  /** The cells a filter with a date could not read as dates. */
+  datesNotCompared?: Record<string, LeftOut>;
   textNumbers?: Record<string, LeftOut>;
   /** Text-stored numbers of the workbook past the first 4,096 listed, which could not be told apart. */
   textNumbersUnlisted?: number;
   formulaZeros?: Record<string, number>;
-  currencies?: { signs: Record<string, number>; metrics: string[] };
+  /** `groups`: how many groups of a request with group_by mix currencies, when it has groups. */
+  currencies?: { signs: Record<string, number>; metrics: string[]; groups?: number };
   percent?: string[];
+  /** Of the metrics that read cells with "%", those that also read plain numbers: their counts of each. */
+  percentMixed?: Record<string, { percent: number; plain: number }>;
 }
 
-/** A list of cells of the metadata, as a lookup by line. */
-function cellsByLine(list: DocumentMeta["textNumberCells"]): { cells: Map<number, Set<number>>; last: number; unlisted: number } | undefined {
-  if (!list || list.cells.length === 0) return undefined;
-  const cells = new Map<number, Set<number>>();
-  let last = 0;
-  for (const [line, column] of list.cells) {
-    let columns = cells.get(line);
-    if (!columns) cells.set(line, (columns = new Set()));
-    columns.add(column);
-    if (line > last) last = line;
-  }
-  return { cells, last, unlisted: Math.max(0, list.total - list.cells.length) };
-}
 
 const sample = (raw: string, line: number): CellSample => ({ line, value: sliceWhole(raw.trim(), MAX_SAMPLE) });
 
@@ -299,79 +307,125 @@ export class MetricNumbers {
   private readonly zeroCells;
   private readonly notNumbers: NonNullable<NumbersReport["notNumbers"]> = {};
   private readonly notCompared: Record<string, LeftOut> = {};
+  private readonly datesNotCompared: Record<string, LeftOut> = {};
   private readonly textNumbers: Record<string, LeftOut> = {};
   private readonly formulaZeros: Record<string, number> = {};
-  /** The currency signs of each `sum` and `avg` metric, with their counts. */
-  private readonly signs = new Map<string, Map<string, number>>();
-  private readonly percent = new Set<string>();
+  /** The currency signs of each `sum` and `avg` metric in each group (metric, then the group's key), with their counts. */
+  private readonly signs = new Map<string, Map<string, Map<string, number>>>();
+  /** The cells with "%" and without of each metric that read one with "%". */
+  private readonly percent = new Map<string, { percent: number; plain: number }>();
+  /** Plain numbers of each `sum` and `avg` metric before any cell with "%". */
+  private readonly plain = new Map<string, number>();
   private unlistedSeen = false;
+  /** The distinct cells not numbers that are formulas or times, each counted once: the line last counted for each column. */
+  private readonly kindLine = new Map<number, number>();
+  private kinds = { formulas: 0, times: 0 };
 
   constructor(readonly meta: DocumentMeta) {
-    this.textCells = cellsByLine(meta.textNumberCells);
-    this.zeroCells = cellsByLine(meta.formulaZeros);
+    this.textCells = cellLookup(meta.textNumberCells);
+    this.zeroCells = cellLookup(meta.formulaZeros);
   }
 
   /**
    * The number of a cell of a numeric metric; undefined when it is not one (a date, a text), and
    * null when this area left it out and reports it (a number stored as text, a cached zero).
    * `line` is the stored line of its row, `column` its index from 0, `metric` the metric's name
-   * ("sum:Amount") and `op` its op.
+   * ("sum:Amount"), `op` its op and `group` the key of the row's group: currencies are told mixed
+   * within a group, so a request grouped by currency mixes none.
    */
-  read(raw: string, line: number, column: number, metric?: string, op?: string): number | null | undefined {
+  read(raw: string, line: number, column: number, metric?: string, op?: string, group = ""): number | null | undefined {
     const reading = readNumber(raw);
     if (reading === undefined) return undefined;
     const name = metric ?? String(column);
     if (this.textCells) {
-      if (this.textCells.cells.get(line)?.has(column)) {
+      if (this.textCells.has(line, column)) {
         addTo(this.textNumbers, name, raw, line);
         return null;
       }
       if (this.textCells.unlisted > 0 && line > this.textCells.last) this.unlistedSeen = true;
     }
-    if (reading.value === 0 && this.zeroCells?.cells.get(line)?.has(column)) {
+    if (reading.value === 0 && this.zeroCells?.has(line, column)) {
       this.formulaZeros[name] = (this.formulaZeros[name] ?? 0) + 1;
       return null;
     }
     if (op === "sum" || op === "avg") {
       if (reading.currency) {
-        let signs = this.signs.get(name);
-        if (!signs) this.signs.set(name, (signs = new Map()));
+        let groups = this.signs.get(name);
+        if (!groups) this.signs.set(name, (groups = new Map()));
+        let signs = groups.get(group);
+        if (!signs) groups.set(group, (signs = new Map()));
         signs.set(reading.currency, (signs.get(reading.currency) ?? 0) + 1);
       }
+      // Cells with "%" are read in percent points, plain cells as they are: a sum of both mixes units.
+      const counts = this.percent.get(name);
+      if (withoutMarks(raw).trimEnd().endsWith("%")) {
+        if (counts) counts.percent++;
+        else this.percent.set(name, { percent: 1, plain: this.plain.get(name) ?? 0 });
+      } else if (counts) {
+        counts.plain++;
+      } else {
+        this.plain.set(name, (this.plain.get(name) ?? 0) + 1);
+      }
+    } else if (withoutMarks(raw).trimEnd().endsWith("%") && !this.percent.has(name)) {
+      this.percent.set(name, { percent: 1, plain: 0 });
     }
-    if (raw.trimEnd().endsWith("%")) this.percent.add(name);
     return reading.value;
   }
 
-  /** A cell of a metric that is not a number, counted in `values_not_numbers`: kept as a sample. */
-  notNumber(metric: string, raw: string, line: number): void {
+  /** A cell of a metric that is not a number, counted in `values_not_numbers`: kept as a sample. `column` tells a cell read by two metrics, counted once among the kinds. */
+  notNumber(metric: string, raw: string, line: number, column?: number): void {
     const entry = (this.notNumbers[metric] ??= { samples: [], formulas: 0, times: 0 });
     const text = withoutMarks(raw).trim();
-    if (text.startsWith("=")) entry.formulas++;
-    else if (TIME_LIKE.test(text)) entry.times++;
+    const kind = text.startsWith("=") ? "formulas" : TIME_LIKE.test(text) ? "times" : undefined;
+    if (kind) {
+      entry[kind]++;
+      // The metrics of a row read its cells one after another: a cell already counted has its line here.
+      const counted = column !== undefined && this.kindLine.get(column) === line;
+      if (!counted) this.kinds[kind]++;
+      if (column !== undefined) this.kindLine.set(column, line);
+    }
     if (entry.samples.length < MAX_SAMPLES) entry.samples.push(sample(raw, line));
   }
 
   /** A cell that a filter of order could not compare with its number ("n/a" > 8): counted for `values_not_compared`. */
-  notComparable(column: string, raw: string, line: number): void {
-    if (raw.trim()) addTo(this.notCompared, column, raw, line);
+  notComparable(column: string, raw: string, line: number, kind?: "date"): void {
+    if (raw.trim()) addTo(kind === "date" ? this.datesNotCompared : this.notCompared, column, raw, line);
   }
 
   /** What the numbers of this table say, for the result; undefined when there is nothing to say. */
   report(): NumbersReport | undefined {
     const report: NumbersReport = {};
-    if (Object.keys(this.notNumbers).length) report.notNumbers = this.notNumbers;
+    if (Object.keys(this.notNumbers).length) {
+      report.notNumbers = this.notNumbers;
+      if (this.kinds.formulas || this.kinds.times) report.notNumberKinds = { ...this.kinds };
+    }
     if (Object.keys(this.notCompared).length) report.notCompared = this.notCompared;
+    if (Object.keys(this.datesNotCompared).length) report.datesNotCompared = this.datesNotCompared;
     if (Object.keys(this.textNumbers).length) report.textNumbers = this.textNumbers;
     if (this.unlistedSeen && this.textCells) report.textNumbersUnlisted = this.textCells.unlisted;
     if (Object.keys(this.formulaZeros).length) report.formulaZeros = this.formulaZeros;
-    const mixed = [...this.signs].filter(([, signs]) => signs.size > 1);
-    if (mixed.length) {
-      const signs: Record<string, number> = {};
-      for (const [, counts] of mixed) for (const [sign, count] of counts) signs[sign] = (signs[sign] ?? 0) + count;
-      report.currencies = { signs, metrics: mixed.map(([name]) => name) };
+    // Only the groups whose own cells mix currencies: grouped by currency, none does.
+    const signs: Record<string, number> = {};
+    const metrics: string[] = [];
+    const mixedGroups = new Set<string>();
+    let grouped = false;
+    for (const [name, groups] of this.signs) {
+      let mixes = false;
+      for (const [key, counts] of groups) {
+        if (key !== "") grouped = true;
+        if (counts.size < 2) continue;
+        mixes = true;
+        mixedGroups.add(key);
+        for (const [sign, count] of counts) signs[sign] = (signs[sign] ?? 0) + count;
+      }
+      if (mixes) metrics.push(name);
     }
-    if (this.percent.size) report.percent = [...this.percent];
+    if (metrics.length) report.currencies = { signs, metrics, ...(grouped ? { groups: mixedGroups.size } : {}) };
+    if (this.percent.size) {
+      report.percent = [...this.percent.keys()];
+      const mixed = [...this.percent].filter(([, counts]) => counts.plain > 0);
+      if (mixed.length) report.percentMixed = Object.fromEntries(mixed);
+    }
     return Object.keys(report).length ? report : undefined;
   }
 }
@@ -392,7 +446,7 @@ export function numbersResultFields(report: NumbersReport | undefined): Record<s
     fields.numbers_stored_as_text_note = `${plural(total, "cell holds a number", "cells hold numbers")} that the workbook stores as text. Excel's SUM leaves such cells out, and so did this metric: say so in your answer, and add them only if the user wants them counted.`;
   }
   if (report.textNumbersUnlisted) {
-    fields.unlisted_text_numbers_note = `This workbook stores more numbers as text than were listed when it was read (${report.textNumbersUnlisted.toLocaleString("en-US")} more): cells past the list were counted as numbers.`;
+    fields.unlisted_text_numbers_note = `This workbook stores more numbers as text than were listed when it was read (${report.textNumbersUnlisted.toLocaleString("en-US")} more cells): those cells could not be told apart, and were counted as numbers. Say so in your answer: Excel's SUM leaves them out.`;
   }
   if (report.formulaZeros) {
     fields.formula_zeros_left_out = report.formulaZeros;
@@ -400,8 +454,8 @@ export function numbersResultFields(report: NumbersReport | undefined): Record<s
   }
   if (report.notNumbers) {
     fields.values_not_numbers_samples = Object.fromEntries(Object.entries(report.notNumbers).map(([name, entry]) => [name, entry.samples]));
-    const formulas = Object.values(report.notNumbers).reduce((sum, entry) => sum + entry.formulas, 0);
-    const times = Object.values(report.notNumbers).reduce((sum, entry) => sum + entry.times, 0);
+    const formulas = report.notNumberKinds?.formulas ?? 0;
+    const times = report.notNumberKinds?.times ?? 0;
     const parts = [
       ...(formulas ? [`${plural(formulas, "is a formula", "are formulas")} the file holds no value of (written "=…"): Excel would calculate it, this tool cannot`] : []),
       ...(times ? [`${plural(times, "is a time or an elapsed time", "are times or elapsed times")} (36:00 is 36 hours), not added as numbers`] : []),
@@ -412,12 +466,18 @@ export function numbersResultFields(report: NumbersReport | undefined): Record<s
     fields.values_not_compared = report.notCompared;
     fields.values_not_compared_note = "Cells of these columns are not numbers, so a filter comparing them with a number did not keep them.";
   }
+  if (report.datesNotCompared) {
+    fields.dates_not_compared = report.datesNotCompared;
+    fields.dates_not_compared_note = "Cells of these columns are not dates this tool can read, so a filter comparing them with a date did not keep them. Look at the samples: if they are dates, say the result may be short of them.";
+  }
   if (report.currencies) {
     fields.currencies = report.currencies.signs;
-    fields.currencies_note = `${report.currencies.metrics.join(", ")} added amounts in more than one currency as plain numbers: filter or group by currency for a total in one.`;
+    const groups = report.currencies.groups;
+    fields.currencies_note = `${report.currencies.metrics.join(", ")} added amounts in more than one currency as plain numbers${groups !== undefined ? ` in ${plural(groups, "group", "groups")}` : ""}: filter or group by currency for a total in one.`;
   }
   if (report.percent) {
-    fields.percent_note = `Cells written with % were read in percent points (12.5% is 12.5): ${report.percent.join(", ")}.`;
+    const mixed = report.percentMixed ? Object.entries(report.percentMixed) : [];
+    fields.percent_note = `Cells written with % were read in percent points (12.5% is 12.5): ${report.percent.join(", ")}.${mixed.length ? ` ${mixed.map(([name, counts]) => `${name} also read plain numbers, which were added as they are (${plural(counts.percent, "cell", "cells")} in percent points, ${plural(counts.plain, "plain number", "plain numbers")}): a fraction such as 0.125 is not 12.5%, so check the units before you give the result.`).join(" ")}` : ""}`;
   }
   return fields;
 }

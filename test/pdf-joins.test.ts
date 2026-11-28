@@ -454,3 +454,73 @@ describe("running headers and footers (FMT-31)", () => {
     expect(number.forms?.forms.flatMap((form) => form.lines)).toEqual([3]);
   });
 });
+
+// ---------- Review fixes (0.99.15) ----------
+
+describe("review fixes: running lines, overview numbers and headers of PDF tables (0.99.15)", () => {
+  const PDF = (pages: Item[][]) => makePdf(pages);
+
+  it("folds only page numbers: numbered titles between same-header tables are never joined", async () => {
+    expect(runningKey("Page 3 of 9")).toBe(runningKey("Page 4 of 9"));
+    expect(runningKey("עמוד 3 מתוך 9")).toBe(runningKey("עמוד 4 מתוך 9"));
+    expect(runningKey("- 3 -")).toBe(runningKey("- 12 -"));
+    for (const [left, right] of [["Sales 2023", "Sales 2024"], ["Q1 2024", "Q2 2024"], ["Table 3", "Table 4"], ["Invoice No. 1001", "Invoice No. 1002"], ["Chapter 11", "Chapter 12"]] as const) {
+      expect([left, runningKey(left) === runningKey(right)]).toEqual([left, false]);
+    }
+    const bytes = PDF([
+      [...running(1), { x: 60, y: 785, text: "Sales 2023", size: 14 }, ...table([HEADER, ...clients(1, 42)])],
+      [...running(2), { x: 60, y: 785, text: "Sales 2024", size: 14 }, ...table([HEADER, ...clients(43, 10)])],
+    ]);
+    expect((await extract(bytes)).tableJoins).toBeUndefined();
+    const { run } = await opened(bytes);
+    const result = await run("aggregate_table", { metrics: ["sum:Amount"] });
+    expect([result.table, result.rows_read]).toEqual(["table 1 of 2", 42]);
+  });
+
+  it("keeps per-page invoice headers and log lines at page edges in the counts (FMT-31)", async () => {
+    const invoices = PDF([1, 2, 3, 4].map((page) => [
+      { x: 60, y: 800, text: `Invoice No. 100${page}` }, { x: 60, y: 785, text: `Date: 2026-0${page}-15` },
+      ...table([["Item", "Qty", "Price"], ["Pens", "4", "2.5"], ["Ink", String(page), "9.5"]], { y: 740 }),
+      { x: 60, y: 60, text: `Total due: ${page}0.00 USD` },
+    ]));
+    const { run } = await opened(invoices);
+    const one = await run("search_document", { mode: "exact", query: "Invoice No. 1002" });
+    expect([one.total_matching_lines, one.running_header_lines]).toEqual([1, undefined]);
+    expect((await run("search_document", { mode: "exact", query: "Total due" })).total_matching_lines).toBe(4);
+    const lines = (page: number) => Array.from({ length: 40 }, (_, at): Item => ({ x: 60, y: 800 - at * 18, text: `2026-03-0${page} 10:${String(at).padStart(2, "0")}:00 ERROR Connection timeout to db-${page * 100 + at}` }));
+    const log = await opened(PDF([1, 2, 3, 4, 5].map(lines)));
+    const errors = await log.run("search_document", { mode: "exact", query: "Connection timeout" });
+    expect([errors.total_matching_lines, errors.running_header_lines]).toEqual([200, undefined]);
+  });
+
+  it("numbers the overview's tables as aggregate_table does after a join", async () => {
+    const bytes = PDF([
+      [...running(1), ...table([HEADER, ...clients(1, 40)])],
+      [...running(2), ...table([HEADER, ...clients(41, 10)]), { x: 60, y: 560, text: "Stock on hand, counted at the end of the quarter by the warehouse team." }, ...table([["SKU", "Qty", "Price"], ["SKU-0", "1", "9.5"], ["SKU-1", "2", "19"]], { y: 400, xs: [100, 330, 480] })],
+    ]);
+    const { run } = await opened(bytes);
+    const overview = await run("get_document_overview", {});
+    const listed = overview.tables as Array<{ table: string; rows: number; header?: string }>;
+    expect(listed.map((entry) => [entry.table, entry.rows, entry.header])).toEqual([["table 1 of 2", 50, "Client | Amount | Date"], ["table 2 of 2", 2, "SKU | Qty | Price"]]);
+    const second = await run("aggregate_table", { table: 2, metrics: ["count"] });
+    expect([second.table, second.rows_read]).toEqual(["table 2 of 2", 2]);
+  });
+
+  it("joins a text-only table and a table of two header rows when their headers are repeated", async () => {
+    const people = (from: number, count: number) => Array.from({ length: count }, (_, at) => [`Name ${from + at}`, `Dept ${(from + at) % 5}`, `Role ${(from + at) % 3}`]);
+    const text = await extract(PDF([[...running(1), ...table([["Name", "Department", "Role"], ...people(1, 42)])], [...running(2), ...table([["Name", "Department", "Role"], ...people(43, 8)])]]));
+    expect(text.tableJoins).toEqual([expect.objectContaining({ page: 2 })]);
+    expect(text.tableJoins![0]!.flagged).toBeUndefined();
+    const rows = (from: number, count: number) => clients(from, count);
+    const twoRows = await extract(PDF([[...running(1), ...table([["Account", "Amount", "Posted"], ["name", "USD", "on"], ...rows(1, 41)])], [...running(2), ...table([["Account", "Amount", "Posted"], ["name", "USD", "on"], ...rows(42, 8)])]]));
+    expect(twoRows.tableJoins).toEqual([expect.objectContaining({ page: 2 })]);
+    expect(twoRows.tableJoins![0]!.flagged).toBeUndefined();
+  });
+
+  it("keeps no running line rather than a list cut short", () => {
+    const pages = Array.from({ length: 1_500 }, (_, page) => ["ACME Ltd confidential", "Statement of account", `Body line ${page}`, `Page ${page + 1} of 1500`].join("\n"));
+    expect(pageFindings(pages, pages.map(() => undefined), undefined).runningLines).toBeUndefined();
+    const few = pages.slice(0, 100);
+    expect(pageFindings(few, few.map(() => undefined), undefined).runningLines).toHaveLength(300);
+  });
+});

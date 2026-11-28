@@ -1141,6 +1141,8 @@ export function createDocumentTools(options: {
             };
           }),
           ...(ranked.length === 0 ? { note: "No passage contains these keywords. Try other words, synonyms, or exact mode." } : {}),
+          // A workbook read in part: what was not read was not searched (TXT-6, since 0.99.15).
+          ...partialField("partial_note", partialSearchNote(document.meta)),
         }, "passages", limit);
       }
       const regex = mode === "regex";
@@ -1273,7 +1275,14 @@ export function createDocumentTools(options: {
       const tables = await overviewTables(document, signal);
       // The lines shown, cut to `cut` characters each, and fewer of them, when the whole result
       // would not fit: a table of wide rows gave a result cut as raw JSON (TOOLS-10, since 0.99.15).
-      const build = (cut?: number, few = false): ToolResult => {
+      /** The tables listed: all (up to 50) with their headers, or fewer, with headers cut or left out (`headers` 0), when the result is too long. */
+      const tablesOf = (shrink?: { entries: number; headers: number }) => {
+        if (!tables) return {};
+        const kept = shrink ? tables.tables.slice(0, shrink.entries) : tables.tables;
+        const listed = shrink ? kept.map(({ header, ...rest }) => (header !== undefined && shrink.headers > 0 ? { ...rest, header: header.length > shrink.headers ? `${sliceWhole(header, shrink.headers)}…` : header } : rest)) : kept;
+        return { tables: listed, ...(tables.total > listed.length ? { tables_total: tables.total } : {}) };
+      };
+      const build = (cut?: number, few = false, shrink?: { entries: number; headers: number }): ToolResult => {
         const shown = (lines: string[]) => (cut === undefined ? lines : lines.map((line) => (line.length > cut ? `${sliceWhole(line, cut)}…` : line)));
         const firstLines = few ? firstRead.slice(0, 10) : firstRead;
         const lastLines = few ? lastRead.slice(-5) : lastRead;
@@ -1292,7 +1301,7 @@ export function createDocumentTools(options: {
           first_lines: numberLines(shown(firstLines), 1),
           last_lines: lastLines.length > 0 ? numberLines(shown(lastLines), lineCount - lastLines.length + 1) : "",
           ...(cut !== undefined ? { lines_cut: `Lines longer than ${cut} characters are cut here; read_document shows them whole.` } : {}),
-          ...(tables ? { tables: tables.tables, ...(tables.total > tables.tables.length ? { tables_total: tables.total } : {}) } : {}),
+          ...tablesOf(shrink),
           outline: meta.outline.length ? outlineLines(meta.outline) : [],
         };
       };
@@ -1301,6 +1310,12 @@ export function createDocumentTools(options: {
       for (const [cut, few] of [[1_000, false], [500, false], [300, false], [200, false], [120, false], [300, true], [200, true], [120, true], [80, true]] as const) {
         if (JSON.stringify(result).length <= limit) break;
         result = build(cut, few);
+      }
+      // Then the tables: their headers cut, fewer of them, and at last no headers (since 0.99.15's
+      // review), before the outline is cut and, last of all, the raw prefix.
+      for (const shrink of [{ entries: 50, headers: 120 }, { entries: 20, headers: 60 }, { entries: 10, headers: 0 }]) {
+        if (!tables || JSON.stringify(result).length <= limit) break;
+        result = build(80, true, shrink);
       }
       return fit(result, "outline", limit);
     },

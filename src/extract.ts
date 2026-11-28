@@ -426,7 +426,10 @@ export function pageFindings(texts: readonly string[], shapes: ReadonlyArray<Omi
   const tableJoins = decidePageJoins(lines.map((page, index) => ({ lines: page, ...shapes[index] })), running)
     .slice(0, MAX_META_LINES)
     .map((join) => ({ page: join.page, lines: [starts[join.page - 2]! + join.after + 1, starts[join.page - 1]! + join.before - 1] as [number, number], ...(join.flagged ? { flagged: true } : {}) }));
-  const runningLines = lines.flatMap((_, page) => running.runningOf(page).map((index) => starts[page]! + index)).slice(0, MAX_META_LINES);
+  const found = lines.flatMap((_, page) => running.runningOf(page).map((index) => starts[page]! + index));
+  // Past the most lines kept, none are: cut, the later pages' headers would be counted as matches
+  // and the earlier ones' apart (since 0.99.15's review).
+  const runningLines = found.length <= MAX_META_LINES ? found : [];
   return { ...(tableJoins.length > 0 ? { tableJoins } : {}), ...(runningLines.length > 0 ? { runningLines } : {}) };
 }
 

@@ -1,10 +1,10 @@
-import { MAX_META_CELLS, MAX_PARTIAL_PARTS } from "./meta-fields.js";
+import { CellListBuilder, MAX_PARTIAL_PARTS } from "./meta-fields.js";
 import { columnsLineWithFormats, formattedCell, numberFormatOf, tallyFormat, type ColumnFormats, type NumberFormat } from "./number-formats.js";
 import { isMergedLabel, megabytes, MOST_OFFICE_CHARACTERS, officeReader, openOffice, UnpackLimitReached, type OfficeParts } from "./office.js";
 import { parseNumber } from "./table-numbers.js";
-import { isTotalFormula } from "./table-totals.js";
+import { totalFormulaOf } from "./table-totals.js";
 import { MAX_LINE_CHARACTERS, sliceWhole, wellFormed } from "./text.js";
-import type { CellList, Extractor, TotalHint } from "./types.js";
+import type { Extractor, TotalHint } from "./types.js";
 import { readRelationships, readXml, XmlStream, type XmlAttributes } from "./xml-stream.js";
 
 /**
@@ -112,6 +112,10 @@ export function dateFormatOrder(code: string): "day-first" | "month-first" | und
   const day = /(?<!d)d{1,2}(?!d)/.exec(bare);
   const month = /(?<!m)m{1,2}(?!m)/.exec(bare);
   if (!day || !month) return undefined;
+  // A year first (yyyy-mm-dd, yy/mm/dd) proves nothing of text dates, as ISO text does not: only a
+  // format with no year, or with its year after the day and the month, is counted.
+  const year = bare.search(/y/);
+  if (year !== -1 && year < Math.max(day.index, month.index)) return undefined;
   return day.index < month.index ? "day-first" : "month-first";
 }
 
@@ -149,6 +153,10 @@ export function excelDate(serial: number, kind: "date" | "time", date1904 = fals
   // A time of day alone, as a format that shows no date writes it: 23:59:59.7 rounds to 00:00. So
   // is what float arithmetic leaves of a difference of equal times (-1.1e-16): it rounds to day 0.
   if (kind === "time" && (whole === 0 || Math.floor(serial) === 0)) return whole === 0 ? time : "00:00";
+  // Before the first day Excel shows "####": the number is written as it is (since 0.99.15).
+  if (whole < 0) return numberText(serial);
+  // Day 0 of the 1900 system, as Excel shows it: a date no reader takes, not 1899-12-31 (since 0.99.15).
+  if (!date1904 && whole === 0) return seconds === 0 && kind === "date" ? "1900-01-00" : `1900-01-00 ${time}`;
   const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, whole >= 61 ? 30 : 31);
   const date = new Date(base + whole * 86_400_000);
   if (Number.isNaN(date.getTime())) return String(serial);
@@ -410,6 +418,8 @@ type CellReading = { column: number; type: string; style: number; value: string[
 
 /** An A1 reference in a formula: not part of a name or a function ("LOG10("), nor a sheet's name ("Q1!"). */
 const FORMULA_REFERENCE = /(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_.(!])/g;
+/** A reference to whole columns ("B:B", "$B:D") or whole rows ("2:2", "$2:5") in a formula (since 0.99.15). */
+const FORMULA_LINES = /(?<![A-Za-z0-9_.$])(?:(\$?)([A-Z]{1,3}):(\$?)([A-Z]{1,3})(?![A-Za-z0-9_.(!])|(\$?)([1-9]\d{0,6}):(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_.(!:]))/g;
 
 /**
  * A shared formula as one of its other cells has it: its references moved by as many rows and
@@ -417,6 +427,19 @@ const FORMULA_REFERENCE = /(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([1-9]\d{0,6}
  * and quoted sheet names ('Q1 2026'!A1) unchanged. As SheetJS, exceljs and openpyxl expand them. New in 0.99.15 (TXT-10).
  */
 export function shiftFormula(formula: string, rows: number, columns: number): string {
+  /** A column moved, by its letters; undefined past the sheet. */
+  const movedColumn = (fixed: string, letters: string) => {
+    const at = cellAt(`${letters}1`);
+    if (!at || at.column > MAX_COLUMN) return null;
+    const column = fixed ? at.column : at.column + columns;
+    return column < 1 || column > MAX_COLUMN ? undefined : `${fixed}${columnName(column)}`;
+  };
+  const movedRow = (fixed: string, digits: string) => {
+    const at = Number(digits);
+    if (at > 1_048_576) return null;
+    const row = fixed ? at : at + rows;
+    return row < 1 || row > 1_048_576 ? undefined : `${fixed}${row}`;
+  };
   return formula.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part, index) => (index % 2 === 1 ? part : part.replace(FORMULA_REFERENCE, (found, fixedColumn: string, letters: string, fixedRow: string, digits: string) => {
     const at = cellAt(`${letters}${digits}`);
     if (!at || at.column > MAX_COLUMN || at.row > 1_048_576) return found;
@@ -424,6 +447,14 @@ export function shiftFormula(formula: string, rows: number, columns: number): st
     const row = fixedRow ? at.row : at.row + rows;
     if (column < 1 || row < 1 || column > MAX_COLUMN || row > 1_048_576) return "#REF!";
     return `${fixedColumn}${columnName(column)}${fixedRow}${row}`;
+  }).replace(FORMULA_LINES, (found, ...groups: Array<string | undefined>) => {
+    // Whole columns, or whole rows: each end moved unless it is fixed with "$".
+    const [fromFixed, from, toFixed, to] = groups[1] !== undefined ? groups.slice(0, 4) : groups.slice(4, 8);
+    const move = groups[1] !== undefined ? movedColumn : movedRow;
+    const start = move(fromFixed ?? "", from!);
+    const end = move(toFixed ?? "", to!);
+    if (start === null || end === null) return found;
+    return start === undefined || end === undefined ? "#REF!" : `${start}:${end}`;
   }))).join("");
 }
 
@@ -445,8 +476,10 @@ type SheetRow = {
   hidden: boolean;
   start: number;
   cells: string[];
-  /** The kind of total the workbook marks the row as (TOOLS-1). */
+  /** The kind of total the workbook marks the row as (TOOLS-1), the columns that mark it, and whether no mark is a sum. */
   total?: TotalHint["kind"];
+  totalColumns?: [from: number, to: number];
+  totalNotSum?: boolean;
   /** Its cells, by column, that hold a number stored as text, or a cached zero of a formula (since 0.99.15). */
   marks?: Array<[column: number, kind: "text" | "zero"]>;
 };
@@ -480,8 +513,11 @@ type RowSink = {
 
 /** The merged ranges of a sheet read, at most. Excel's own files have hundreds. */
 const MAX_MERGES = 100_000;
-/** The column ranges `<cols>` hides that are kept, at most. */
-const MAX_HIDDEN_RANGES = MAX_COLUMN;
+/**
+ * The column ranges `<cols>` hides that are kept, at most: more than a row's cells can be apart.
+ * A range that overlaps or touches the one before it is joined to it (Excel writes neither).
+ */
+const MAX_HIDDEN_RANGES = 1_024;
 
 const isTrue = (value: string | undefined) => value === "1" || value === "true";
 
@@ -501,7 +537,7 @@ function rangeAt(reference: string | undefined): CellRange | undefined {
  * there on, the rows are only counted, as they are when `countOnly`. Its hidden columns, autoFilter
  * and merged cells are read in either way. Empty rows are left out.
  */
-function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean, found: SheetFindings, tableTotals: ReadonlySet<number> = new Set()): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
+function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, countOnly: boolean, found: SheetFindings, tableTotals: ReadonlyMap<number, [from: number, to: number]> = new Map()): { xml: XmlStream; rows: SheetRow[]; facts: SheetFacts } {
   const rows: SheetRow[] = [];
   const facts: SheetFacts = { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } };
   let counting = countOnly;
@@ -511,8 +547,8 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
   let rowFilled = false;
   let rowNumber = 0;
   let rowHidden = false;
-  /** Whether a cell of the row being read holds a SUM or SUBTOTAL of the cells above it (`isTotalFormula`, TOOLS-1). */
-  let totalFormula = false;
+  /** The cells of the row being read that hold a SUM or SUBTOTAL of the cells above them (`totalFormulaOf`, TOOLS-1): their columns, and whether one is a sum. */
+  let totalFormula: { from: number; to: number; sum: boolean } | undefined;
   /** The characters of the row being read: the text of its cells in the XML, and the shared strings they name. */
   let held = 0;
   const toCounting = () => {
@@ -546,19 +582,25 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       case "e": return raw;
       case "d": return raw.replace("T", " ").replace(/(?::00)?(?:\.0+)?Z?$/, "");
     }
-    if (raw === "") {
+    /** The cell's formula, as `=…`, or "" when it has none. */
+    const formulaOf = () => {
       const formula = reading.formula.join("");
       if (formula) return `=${decodeEscapes(formula)}`;
       // Another cell of a shared formula, with no value: the first cell's formula, moved (TXT-10).
       const first = reading.shared !== undefined ? sharedFormulas.get(reading.shared) : undefined;
       return first ? `=${decodeEscapes(shiftFormula(first.formula, rowNumber - first.row, reading.column - first.column))}` : "";
-    }
+    };
+    if (raw === "") return formulaOf();
     const number = Number(raw);
     if (!Number.isFinite(number)) return raw;
     const style = workbook.styles[reading.style];
     const kind = style?.kind ?? "number";
-    if (kind === "date" || kind === "time") return excelDate(number, kind, workbook.date1904);
-    if (kind === "duration") return excelDuration(number);
+    if (kind === "date" || kind === "time" || kind === "duration") {
+      // A cached 0 of a formula in a workbook that asks to be calculated when opened is no date
+      // (1899-12-31) and no time: the formula is written, which no date reader takes (since 0.99.15).
+      if (workbook.fullCalcOnLoad && reading.hasFormula && number === 0) return formulaOf();
+      return kind === "duration" ? excelDuration(number) : excelDate(number, kind, workbook.date1904);
+    }
     // A cached 0 of a formula, in a workbook that asks to be calculated when opened (since 0.99.15).
     if (workbook.fullCalcOnLoad && reading.hasFormula && number === 0) marks.push([reading.column, "zero"]);
     const text = kind === "percent" ? `${numberText(number * 100)}%` : formattedCell(style?.format, number, numberText(number));
@@ -579,7 +621,7 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
       } else if (tag === "row") {
         rowNumber = Number(attributes.r) || rowNumber + 1;
         rowHidden = isTrue(attributes.hidden);
-        totalFormula = false;
+        totalFormula = undefined;
         marks = [];
         nextColumn = 1;
         held = 0;
@@ -606,7 +648,15 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
         if (isTrue(attributes.hidden) && facts.hiddenColumns.length < MAX_HIDDEN_RANGES) {
           const from = Math.max(1, Number(attributes.min) || 0);
           const to = Math.min(MAX_COLUMN, Number(attributes.max) || from);
-          if (from <= to && from <= MAX_COLUMN) facts.hiddenColumns.push([from, to]);
+          const previous = facts.hiddenColumns.at(-1);
+          if (from > to || from > MAX_COLUMN) {
+            // Not a range.
+          } else if (previous && from <= previous[1] + 1 && to >= previous[0] - 1) {
+            previous[0] = Math.min(previous[0], from);
+            previous[1] = Math.max(previous[1], to);
+          } else {
+            facts.hiddenColumns.push([from, to]);
+          }
         }
       } else if (tag === "customSheetView") {
         // A view saved by name has a filter of its own, which is not the sheet's.
@@ -669,7 +719,10 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
           if (text !== "" && row) row.set(cell.column, text);
           else if (text !== "" && counting) rowFilled = true;
           // The formula of a number tells a total row, though the cell is written with its value (TOOLS-1, 0.99.15).
-          if (!totalFormula && cell.type === "n" && cell.formula.length > 0) totalFormula = isTotalFormula(cell.formula.join(""), cell.column, rowNumber);
+          if (cell.type === "n" && cell.formula.length > 0) {
+            const mark = totalFormulaOf(cell.formula.join(""), cell.column, rowNumber);
+            if (mark) totalFormula = { from: Math.min(totalFormula?.from ?? cell.column, cell.column), to: Math.max(totalFormula?.to ?? cell.column, cell.column), sum: (totalFormula?.sum ?? false) || mark.sum };
+          }
         }
         cell = undefined;
       } else if (tag === "row" && inRow) {
@@ -683,9 +736,15 @@ function sheetReader(workbook: Workbook, strings: string[], sink: RowSink, count
           }
           const cells: string[] = [];
           for (let column = first; column <= last; column++) cells.push(row.get(column) ?? "");
-          const total = tableTotals.has(rowNumber) ? "table" : totalFormula ? "formula" : undefined;
+          const table = tableTotals.get(rowNumber);
+          const total = table ? "table" : totalFormula ? "formula" : undefined;
+          const totalColumns: [number, number] | undefined = table ?? (totalFormula ? [totalFormula.from, totalFormula.to] : undefined);
           const rowMarks = marks.filter(([column]) => row!.has(column));
-          const read: SheetRow = { number: rowNumber, hidden: rowHidden, start: first, cells, ...(total ? { total } : {}), ...(rowMarks.length > 0 ? { marks: rowMarks } : {}) };
+          const read: SheetRow = {
+            number: rowNumber, hidden: rowHidden, start: first, cells,
+            ...(total ? { total, ...(totalColumns ? { totalColumns } : {}), ...(!table && totalFormula && !totalFormula.sum ? { totalNotSum: true } : {}) } : {}),
+            ...(rowMarks.length > 0 ? { marks: rowMarks } : {}),
+          };
           if (sink.keep(read)) rows.push(read);
           else toCounting();
         }
@@ -735,6 +794,10 @@ const COUNT_LATER_MS = 5_000;
 const MAX_NOTES = 10_000;
 /** The cells a sheet's merged ranges may fill, at most, all ranges together. */
 const MAX_FILL_STEPS = 4_000_000;
+/** The most UTF-8 bytes one UTF-16 code unit of text takes (3, for a character of the basic plane). */
+const MAX_UTF8_PER_CHARACTER = 3;
+/** A merged label longer than this is not written again in the rows its range covers: a paragraph, not a label. */
+const MAX_FILLED_LABEL = 1_000;
 
 /** Thrown to stop counting the rows of the sheets after a cut when their time is up. */
 class CountTimeUp extends Error {}
@@ -775,16 +838,36 @@ function columnRanges(columns: number[]): string {
   return ranges.length > 50 ? `${ranges.slice(0, 50).join(", ")}, …` : ranges.join(", ");
 }
 
+/** Ranges of columns sorted, those that overlap or touch joined, the empty ones left out. */
+function joinedRanges(ranges: Array<[from: number, to: number]>): Array<[number, number]> {
+  const sorted = ranges.filter(([from, to]) => from <= to).sort((left, right) => left[0] - right[0]);
+  const joined: Array<[number, number]> = [];
+  for (const [from, to] of sorted) {
+    const previous = joined.at(-1);
+    if (previous && from <= previous[1] + 1) previous[1] = Math.max(previous[1], to);
+    else joined.push([from, to]);
+  }
+  return joined;
+}
+
+/** Ranges of columns, sorted and apart, as `columnRanges` names them: at most 50 are named. */
+function rangesText(ranges: Array<[from: number, to: number]>): string {
+  const named = ranges.slice(0, 50).map(([from, to]) => (from === to ? columnName(from) : `${columnName(from)} to ${columnName(to)}`));
+  return ranges.length > 50 ? `${named.join(", ")}, …` : named.join(", ");
+}
+
 /**
  * Fills vertical merges of labels (TOOLS-3, TXT-1, decision 38 M3): the cell a merged range
  * starts with, when it holds a label (`isMergedLabel`), is written again in each row the range
  * covers below it, in its own column; the other columns of a range are not filled, a number is
  * never written again, nor is a cell that holds a value of its own. Ranges that overlap (Excel
  * writes none) take the label of a cell as the file wrote it, never one filled. Gives the cells
- * filled, by row and column.
+ * filled, by row and column. Each label written is first offered to `room` (its characters and
+ * bytes): a cell it has no room for is left as the file wrote it, and counted (`leftOut`), so that
+ * labels never take the place of rows. A label longer than `MAX_FILLED_LABEL` is not written again.
  */
-function fillMerges(rows: SheetRow[], merges: CellRange[]): Array<[row: SheetRow, column: number]> {
-  if (merges.length === 0 || rows.length === 0) return [];
+function fillMerges(rows: SheetRow[], merges: CellRange[], room: (characters: number, bytes: number) => boolean = () => true): { filled: Array<[row: SheetRow, column: number]>; leftOut: number } {
+  if (merges.length === 0 || rows.length === 0) return { filled: [], leftOut: 0 };
   const byNumber = new Map(rows.map((row) => [row.number, row]));
   const last = rows.at(-1)!.number;
   const written = (row: SheetRow | undefined, column: number) => (row && column >= row.start ? row.cells[column - row.start] ?? "" : "");
@@ -796,9 +879,13 @@ function fillMerges(rows: SheetRow[], merges: CellRange[]): Array<[row: SheetRow
   const filled: Array<[SheetRow, number]> = [];
   const done = new Set<string>();
   let steps = 0;
+  let leftOut = 0;
   merges.forEach((range, index) => {
     const label = labels[index];
-    if (label === undefined) return;
+    if (label === undefined || label.length > MAX_FILLED_LABEL) return;
+    const labelBytes = bytesOf(label);
+    // The breaks ingest may add to a line made longer by the label.
+    const breaks = Math.ceil(label.length / (MAX_LINE_CHARACTERS * 0.8));
     for (let number = range.top + 1; number <= Math.min(range.bottom, last); number++) {
       if (++steps > MAX_FILL_STEPS) return;
       const row = byNumber.get(number);
@@ -806,6 +893,12 @@ function fillMerges(rows: SheetRow[], merges: CellRange[]): Array<[row: SheetRow
       const key = `${number}:${range.left}`;
       if (done.has(key)) continue;
       done.add(key);
+      // The cells the row gains, each with its " | ", besides the label: counted before it is written.
+      const added = range.left < row.start ? row.start - range.left : Math.max(0, range.left - (row.start + row.cells.length) + 1);
+      if (!room(label.length + 3 * added + breaks, labelBytes + 3 * added + breaks)) {
+        leftOut++;
+        continue;
+      }
       if (range.left < row.start) {
         row.cells = [label, ...Array.from({ length: row.start - range.left - 1 }, () => ""), ...row.cells];
         row.start = range.left;
@@ -816,7 +909,7 @@ function fillMerges(rows: SheetRow[], merges: CellRange[]): Array<[row: SheetRow
       filled.push([row, range.left]);
     }
   });
-  return filled;
+  return { filled, leftOut };
 }
 
 /**
@@ -918,8 +1011,11 @@ type SheetRead = {
   notes: string[] | undefined;
   /** Notes the text had no room for. */
   notesLeftOut: number;
-  /** The cells its merged ranges filled. */
+  /** The cells its merged ranges filled, and those the text had no room to fill. */
   filled: Array<[row: SheetRow, column: number]>;
+  fillsLeftOut: number;
+  /** Whether its notes were not read whole: the most XML read from one file was reached. */
+  notesLost: boolean;
   /** The number formats of its columns, by column number, when the workbook names formats (TXT-2). */
   formats: Map<number, ColumnFormats> | undefined;
 };
@@ -928,8 +1024,8 @@ type SheetRead = {
 type SheetLineFacts = {
   /** Each cell filled by a merged range: its line, and its index in the row written. */
   filled: Array<[line: number, column: number]>;
-  /** Each row line the workbook marks as a total (TOOLS-1). */
-  totals: Array<[line: number, kind: TotalHint["kind"]]>;
+  /** Each row line the workbook marks as a total (TOOLS-1), as its hint with the line among them. */
+  totals: TotalHint[];
   /** Each cell of a number stored as text, and each cached zero of a formula: its line and index in the row written (since 0.99.15). */
   textNumbers: Array<[line: number, column: number]>;
   formulaZeros: Array<[line: number, column: number]>;
@@ -984,51 +1080,75 @@ function sheetLines(sheet: SheetRead, why: string, facts?: SheetLineFacts): stri
     const at = filledRows.get(row);
     if (facts) {
       if (at) for (const column of at) facts.filled.push([lines.length + 1, column - first]);
-      if (row.total) facts.totals.push([lines.length + 1, row.total]);
+      if (row.total) {
+        // The columns that mark it, as indexes in the row written.
+        const columns: [number, number] | undefined = row.totalColumns ? [Math.max(0, row.totalColumns[0] - first), Math.max(0, row.totalColumns[1] - first)] : undefined;
+        facts.totals.push({ line: lines.length + 1, kind: row.total, ...(columns ? { columns } : {}), ...(row.totalNotSum ? { notSum: true as const } : {}) });
+      }
       for (const [column, kind] of row.marks ?? []) (kind === "text" ? facts.textNumbers : facts.formulaZeros).push([lines.length + 1, column - first]);
     }
     lines.push(rowLine(row, first));
   }
   if (isPartial(sheet)) lines.push(notReadLine(sheet, why));
-  const hidden: number[] = [];
-  for (const [from, to] of sheet.facts.hiddenColumns) for (let column = Math.max(from, first); column <= Math.min(to, last); column++) hidden.push(column);
-  if (hidden.length > 0) lines.push(`Hidden columns: ${columnRanges(hidden)}`);
+  if (sheet.fillsLeftOut > 0) lines.push(`${NOT_READ} the label of ${count(sheet.fillsLeftOut)} merged ${sheet.fillsLeftOut === 1 ? "cell" : "cells"}, not written again in the ${sheet.fillsLeftOut === 1 ? "row" : "rows"} its range covers, past the most text kept from one file]`);
+  // From the ranges, clipped to the columns written and joined: never one entry per column.
+  const hidden = joinedRanges(sheet.facts.hiddenColumns.map(([from, to]): [number, number] => [Math.max(from, first), Math.min(to, last)]));
+  if (hidden.length > 0) lines.push(`Hidden columns: ${rangesText(hidden)}`);
   const filter = sheet.facts.autoFilter;
   if (filter) lines.push(`AutoFilter: ${filter.range}${filter.filtering.length > 0 ? `, filtering by ${filter.filtering.length === 1 ? "column" : "columns"} ${columnRanges(filter.filtering)}` : ""}`);
-  if (!isPartial(sheet) && sheet.notes && (sheet.notes.length > 0 || sheet.notesLeftOut > 0)) {
+  if (!isPartial(sheet) && sheet.notes && (sheet.notes.length > 0 || sheet.notesLeftOut > 0 || sheet.notesLost)) {
     lines.push(NOTES_HEADING, ...sheet.notes);
     if (sheet.notesLeftOut > 0) lines.push(`${NOT_READ} ${count(sheet.notesLeftOut)} more ${sheet.notesLeftOut === 1 ? "note" : "notes"}, past the most text kept from one file]`);
+    if (sheet.notesLost) lines.push(`${NOT_READ} ${sheet.notes.length > 0 ? "the rest of " : ""}this sheet's notes and comments, past the most XML read from one file]`);
   }
   return lines;
 }
 
 /**
- * The rows of a sheet that are the totals row of an Excel table (a ListObject): the last
- * `totalsRowCount` rows of the table's range, as `xl/tables/tableN.xml` records them. Excel writes
- * `SUBTOTAL(109,[Amount])` there; the table part says so whatever the formula. New in 0.99.15.
+ * What the Excel tables (ListObjects) of a sheet say, from `xl/tables/tableN.xml`: the rows that are
+ * a table's totals row, the last `totalsRowCount` rows of its range (Excel writes
+ * `SUBTOTAL(109,[Amount])` there; the table part says so whatever the formula, TOOLS-1), and the
+ * filter of the first table that filters rows (`<autoFilter>` with `<filterColumn>`): filtering a
+ * table made with Ctrl+T is the most common way rows get hidden, and it is stored there, not in the
+ * sheet (TXT-5). New in 0.99.15. Read softly: past the most XML read from one file, nothing is.
  */
-async function tableTotalRows(read: OfficeParts, sheetPart: string, names: ReadonlySet<string>): Promise<Set<number>> {
-  const rows = new Set<number>();
+async function sheetTables(read: OfficeParts, sheetPart: string, names: ReadonlySet<string>): Promise<{ totals: Map<number, [from: number, to: number]>; autoFilter?: { range: string; filtering: number[] } }> {
+  /** The totals rows, each with the first and last column of its table. */
+  const rows = new Map<number, [number, number]>();
+  let autoFilter: { range: string; filtering: number[] } | undefined;
   const slash = sheetPart.lastIndexOf("/");
   const folder = sheetPart.slice(0, slash);
   const relationshipsPart = `${folder}/_rels/${sheetPart.slice(slash + 1)}.rels`;
-  if (!names.has(relationshipsPart)) return rows;
-  const relationships = readRelationships(await read.small(relationshipsPart), folder);
+  if (!names.has(relationshipsPart) || read.spent()) return { totals: rows };
+  const relationships = readRelationships(await read.small(relationshipsPart, undefined, true), folder);
   let tables = 0;
   for (const relationship of relationships.values()) {
     if (relationship.external || !relationship.type.endsWith("/table") || !names.has(relationship.target)) continue;
     if (++tables > MAX_SHEET_TABLES) break;
-    readXml(await read.small(relationship.target) ?? "", {
+    let filter: { range: CellRange; filtering: number[] } | undefined;
+    readXml(await read.small(relationship.target, undefined, true) ?? "", {
       open(name, attributes) {
-        if (name !== "table" && !name.endsWith(":table")) return;
-        const count = Number(attributes.totalsRowCount ?? 0);
-        const end = cellAt((attributes.ref ?? "").split(":")[1]);
-        if (!end || !Number.isSafeInteger(count) || count < 1) return;
-        for (let row = Math.max(1, end.row - Math.min(count, 16) + 1); row <= end.row; row++) rows.add(row);
+        const tag = name.slice(name.indexOf(":") + 1);
+        if (tag === "table") {
+          const count = Number(attributes.totalsRowCount ?? 0);
+          const range = rangeAt(attributes.ref);
+          if (!range || range.bottom === range.top || !Number.isSafeInteger(count) || count < 1) return;
+          for (let row = Math.max(1, range.bottom - Math.min(count, 16) + 1); row <= range.bottom; row++) rows.set(row, [range.left, range.right]);
+        } else if (tag === "autoFilter" && !filter) {
+          const range = rangeAt(attributes.ref);
+          if (range) filter = { range, filtering: [] };
+        } else if (tag === "filterColumn" && filter) {
+          const column = filter.range.left + (Number(attributes.colId) || 0);
+          if (column <= filter.range.right && filter.filtering.length < 1_024 && !filter.filtering.includes(column)) filter.filtering.push(column);
+        }
       },
     });
+    if (!autoFilter && filter && filter.filtering.length > 0) {
+      const { range } = filter;
+      autoFilter = { range: `${columnName(range.left)}${range.top}:${columnName(range.right)}${range.bottom}`, filtering: filter.filtering };
+    }
   }
-  return rows;
+  return { totals: rows, ...(autoFilter ? { autoFilter } : {}) };
 }
 
 export const xlsx: Extractor = async (bytes, input) => {
@@ -1040,10 +1160,13 @@ export const xlsx: Extractor = async (bytes, input) => {
   const partNames = new Set(Object.keys(archive.files));
   if (workbook.sheets.length === 0) throw new Error("This XLSX does not contain any sheets with cells.");
   // A part that says it unpacks to more than is read from one file is refused before any of it is
-  // unpacked (TXT-6): its size is named, and nothing is read for seconds first.
+  // unpacked (TXT-6): its size is named, and nothing is read for seconds first. The directory gives
+  // UTF-8 bytes and the limit counts characters, of which there are at least a third as many: only
+  // a part that must be past the limit, whatever its text, is refused here; the others are read,
+  // and stop softly where the limit is reached.
   for (const part of [workbook.sharedStrings, ...workbook.sheets.map((sheet) => sheet.part)]) {
     const declared = part ? read.declaredSize(part) : undefined;
-    if (declared !== undefined && declared > read.unpackLimit) {
+    if (declared !== undefined && declared > read.unpackLimit * MAX_UTF8_PER_CHARACTER) {
       throw new Error(`This XLSX has a part that unpacks to ${megabytes(declared)} of XML, more than the ${megabytes(read.unpackLimit)} read from ${read.unpackLimit < MAX_OFFICE_XML ? "a file of its size" : "one file"}. Save the sheet you need as CSV, or split the workbook, and attach that.`);
     }
   }
@@ -1089,12 +1212,13 @@ export const xlsx: Extractor = async (bytes, input) => {
     }
     const later = why !== undefined;
     if (later) countingSince ??= Date.now();
-    const entry: SheetRead = { heading, rows: [], keep: 0, facts: { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } }, counted: false, notes: undefined, notesLeftOut: 0, filled: [], formats: namesFormats && !later ? new Map() : undefined };
+    const entry: SheetRead = { heading, rows: [], keep: 0, facts: { dimensionStart: undefined, hiddenColumns: [], autoFilter: undefined, merges: [], notRead: { rows: 0, first: undefined, last: undefined } }, counted: false, notes: undefined, notesLeftOut: 0, filled: [], fillsLeftOut: 0, notesLost: false, formats: namesFormats && !later ? new Map() : undefined };
     sheets.push(entry);
     // The sheets after a cut are counted while the unpacking and the time allow; past that, not.
     if (later && (read.spent() || Date.now() - countingSince! > COUNT_LATER_MS)) continue;
     // The totals rows of the sheet's Excel tables (TOOLS-1): only for a sheet whose rows may be kept.
-    const tableTotals = later ? new Set<number>() : await tableTotalRows(read, sheet.part, partNames);
+    const tables = later ? { totals: new Map<number, [number, number]>() } : await sheetTables(read, sheet.part, partNames);
+    const tableTotals = tables.totals;
     const reader = sheetReader(workbook, strings, {
       keep(row) {
         if (why !== undefined) return false;
@@ -1124,8 +1248,9 @@ export const xlsx: Extractor = async (bytes, input) => {
       else if (!(error instanceof CountTimeUp)) throw error;
     }
     entry.facts = reader.facts;
+    // A sheet with no filter of its own shows the filter of its Excel table.
+    if (!entry.facts.autoFilter && tables.autoFilter) entry.facts.autoFilter = tables.autoFilter;
     entry.keep = entry.rows.length;
-    entry.filled = fillMerges(entry.rows, entry.facts.merges);
     // The notes of a sheet read whole, while there is room for them.
     if (!isPartial(entry) && entry.rows.length > 0 && !read.spent()) {
       const notes = await readNotes(read, sheet.part);
@@ -1141,27 +1266,55 @@ export const xlsx: Extractor = async (bytes, input) => {
         use(size, noteBytes);
         entry.notes.push(note);
       }
+      // The notes reached the most XML read from one file: those of their parts not read are said
+      // to be missing, and the sheets after this one are not read, as after rows cut the same way.
+      if (read.spent()) {
+        entry.notesLost = true;
+        why ??= "past the most XML read from one file";
+      }
     }
     input?.onProgress?.({ done: index + 1, total: workbook.sheets.length, unit: "parts" });
+  }
+  // The merged labels are written again once every sheet's rows were read (TOOLS-3), each counted
+  // against the same limits first: what has no room is left as the file wrote it, and said so.
+  for (const entry of sheets) {
+    if (entry.keep === 0 || entry.facts.merges.length === 0) continue;
+    const fills = fillMerges(entry.rows, entry.facts.merges, (characters, bytes) => {
+      if (!fits(characters, bytes)) return false;
+      use(characters, bytes);
+      return true;
+    });
+    entry.filled = fills.filled;
+    entry.fillsLeftOut = fills.leftOut;
   }
   if (why !== undefined && !sheets.some((sheet) => sheet.keep > 0)) {
     // Nothing of the file could be kept: refused, as a file over the limits always was.
     if (why.includes("XML")) throw new Error(read.unpackRefusal);
     throw tooMuch();
   }
-  // Written, then checked whole: the cells filled, the lines written after the rows and the
-  // empty cells before a row's own first one were not counted as the rows were read. While the text
-  // is past a limit, rows are left out from the end of the last sheet with rows kept; the sheets
-  // after it are then not read.
-  for (;;) {
-    const sections = sheets.map((sheet) => `${sheet.heading}\n${sheetLines(sheet, why ?? "past the most text kept from one file").join("\n")}`);
-    const text = sections.join("\n\n");
-    let excessCharacters = -charLimit;
-    let excessBytes = -byteLimit;
-    for (const line of text.split("\n")) {
+  // Written, then checked whole: the lines written after the rows and the empty cells before a
+  // row's own first one were not counted as the rows were read. While the text is past a limit,
+  // rows are left out from the end of the last sheet with rows kept; the sheets after it are then
+  // not read. Each sheet's section is measured once, and again only when its rows change, so a
+  // workbook of many sheets is not written whole again for each one.
+  const sectionSize = (sheet: SheetRead) => {
+    let characters = 0;
+    let bytes = 0;
+    for (const line of [sheet.heading, ...sheetLines(sheet, why ?? "past the most text kept from one file")]) {
       const breaks = 1 + splitBreaks(line.length);
-      excessCharacters += line.length + breaks;
-      excessBytes += bytesOf(line) + breaks;
+      characters += line.length + breaks;
+      bytes += bytesOf(line) + breaks;
+    }
+    return { characters, bytes };
+  };
+  const sizes = sheets.map(sectionSize);
+  for (;;) {
+    // Sections are joined by an empty line, of one break each.
+    let excessCharacters = sheets.length - 1 - charLimit;
+    let excessBytes = sheets.length - 1 - byteLimit;
+    for (const size of sizes) {
+      excessCharacters += size.characters;
+      excessBytes += size.bytes;
     }
     if (excessCharacters <= 0 && excessBytes <= 0) break;
     why ??= "past the most text kept from one file";
@@ -1169,7 +1322,12 @@ export const xlsx: Extractor = async (bytes, input) => {
     if (last === -1) throw tooMuch();
     const sheet = sheets[last]!;
     // Every sheet after it is not read, whatever was read of it.
-    for (const after of sheets.slice(last + 1)) after.keep = 0;
+    for (let after = last + 1; after < sheets.length; after++) {
+      if (sheets[after]!.keep === 0 && sheets[after]!.notes === undefined) continue;
+      sheets[after]!.keep = 0;
+      sheets[after]!.notes = undefined;
+      sizes[after] = sectionSize(sheets[after]!);
+    }
     // Rows left out from the end until what they took is gone, the line that says so counted.
     let room = Math.max(excessCharacters, excessBytes) + 200;
     let first = sheet.facts.dimensionStart ?? 1;
@@ -1179,34 +1337,37 @@ export const xlsx: Extractor = async (bytes, input) => {
       room -= bytesOf(line) + 1 + splitBreaks(line.length);
       sheet.keep--;
     }
+    sizes[last] = sectionSize(sheet);
   }
   if (why !== undefined && !sheets.some((sheet) => sheet.keep > 0)) {
     if (why.includes("XML")) throw new Error(read.unpackRefusal);
     throw tooMuch();
   }
-  // The text, with the line of each cell filled, and what was not read.
-  const filledCells: Array<[number, number]> = [];
-  let filledTotal = 0;
+  // The text, with the line of each cell filled, and what was not read. The cells are listed as
+  // runs down their column (`CellListBuilder`), so a whole column costs one entry.
+  const filledCells = new CellListBuilder();
   // The rows the workbook marks as totals, by their line in the text (TOOLS-1).
   const totalHints: TotalHint[] = [];
   // The cells of numbers stored as text, and the cached zeros of formulas (since 0.99.15).
-  const textNumbers: CellList = { cells: [], total: 0 };
-  const formulaZeros: CellList = { cells: [], total: 0 };
+  const textNumbers = new CellListBuilder();
+  const formulaZeros = new CellListBuilder();
   const sections: string[] = [];
   let line = 1;
   for (const sheet of sheets) {
     const facts: SheetLineFacts = { filled: [], totals: [], textNumbers: [], formulaZeros: [] };
     const lines = sheetLines(sheet, why ?? "past the most text kept from one file", facts);
-    filledTotal += facts.filled.length;
-    for (const [at, column] of facts.filled) if (filledCells.length < MAX_META_CELLS) filledCells.push([line + at, column]);
-    for (const [at, kind] of facts.totals) if (totalHints.length < MAX_TOTAL_HINTS) totalHints.push({ line: line + at, kind });
-    for (const [list, found] of [[textNumbers, facts.textNumbers], [formulaZeros, facts.formulaZeros]] as const) {
-      list.total += found.length;
-      for (const [at, column] of found) if (list.cells.length < MAX_META_CELLS) list.cells.push([line + at, column]);
+    for (const [list, found] of [[filledCells, facts.filled], [textNumbers, facts.textNumbers], [formulaZeros, facts.formulaZeros]] as const) {
+      // In the order of the text, line by line, as runs are built.
+      found.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+      for (const [at, column] of found) list.add(line + at, column);
     }
+    for (const hint of facts.totals) if (totalHints.length < MAX_TOTAL_HINTS) totalHints.push({ ...hint, line: line + hint.line });
     sections.push(`${sheet.heading}\n${lines.join("\n")}`);
     line += lines.length + 2;
   }
+  const filledList = filledCells.list();
+  const textNumberList = textNumbers.list();
+  const formulaZeroList = formulaZeros.list();
   const partial = sheets.flatMap((sheet, index) => {
     const missing = rowsNotRead(sheet);
     if (missing === 0) return [];
@@ -1216,11 +1377,11 @@ export const xlsx: Extractor = async (bytes, input) => {
   return {
     text: sections.join("\n\n"),
     pages: workbook.sheets.length,
-    ...(filledTotal > 0 ? { filledCells: { cells: filledCells, total: filledTotal } } : {}),
+    ...(filledList ? { filledCells: filledList } : {}),
     ...(partial.length > 0 ? { partial: { sheets: partial.slice(0, MAX_PARTIAL_PARTS) } } : {}),
     ...(totalHints.length > 0 ? { totalHints } : {}),
-    ...(textNumbers.total > 0 ? { textNumberCells: textNumbers } : {}),
-    ...(formulaZeros.total > 0 ? { formulaZeros } : {}),
+    ...(textNumberList ? { textNumberCells: textNumberList } : {}),
+    ...(formulaZeroList ? { formulaZeros: formulaZeroList } : {}),
     // The order of the workbook's custom date formats, as counts (TOOLS-2, since 0.99.15).
     ...(workbook.dateFormats ? { dateFormats: workbook.dateFormats } : {}),
   };

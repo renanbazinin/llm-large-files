@@ -126,14 +126,17 @@ describe("the metadata fields the areas fill", () => {
     } as ExtractedText);
     expect(fields.filledCells!.cells.length).toBe(MAX_META_CELLS);
     expect(fields.filledCells!.total).toBe(MAX_META_CELLS + 10);
-    expect(fields.textNumberCells).toEqual({ cells: [[3, 1]], total: 7 });
+    // The 6 cells no entry names are counted as unlisted.
+    expect(fields.textNumberCells).toEqual({ cells: [[3, 1]], total: 7, unlisted: 6 });
     // A field of another shape is left out whole: line 0 is no line.
     expect(fields.formulaZeros).toBeUndefined();
     expect(extractedMetaFields({ text: "", totalHints: [{ line: 2, kind: "sum" }] } as never)).toEqual({});
     expect(storedMetaFields(fields, { keptLines: true, wrapped: 1, continued: [5] })).toMatchObject({ totalHints: [{ line: 10, kind: "formula" }], tableJoins: [{ page: 2, lines: [11, 13], flagged: true }], textNumberCells: { cells: [[3, 1]], total: 7 } });
-    // Where the lines went is not known: only `partial` is kept.
-    expect(storedMetaFields(fields, { keptLines: false, wrapped: 0, continued: undefined })).toEqual({ partial: fields.partial });
-    expect(storedMetaFields(fields, { keptLines: true, wrapped: 3, continued: undefined })).toEqual({ partial: fields.partial });
+    // Where the lines went is not known: `partial` is kept, and the counts of the numbers stored as
+    // text, so that they are still reported, never summed silently (review fixes, 0.99.15).
+    const unmapped = { partial: fields.partial, textNumberCells: { cells: [], total: 7, unlisted: 7 } };
+    expect(storedMetaFields(fields, { keptLines: false, wrapped: 0, continued: undefined })).toEqual(unmapped);
+    expect(storedMetaFields(fields, { keptLines: true, wrapped: 3, continued: undefined })).toEqual(unmapped);
   });
 
   it("keeps them, and dateOrder, in the stored metadata of an ingest", async () => {

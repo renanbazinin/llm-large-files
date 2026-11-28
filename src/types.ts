@@ -51,6 +51,8 @@ export type TableProfile = {
       top?: Array<[string, number]>;
     }>;
     columnsNotProfiled?: number;
+    /** Total and subtotal rows left out of `rows` and of the columns, as `aggregate_table` leaves them out (since 0.99.15's review). */
+    totalRowsLeftOut?: number;
   }>;
   tablesNotProfiled?: number;
 };
@@ -183,7 +185,7 @@ export type DocumentMeta = {
   /**
    * For a PDF: the lines of the text that are a running header or footer, a line found at the top
    * or the bottom of 3 pages or more, or of 2 pages and at least half the pages, compared with its
-   * digits left out ("Page 1 of 9" is "Page 2 of 9"). Exact and regex searches count the matches on
+   * page numbers left out ("Page 1 of 9" is "Page 2 of 9"; "Invoice 1001" is not "Invoice 1002"). Exact and regex searches count the matches on
    * them apart (FMT-31). Lines of the stored text, from 1, in order; the first `MAX_META_LINES`
    * (4,096). Absent when there are none, and on documents from before 0.99.15. New in 0.99.15.
    */
@@ -270,13 +272,21 @@ export type DateOrder = "day-first" | "month-first";
 
 /**
  * Cells of a document's stored text, as [line, column]: the line of the text, from 1, and the
- * cell's index in its row, from 0 (column A of a sheet). `cells` lists the first `MAX_META_CELLS`
- * (4,096), in the order of the text; `total` counts them all, so a list cut short says so. New in 0.99.15.
+ * cell's index in its row, from 0 (column A of a sheet). An entry [line, column, lastLine] is a run:
+ * the cell of that column on every line from `line` to `lastLine`, so a column of a sheet costs one
+ * entry however long it is. `cells` lists the first `MAX_META_CELLS` (4,096) entries, in the order
+ * of the text; `total` counts every cell, and `unlisted` those no entry names, so a list cut short
+ * says so. New in 0.99.15.
  */
-export type CellList = { cells: Array<[line: number, column: number]>; total: number };
+export type CellList = { cells: Array<[line: number, column: number] | [line: number, column: number, lastLine: number]>; total: number; unlisted?: number };
 
-/** A row the file marks as a total (`DocumentMeta.totalHints`): its line, and what marks it. New in 0.99.15. */
-export type TotalHint = { line: number; kind: "formula" | "table" };
+/**
+ * A row the file marks as a total (`DocumentMeta.totalHints`): its line, and what marks it. `columns`
+ * are the first and last index in the row (from 0) of the cells that mark it, or of the Excel table
+ * whose totals row it is: a table beside it on the same rows is not marked. `notSum` is set when
+ * the formula is a total of another kind (MAX, COUNT…), which is no printed sum. New in 0.99.15.
+ */
+export type TotalHint = { line: number; kind: "formula" | "table"; columns?: [from: number, to: number]; notSum?: true };
 
 /** A PDF table joined across pages (`DocumentMeta.tableJoins`). New in 0.99.15. */
 export type TableJoin = { page: number; lines: [from: number, to: number]; flagged?: boolean };

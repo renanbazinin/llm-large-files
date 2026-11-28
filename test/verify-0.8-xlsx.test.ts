@@ -142,7 +142,9 @@ describe("sheets where Excel did not put them (#26)", () => {
 describe("a time cell that float arithmetic left just under zero (#49)", () => {
   it("is written as 00:00, not as a date in 1899", async () => {
     for (const serial of [-1.1102230246251565e-16, -1e-17, -2.78e-17, -1e-12, -0]) expect(excelDate(serial, "time"), String(serial)).toBe("00:00");
-    expect(excelDate(-0.5, "time")).toBe("1899-12-30 12:00");
+    // Before Excel's first day it shows "####": the number is written as it is (review fixes, 0.99.15).
+    expect(excelDate(-0.5, "time")).toBe("-0.5");
+    expect([excelDate(0, "date"), excelDate(0.5, "date"), excelDate(-1, "date"), excelDate(0, "date", true)]).toEqual(["1900-01-00", "1900-01-00 12:00", "-1", "1904-01-01"]);
     expect(excelDate(0.999995, "time")).toBe("00:00");
     const { text } = await read(await workbook('<row r="1"><c s="1"><v>-1.1102230246251565E-16</v></c><c s="1"><v>0.25</v></c></row>', { formats: [21] }));
     expect(rowsOf(text)).toEqual(["Row 1: | 00:00 | 06:00 |"]);

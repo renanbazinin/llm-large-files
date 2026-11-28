@@ -268,7 +268,8 @@ function readNumber(text: string): number | undefined {
 }
 
 /** A hit of a number on a line: where it starts, and the form it is written in. */
-export type NumberHit = { column: number; form: string };
+/** A hit of a number on a line: where, and its form; `substring` when it is a substring hit only, whose run is another value (1,500 for 500): no form of the needle. */
+export type NumberHit = { column: number; form: string; substring?: true };
 
 /**
  * A needle that is a number (12,500, 12500, ₪12,500.00), and how a line is matched against it.
@@ -331,26 +332,30 @@ export class NumberNeedle {
       let end = plainAt + length;
       while (start > 0 && inDigitRun(line.charCodeAt(start - 1)) && plainAt - start < 64) start--;
       while (end < line.length && inDigitRun(line.charCodeAt(end)) && end - plainAt < 64) end++;
-      found = { column: plainAt, form: line.slice(start, end).replace(/^[,.'\u2019]+|[,.'\u2019]+$/gu, "") };
+      const form = line.slice(start, end).replace(/^[,.'\u2019]+|[,.'\u2019]+$/gu, "");
+      // The run's value is another number (1,500 for 500, 20415 for 2041): a hit, not a form of the needle.
+      const value = readNumber(form);
+      found = { column: plainAt, form, ...(value === undefined || Math.abs(value) !== this.magnitude ? { substring: true as const } : {}) };
     }
     return found;
   }
 
   /** The first run of the line, around an anchor before `limit`, whose value is the needle's, as a whole word. */
   private valueHit(line: string, commaCells: boolean, limit: number): NumberHit | undefined {
-    // A comma ends a cell of a CSV file, outside quotes.
-    const cells = commaCells ? (line.includes("\"") ? 2 : 1) : 0;
+    // A comma ends a cell of a CSV file, outside quotes: where the quotes are is found once a line.
+    const quotes = commaCells && line.includes("\"") ? quotesOf(line) : undefined;
+    const cells = commaCells ? (quotes ? 2 : 1) : 0;
     for (let at = line.indexOf(this.anchor); at !== -1 && at < limit;) {
       let start = at;
       let end = at + this.anchor.length;
       while (start > 0 && at - start < 64) {
         if (isDigitCode(line.charCodeAt(start - 1))) start--;
-        else if (isDigitCode(line.charCodeAt(start - 2)) && joinsAt(line, start - 1, cells)) start--;
+        else if (isDigitCode(line.charCodeAt(start - 2)) && joinsAt(line, start - 1, cells, quotes)) start--;
         else break;
       }
       while (end < line.length && end - at < 64) {
         if (isDigitCode(line.charCodeAt(end))) end++;
-        else if (isDigitCode(line.charCodeAt(end + 1)) && joinsAt(line, end, cells)) end++;
+        else if (isDigitCode(line.charCodeAt(end + 1)) && joinsAt(line, end, cells, quotes)) end++;
         else break;
       }
       if (holdsDigits(line, start, end, this.digits)) {
@@ -409,17 +414,31 @@ function groupOf(text: string, from: number): number {
  * unless it ends a cell of a CSV file (`cells` 1), outside quotes (`cells` 2: the line has quotes);
  * a space or an apostrophe before a group of three digits.
  */
-function joinsAt(text: string, at: number, cells: number): boolean {
+function joinsAt(text: string, at: number, cells: number, quotes?: readonly number[]): boolean {
   const code = text.charCodeAt(at);
   if (code === 46) return true;
   if (code === 44) {
     if (cells === 0) return true;
     if (cells === 1) return false;
-    let inside = false;
-    for (let index = 0; index < at; index++) if (text.charCodeAt(index) === 34) inside = !inside;
-    return inside;
+    // Inside quotes when an odd number of them come before it: counted by a search of where they are.
+    const marks = quotes ?? quotesOf(text);
+    let low = 0;
+    let high = marks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (marks[middle]! < at) low = middle + 1;
+      else high = middle;
+    }
+    return low % 2 === 1;
   }
   return isSpaceCode(code) && groupOf(text, at + 1) === 3;
+}
+
+/** Where the double quotes of a line are, in order: read once a line, so a long CSV line costs no more than its length. */
+function quotesOf(text: string): number[] {
+  const marks: number[] = [];
+  for (let at = text.indexOf("\""); at !== -1; at = text.indexOf("\"", at + 1)) marks.push(at);
+  return marks;
 }
 
 /** Whether the digits of `text` from `start` to `end`, without their separators, hold `digits`. */

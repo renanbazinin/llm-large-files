@@ -14,9 +14,13 @@ import { headerSplit, type HeaderRow } from "./search-sections.js";
 import { columnLetter } from "./table-columns.js";
 import { ISO_DATE } from "./table-dates.js";
 import { parseNumber, tidy } from "./table-numbers.js";
-import { csvSeparator, joinHeaderRows, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
+import { cellLookup } from "./meta-fields.js";
+import { tableJoinsFor, type TableJoins } from "./table-joins.js";
+import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
+import { valueKey } from "./table-numbers.js";
+import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
 import { sliceWhole } from "./text.js";
-import type { DocumentFormat, TableProfile } from "./types.js";
+import type { DocumentFormat, DocumentMeta, TableProfile } from "./types.js";
 
 /** The rows held to decide a table's header, as `aggregate_table` holds them. */
 const HEADER_ROWS_HELD = 20;
@@ -38,14 +42,17 @@ const MAX_OVERVIEW_TABLES = 50;
 const MAX_OVERVIEW_HEADER = 300;
 
 /** A table met while the text is read: where it is, its first rows (for its header), and its rows. */
-type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[] };
+type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKey?: string; leftOut?: number };
 
 /**
  * Reads the tables of a document's stored text, line by line, as src/table-rows.ts reads them: a CSV
  * file (its separator from its first 20 lines that are not blank, a quoted field across lines), the
  * sheets of a workbook ("## Sheet N: name", then "Row N:" lines), or the runs of `| cell |` lines of
  * any other document, the separator rows of Markdown skipped. `onRow` gets each row below a table's
- * header, once the header is decided.
+ * header, once the header is decided. Since 0.99.15's review it reads them exactly as
+ * `aggregate_table` does, so that their numbers, rows and values agree: lines split at 2,000
+ * characters are joined first (`LineJoiner`, from `meta`), a PDF table joined across pages goes on
+ * over the lines between its parts (`joins`), and a header repeated inside a table is no row.
  */
 class TableWalker {
   readonly tables: WalkedTable[] = [];
@@ -54,15 +61,28 @@ class TableWalker {
   private readonly firstLines: Array<{ text: string; line: number }> = [];
   private open?: { fields: string[]; field: string; line: number; lines: number };
 
-  constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[]) => void) {}
+  private readonly joiner: LineJoiner | undefined;
+  private readonly joins: TableJoins | undefined;
+
+  /** `onRow` gets each row with its line, and returns false for a row it leaves out (a total row): not counted in `rows`. */
+  constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[], line: number) => boolean, meta?: DocumentMeta) {
+    this.joiner = meta ? new LineJoiner(meta) : undefined;
+    this.joins = meta && kind === "pipes" ? tableJoinsFor(meta, undefined) : undefined;
+  }
 
   line(text: string, line: number): void {
+    if (this.joiner) this.joiner.push(text, line, (joined, at) => this.logical(joined, at));
+    else this.logical(text, line);
+  }
+
+  private logical(text: string, line: number): void {
     if (this.kind === "csv") this.csvLine(text, line);
     else if (this.kind === "sheets") this.sheetLine(text, line);
     else this.pipeLine(text, line);
   }
 
   end(): void {
+    this.joiner?.flush((joined, at) => this.logical(joined, at));
     if (this.kind === "csv") {
       if (this.separator === undefined && this.firstLines.length > 0) this.startCsv();
       if (this.open) {
@@ -84,7 +104,9 @@ class TableWalker {
   private decide(table: WalkedTable): void {
     const { header, dataFrom } = headerSplit(table.held, this.kind);
     table.header = header;
-    for (const row of table.held.slice(dataFrom)) this.data(table, row.cells);
+    const last = header.at(-1);
+    if (last) table.headerKey = last.cells.map(valueKey).join("\u0000");
+    for (const row of table.held.slice(dataFrom)) this.data(table, row.cells, row.line);
     table.held = [];
   }
 
@@ -99,16 +121,21 @@ class TableWalker {
     if (!table) return;
     table.last = line;
     if (table.header) {
-      this.data(table, cells);
+      this.data(table, cells, line);
       return;
     }
     table.held.push({ cells, line });
     if (table.held.length >= HEADER_ROWS_HELD) this.decide(table);
   }
 
-  private data(table: WalkedTable, cells: string[]): void {
+  private data(table: WalkedTable, cells: string[], line: number): void {
+    // A header repeated inside the table (on each page of a PDF) is not a row, as aggregate_table reads it.
+    if (table.headerKey !== undefined && cells.map(valueKey).join("\u0000") === table.headerKey) return;
+    if (this.onRow && !this.onRow(table, cells, line)) {
+      table.leftOut = (table.leftOut ?? 0) + 1;
+      return;
+    }
     table.rows++;
-    this.onRow?.(table, cells);
   }
 
   private sheetLine(text: string, line: number): void {
@@ -124,6 +151,8 @@ class TableWalker {
   private pipeLine(text: string, line: number): void {
     const trimmed = text.trim();
     if (!(trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|"))) {
+      // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
+      if (this.current && this.joins?.bridges(line)) return;
       this.close();
       return;
     }
@@ -259,14 +288,28 @@ function columnProfile(name: string, stats: ColumnStats): TableProfile["tables"]
  * (numbers, ISO dates) and commonest values (text with fewer than 1,000 values). Undefined for
  * another format, or a file with no table. New in 0.99.15.
  */
-export async function profileTables(lines: readonly string[], format: DocumentFormat, slicer?: TimeSlicer): Promise<TableProfile | undefined> {
+export async function profileTables(lines: readonly string[], format: DocumentFormat, slicer?: TimeSlicer, meta?: DocumentMeta): Promise<TableProfile | undefined> {
   if (format !== "csv" && format !== "xlsx") return undefined;
   const kind = tableKindOf(format);
   const stats = new Map<WalkedTable, ColumnStats[]>();
   /** Columns past `MAX_TRACKED_COLUMNS` with a value, by table: counted, not profiled. */
   const further = new Map<WalkedTable, Set<number>>();
-  const walker = new TableWalker(kind, (table, cells) => {
-    if (table.index >= MAX_PROFILE_TABLES) return;
+  // Read as aggregate_table reads them (since 0.99.15's review): total rows left out, and the cells
+  // Excel's SUM leaves out (numbers stored as text, cached zeros of formulas never calculated).
+  const textNumbers = meta ? cellLookup(meta.textNumberCells) : undefined;
+  const formulaZeros = meta ? cellLookup(meta.formulaZeros) : undefined;
+  const totals = new Map<WalkedTable, TotalsClassifier>();
+  const walker = new TableWalker(kind, (table, cells, line) => {
+    if (table.index >= MAX_PROFILE_TABLES) return true;
+    if (meta) {
+      let classifier = totals.get(table);
+      if (!classifier) {
+        const width = Math.max(cells.length, table.header?.length ? joinHeaderRows(table.header.map((row) => row.cells)).length : 0);
+        classifier = createTotalsClassifier({ meta, kind, header: columnNames(table, kind, width), metricColumns: [], groupColumns: [], includeTotalRows: false });
+        totals.set(table, classifier);
+      }
+      if (classifier.leavesOut({ cells, line })) return false;
+    }
     let columns = stats.get(table);
     if (!columns) stats.set(table, (columns = []));
     for (let index = 0; index < cells.length; index++) {
@@ -279,9 +322,11 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
         continue;
       }
       while (columns.length <= index) columns.push(newStats());
+      if (textNumbers?.has(line, index) || formulaZeros?.has(line, index)) continue;
       addCell(columns[index]!, cell);
     }
-  });
+    return true;
+  }, meta);
   for (let index = 0; index < lines.length; index++) {
     walker.line(lines[index]!, index + 1);
     if (slicer && (index & 4095) === 4095) await slicer.maybePause();
@@ -298,6 +343,7 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
       rows: table.rows,
       columns: described.slice(0, MAX_PROFILE_COLUMNS).map(({ index, column }) => columnProfile(names[index]!, column)),
       ...(described.length + (further.get(table)?.size ?? 0) > MAX_PROFILE_COLUMNS ? { columnsNotProfiled: described.length + (further.get(table)?.size ?? 0) - MAX_PROFILE_COLUMNS } : {}),
+      ...(table.leftOut ? { totalRowsLeftOut: table.leftOut } : {}),
     };
   });
   return { tables, ...(walker.tables.length > MAX_PROFILE_TABLES ? { tablesNotProfiled: walker.tables.length - MAX_PROFILE_TABLES } : {}) };
@@ -326,7 +372,8 @@ export function profileLines(profile: TableProfile | undefined): string[] {
       return `${column.name} (${column.type}, ${values}${range}${top})`;
     });
     const more = table.columnsNotProfiled ? `, and ${table.columnsNotProfiled} more ${table.columnsNotProfiled === 1 ? "column" : "columns"}` : "";
-    out.push(`  ${table.table}: ${formatCount(table.rows)} ${table.rows === 1 ? "row" : "rows"}${columns.length > 0 ? `; ${columns.join(", ")}` : ""}${more}`);
+    const leftOut = typeof table.totalRowsLeftOut === "number" && table.totalRowsLeftOut > 0 ? ` (and ${formatCount(table.totalRowsLeftOut)} total ${table.totalRowsLeftOut === 1 ? "row" : "rows"}, left out)` : "";
+    out.push(`  ${table.table}: ${formatCount(table.rows)} ${table.rows === 1 ? "row" : "rows"}${leftOut}${columns.length > 0 ? `; ${columns.join(", ")}` : ""}${more}`);
   }
   if (profile.tablesNotProfiled) out.push(`  and ${profile.tablesNotProfiled} more ${profile.tablesNotProfiled === 1 ? "table" : "tables"}`);
   return out;
@@ -346,7 +393,7 @@ export async function overviewTables(document: DocumentSource, signal?: AbortSig
   const format = document.meta.format;
   if (!["csv", "xlsx", "docx", "pptx", "pdf", "html", "markdown"].includes(format)) return undefined;
   const kind = tableKindOf(format);
-  const walker = new TableWalker(kind);
+  const walker = new TableWalker(kind, undefined, document.meta);
   await scanSource(document, (chunk) => {
     const count = chunk.lines.lineCount;
     for (let local = 1; local <= count; local++) walker.line(chunk.lines.line(local), chunk.firstLine + local - 1);

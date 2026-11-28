@@ -193,6 +193,8 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
   let headerCount = 0;
   let title: string | undefined;
   let lastHeaderKey: string | undefined;
+  /** Every row of a header of two rows or three: repeated in order on each page of a PDF, none of them is a row (since 0.99.15's review). */
+  let headerKeys: Set<string> | undefined;
   let repeatedHeaders = 0;
   let irregularRows = 0;
   let distinctValues = 0;
@@ -246,7 +248,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
 
   // The line of the row being filtered, for the cells a filter could not compare (the numbers area).
   let filteredLine = 0;
-  const notComparable = (filter: Filter, value: string) => numbers.notComparable(filter.column.name, value, filteredLine);
+  const notComparable = (filter: Filter, value: string, kind?: "date") => numbers.notComparable(filter.column.name, value, filteredLine, kind);
 
   const groupValue = (cell: string, column: ColumnRef): string => (column.datePart ? dates.groupKey(cell, column.datePart, column.index) : cell);
 
@@ -282,6 +284,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
     } else {
       headerLine = pending[start + headerCount - 1]!.line;
       lastHeaderKey = rows.at(-1)!.map(valueKey).join("\u0000");
+      if (rows.length > 1) headerKeys = new Set(rows.map((cells) => cells.map(valueKey).join("\u0000")));
       resolve(joinHeaderRows(rows));
     }
     const rest = pending.splice(0).slice(start + headerCount);
@@ -310,7 +313,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       return;
     }
     // A header repeated inside the table (on each page of a PDF) is not a row.
-    if (lastHeaderKey !== undefined && row.map(valueKey).join("\u0000") === lastHeaderKey) {
+    if (lastHeaderKey !== undefined && (row.map(valueKey).join("\u0000") === lastHeaderKey || headerKeys?.has(row.map(valueKey).join("\u0000")))) {
       repeatedHeaders++;
       return;
     }
@@ -369,7 +372,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         return;
       }
       if (!raw.trim()) return;
-      const number = numbers.read(raw, line, metric.column.index, metric.name, metric.op);
+      const number = numbers.read(raw, line, metric.column.index, metric.name, metric.op, key);
       // Left out and reported by the numbers area: a number stored as text, a cached zero.
       if (number === null) return;
       if (number === undefined) {
@@ -389,7 +392,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
           return;
         }
         notNumbers[index]!++;
-        numbers.notNumber(metric.name, raw, line);
+        numbers.notNumber(metric.name, raw, line, metric.column.index);
         return;
       }
       group!.sums[index]!.add(number, raw);

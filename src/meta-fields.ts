@@ -24,24 +24,124 @@ const isCount = (value: unknown): value is number => Number.isSafeInteger(value)
 
 function cellListOf(given: unknown): CellList | undefined {
   if (typeof given !== "object" || given === null) return undefined;
-  const { cells, total } = given as { cells?: unknown; total?: unknown };
+  const { cells, total, unlisted } = given as { cells?: unknown; total?: unknown; unlisted?: unknown };
   if (!Array.isArray(cells)) return undefined;
-  const kept: Array<[number, number]> = [];
+  const kept: CellList["cells"] = [];
+  /** The cells the entries kept name, and those of the entries left out past the cap. */
+  let listed = 0;
+  let cut = 0;
   for (const cell of cells) {
-    if (!Array.isArray(cell) || cell.length !== 2 || !isLine(cell[0]) || !isCount(cell[1]) || cell[1] > MAX_CELL_INDEX) return undefined;
-    if (kept.length < MAX_META_CELLS) kept.push([cell[0], cell[1]]);
+    if (!Array.isArray(cell) || (cell.length !== 2 && cell.length !== 3) || !isLine(cell[0]) || !isCount(cell[1]) || cell[1] > MAX_CELL_INDEX) return undefined;
+    if (cell.length === 3 && (!isLine(cell[2]) || cell[2] < cell[0])) return undefined;
+    const size = cell.length === 3 ? cell[2] - cell[0] + 1 : 1;
+    if (kept.length < MAX_META_CELLS) {
+      kept.push(cell.length === 3 ? [cell[0], cell[1], cell[2]] : [cell[0], cell[1]]);
+      listed += size;
+    } else {
+      cut += size;
+    }
   }
-  const counted = isCount(total) ? Math.max(total, cells.length) : cells.length;
-  return counted > 0 ? { cells: kept, total: counted } : undefined;
+  const counted = isCount(total) ? Math.max(total, listed + cut, isCount(unlisted) ? listed + cut + unlisted : 0) : listed + cut;
+  // Every cell counted that no kept entry names.
+  const left = counted - listed;
+  return counted > 0 ? { cells: kept, total: counted, ...(left > 0 ? { unlisted: left } : {}) } : undefined;
+}
+
+/**
+ * Builds a `CellList` in the order of the text: a cell on the line after the last one of the same
+ * column extends that run, and past `MAX_META_CELLS` entries the cells are only counted.
+ */
+export class CellListBuilder {
+  private readonly cells: CellList["cells"] = [];
+  /** The entry of each column's last cell. */
+  private readonly lastOf = new Map<number, number>();
+  private total = 0;
+  private unlisted = 0;
+
+  add(line: number, column: number): void {
+    const at = this.lastOf.get(column);
+    if (at !== undefined) {
+      const entry = this.cells[at]!;
+      const end = entry[2] ?? entry[0];
+      if (line === end) return;
+      if (line === end + 1) {
+        this.total++;
+        this.cells[at] = [entry[0], column, line];
+        return;
+      }
+    }
+    this.total++;
+    if (this.cells.length >= MAX_META_CELLS) {
+      this.unlisted++;
+      this.lastOf.delete(column);
+      return;
+    }
+    this.lastOf.set(column, this.cells.length);
+    this.cells.push([line, column]);
+  }
+
+  list(): CellList | undefined {
+    return this.total > 0 ? { cells: this.cells, total: this.total, ...(this.unlisted > 0 ? { unlisted: this.unlisted } : {}) } : undefined;
+  }
+}
+
+/** A `CellList` as a lookup: whether it names a cell, the columns it names, its last line, and the cells it does not name. */
+export type CellLookup = { has(line: number, column: number): boolean; columns: ReadonlySet<number>; last: number; unlisted: number };
+
+/** `list` as a lookup; undefined when it has no cell. */
+export function cellLookup(list: CellList | undefined): CellLookup | undefined {
+  if (!list || !(list.total > 0)) return undefined;
+  const single = new Map<number, Set<number>>();
+  const runs = new Map<number, Array<[number, number]>>();
+  const columns = new Set<number>();
+  let last = 0;
+  for (const cell of list.cells) {
+    const [line, column] = cell;
+    const end = cell.length === 3 ? cell[2] : line;
+    columns.add(column);
+    if (end > last) last = end;
+    if (end === line) {
+      let set = single.get(line);
+      if (!set) single.set(line, (set = new Set()));
+      set.add(column);
+    } else {
+      let list = runs.get(column);
+      if (!list) runs.set(column, (list = []));
+      list.push([line, end]);
+    }
+  }
+  for (const list of runs.values()) list.sort((left, right) => left[0] - right[0]);
+  const unlisted = typeof list.unlisted === "number" ? list.unlisted : list.cells.every((cell) => cell.length === 2) ? Math.max(0, list.total - list.cells.length) : 0;
+  return {
+    columns,
+    last,
+    unlisted,
+    has(line, column) {
+      if (single.get(line)?.has(column)) return true;
+      const ranges = runs.get(column);
+      if (!ranges) return false;
+      // The last run that starts at or before the line.
+      let low = 0;
+      let high = ranges.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (ranges[middle]![0] <= line) low = middle + 1;
+        else high = middle;
+      }
+      return low > 0 && ranges[low - 1]![1] >= line;
+    },
+  };
 }
 
 function totalHintsOf(given: unknown): TotalHint[] | undefined {
   if (!Array.isArray(given) || given.length === 0) return undefined;
   const hints: TotalHint[] = [];
   for (const hint of given.slice(0, MAX_META_LINES)) {
-    const { line, kind } = (hint ?? {}) as { line?: unknown; kind?: unknown };
+    const { line, kind, columns, notSum } = (hint ?? {}) as { line?: unknown; kind?: unknown; columns?: unknown; notSum?: unknown };
     if (!isLine(line) || (kind !== "formula" && kind !== "table")) return undefined;
-    hints.push({ line, kind });
+    const span = Array.isArray(columns) && columns.length === 2 && isCount(columns[0]) && isCount(columns[1]) && columns[0] <= columns[1] ? [columns[0], columns[1]] as [number, number] : undefined;
+    if (columns !== undefined && !span) return undefined;
+    hints.push({ line, kind, ...(span ? { columns: span } : {}), ...(notSum === true ? { notSum: true as const } : {}) });
   }
   return hints;
 }
@@ -58,9 +158,9 @@ function tableJoinsOf(given: unknown): TableJoin[] | undefined {
   return joins;
 }
 
-/** Lines of the text, from 1, in order, each once (`runningLines`): cut to `MAX_META_LINES`. */
+/** Lines of the text, from 1, in order, each once (`runningLines`): none past `MAX_META_LINES`, so that every line counts the same way. */
 function lineListOf(given: unknown): number[] | undefined {
-  if (!Array.isArray(given) || given.length === 0) return undefined;
+  if (!Array.isArray(given) || given.length === 0 || given.length > MAX_META_LINES) return undefined;
   const lines: number[] = [];
   for (const line of given.slice(0, MAX_META_LINES)) {
     if (!isLine(line) || (lines.length > 0 && line <= lines.at(-1)!)) return undefined;
@@ -150,9 +250,20 @@ export function storedMetaFields(fields: ExtractedMetaFields, where: { keptLines
   const { partial, dateFormats, ...lined } = fields;
   const unlined = { ...(partial ? { partial } : {}), ...(dateFormats ? { dateFormats } : {}) };
   const known = where.keptLines !== false && (where.wrapped === 0 || where.continued !== undefined);
-  if (!known || !holdsLines(fields)) return unlined;
+  if (!known || !holdsLines(fields)) {
+    // Where the cells went is not known: their counts are kept, so that the numbers stored as text
+    // and the cached zeros are still reported, never summed silently (decision 38).
+    const counted = (list: CellList | undefined): CellList | undefined => list && { cells: [], total: list.total, unlisted: list.total };
+    const textNumberCells = counted(lined.textNumberCells);
+    const formulaZeros = counted(lined.formulaZeros);
+    return { ...unlined, ...(textNumberCells ? { textNumberCells } : {}), ...(formulaZeros ? { formulaZeros } : {}) };
+  }
   const at = storedLineOf(where.continued);
-  const cells = (list: CellList | undefined): CellList | undefined => list && { cells: list.cells.map(([line, column]) => [at(line), column]), total: list.total };
+  const cells = (list: CellList | undefined): CellList | undefined => list && {
+    cells: list.cells.map((cell): CellList["cells"][number] => (cell.length === 3 ? [at(cell[0]), cell[1], at(cell[2])] : [at(cell[0]), cell[1]])),
+    total: list.total,
+    ...(list.unlisted ? { unlisted: list.unlisted } : {}),
+  };
   const filledCells = cells(lined.filledCells);
   const textNumberCells = cells(lined.textNumberCells);
   const formulaZeros = cells(lined.formulaZeros);

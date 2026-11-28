@@ -83,7 +83,9 @@ describe("parseNumber (TOOLS-8)", () => {
     expect(parseNumber("100-")).toBe(-100);
     expect(parseNumber("1,234.50- ₪")).toBe(-1234.5);
     expect(parseNumber("₪1,234.50-")).toBe(-1234.5);
-    expect(parseNumber("1,234.50 ₪-")).toBeUndefined();
+    // A minus after the currency sign after the number, as some exports write it (review fixes, 0.99.15).
+    expect(parseNumber("1,234.50 ₪-")).toBe(-1234.5);
+    expect(parseNumber("1,234.50 ₪--")).toBeUndefined();
     // Brackets and a minus say the same thing: never +100.
     expect(parseNumber("(100-)")).toBe(-100);
     expect(parseNumber("-100-")).toBeUndefined();
@@ -390,7 +392,8 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
       `<row r="6">${text("e", "A6")}${text("n/a", "B6")}</row>`,
     ].join("");
     const bytes = await book(sheet, { strings: ["00123"] });
-    expect((await xlsxText(bytes)).textNumberCells).toEqual({ cells: [[5, 1], [6, 1], [7, 1]], total: 3 });
+    // One run down column B (review fixes: a text column costs one entry, 0.99.15).
+    expect((await xlsxText(bytes)).textNumberCells).toEqual({ cells: [[5, 1, 7]], total: 3 });
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "x.xlsx", bytes });
     const result = await files.tools([meta]).execute("aggregate_table", { document_id: meta.id, metrics: ["sum:Amount"] });
@@ -416,7 +419,7 @@ describe("workbooks (TXT-2, TXT-10, numbers stored as text)", () => {
     const numbers = new MetricNumbers({ textNumberCells: { cells: [[3, 1]], total: 5000 } } as DocumentMeta);
     expect(numbers.read("12", 3, 1, "sum:a", "sum")).toBeNull();
     expect(numbers.read("12", 9, 1, "sum:a", "sum")).toBe(12);
-    expect(numbersResultFields(numbers.report()).unlisted_text_numbers_note).toBe("This workbook stores more numbers as text than were listed when it was read (4,999 more): cells past the list were counted as numbers.");
+    expect(numbersResultFields(numbers.report()).unlisted_text_numbers_note).toBe("This workbook stores more numbers as text than were listed when it was read (4,999 more cells): those cells could not be told apart, and were counted as numbers. Say so in your answer: Excel's SUM leaves them out.");
   });
 
   it("reports [h]:mm durations as not numbers, with samples, and does not sum them", async () => {

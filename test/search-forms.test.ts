@@ -259,7 +259,10 @@ describe("a number in its written forms (TOOLS-12)", () => {
     const search = await searcher("n.txt", NUMBERS);
     const plain = await search({ query: "12500", max_results: 50 });
     expect(linesOf(plain)).toEqual([1, 2, 3, 4, 5, 6, 8, 9, 11, 13, 14, 15]);
-    expect(formNames(plain)).toEqual(expect.arrayContaining(["412500", "1250012", "12,500"]));
+    // The substring hits count, but are no forms of the value (review fixes, 0.99.15): 412500 is not 12,500.
+    expect(formNames(plain)).toEqual(expect.arrayContaining(["12,500"]));
+    expect(formNames(plain)).not.toEqual(expect.arrayContaining(["412500"]));
+    expect(formNames(plain)).not.toEqual(expect.arrayContaining(["1250012"]));
     expect(plain.note).toBeUndefined();
     // "₪12,500.00" finds the he-IL form, with its direction marks and no-break space.
     expect(linesOf(await search({ query: "₪12,500.00", whole_word: true, max_results: 50 }))).toContain(9);

@@ -20,9 +20,10 @@
 // Every row after the header goes through here once, in order, before the filters: a total row is
 // a total of the table, not of the rows a filter keeps. What is held is bounded by the table's
 // columns, and two rows: the first data row since the last total and the one just above.
+import { cellLookup, type CellLookup } from "./meta-fields.js";
 import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableKind, TableRow } from "./table-rows.js";
-import type { CellList, DocumentMeta } from "./types.js";
+import type { DocumentMeta } from "./types.js";
 
 /** The most total rows (and the most possible ones) a result lists; past them, a count. */
 export const MAX_LISTED_TOTAL_ROWS = 20;
@@ -87,40 +88,63 @@ export type TotalsClassifier = {
 const MARKS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g;
 /** What may follow a total word: the end, a space, a colon, a dash or a bracket. "Totally Spies" is a name. */
 const END = String.raw`(?=$|[\s:\-–—(])`;
-/** The Hebrew total words: סה"כ in its spellings (״, '', ׳׳, ', ׳ or no mark), סך הכל, סיכום. */
-const HEBREW_TOTAL = new RegExp(String.raw`^(?:סה(?:["״]|''|׳׳|['׳])?כ|סך[\s\-־]*ה?כו?ל|סיכום)${END}`);
+/**
+ * The Hebrew total words: סה"כ in its spellings (״, '', ׳׳, ', ׳, the typographic quotes Word's
+ * autocorrect writes, ” “ „ ’’ ‘’ ’ ‘, or no mark), סך הכל, סיכום.
+ */
+const HEBREW_TOTAL = new RegExp(String.raw`^(?:סה(?:["״”“„]|''|׳׳|’’|‘’|['׳’‘])?כ|סך[\s\-־]*ה?כו?ל|סיכום)${END}`);
 /** The English total words, at the start of a label. */
 const ENGLISH_TOTAL = new RegExp(String.raw`^(?:grand[\s-]+totals?|sub[\s-]?totals?|totals?)${END}`, "i");
-/** The English total words at the end of a label: "Kansas Total", as Excel's Subtotal command writes it. */
-const ENGLISH_SUFFIX = /^(.+?)[\s-]+(?:grand[\s-]+totals?|sub[\s-]?totals?|totals?)$/i;
+/**
+ * The English total words at the end of a label: "Kansas Total", as Excel's Subtotal command writes
+ * it, and "Kansas Average", "Kansas Count", "Kansas Max", "Kansas Min" for its other functions.
+ */
+const ENGLISH_SUFFIX = /^(.+?)[\s-]+(grand[\s-]+totals?|sub[\s-]?totals?|totals?|average|count|max|min)$/i;
 /** An average row: listed as possible, never left out. */
 const AVERAGE = new RegExp(String.raw`^(?:ממוצע|average|avg\.?)${END}`, "i");
 /** The words after a total word that leave the label a total of everything: סה"כ כללי, Total due, סה"כ לשנת 2025. */
-const QUALIFIER = /^(?:כללי|לתשלום|הכל|הכול|כולל(?: מע["״']?מ)?|general|overall|due|amount(?: due)?|to pay|payable|sum|ש["״']?ח|₪|nis|ils|usd|eur|\$|(?:לשנת |for |year )?\d{4})$/i;
+const QUALIFIER = /^(?:כללי|לתשלום|הכל|הכול|כולל(?: מע["״'”“’]?מ)?|general|overall|due|amount(?: due)?|to pay|payable|sum|ש["״'”“’]?ח|₪|nis|ils|usd|eur|\$|(?:לשנת |for |year )?\d{4})$/i;
+/**
+ * A row derived from the rows above that is no part of them: VAT (מע"מ) between a total and the
+ * total to pay, and a balance carried from the page before. Listed as possible, never left out, and
+ * kept out of what the rows add up to, as an average row is.
+ */
+const DERIVED = new RegExp(String.raw`^(?:מע["״'”“’]?מ|vat|מועבר(?:ת|ים)?|יתרה מועברת|יתרת פתיחה|carried forward|brought forward|balance (?:b/f|c/f|brought forward|carried forward))${END}`, "i");
 
-/** The first letters of the words: ס, מ, T, S, G, A (and a label may start with direction marks). */
-const MAY_BE_LABEL = /^[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]*[סמtsga]/i;
+/** The first letters of the words: ס, מ, י, T, S, G, A, V, C, B (and a label may start with direction marks). */
+const MAY_BE_LABEL = /^[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]*[סמיtsgavcb]/i;
 
-/** A label read as a total word, with what follows it (or, for a suffix, what comes before it). */
-type Label = { hebrew: boolean; average: boolean; rest: string; suffix: boolean };
+/**
+ * A label read as a total word, with what follows it (or, for a suffix, what comes before it).
+ * `derived`: a VAT or carried-forward row, listed as possible like an average. `notSum`: a count,
+ * max or min row of Excel's Subtotal command, a total but no printed sum. `weak`: a word that is
+ * also a name ("All", "סיכום"), a total only with more evidence.
+ */
+type Label = { hebrew: boolean; average: boolean; rest: string; suffix: boolean; derived?: boolean; notSum?: boolean; weak?: boolean };
 
 /** The label of a row's first cell with a value, or undefined when it holds no total or average word. */
 export function totalLabelOf(text: string): Label | undefined {
   // Most first cells of a row (a number, a date, a name) start with none of the words: told at once.
-  if (!MAY_BE_LABEL.test(text) && !/totals?$/i.test(text)) return undefined;
+  if (!MAY_BE_LABEL.test(text) && !/(?:totals?|average|count|max|min)[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]*$/i.test(text)) return undefined;
   const label = text.replace(MARKS, "").trim();
   if (!label) return undefined;
   const rest = (match: string) => label.slice(match.length).replace(/^[\s:\-–—(]+/, "").replace(/[\s:)]+$/, "");
   const average = AVERAGE.exec(label);
   if (average) return { hebrew: /^ממוצע/.test(label), average: true, rest: rest(average[0]), suffix: false };
+  const derived = DERIVED.exec(label);
+  if (derived) return { hebrew: /^[\u0590-\u05ff]/.test(label), average: true, derived: true, rest: rest(derived[0]), suffix: false };
   const hebrew = HEBREW_TOTAL.exec(label);
-  if (hebrew) return { hebrew: true, average: false, rest: rest(hebrew[0]), suffix: false };
+  if (hebrew) return { hebrew: true, average: false, rest: rest(hebrew[0]), suffix: false, ...(/^סיכום/.test(label) ? { weak: true } : {}) };
   const english = ENGLISH_TOTAL.exec(label);
   if (english) return { hebrew: false, average: false, rest: rest(english[0]), suffix: false };
   // "All" alone, as pandas writes the margin of a pivot table; never inside a longer label.
-  if (/^all$/i.test(label)) return { hebrew: false, average: false, rest: "", suffix: false };
+  if (/^all$/i.test(label)) return { hebrew: false, average: false, rest: "", suffix: false, weak: true };
   const suffix = ENGLISH_SUFFIX.exec(label);
-  if (suffix) return { hebrew: false, average: false, rest: suffix[1]!.trim(), suffix: true };
+  if (suffix) {
+    const word = suffix[2]!.toLowerCase();
+    if (word === "average") return { hebrew: false, average: true, rest: suffix[1]!.trim(), suffix: true };
+    return { hebrew: false, average: false, rest: suffix[1]!.trim(), suffix: true, ...(/^(?:count|max|min)$/.test(word) ? { notSum: true } : {}) };
+  }
   return undefined;
 }
 
@@ -154,17 +178,10 @@ function toleranceOf(raw: string, value: number): number {
   return 0.5 * 10 ** -decimals + Math.abs(value) * 1e-12;
 }
 
-/** A cell list of the metadata as a set of "line:column", for a lookup by row. */
-function cellsByLine(list: CellList | undefined): Map<number, Set<number>> | undefined {
-  if (!list || list.cells.length === 0) return undefined;
-  const lines = new Map<number, Set<number>>();
-  for (const [line, column] of list.cells) {
-    let columns = lines.get(line);
-    if (!columns) lines.set(line, (columns = new Set()));
-    columns.add(column);
-  }
-  return lines;
-}
+/** A date as a cell writes it, which a total row may repeat before its label: 31/01/2026, 2026-01-31. */
+const DATE_LIKE = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$/;
+/** A column header that names row numbers or identifiers: its numbers are never sums. */
+const ID_HEADER = /^(?:id|#|no\.?|num(?:ber)?|sku|code|מס['׳"״]?|מספר|מזהה|קוד)$/i;
 
 /** The sums of the rows of one number column: since the last total, all rows above, and the subtotals above. */
 type ColumnSums = { segment: number; segmentCount: number; all: number; allCount: number; subtotals: number; subtotalCount: number };
@@ -172,19 +189,28 @@ type ColumnSums = { segment: number; segmentCount: number; all: number; allCount
 /** The last total row seen with a number in a column: the candidate for that column's printed total. */
 type LastTotal = { line: number; printed: number; raw: string; subtotal: boolean };
 
+/** Whether `column` is inside a hint's columns (a hint with none covers the row). */
+const inSpan = (hint: { columns?: [number, number] }, column: number) => !hint.columns || (column >= hint.columns[0] && column <= hint.columns[1]);
+
 /**
  * The classifier of a table's total rows (classifier D″ of decision 38): the file's own marks, the
  * label, the key columns and the sums of the rows above, in one pass. See the head of this file.
  */
 export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
   const width = input.header.length;
-  const hints = new Map((input.meta.totalHints ?? []).map((hint) => [hint.line, hint.kind]));
-  const filled = cellsByLine(input.meta.filledCells);
+  const hints = new Map((input.meta.totalHints ?? []).map((hint) => [hint.line, hint]));
+  const filled = cellLookup(input.meta.filledCells);
   // Cells Excel's SUM leaves out, so a printed total does too: numbers stored as text, and cached zeros never calculated.
-  const textNumbers = cellsByLine(input.meta.textNumberCells);
-  const formulaZeros = cellsByLine(input.meta.formulaZeros);
+  const textNumbers = cellLookup(input.meta.textNumberCells);
+  const formulaZeros = cellLookup(input.meta.formulaZeros);
   const sumColumns = [...new Set(input.sumColumns ?? [])].filter((column) => column < width);
   const shownColumns = [...new Set(input.metricColumns)].filter((column) => column < width);
+  // Columns of row numbers or identifiers: by their header, or whole numbers rising by 1 down the
+  // data rows. Their numbers are never taken for sums (row 3's id is 1 + 2).
+  const idHeader = input.header.map((name) => ID_HEADER.test(name.trim()));
+  const rising = new Array<boolean>(width).fill(true);
+  const lastWhole = new Array<number | undefined>(width).fill(undefined);
+  const isId = (column: number) => idHeader[column]! || (dataRows >= 2 && rising[column]! && lastWhole[column] !== undefined);
 
   // What the data rows above say of each column.
   let dataRows = 0;
@@ -195,6 +221,11 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
   const sums: ColumnSums[] = Array.from({ length: width }, () => ({ segment: 0, segmentCount: 0, all: 0, allCount: 0, subtotals: 0, subtotalCount: 0 }));
   // What the rows of the table add up to, in the columns summed, for the printed total check.
   const rowsAddTo = new Map(sumColumns.map((column) => [column, new NumberSum()]));
+  // The same, of the rows Excel shows: SUBTOTAL 101-111 (an Excel table's totals row) adds only them.
+  const visibleAddTo = new Map(sumColumns.map((column) => [column, new NumberSum()]));
+  let hiddenRows = 0;
+  /** The cells of the row above as the table gives them, for a list of filled cells cut short. */
+  let above: readonly string[] | undefined;
   const lastTotals = new Map<number, LastTotal>();
   // The rows of the segment where a label's group is looked for ("צפון" before "סה"כ צפון"): its
   // first data row, which holds the value of a merged block, and the data row just above.
@@ -207,7 +238,7 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
   let possibleCount = 0;
 
   const numeric = (column: number) => numbers[column]! > texts[column]!;
-  const skipped = (lists: Map<number, Set<number>> | undefined, line: number, column: number) => lists?.get(line)?.has(column) === true;
+  const skipped = (lists: CellLookup | undefined, line: number, column: number) => lists?.has(line, column) === true;
 
   /**
    * Whether a value is a cell of the segment's first data row or of the row just above, as written:
@@ -229,13 +260,21 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     return { line: row.line, ...(label ? { label: cut(label) } : {}), values, why };
   };
 
-  /** A data row: counted in what the rows above say. An average row is not (it is no part of a sum). */
+  /** A data row: counted in what the rows above say. An average row is not (it is no part of a sum), nor a VAT row. */
   const addData = (row: TableRow, cells: readonly string[], average: boolean) => {
     if (!average) {
       dataRows++;
       segmentRows++;
       segmentFirst ??= cells;
       previous = cells;
+      if (row.hidden) hiddenRows++;
+      for (let column = 0; column < width; column++) {
+        if (!rising[column]) continue;
+        const cell = (cells[column] ?? "").trim();
+        const value = cell === "" ? undefined : numberOf(cell);
+        if (value === undefined || !Number.isInteger(value) || (lastWhole[column] !== undefined && value !== lastWhole[column]! + 1)) rising[column] = false;
+        else lastWhole[column] = value;
+      }
     }
     const typed = dataRows > TYPED_ROWS;
     for (let column = 0; column < width; column++) {
@@ -254,7 +293,10 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
       }
       if (!typed && !average && cell !== "") numbers[column]!++;
       if (skipped(textNumbers, row.line, column) || skipped(formulaZeros, row.line, column)) continue;
-      summed?.add(value, raw);
+      if (!average) {
+        summed?.add(value, raw);
+        if (summed && !row.hidden) visibleAddTo.get(column)!.add(value, raw);
+      }
       if (average || cell === "") continue;
       const sum = sums[column]!;
       sum.segment += value;
@@ -264,8 +306,11 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     }
   };
 
-  /** A total row: the rows since it start a new segment, and a subtotal (it matched its segment) joins the subtotals. */
-  const addTotal = (row: TableRow, cells: readonly string[], matches: Map<number, { segment: boolean; all: boolean }>) => {
+  /**
+   * A total row: the rows since it start a new segment, and a subtotal (it matched its segment)
+   * joins the subtotals. A total that is no sum (a MAX or COUNT row) is no printed total.
+   */
+  const addTotal = (row: TableRow, cells: readonly string[], matches: Map<number, { segment: boolean; all: boolean }>, notSum = false) => {
     for (let column = 0; column < width; column++) {
       const raw = (cells[column] ?? "").trim();
       const value = numberOf(raw);
@@ -275,7 +320,7 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
         sums[column]!.subtotals += value;
         sums[column]!.subtotalCount++;
       }
-      if (rowsAddTo.has(column) && !skipped(formulaZeros, row.line, column)) {
+      if (rowsAddTo.has(column) && !notSum && !skipped(formulaZeros, row.line, column)) {
         lastTotals.set(column, { line: row.line, printed: value, raw, subtotal: match?.segment === true && !match.all });
       }
     }
@@ -297,7 +342,7 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     let subtotals = false;
     for (let column = 0; column < width; column++) {
       const raw = (cells[column] ?? "").trim();
-      if (raw === "" || !numeric(column)) continue;
+      if (raw === "" || !numeric(column) || isId(column)) continue;
       const value = numberOf(raw);
       if (value === undefined) continue;
       numberCells++;
@@ -314,7 +359,19 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     return { matches, numberCells, segment, all, subtotals };
   };
 
-  type Verdict = { verdict: "total" | "possible" | "data"; why?: string; label?: string; average?: boolean; matches?: Map<number, { segment: boolean; all: boolean }> };
+  type Verdict = { verdict: "total" | "possible" | "data"; why?: string; label?: string; average?: boolean; notSum?: boolean; matches?: Map<number, { segment: boolean; all: boolean }> };
+
+  /**
+   * Whether the file's mark of the row covers the table read: a mark of a table beside it on the
+   * same rows (its SUM, its totals row) does not. With metrics, a metric's column must be inside
+   * the cells that mark the row; with none, every number of the row must be.
+   */
+  const hintCovers = (hint: { columns?: [number, number] }, cells: readonly string[]) => {
+    if (!hint.columns) return true;
+    const metrics = [...new Set([...sumColumns, ...shownColumns])];
+    if (metrics.length > 0) return metrics.some((column) => inSpan(hint, column));
+    return cells.every((cell, column) => inSpan(hint, column) || cell.trim() === "" || numberOf(cell.trim()) === undefined);
+  };
 
   /**
    * Whether the row is a total ("total"), looks like one ("possible", kept in the metrics), or is
@@ -323,18 +380,39 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
    */
   const classify = (row: TableRow, cells: readonly string[]): Verdict => {
     const hint = hints.get(row.line);
-    if (hint) return { verdict: "total", why: hint === "table" ? "the totals row of an Excel table" : "a SUM or SUBTOTAL formula", label: firstText(cells), matches: sumMatches(cells).matches };
-    const labelColumn = cells.findIndex((cell) => cell.trim() !== "");
+    if (hint && hintCovers(hint, cells)) return { verdict: "total", why: hint.kind === "table" ? "the totals row of an Excel table" : "a SUM or SUBTOTAL formula", label: firstText(cells), matches: sumMatches(cells).matches, ...(hint.notSum ? { notSum: true } : {}) };
+    let labelColumn = cells.findIndex((cell) => cell.trim() !== "");
     if (labelColumn === -1) return { verdict: "data" };
+    let label = totalLabelOf(cells[labelColumn]!.trim());
+    // A total row may repeat a year or a date before its label (2024 | סה"כ | 300): the label is
+    // then the first cell after them that is neither, and needs an exact label or a sum match.
+    let shifted = false;
+    if (!label) {
+      const lead = cells[labelColumn]!.trim();
+      if (numberOf(lead) !== undefined || DATE_LIKE.test(lead)) {
+        const at = cells.findIndex((cell, column) => {
+          const text = cell.trim();
+          return column > labelColumn && text !== "" && numberOf(text) === undefined && !DATE_LIKE.test(text);
+        });
+        // Not after a row number or an id: a data row "1001 | Total Energies" is a supplier.
+        const afterId = at !== -1 && cells.slice(0, at).some((cell, column) => cell.trim() !== "" && isId(column));
+        const found = at === -1 || afterId ? undefined : totalLabelOf(cells[at]!.trim());
+        if (found) {
+          labelColumn = at;
+          label = found;
+          shifted = true;
+        }
+      }
+    }
     const labelText = cells[labelColumn]!.trim();
-    const label = totalLabelOf(labelText);
-    if (label?.average) return { verdict: "possible", why: "an average row: kept in the metrics", label: labelText, average: true };
-    // Key columns: text columns other than the label's, that the data rows above fill.
+    if (label?.average) return { verdict: "possible", why: label.derived ? "a VAT or carried-forward row: kept in the metrics" : "an average row: kept in the metrics", label: labelText, average: true };
+    // Key columns: text columns other than the label's (and those before a label after a year or
+    // a date), that the data rows above fill.
     let keys = 0;
     let keyEmpty = false;
     if (dataRows >= 2) {
       for (let column = 0; column < width; column++) {
-        if (column === labelColumn || numeric(column) || fills[column]! < KEY_FILL * dataRows) continue;
+        if (column === labelColumn || (shifted && column < labelColumn) || numeric(column) || fills[column]! < KEY_FILL * dataRows) continue;
         keys++;
         if ((cells[column] ?? "").trim() === "") keyEmpty = true;
       }
@@ -348,17 +426,24 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     const sumOk = (sums.segment && segmentRows >= least) || (sums.all && dataRows >= least) || sums.subtotals;
     const exact = label !== undefined && (label.suffix ? wasSeen(label.rest) : label.rest === "" || QUALIFIER.test(label.rest) || wasSeen(label.rest));
     const shown = label ? labelText : firstText(cells);
+    const notSum = label?.notSum === true;
+    if (shifted) {
+      if (exact || sumOk) return { verdict: "total", why: sumOk ? "a total label and the sum of the rows above" : "a total label", label: shown, matches, notSum };
+      return { verdict: "data" };
+    }
     if (keys > 0) {
       if (keyEmpty) {
         if (label) {
-          if (exact) return { verdict: "total", why: "a total label, its key cells empty", label: shown, matches };
-          if (sumOk) return { verdict: "total", why: "a total label and the sum of the rows above", label: shown, matches };
-          if (label.hebrew && !label.suffix) return { verdict: "total", why: "a total label, its key cells empty", label: shown, matches };
+          if (exact) return { verdict: "total", why: "a total label, its key cells empty", label: shown, matches, notSum };
+          if (sumOk) return { verdict: "total", why: "a total label and the sum of the rows above", label: shown, matches, notSum };
+          if (label.hebrew && !label.suffix) return { verdict: "total", why: "a total label, its key cells empty", label: shown, matches, notSum };
           return { verdict: "possible", why: "a total label, its key cells empty, and no sum of the rows above", label: shown, matches };
         }
-        // A row with no total word: most of its numbers are the sums of the rows above (a rate
-        // column may not be), and it has no text of its own.
-        const covered = matches.size > 0 && matches.size * 2 >= sums.numberCells;
+        // A row with no total word: most of its numbers (more than half, row numbers and ids not
+        // counted) are the sums of the rows above, a column of the metrics among them when the
+        // request names one, and it has no text of its own.
+        const metricMatched = shownColumns.length === 0 || shownColumns.some((column) => matches.has(column));
+        const covered = matches.size > 0 && matches.size * 2 > sums.numberCells && metricMatched;
         if (!covered) return { verdict: "data" };
         const otherText = cells.some((cell) => {
           const text = cell.trim();
@@ -372,19 +457,26 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
       return { verdict: "data" };
     }
     if (!label) return { verdict: "data" };
-    if (exact) return { verdict: "total", why: "a total label", label: shown, matches };
-    if (sumOk) return { verdict: "total", why: "a total label and the sum of the rows above", label: shown, matches };
+    // "All" and "סיכום" are also names (a bundle, a summary task): alone, they need a sum.
+    if (exact && label.weak && !sumOk) return { verdict: "possible", why: "a total label, and no sum of the rows above", label: shown, matches };
+    if (exact) return { verdict: "total", why: "a total label", label: shown, matches, notSum };
+    if (sumOk) return { verdict: "total", why: "a total label and the sum of the rows above", label: shown, matches, notSum };
     return { verdict: "possible", why: "a total label, and no sum of the rows above", label: shown, matches };
   };
 
   return {
     leavesOut(row) {
-      // The cells as the file wrote them: one filled from a merged cell above it is empty.
-      const fills = filled?.get(row.line);
-      const cells = fills ? row.cells.map((cell, column) => (fills.has(column) ? "" : cell)) : row.cells;
-      const { verdict, why, label, average, matches } = classify(row, cells);
+      // The cells as the file wrote them: one filled from a merged cell above it is empty. Past the
+      // end of a list of filled cells cut short, a text cell the same as the row above's may have
+      // been filled, and is taken for empty.
+      const unknown = filled !== undefined && filled.unlisted > 0 && row.line > filled.last;
+      const cells = filled
+        ? row.cells.map((cell, column) => (filled.has(row.line, column) || (unknown && cell !== "" && above?.[column] === cell && numberOf(cell.trim()) === undefined) ? "" : cell))
+        : row.cells;
+      above = row.cells;
+      const { verdict, why, label, average, notSum, matches } = classify(row, cells);
       if (verdict === "total") {
-        addTotal(row, cells, matches ?? new Map());
+        addTotal(row, cells, matches ?? new Map(), notSum === true);
         if (input.passes?.(row) ?? true) {
           totalCount++;
           if (totals.length < MAX_LISTED_TOTAL_ROWS) totals.push(listed(row, cells, label, why!));
@@ -403,8 +495,14 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
         const last = lastTotals.get(column);
         if (!last || last.subtotal) return [];
         const added = rowsAddTo.get(column)!.sum();
-        const match = added !== null && Math.abs(last.printed - added) <= toleranceOf(last.raw, last.printed);
-        return [{ column: input.header[column]!, line: last.line, printed: tidy(last.printed), rows_add_to: added, match, ...(input.filtered ? { over: "all rows of the table, before the filters" } : {}) }];
+        const near = (sum: number | null) => sum !== null && Math.abs(last.printed - sum) <= toleranceOf(last.raw, last.printed);
+        const over = input.filtered ? "all rows of the table, before the filters" : undefined;
+        // Excel's SUBTOTAL 101-111 (an Excel table's totals row) adds only the rows it shows.
+        if (!near(added) && hiddenRows > 0) {
+          const visible = visibleAddTo.get(column)!.sum();
+          if (near(visible)) return [{ column: input.header[column]!, line: last.line, printed: tidy(last.printed), rows_add_to: visible, match: true, over: over ? `the rows Excel shows of ${over}` : "the rows Excel shows, without the hidden ones" }];
+        }
+        return [{ column: input.header[column]!, line: last.line, printed: tidy(last.printed), rows_add_to: added, match: near(added), ...(over ? { over } : {}) }];
       });
       if (totalCount === 0 && possibleCount === 0 && printed.length === 0) return undefined;
       return {
@@ -471,28 +569,45 @@ const columnNumber = (letters: string) => [...letters].reduce((number, letter) =
  * and `row` are the cell's, from 1. New in 0.99.15.
  */
 export function isTotalFormula(formula: string, column: number, row: number): boolean {
-  if (formula.length > 2_000) return false;
-  const text = formula.replace(/\s+/g, "").replace(/^=/, "").replace(/_xlfn\./gi, "").toUpperCase();
+  return totalFormulaOf(formula, column, row) !== undefined;
+}
+
+/**
+ * `isTotalFormula`, with whether the total is a sum (`sum`): SUM, SUBTOTAL 9 or 109, AGGREGATE 9,
+ * or a chain of the cells above joined by "+" (`B2+B3+B4`). A MAX, MIN or COUNT total is a total
+ * row all the same, but no printed sum. A leading "+" (`=+SUM(B2:B9)`, as Lotus wrote it) is read
+ * as nothing. Since 0.99.15.
+ */
+export function totalFormulaOf(formula: string, column: number, row: number): { sum: boolean } | undefined {
+  if (formula.length > 2_000) return undefined;
+  const text = formula.replace(/\s+/g, "").replace(/^=/, "").replace(/^\++/, "").replace(/_xlfn\./gi, "").toUpperCase();
   const call = /^(SUM|SUBTOTAL|AGGREGATE)\((.*)\)$/.exec(text);
-  if (!call) return false;
+  if (!call) return plusChain(text, column, row) ? { sum: true } : undefined;
   let args = call[2]!;
   // A call inside (ROUND, IF) is something else.
-  if (/[()]/.test(args.replace(/\[[^\]]*\]/g, ""))) return false;
+  if (/[()]/.test(args.replace(/\[[^\]]*\]/g, ""))) return undefined;
+  let sum = true;
   if (call[1] !== "SUM") {
     // SUBTOTAL(function, refs…) and AGGREGATE(function, options, refs…): the function an average is not a total.
     const lead = call[1] === "SUBTOTAL" ? /^(\d{1,3}),/ : /^(\d{1,2}),(\d),/;
     const found = lead.exec(args);
-    if (!found) return false;
+    if (!found) return undefined;
     const fn = Number(found[1]);
-    if (fn === 1 || fn === 101 || (call[1] === "AGGREGATE" && fn > 13)) return false;
+    if (fn === 1 || fn === 101 || (call[1] === "AGGREGATE" && fn > 13)) return undefined;
+    sum = fn === 9 || fn === 109;
     args = args.slice(found[0].length);
   }
-  if (args.includes("[")) return !/@|#THISROW/.test(args);
-  if (args.includes("!") || args === "") return false;
+  if (args.includes("[")) return /@|#THISROW/.test(args) ? undefined : { sum };
+  if (args.includes("!") || args === "") return undefined;
+  return sameColumnCells(args.split(","), column, row) ? { sum } : undefined;
+}
+
+/** Whether references (B2, B2:B9) are cells of the cell's own column, two or more, all above it or all below. */
+function sameColumnCells(references: string[], column: number, row: number): boolean {
   let cells = 0;
   let above = false;
   let below = false;
-  for (const arg of args.split(",")) {
+  for (const arg of references) {
     const reference = A1_REFERENCE.exec(arg);
     if (!reference) return false;
     const from = Number(reference[2]);
@@ -505,4 +620,11 @@ export function isTotalFormula(formula: string, column: number, row: number): bo
     cells += bottom - top + 1;
   }
   return cells >= 2 && above !== below;
+}
+
+/** A chain of single cells of the cell's own column joined by "+" (`B2+B3+B4`), two or more, all above it or all below. */
+function plusChain(text: string, column: number, row: number): boolean {
+  if (!text.includes("+") || text.length > 400) return false;
+  const parts = text.split("+");
+  return parts.length >= 2 && parts.every((part) => /^\$?[A-Z]{1,3}\$?\d{1,7}$/.test(part)) && sameColumnCells(parts, column, row);
 }

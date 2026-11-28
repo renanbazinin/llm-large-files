@@ -238,11 +238,13 @@ describe("the workbook's own marks: formulas and an Excel table's totals row", (
       ["SUM(B2:B9)", 2, 10], ["=SUM($B$2:$B$9)", 2, 10], ["SUM(B2,B5)", 2, 10], ["sum(b2:b9)", 2, 10], ["SUBTOTAL(9,B2:B9)", 2, 10], ["SUBTOTAL(109, B2:B9)", 2, 10],
       ["AGGREGATE(9,3,B2:B9)", 2, 10], ["SUBTOTAL(109,[Amount])", 2, 10], ["SUM(Table1[Amount])", 2, 10], ["SUM(Table1[[#Data],[Amount]])", 2, 10], ["SUM(B3:B9)", 2, 2], ["_xlfn.AGGREGATE(9,0,B2:B9)", 2, 10],
       ["SUBTOTAL(4,B2:B9)", 2, 10],
+      // Lotus's leading "+", and a chain of the cells above (review fixes, 0.99.15).
+      ["=+SUM(B2:B9)", 2, 10], ["+SUM(B2:B3)", 2, 4], ["B2+B3", 2, 10], ["=B2+B3+B4", 2, 5],
     ];
     const no: Array<[string, number, number]> = [
       ["SUM(B5:D5)", 5, 5], ["SUM($B$2:B5)", 3, 5], ["SUM(Sheet2!B2:B9)", 2, 10], ["SUM('Q 1'!B2:B9)", 2, 10], ["SUM(B2)", 2, 10], ["SUM(B2:B12)", 2, 10], ["SUM(B2,B12)", 2, 10],
       ["SUBTOTAL(1,B2:B9)", 2, 10], ["SUBTOTAL(101,B2:B9)", 2, 10], ["AGGREGATE(1,3,B2:B9)", 2, 10], ["AGGREGATE(14,6,B2:B9,1)", 2, 10], ["ROUND(SUM(B2:B9),2)", 2, 10], ["SUM(B2:B9)*2", 2, 10],
-      ["SUM(Table1[@Amount])", 2, 10], ["SUM([@Amount],[@Tax])", 2, 10], ["SUM(Sales)", 2, 10], ["SUM(B:B)", 2, 10], ["B2+B3", 2, 10], ["AVERAGE(B2:B9)", 2, 10], ["SUM()", 2, 10],
+      ["SUM(Table1[@Amount])", 2, 10], ["SUM([@Amount],[@Tax])", 2, 10], ["SUM(Sales)", 2, 10], ["SUM(B:B)", 2, 10], ["B2+C3", 2, 10], ["B2+B12", 2, 10], ["B2", 2, 10], ["B2+B3*2", 2, 10], ["AVERAGE(B2:B9)", 2, 10], ["SUM()", 2, 10],
     ];
     for (const [formula, column, row] of yes) expect([formula, isTotalFormula(formula, column, row)]).toEqual([formula, true]);
     for (const [formula, column, row] of no) expect([formula, isTotalFormula(formula, column, row)]).toEqual([formula, false]);
@@ -270,7 +272,7 @@ describe("the workbook's own marks: formulas and an Excel table's totals row", (
     });
     const extracted = await read(bytes);
     const lines = extracted.text.split("\n");
-    expect(extracted.totalHints).toEqual([{ line: 6, kind: "formula" }, { line: 13, kind: "formula" }]);
+    expect(extracted.totalHints).toEqual([{ line: 6, kind: "formula", columns: [1, 1] }, { line: 13, kind: "formula", columns: [1, 3] }]);
     expect([lines[5], lines[12]]).toEqual(["Row 4: | Energies Corp | 350 |", "Row 4: | Grand | 4 | 6 | 10 |"]);
     // The text is the same as before: the formula is a mark of the metadata, not of the text.
     expect(lines[4]).toBe("Row 3: | Ink | 250 | 350 |");
@@ -292,7 +294,7 @@ describe("the workbook's own marks: formulas and an Excel table's totals row", (
       "xl/tables/table1.xml": `<table ${S} id="1" name="Table1" displayName="Table1" ref="A1:B5" totalsRowCount="1"><tableColumns count="2"><tableColumn id="1" name="Region" totalsRowLabel="Summary"/><tableColumn id="2" name="Amount" totalsRowFunction="sum"/></tableColumns></table>`,
     });
     const extracted = await read(bytes);
-    expect(extracted.totalHints).toEqual([{ line: 7, kind: "table" }]);
+    expect(extracted.totalHints).toEqual([{ line: 7, kind: "table", columns: [0, 1] }]);
     const result = await aggregateTable(doc("xlsx", extracted.text, { totalHints: extracted.totalHints }), { metrics: ["sum:Amount", "count"] });
     expect(result.groups[0]!.values).toEqual({ "sum:Amount": 600, count: 3 });
     expect(totalsResultFields(result.totals).printed_total_check).toEqual([{ column: "Amount", line: 7, printed: 600, rows_add_to: 600, match: true }]);

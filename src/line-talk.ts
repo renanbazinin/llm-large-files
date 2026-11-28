@@ -64,7 +64,8 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
     if (at !== undefined) return at;
     at = 0;
     for (let line = 1; line <= file.lines; line++) {
-      if (lineAt(file, line).startsWith(`Row ${row}:`)) {
+      const found = /^Row (\d+)(?: \(hidden\))?: /.exec(lineAt(file, line));
+      if (found && Number(found[1]) === row) {
         at = line;
         break;
       }

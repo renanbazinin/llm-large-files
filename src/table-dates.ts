@@ -77,15 +77,21 @@ export type DateReading = {
   timed: boolean;
   /** True when its year was written with 2 digits, and its century came from Excel's 2029 rule. */
   twoDigitYear: boolean;
+  /**
+   * True when the value, written with dashes and a year of 2 digits, also reads year first
+   * (24-12-31 is 31 December 2024 as YY-MM-DD, DuckDB's first guess): it is read day, month, year,
+   * and proves no order (since 0.99.15).
+   */
+  yearFirstFits?: boolean;
 };
 
 /** Direction marks and isolates, which a right-to-left export puts around a date: ignored, as in numbers. */
 const MARKS = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
 const HAS_MARK = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/;
 /** Year first, 4 digits, the same separator twice, then a time and a zone, which is ignored (the time is as written). */
-const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:(?:T|\s+)(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?)?(?:\s*(?:Z|[+-]\d{2}(?::?\d{2})?))?$/i;
-/** Day and month first, in either order, the same separator twice, a year of 2 or 4 digits, then a time. */
-const DAY_MONTH = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?:(?:T|,?\s+)(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?m\.?)?)?$/i;
+const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:(?:T|\s+)(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?(?:\s*([ap])\.?m\.?)?)?(?:\s*(?:Z|[+-]\d{2}(?::?\d{2})?))?$/i;
+/** Day and month first, in either order, the same separator twice, a year of 2 or 4 digits, then a time (fractions of a second, as .NET and Java write them, ignored). */
+const DAY_MONTH = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?:(?:T|,?\s+)(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?(?:\s*([ap])\.?m\.?)?)?$/i;
 
 /** The days of a month of a year (Gregorian, leap years included). */
 function daysInMonth(year: number, month: number): number {
@@ -165,7 +171,7 @@ export function readDate(value: string): DateReading | undefined {
   if (text.length < 6 || text.length > 40) return undefined;
   const iso = YEAR_FIRST.exec(text);
   if (iso) {
-    const seconds = timeOf(iso[5], iso[6], iso[7], undefined);
+    const seconds = timeOf(iso[5], iso[6], iso[7], iso[8]);
     const at = seconds === undefined ? undefined : instant(Number(iso[1]), Number(iso[3]), Number(iso[4]), seconds);
     return at === undefined ? undefined : { kind: "iso", dayFirst: at, monthFirst: at, timed: iso[5] !== undefined, twoDigitYear: false };
   }
@@ -180,15 +186,36 @@ export function readDate(value: string): DateReading | undefined {
   const monthFirst = instant(year, a, b, seconds);
   const timed = parts[5] !== undefined;
   const twoDigitYear = parts[4]!.length === 2;
+  const yearFirst = twoDigitYear && parts[2] === "-" && parts[1]!.length === 2 && instant(fullYear(parts[1]!), b, Number(parts[4]), 0) !== undefined ? { yearFirstFits: true } : {};
   if (dayFirst !== undefined && monthFirst !== undefined) {
-    return { kind: dayFirst === monthFirst ? "same" : "both", dayFirst, monthFirst, timed, twoDigitYear };
+    return { kind: dayFirst === monthFirst ? "same" : "both", dayFirst, monthFirst, timed, twoDigitYear, ...yearFirst };
   }
-  if (dayFirst !== undefined) return { kind: "day", dayFirst, timed, twoDigitYear };
-  if (monthFirst !== undefined) return { kind: "month", monthFirst, timed, twoDigitYear };
+  if (dayFirst !== undefined) return { kind: "day", dayFirst, timed, twoDigitYear, ...yearFirst };
+  if (monthFirst !== undefined) return { kind: "month", monthFirst, timed, twoDigitYear, ...yearFirst };
   return undefined;
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * A month (2026-03) or a year (2026) as a filter's value: the period from its first day to the day
+ * after its last, in seconds. Read so only against a cell that is a date (since 0.99.15).
+ */
+export function periodOf(value: string): { from: number; to: number; month: boolean } | undefined {
+  const text = value.replace(MARKS, "").trim();
+  const month = /^(\d{4})[-/.](\d{1,2})$/.exec(text);
+  if (month) {
+    const year = Number(month[1]);
+    const number = Number(month[2]);
+    const from = instant(year, number, 1, 0);
+    if (from === undefined) return undefined;
+    return { from, to: from + daysInMonth(year, number) * 86_400, month: true };
+  }
+  const year = /^(\d{4})$/.exec(text);
+  if (!year || Number(year[1]) < 1900 || Number(year[1]) > 2199) return undefined;
+  const from = instant(Number(year[1]), 1, 1, 0)!;
+  return { from, to: instant(Number(year[1]) + 1, 1, 1, 0)!, month: false };
+}
 
 /** A date as ISO text: 2026-03-14, or 2026-03-14 09:30 (and :15 for seconds) when it has a time. */
 export function isoText(seconds: number, timed: boolean): string {
@@ -220,8 +247,10 @@ const DATE_IN_TEXT = /(?<![\d./-])\d{1,2}([./-])\d{1,2}\1(?:\d{4}|\d{2})(?![\d]|
 const MEMO_VALUES = 4_096;
 /** Lines of proof listed per order, at most. */
 const PROOF_LINES = 3;
-/** A column that is not used, whose first this many values are no dates, is no longer looked at. */
+/** A column that is not used, whose first this many values that start with a digit are no dates, is no longer looked at. */
 const DATELESS_AFTER = 1_000;
+/** The share of a column's values that start with a digit that must be dates for it to lend its order to another column. */
+const DATE_COLUMN_SHARE = 0.8;
 
 /** What one column's values prove, counted over every row of the table. */
 class ColumnEvidence {
@@ -233,11 +262,23 @@ class ColumnEvidence {
   twoDigitYears = 0;
   readonly dayLines: number[] = [];
   readonly monthLines: number[] = [];
-  /** Values seen, and those that were dates. */
+  /** Values seen, those that start with a digit (a placeholder such as "n/a" does not), and those that were dates. */
   seen = 0;
+  digitSeen = 0;
   dated = 0;
+  /** Proofs that also read year first (24-12-31): not counted as proofs. */
+  yearFirst = 0;
   /** True when the column was found to hold no dates, and is no longer looked at. */
   dateless = false;
+
+  /**
+   * Whether the column is a date column whose proofs another column may borrow: most of its values
+   * that start with a digit are dates, and not all of them have a year of 2 digits (a version
+   * number such as 2.14.10, or a code such as 10-15-22, reads as one).
+   */
+  get lends(): boolean {
+    return this.dated > 0 && this.dated >= DATE_COLUMN_SHARE * this.digitSeen && this.dated > this.twoDigitYears;
+  }
 
   read(text: string): DateReading | undefined {
     const known = this.memo.get(text);
@@ -250,7 +291,9 @@ class ColumnEvidence {
   count(reading: DateReading, line: number): void {
     this.dated++;
     if (reading.twoDigitYear) this.twoDigitYears++;
-    if (reading.kind === "day") {
+    if (reading.yearFirstFits && (reading.kind === "day" || reading.kind === "month")) {
+      this.yearFirst++;
+    } else if (reading.kind === "day") {
       this.day++;
       if (this.dayLines.length < PROOF_LINES) this.dayLines.push(line);
     } else if (reading.kind === "month") {
@@ -378,7 +421,7 @@ export class TableDates {
   static mayUse(request: AggregateRequest): boolean {
     if ((request.filters ?? []).some((filter) => {
       const value = filter.value === undefined || filter.value === null ? "" : String(filter.value);
-      return readDate(value) !== undefined || ([">", ">=", "<", "<="].includes(filter.op) && !/^[\s\d.,+-]*$/.test(value));
+      return readDate(value) !== undefined || periodOf(value) !== undefined || ([">", ">=", "<", "<="].includes(filter.op) && !/^[\s\d.,+-]*$/.test(value));
     })) return true;
     if ((request.groupBy ?? []).some((column) => /:(?:year|month|day)\s*$/i.test(String(column)))) return true;
     if ((request.metrics ?? []).some((metric) => /^\s*(?:min|max)\s*:/i.test(String(metric)))) return true;
@@ -401,7 +444,7 @@ export class TableDates {
       if (filter.against !== undefined) {
         this.used.add(filter.column);
         this.used.add(filter.against);
-      } else if (readDate(filter.value) !== undefined) {
+      } else if (readDate(filter.value) !== undefined || periodOf(filter.value) !== undefined) {
         this.used.add(filter.column);
       }
     }
@@ -419,20 +462,29 @@ export class TableDates {
       if (!evidence) evidence = this.columns[index] = new ColumnEvidence();
       if (evidence.dateless) continue;
       evidence.seen++;
+      const code = text.charCodeAt(0);
+      if (code >= 48 && code <= 57) evidence.digitSeen++;
       const reading = evidence.read(text);
       if (reading) evidence.count(reading, row.line);
-      else if (evidence.dated === 0 && evidence.seen >= DATELESS_AFTER && !this.used.has(index)) evidence.dateless = true;
+      // Placeholders ("n/a", "—") do not make a column dateless: only values that start with a digit.
+      else if (evidence.dated === 0 && evidence.digitSeen >= DATELESS_AFTER && !this.used.has(index)) evidence.dateless = true;
     }
   }
 
-  /** Sees a row of another table of the file: the dates it holds that fit only one order. */
+  /**
+   * Sees a row of another table of the file: the dates it holds that fit only one order. Only a
+   * cell that is wholly a date counts, with a year of 4 digits: a date inside a code, or a version
+   * number such as 2.14.10, proves nothing.
+   */
   fileLine(text: string): void {
     if (this.previous) return;
     DATE_IN_TEXT.lastIndex = 0;
-    for (let match = DATE_IN_TEXT.exec(text); match; match = DATE_IN_TEXT.exec(text)) {
-      const kind = readDate(match[0])?.kind;
-      if (kind === "day") this.file.day++;
-      else if (kind === "month") this.file.month++;
+    if (!DATE_IN_TEXT.test(text)) return;
+    for (const cell of text.replace(/^Row \d+(?: \(hidden\))?: /, "").split("|")) {
+      const reading = readDate(cell.trim());
+      if (!reading || reading.twoDigitYear) continue;
+      if (reading.kind === "day") this.file.day++;
+      else if (reading.kind === "month") this.file.month++;
     }
   }
 
@@ -473,7 +525,8 @@ export class TableDates {
     let tableDay = 0;
     let tableMonth = 0;
     this.columns.forEach((evidence, index) => {
-      if (!evidence || index === column) return;
+      // Only the table's other date columns lend: not a column of version numbers or codes.
+      if (!evidence || index === column || !evidence.lends) return;
       tableDay += evidence.day;
       tableMonth += evidence.month;
     });
@@ -551,7 +604,16 @@ export class TableDates {
    */
   compare(cell: string, value: string, column: number): number | null | undefined {
     const reading = this.valueReading(value, column);
-    if (!reading) return undefined;
+    if (!reading) {
+      // A month or a year (2026-03, 2026) against a date column: the cell inside it is 0, before
+      // it -1, after it 1. A cell of that column that is no date then is not compared; any other
+      // column compares the value as a number or text, as before.
+      const period = periodOf(value);
+      if (!period) return undefined;
+      const date = this.cellDate(cell, column);
+      if (date) return date.at < period.from ? -1 : date.at >= period.to ? 1 : 0;
+      return (this.columns[column]?.dated ?? 0) > 0 ? null : undefined;
+    }
     const wanted = this.readingIn(reading, column);
     if (wanted === undefined) return undefined;
     const date = this.cellDate(cell, column);
@@ -582,7 +644,7 @@ export class TableDates {
   /** Whether a column holds values written day and month first. */
   private hasDayMonth(column: number): boolean {
     const evidence = this.columns[column];
-    return evidence !== undefined && evidence.day + evidence.month + evidence.both > 0;
+    return evidence !== undefined && evidence.day + evidence.month + evidence.both + evidence.yearFirst > 0;
   }
 
   /**
@@ -642,6 +704,11 @@ export class TableDates {
     const filters: DateFilterEcho[] = [];
     for (const filter of plan.filters) {
       if (filter.against !== undefined) continue;
+      const period = readDate(filter.value) ? undefined : periodOf(filter.value);
+      if (period && (this.columns[filter.column]?.dated ?? 0) > 0) {
+        filters.push({ column: nameOf(filter.column), op: filter.op, value: filter.value, read_as: `${isoText(period.from, false)} to ${isoText(period.to - 86_400, false)}`, how: `a ${period.month ? "month" : "year"}: = is inside it, >= from its first day, <= to its last day` });
+        continue;
+      }
       const reading = readDate(filter.value);
       if (!reading || reading.kind === "iso") continue;
       filters.push(this.echo(filter, reading, nameOf(filter.column)));
@@ -680,14 +747,22 @@ function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): str
     return `Column ${column} mixes date orders: ${evidence.day} ${evidence.day === 1 ? "cell fits" : "cells fit"} only day/month and ${evidence.month} only month/day, each read the only way it fits, and the ${evidence.both} that fit both were read ${words(decision.readAs)}, as most proofs show; if the answer depends on them, say so.`;
   }
   if (decision.tie) {
+    // With no cell that fits both, every cell was read the only way it fits: nothing to say.
+    if (evidence.both === 0) return yearFirstNote(column, evidence);
     return `Column ${column} has as many cells that fit only day/month as only month/day (${evidence.day} each), so the ${evidence.both} that fit both were read ${words(decision.readAs)}, the default; say so in your answer if it depends on them.`;
   }
-  if (!decision.assumed || evidence.both === 0) return undefined;
+  if (!decision.assumed || evidence.both === 0) return yearFirstNote(column, evidence);
   if (decision.borrowConflict) {
     const where = decision.borrowConflict.from === "table" ? "the other date columns of this table" : "the other dates of this file";
     return `No cell of ${column} shows whether it is day/month or month/day, and ${where} prove both orders, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
   }
   return `No date of ${column} or of this file shows whether it is day/month or month/day, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
+}
+
+/** The sentence of a column whose dates also read year first (24-12-31), or undefined. */
+function yearFirstNote(column: string, evidence: ColumnEvidence): string | undefined {
+  if (evidence.yearFirst === 0) return undefined;
+  return `${evidence.yearFirst} ${evidence.yearFirst === 1 ? "cell" : "cells"} of ${column} could also be year-month-day with a year of 2 digits (24-12-31): ${evidence.yearFirst === 1 ? "it was" : "they were"} read day, month, year, and prove no order; if the file writes the year first, these dates are wrong: say so in your answer.`;
 }
 
 /** The fields of the tool's result that say how the dates of the table were read (`TableDates.report`): none for a table with no such dates. */

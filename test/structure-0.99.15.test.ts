@@ -116,7 +116,8 @@ describe("merged cells (TOOLS-3, TXT-1, decision 38 M3)", () => {
       "Row 7: | Grand total |  | 400 |",
     ]);
     // Lines of the text, and the cell's index in its row: what the totals see as Excel wrote it.
-    expect(filledCells).toEqual({ cells: [[5, 0], [6, 0], [8, 0]], total: 3 });
+    // A run down column A (lines 5 and 6), then line 8 (review fixes: runs, 0.99.15).
+    expect(filledCells).toEqual({ cells: [[5, 0, 6], [8, 0]], total: 3 });
     const grouped = await (await library("s.xlsx", await xlsx([regions()]))).run("aggregate_table", { group_by: ["Region"], metrics: ["sum:Amount"], filters: [{ column: "Branch", op: "not_contains", value: "total" }] });
     expect(Object.fromEntries((grouped.groups as Array<{ group: { Region: string }; "sum:Amount": number }>).map((group) => [group.group.Region, group["sum:Amount"]]))).toEqual({ North: 150, South: 100 });
     // The grand total, its label alone in its row, is a total row: left out of the metrics and listed (TOOLS-1).
@@ -389,9 +390,14 @@ describe("rows split at 2,000 characters (TOOLS-13)", () => {
     const sheet = ["## Sheet 1: S", "Columns: | A | B |", "Row 1: | Text | Amount |", piece, "| 7 |", "Row 3: | short | 5 |", "Hidden columns: B"].join("\n");
     const joined = await aggregateTable(doc("xlsx", sheet, { wrappedLines: 1 }), { metrics: ["sum:Amount"] });
     expect([joined.rowsRead, joined.groups[0]!.values["sum:Amount"]]).toEqual([2, 12]);
+    // A CSV record's pieces are joined when together they make one record as wide as the header
+    // (review fixes, 0.99.15); a piece that no line completes is left out and counted.
     const first = `1,${"w".repeat(1_997)},`;
-    const csv = ["Id,Text,Amount", first, "10", "2,b,20"].join("\n");
     const meta = { wrappedLines: 1 };
+    const joinedCsv = await aggregateTable(doc("csv", ["Id,Text,Amount", first, "10", "2,b,20"].join("\n"), meta), { metrics: ["sum:Amount"] });
+    expect([joinedCsv.rowsRead, joinedCsv.groups[0]!.values["sum:Amount"], joinedCsv.rows]).toEqual([2, 30, { joinedRows: 1 }]);
+    const cut = `1,${"w".repeat(1_997)} `;
+    const csv = ["Id,Text,Amount", cut, "2,b,20"].join("\n");
     const result = await aggregateTable(doc("csv", csv, meta), { metrics: ["sum:Amount"] });
     expect([result.rowsRead, result.groups[0]!.values["sum:Amount"], result.rows]).toEqual([1, 20, { rowsNotJoined: 1 }]);
     expect(rowsResultFields(result.rows, { format: "csv" } as DocumentMeta)).toEqual({ coverage: { complete: false, rows_not_read: 1, note: "1 row is longer than 2,000 characters, and could not be read whole, so it was left out of these numbers: tell the user so." } });

@@ -274,6 +274,16 @@ export function isSheetLine(text: string): boolean {
     || text.startsWith("AutoFilter: ") || text === "Notes:" || /^Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: /.test(text);
 }
 
+/** The "|" of a `| cell |` row that separate cells (not `\|` inside one). */
+function pipeCount(text: string): number {
+  let count = 0;
+  for (let at = 0; at < text.length; at++) {
+    if (text[at] === "\\" && text[at + 1] === "|") at++;
+    else if (text[at] === "|") count++;
+  }
+  return count;
+}
+
 /** Whether a stored line may be a piece of a line split at 2,000 characters, before its last: as long as one, and cut where `wrapLongLines` cuts. */
 const mayBePiece = (text: string): boolean => text.length === MAX_LINE_CHARACTERS || (text.length > LEAST_PIECE && text.length < MAX_LINE_CHARACTERS && /[ ,;}]$/.test(text));
 
@@ -282,9 +292,12 @@ const mayBePiece = (text: string): boolean => text.length === MAX_LINE_CHARACTER
  * ingest split at 2,000 characters is given to the reader once, joined, at the line it starts on.
  * The pieces are those `DocumentMeta.lineSplits` names (the stored lines that continue a split
  * line), joined as they were cut, with nothing between. When the pieces were too many to record
- * (more than 4,096), a workbook's text tells them by its own lines (`isSheetLine`), and a `| cell |`
- * row by its last "|"; a CSV file's cannot be told, and a record that may have been split is left
- * out and counted (`rowsNotJoined`), so that no row is read in pieces.
+ * (more than 4,096), a workbook's text tells them by its own lines (`isSheetLine`); a `| cell |`
+ * row by its cells, a piece being as long as one and cut where `wrapLongLines` cuts (often right
+ * after a " | "), and the joined row as wide as the rows before it; a CSV record by its fields: a
+ * piece and the lines after it are joined only when together they make one record as wide as the
+ * records before it. A line that may be a piece but cannot be joined so is left out and counted
+ * (`rowsNotJoined`), so that no row is read in pieces; a whole record is never swallowed.
  */
 export class LineJoiner {
   private readonly kind: TableKind;
@@ -294,8 +307,11 @@ export class LineJoiner {
   /** Rows given joined from pieces, and rows left out because their pieces could not be told. */
   private joined = 0;
   private notJoined = 0;
-  /** CSV with unlisted pieces: whether the line before may have been a piece. */
+  /** CSV with unlisted pieces: whether the line before may have been a piece, and with no width known. */
   private inPieces = false;
+  /** Pipes and CSV with unlisted pieces: the cells (fields) of the last whole row read, and a CSV file's separator. */
+  private width: number | undefined;
+  private separator: string | undefined;
 
   constructor(readonly meta: DocumentMeta) {
     this.kind = tableKindOf(meta.format);
@@ -332,25 +348,101 @@ export class LineJoiner {
       if (/^Row \d+(?: \(hidden\))?: /.test(text)) this.held = { text, line, pieces: 1 };
       else read(text, line);
     } else if (this.kind === "pipes") {
-      if (this.held) {
-        this.held.text += text;
-        this.held.pieces++;
-        if (text.trimEnd().endsWith("|") || this.held.pieces >= MAX_PIECES) this.give(read);
-        return;
-      }
-      const trimmed = text.trim();
-      if (trimmed.startsWith("|") && !trimmed.endsWith("|") && mayBePiece(text)) this.held = { text, line, pieces: 1 };
-      else read(text, line);
+      this.pushPipe(text, line, read);
     } else {
-      // A CSV record that may have been split is not read: its pieces are counted as one row.
-      const piece = mayBePiece(text);
+      this.pushCsv(text, line, read);
+    }
+  }
+
+  /** A `| cell |` line, when the pieces were not listed. */
+  private pushPipe(text: string, line: number, read: (text: string, line: number) => void): void {
+    // A piece before the last: as long as one, cut where `wrapLongLines` cuts, and not a whole row
+    // (it ends after a space, often right after a " | ", or without a "|").
+    const notLast = (piece: string) => mayBePiece(piece) && (piece.endsWith(" ") || !piece.trimEnd().endsWith("|"));
+    if (this.held) {
+      this.held.text += text;
+      this.held.pieces++;
+      const wide = this.width !== undefined && pipeCount(this.held.text) > this.width;
+      if (wide || !notLast(text) || this.held.pieces >= MAX_PIECES) {
+        const joined = this.held.text.trim();
+        this.give(read);
+        if (joined.endsWith("|")) this.width = pipeCount(joined);
+      }
+      return;
+    }
+    const trimmed = text.trim();
+    const isRow = trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 1;
+    // As wide as the rows before it: a whole row, however it ends.
+    const whole = isRow && this.width !== undefined && pipeCount(trimmed) >= this.width;
+    if (trimmed.startsWith("|") && !whole && notLast(text)) {
+      this.held = { text, line, pieces: 1 };
+      return;
+    }
+    this.width = isRow ? pipeCount(trimmed) : undefined;
+    read(text, line);
+  }
+
+  /** A CSV line, when the pieces were not listed. */
+  private pushCsv(text: string, line: number, read: (text: string, line: number) => void): void {
+    const piece = mayBePiece(text);
+    const fields = (value: string) => {
+      this.separator ??= value.trim() && splitCsvLine(value, csvSeparator([value])).fields.length > 1 ? csvSeparator([value]) : undefined;
+      return this.separator === undefined ? 1 : splitCsvLine(value, this.separator).fields.length;
+    };
+    const width = this.width;
+    if (width === undefined) {
+      // No record read yet to measure by: a line that may be a piece is left out, with those after it while they may be too.
       if (this.inPieces || piece) {
         if (!this.inPieces) this.notJoined++;
         this.inPieces = piece;
         return;
       }
+      const count = fields(text);
+      if (count > 1) this.width = count;
       read(text, line);
+      return;
     }
+    if (this.held) {
+      const own = fields(text);
+      const joined = this.held.text + text;
+      const together = fields(joined);
+      if (own === width && together !== width) {
+        // A whole record of its own: the line held was no piece of it.
+        this.giveOrDrop(read, width, fields);
+        read(text, line);
+      } else if (together <= width && piece && this.held.pieces < MAX_PIECES) {
+        // A piece in the middle: more may come.
+        this.held.text = joined;
+        this.held.pieces++;
+      } else if (together === width) {
+        // The last piece: one record as wide as those before it.
+        this.held.text = joined;
+        this.held.pieces++;
+        this.give(read);
+      } else {
+        // The line held and this one make no record together: this one is read on its own.
+        this.giveOrDrop(read, width, fields);
+        this.pushCsv(text, line, read);
+      }
+      return;
+    }
+    if (piece && fields(text) <= width) {
+      this.held = { text, line, pieces: 1 };
+      return;
+    }
+    read(text, line);
+  }
+
+  /** The line held that no line after it completes: read when it is a whole record, else left out and counted. */
+  private giveOrDrop(read: (text: string, line: number) => void, width: number, fields: (value: string) => number): void {
+    const held = this.held!;
+    if (fields(held.text) === width) {
+      this.held = undefined;
+      read(held.text, held.line);
+      return;
+    }
+    this.held = undefined;
+    this.notJoined++;
   }
 
   /** Gives `read` the line held, joined, at the line it starts on. */
@@ -364,6 +456,12 @@ export class LineJoiner {
 
   /** At the end of the text: gives `read` a line still held. */
   flush(read: (text: string, line: number) => void): void {
+    if (this.held && this.kind === "csv" && this.unlisted && this.width !== undefined) {
+      const separator = this.separator;
+      const width = this.width;
+      this.giveOrDrop(read, width, (value) => (separator === undefined ? 1 : splitCsvLine(value, separator).fields.length));
+      return;
+    }
     this.give(read);
   }
 

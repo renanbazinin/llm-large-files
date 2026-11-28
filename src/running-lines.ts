@@ -24,14 +24,25 @@ export function isTableRow(line: string): boolean {
 }
 
 /**
+ * A page number as a header or footer writes it: after a word for a page ("Page 3", "p. 3",
+ * "עמוד 3"), with its count ("of 9", "/ 9", "מתוך 9"), or a number and its count ("3 of 9").
+ */
+const PAGE_NUMBER = /(?:\b(?:page|pg|p)\.?\s*|(?:עמוד|עמ['׳]?|דף)\s*)\p{Nd}+(?:\s*(?:of|from|\/|-|מתוך)\s*\p{Nd}+)?|\p{Nd}+\s*(?:of|מתוך)\s*\p{Nd}+/giu;
+/** A line of a number alone, with dashes, slashes or brackets around it: "3", "- 3 -", "3/9", "(3)". */
+const NUMBER_ALONE = /^[\p{Nd}\s\-–—/.()[\]|]+$/u;
+
+/**
  * A line as running lines are compared: its spaces made one, its marks of direction left out, and
- * each run of digits made "#", so that "Page 1 of 2" and "Page 2 of 2" are the same line. Undefined
- * for a blank line, a table row, or a line too long to be a header or footer.
+ * its page numbers made "#" (`PAGE_NUMBER`, or a line that is a number alone), so that "Page 1 of
+ * 2" and "Page 2 of 2" are the same line. Every other digit stays: "Sales 2023" is not "Sales
+ * 2024", nor "Invoice No. 1001" "Invoice No. 1002" (since 0.99.15's review). Undefined for a blank
+ * line, a table row, or a line too long to be a header or footer.
  */
 export function runningKey(line: string): string | undefined {
   const key = line.replace(DIRECTION_MARKS, "").replace(/\s+/g, " ").trim();
   if (!key || key.length > LONGEST_RUNNING_LINE || isTableRow(key)) return undefined;
-  return key.replace(/\p{Nd}+/gu, "#");
+  if (NUMBER_ALONE.test(key)) return key.replace(/\p{Nd}+/gu, "#");
+  return key.replace(PAGE_NUMBER, (found) => found.replace(/\p{Nd}+/gu, "#"));
 }
 
 /** The indexes of the lines of a page's text at its edges: the first and the last `EDGE_LINES` that are not blank. */
@@ -46,7 +57,7 @@ export function edgeLines(lines: readonly string[]): number[] {
 
 /**
  * The running lines of a document's pages, each page given as the lines of its text. Only lines at
- * the edges of the pages are compared (`edgeLines`), with their digits left out (`runningKey`).
+ * the edges of the pages are compared (`edgeLines`), with their page numbers left out (`runningKey`).
  */
 export class RunningLines {
   /** The pages (from 0) whose edges hold each key. */
@@ -65,7 +76,7 @@ export class RunningLines {
   }
 
   /**
-   * Whether a line of page `page` (from 0) is found at the edge of another page, digits aside: the
+   * Whether a line of page `page` (from 0) is found at the edge of another page, page numbers aside: the
    * test for a line that stands between two parts of a table (TOOLS-7). A heading of one page is
    * not; a page footer that says "Page 1 of 2" is, as page 2's says "Page 2 of 2".
    */
