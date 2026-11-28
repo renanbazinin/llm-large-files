@@ -794,8 +794,6 @@ const COUNT_LATER_MS = 5_000;
 const MAX_NOTES = 10_000;
 /** The cells a sheet's merged ranges may fill, at most, all ranges together. */
 const MAX_FILL_STEPS = 4_000_000;
-/** The most UTF-8 bytes one UTF-16 code unit of text takes (3, for a character of the basic plane). */
-const MAX_UTF8_PER_CHARACTER = 3;
 /** A merged label longer than this is not written again in the rows its range covers: a paragraph, not a label. */
 const MAX_FILLED_LABEL = 1_000;
 
@@ -1161,12 +1159,11 @@ export const xlsx: Extractor = async (bytes, input) => {
   if (workbook.sheets.length === 0) throw new Error("This XLSX does not contain any sheets with cells.");
   // A part that says it unpacks to more than is read from one file is refused before any of it is
   // unpacked (TXT-6): its size is named, and nothing is read for seconds first. The directory gives
-  // UTF-8 bytes and the limit counts characters, of which there are at least a third as many: only
-  // a part that must be past the limit, whatever its text, is refused here; the others are read,
-  // and stop softly where the limit is reached.
+  // UTF-8 bytes and the limit counts characters: a part of Hebrew text declared a little over the
+  // limit is refused too, as the spec of TXT-6 asks (a 200 MB part over the 128 MB is refused).
   for (const part of [workbook.sharedStrings, ...workbook.sheets.map((sheet) => sheet.part)]) {
     const declared = part ? read.declaredSize(part) : undefined;
-    if (declared !== undefined && declared > read.unpackLimit * MAX_UTF8_PER_CHARACTER) {
+    if (declared !== undefined && declared > read.unpackLimit) {
       throw new Error(`This XLSX has a part that unpacks to ${megabytes(declared)} of XML, more than the ${megabytes(read.unpackLimit)} read from ${read.unpackLimit < MAX_OFFICE_XML ? "a file of its size" : "one file"}. Save the sheet you need as CSV, or split the workbook, and attach that.`);
     }
   }

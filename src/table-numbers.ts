@@ -75,7 +75,15 @@ export function readNumber(raw: string): NumberReading | undefined {
   return reading;
 }
 
+/** Digits, with a minus before them and a point inside them: most cells of a table, read without the patterns below. */
+const PLAIN_NUMBER = /^-?\d+(?:\.(\d+))?$/;
+
 function readNumberOnce(raw: string): NumberReading | undefined {
+  const plain = raw.length <= 20 ? PLAIN_NUMBER.exec(raw) : null;
+  if (plain) {
+    const value = Number(raw);
+    return Number.isFinite(value) ? { value, decimals: plain[1]?.length ?? 0 } : undefined;
+  }
   let text = withoutMarks(raw).trim();
   if (!text || text.length > 64) return undefined;
   text = text.replace(MINUS_SIGNS, "-");
@@ -358,7 +366,7 @@ export class MetricNumbers {
       }
       // Cells with "%" are read in percent points, plain cells as they are: a sum of both mixes units.
       const counts = this.percent.get(name);
-      if (withoutMarks(raw).trimEnd().endsWith("%")) {
+      if (raw.includes("%") && withoutMarks(raw).trimEnd().endsWith("%")) {
         if (counts) counts.percent++;
         else this.percent.set(name, { percent: 1, plain: this.plain.get(name) ?? 0 });
       } else if (counts) {
@@ -366,7 +374,7 @@ export class MetricNumbers {
       } else {
         this.plain.set(name, (this.plain.get(name) ?? 0) + 1);
       }
-    } else if (withoutMarks(raw).trimEnd().endsWith("%") && !this.percent.has(name)) {
+    } else if (raw.includes("%") && withoutMarks(raw).trimEnd().endsWith("%") && !this.percent.has(name)) {
       this.percent.set(name, { percent: 1, plain: 0 });
     }
     return reading.value;

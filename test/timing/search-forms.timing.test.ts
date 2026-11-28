@@ -21,4 +21,19 @@ describe("a number searched for in its written forms", () => {
     // 4 to 6 times on an idle machine: 60 leaves room for a busy one, and fails a scan that is not linear.
     expect(number.ms).toBeLessThan(Math.max(60 * word.ms, 50));
   });
+
+  it("reads a long CSV line with a quote in time linear in its length (review fixes, 0.99.15)", async () => {
+    // 1,560 lines of 1,923 characters, a quoted name and 80 amounts of 500 each: every comma next to
+    // the anchor once looked back over the whole line for its quotes.
+    const amounts = Array.from({ length: 480 }, () => "500").join(",");
+    const quoted = new SearchableDocument({ meta: { id: "doc_q", name: "q.csv", format: "csv" } as never, text: Array.from({ length: 1_560 }, () => `"x",${amounts}`).join("\n") });
+    const plain = new SearchableDocument({ meta: { id: "doc_p", name: "p.csv", format: "csv" } as never, text: Array.from({ length: 1_560 }, () => `x,${amounts}`).join("\n") });
+    grep(quoted, "1,500", { maxResults: 5, contextLines: 0, csvSeparator: "," });
+    grep(plain, "1,500", { maxResults: 5, contextLines: 0, csvSeparator: "," });
+    const withQuotes = await timed(() => grep(quoted, "1,500", { maxResults: 5, contextLines: 0, csvSeparator: "," }));
+    const without = await timed(() => grep(plain, "1,500", { maxResults: 5, contextLines: 0, csvSeparator: "," }));
+    expect(withQuotes.value.stoppedEarly).toBe(false);
+    // About the same on an idle machine; quadratic, it was 80 times as long.
+    expect(withQuotes.ms).toBeLessThan(Math.max(8 * without.ms, 300));
+  });
 });

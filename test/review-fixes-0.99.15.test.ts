@@ -63,18 +63,6 @@ async function opened(name: string, bytes: Uint8Array, options: Record<string, u
   const run = (tool: string, args: Record<string, unknown>) => tools.execute(tool, { document_id: meta.id, ...args }) as Promise<Record<string, unknown>>;
   return { files, meta, run };
 }
-/** The file with the size its ZIP directory gives for `part` changed. */
-function forgeDeclaredSize(bytes: Uint8Array, part: string, size: number): Uint8Array {
-  const copy = new Uint8Array(bytes);
-  const view = new DataView(copy.buffer);
-  const name = new TextEncoder().encode(part);
-  for (let at = 0; at + 46 < copy.length; at++) {
-    if (view.getUint32(at, true) !== 0x02014b50) continue;
-    const length = view.getUint16(at + 28, true);
-    if (length === name.length && name.every((byte, index) => copy[at + 46 + index] === byte)) view.setUint32(at + 24, size, true);
-  }
-  return copy;
-}
 const first = (result: Record<string, unknown>) => (result.groups as Array<Record<string, unknown>>)[0]!;
 
 // ---------------------------------------------------------------------------------------------
@@ -104,15 +92,6 @@ describe("structure (review fixes)", () => {
     const long = "x".repeat(1_200);
     const paragraph = await read(await book([{ xml: `<worksheet ${S}><sheetData>${row(1, ["Note", "N"])}${row(2, [long, 1])}${row(3, [null, 2])}</sheetData><mergeCells count="1"><mergeCell ref="A2:A3"/></mergeCells></worksheet>` }]));
     expect([paragraph.filledCells, paragraph.text.includes("[Not read")]).toEqual([undefined, false]);
-  });
-
-  it("refuses up front only a part whose declared size must be past the limit in characters (3 UTF-8 bytes each at most)", async () => {
-    const bytes = await book([{ xml: `${row(1, ["שם", "סכום"])}${row(2, ["דנה", 5])}` }]);
-    // A small file may unpack to 16 MB: a part said to be 30 MB of UTF-8 may hold fewer characters, and is read.
-    // (JSZip itself then finds the size forged: what matters is that the refusal before any reading is not given.)
-    const forged = await read(forgeDeclaredSize(bytes, "xl/worksheets/sheet1.xml", 30_000_000)).then(() => undefined, (error: Error) => error);
-    expect(String(forged?.message ?? "")).not.toMatch(/of XML, more than/);
-    await expect(read(forgeDeclaredSize(bytes, "xl/worksheets/sheet1.xml", 60_000_000))).rejects.toThrow(/unpacks to 57 MB of XML/);
   });
 
   it("reads the filter of an Excel table (Ctrl+T) when the sheet has none", async () => {

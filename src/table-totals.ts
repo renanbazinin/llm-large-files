@@ -178,6 +178,12 @@ function toleranceOf(raw: string, value: number): number {
   return 0.5 * 10 ** -decimals + Math.abs(value) * 1e-12;
 }
 
+/** Whether a cell starts with a digit, after white space and direction marks. */
+const startsWithDigit = (cell: string): boolean => {
+  const code = cell.charCodeAt(0);
+  if (code >= 48 && code <= 57) return true;
+  return (code === 32 || code === 9 || code === 0x200e || code === 0x200f || code === 0x061c || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069)) && /^[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]*\d/.test(cell);
+};
 /** A date as a cell writes it, which a total row may repeat before its label: 31/01/2026, 2026-01-31. */
 const DATE_LIKE = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$/;
 /** A column header that names row numbers or identifiers: its numbers are never sums. */
@@ -221,8 +227,9 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
   const sums: ColumnSums[] = Array.from({ length: width }, () => ({ segment: 0, segmentCount: 0, all: 0, allCount: 0, subtotals: 0, subtotalCount: 0 }));
   // What the rows of the table add up to, in the columns summed, for the printed total check.
   const rowsAddTo = new Map(sumColumns.map((column) => [column, new NumberSum()]));
-  // The same, of the rows Excel shows: SUBTOTAL 101-111 (an Excel table's totals row) adds only them.
-  const visibleAddTo = new Map(sumColumns.map((column) => [column, new NumberSum()]));
+  // What the hidden rows add to: SUBTOTAL 101-111 (an Excel table's totals row) adds only the rows
+  // Excel shows, all of them less these. Most tables have no hidden row, and add nothing here.
+  const hiddenAddTo = new Map(sumColumns.map((column) => [column, new NumberSum()]));
   let hiddenRows = 0;
   /** The cells of the row above as the table gives them, for a list of filled cells cut short. */
   let above: readonly string[] | undefined;
@@ -295,7 +302,7 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
       if (skipped(textNumbers, row.line, column) || skipped(formulaZeros, row.line, column)) continue;
       if (!average) {
         summed?.add(value, raw);
-        if (summed && !row.hidden) visibleAddTo.get(column)!.add(value, raw);
+        if (summed && row.hidden) hiddenAddTo.get(column)!.add(value, raw);
       }
       if (average || cell === "") continue;
       const sum = sums[column]!;
@@ -387,21 +394,20 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
     // A total row may repeat a year or a date before its label (2024 | סה"כ | 300): the label is
     // then the first cell after them that is neither, and needs an exact label or a sum match.
     let shifted = false;
-    if (!label) {
-      const lead = cells[labelColumn]!.trim();
-      if (numberOf(lead) !== undefined || DATE_LIKE.test(lead)) {
-        const at = cells.findIndex((cell, column) => {
-          const text = cell.trim();
-          return column > labelColumn && text !== "" && numberOf(text) === undefined && !DATE_LIKE.test(text);
-        });
-        // Not after a row number or an id: a data row "1001 | Total Energies" is a supplier.
-        const afterId = at !== -1 && cells.slice(0, at).some((cell, column) => cell.trim() !== "" && isId(column));
-        const found = at === -1 || afterId ? undefined : totalLabelOf(cells[at]!.trim());
-        if (found) {
-          labelColumn = at;
-          label = found;
-          shifted = true;
-        }
+    if (!label && startsWithDigit(cells[labelColumn]!)) {
+      // The first cell after the lead that does not start with a digit: the label, if any. Told
+      // cheaply first (most rows hold no total word), and checked further only when it is one.
+      let at = labelColumn + 1;
+      while (at < cells.length && (cells[at]!.trim() === "" || startsWithDigit(cells[at]!))) at++;
+      const found = at < cells.length ? totalLabelOf(cells[at]!.trim()) : undefined;
+      const leads = found ? cells.slice(labelColumn, at).filter((cell) => cell.trim() !== "") : [];
+      // Numbers or dates before it, and not a row number or an id: a data row "1001 | Total Energies" is a supplier.
+      const plain = leads.every((cell) => numberOf(cell.trim()) !== undefined || DATE_LIKE.test(cell.trim()));
+      const afterId = cells.slice(labelColumn, at).some((cell, offset) => cell.trim() !== "" && isId(labelColumn + offset));
+      if (found && plain && !afterId) {
+        labelColumn = at;
+        label = found;
+        shifted = true;
       }
     }
     const labelText = cells[labelColumn]!.trim();
@@ -499,7 +505,8 @@ export function createTotalsClassifier(input: TotalsInput): TotalsClassifier {
         const over = input.filtered ? "all rows of the table, before the filters" : undefined;
         // Excel's SUBTOTAL 101-111 (an Excel table's totals row) adds only the rows it shows.
         if (!near(added) && hiddenRows > 0) {
-          const visible = visibleAddTo.get(column)!.sum();
+          const hidden = hiddenAddTo.get(column)!.sum();
+          const visible = added === null ? null : hidden === null ? added : tidy(added - hidden);
           if (near(visible)) return [{ column: input.header[column]!, line: last.line, printed: tidy(last.printed), rows_add_to: visible, match: true, over: over ? `the rows Excel shows of ${over}` : "the rows Excel shows, without the hidden ones" }];
         }
         return [{ column: input.header[column]!, line: last.line, printed: tidy(last.printed), rows_add_to: added, match: near(added), ...(over ? { over } : {}) }];
