@@ -314,6 +314,28 @@ class ColumnEvidence {
 /** Where a column's order came from (`basis` of the report). */
 export type DateBasis = "column" | "table" | "file" | "fallback" | "forced" | "argument";
 
+/**
+ * The order a column's proofs decide (decision 7): the order most of them show, `both` when there
+ * are as many of each (a tie), undefined when there is none.
+ */
+type Lean = DateOrder | "both";
+function leanOf(day: number, month: number): Lean | undefined {
+  if (day > 0 && month > 0) return day === month ? "both" : day > month ? "day-first" : "month-first";
+  if (day > 0) return "day-first";
+  return month > 0 ? "month-first" : undefined;
+}
+
+/**
+ * A column that may lend its order to a column with no proof (decisions 34 and 41): another date
+ * column of the table, a column of another table of the file (`table`, its number), or a
+ * workbook's custom date formats (`formats`). It lends the order it decided, not its cells; its
+ * proof cells are counted for `borrow_conflict`.
+ */
+type Lender = { lean: Lean; day: number; month: number; table?: number; formats?: true };
+
+/** What the file's other tables prove: proof cells by table number and column, and what a table is called. */
+type FileEvidence = { tables: Map<number, Map<number, { day: number; month: number }>>; noun: "table" | "sheet" };
+
 /** The order decided for a column. */
 type Decision = {
   order: DateOrder | "conflict";
@@ -323,8 +345,13 @@ type Decision = {
   assumed: boolean;
   /** A conflict with as many proofs of each order: ambiguous values read by the fallback. */
   tie?: boolean;
-  /** Proofs of opposite orders in the other date columns of the table, or in the rest of the file: none borrowed. */
+  /** Columns that decide opposite orders among the other date columns of the table, or in the rest of the file: none borrowed. */
   borrowConflict?: { from: "table" | "file"; day: number; month: number };
+  /**
+   * An order borrowed from the table while other tables of the file (by number), or a workbook's
+   * custom date formats, decide the opposite order: the table's order is kept (decision 40).
+   */
+  fileDisagrees?: { order: DateOrder; tables: number[]; formats: boolean; noun: "table" | "sheet" };
   /** With an order given (`forced`, `argument`): the order cells that fit only the other order were not read in. */
   strict?: DateOrder;
 };
@@ -355,6 +382,7 @@ export type DateColumnReport = {
   assumed: boolean;
   tie?: true;
   borrow_conflict?: { from: "table" | "file"; day_first_cells: number; month_first_cells: number };
+  file_disagrees?: { order: DateOrder; tables: number[]; date_formats?: true };
   two_digit_years?: number;
   values_not_dates?: { cells: number; lines: number[] };
 };
@@ -394,9 +422,12 @@ const other = (order: DateOrder): DateOrder => (order === "day-first" ? "month-f
  * 2. the column's own proof (`basis: "column"`). Proofs of both orders: `order: "conflict"`, each
  *    proof cell read the only way it fits, and the ambiguous ones by the order most proofs show
  *    (decision 7); as many of each: by the fallback (`tie`);
- * 3. else what the other date columns of the table prove (`basis: "table"`), else what the rest of
- *    the file proves, its other tables and a workbook's custom date formats (`basis: "file"`). When
- *    those prove opposite orders, none is borrowed: the fallback, with `borrow_conflict`;
+ * 3. else the order the other date columns of the table decide (`basis: "table"`), else the order
+ *    the columns of the file's other tables and a workbook's custom date formats decide (`basis:
+ *    "file"`). Each lends the order it decided by majority, so one typo cell does not stop it
+ *    (decision 41). When two of them decide opposite orders, or one has as many proofs of each,
+ *    none is borrowed: the fallback, with `borrow_conflict`. An order borrowed from the table is
+ *    kept when other tables of the file decide the opposite order, with `file_disagrees` (decision 40);
  * 4. else the fallback (`LargeFilesOptions.dateOrder`, day first by default), `assumed: true`.
  * The first pass reads ambiguous values in the order given, else the fallback; a second pass, never
  * a third, rereads them when a column used decides otherwise. New in 0.99.15.
@@ -405,7 +436,7 @@ export class TableDates {
   /** What each column proves, by its index: shared with a second pass, which counts nothing again. */
   private readonly columns: Array<ColumnEvidence | undefined>;
   /** What the rest of the file proves: its other tables, and a workbook's custom date formats. */
-  private readonly file: { day: number; month: number };
+  private readonly file: FileEvidence;
   private readonly decisions: Map<number, Decision>;
   /** Filter values read, by column and value. */
   private readonly values = new Map<string, DateReading | null>();
@@ -415,7 +446,7 @@ export class TableDates {
 
   constructor(readonly settings: DateSettings, readonly previous?: TableDates) {
     this.columns = previous ? previous.columns : [];
-    this.file = previous ? previous.file : { day: 0, month: 0 };
+    this.file = previous ? previous.file : { tables: new Map(), noun: "table" };
     this.decisions = previous ? previous.decisions : new Map();
   }
 
@@ -438,9 +469,10 @@ export class TableDates {
    * The hook that sees the rows of the file's other tables, for a first pass of a request that may
    * use dates in a file of more than one table; undefined otherwise.
    */
-  fileHook(request: AggregateRequest, kind: TableKind): ((text: string) => void) | undefined {
+  fileHook(request: AggregateRequest, kind: TableKind): ((text: string, table: number) => void) | undefined {
     if (this.previous || kind === "csv" || !TableDates.mayUse(request)) return undefined;
-    return (text) => this.fileLine(text);
+    this.file.noun = kind === "sheets" ? "sheet" : "table";
+    return (text, table) => this.fileLine(text, table);
   }
 
   /** Told, once the header is known, what the request does with the columns that may be dates. */
@@ -478,19 +510,24 @@ export class TableDates {
   }
 
   /**
-   * Sees a row of another table of the file: the dates it holds that fit only one order. Only a
-   * cell that is wholly a date counts, with a year of 4 digits: a date inside a code, or a version
-   * number such as 2.14.10, proves nothing.
+   * Sees a row of another table of the file (`table`, its number): the dates it holds that fit only
+   * one order, counted by column. Only a cell that is wholly a date counts, with a year of 4 digits:
+   * a date inside a code, or a version number such as 2.14.10, proves nothing.
    */
-  fileLine(text: string): void {
+  fileLine(text: string, table = 0): void {
     if (this.previous) return;
     DATE_IN_TEXT.lastIndex = 0;
     if (!DATE_IN_TEXT.test(text)) return;
-    for (const cell of text.replace(/^Row \d+(?: \(hidden\))?: /, "").split("|")) {
-      const reading = readDate(cell.trim());
-      if (!reading || reading.twoDigitYear) continue;
-      if (reading.kind === "day") this.file.day++;
-      else if (reading.kind === "month") this.file.month++;
+    const cells = text.replace(/^Row \d+(?: \(hidden\))?: /, "").split("|");
+    for (let index = 0; index < cells.length; index++) {
+      const reading = readDate(cells[index]!.trim());
+      if (!reading || reading.twoDigitYear || (reading.kind !== "day" && reading.kind !== "month")) continue;
+      let columns = this.file.tables.get(table);
+      if (!columns) this.file.tables.set(table, columns = new Map());
+      let tally = columns.get(index);
+      if (!tally) columns.set(index, tally = { day: 0, month: 0 });
+      if (reading.kind === "day") tally.day++;
+      else tally.month++;
     }
   }
 
@@ -521,34 +558,63 @@ export class TableDates {
     const own = this.columns[column];
     const day = own?.day ?? 0;
     const month = own?.month ?? 0;
-    if (day > 0 && month > 0) {
-      if (day === month) return { order: "conflict", readAs: fallback, basis: "fallback", assumed: true, tie: true };
-      return { order: "conflict", readAs: day > month ? "day-first" : "month-first", basis: "column", assumed: false };
-    }
-    if (day > 0) return { order: "day-first", readAs: "day-first", basis: "column", assumed: false };
-    if (month > 0) return { order: "month-first", readAs: "month-first", basis: "column", assumed: false };
-    // No proof of its own: what the other date columns of the table prove, else the rest of the file.
-    let tableDay = 0;
-    let tableMonth = 0;
-    this.columns.forEach((evidence, index) => {
-      // Only the table's other date columns lend: not a column of version numbers or codes.
-      if (!evidence || index === column || !evidence.lends) return;
-      tableDay += evidence.day;
-      tableMonth += evidence.month;
-    });
-    const borrowed = this.borrow("table", tableDay, tableMonth) ?? this.borrow("file", this.file.day + (this.settings.formats?.dayFirst ?? 0), this.file.month + (this.settings.formats?.monthFirst ?? 0));
-    return borrowed ?? { order: fallback, readAs: fallback, basis: "fallback", assumed: true };
+    const lean = leanOf(day, month);
+    if (lean === "both") return { order: "conflict", readAs: fallback, basis: "fallback", assumed: true, tie: true };
+    if (lean) return { order: day > 0 && month > 0 ? "conflict" : lean, readAs: lean, basis: "column", assumed: false };
+    // No proof of its own: the order the other date columns of the table decide, else the rest of the file's.
+    const table = this.borrow("table", this.tableLenders(column));
+    if (!table) return this.borrow("file", this.fileLenders()) ?? { order: fallback, readAs: fallback, basis: "fallback", assumed: true };
+    if (table.borrowConflict) return table;
+    // The table wins over the file (decision 40), flagged when the file decides the opposite order.
+    const opposite = other(table.readAs);
+    const against = this.fileLenders().filter((lender) => lender.lean === opposite);
+    if (against.length === 0) return table;
+    const tables = [...new Set(against.flatMap((lender) => (lender.table === undefined ? [] : [lender.table])))].sort((a, b) => a - b);
+    return { ...table, fileDisagrees: { order: opposite, tables, formats: against.some((lender) => lender.formats), noun: this.file.noun } };
   }
 
-  /** The order proofs elsewhere lend, undefined when they prove none, or the fallback when they prove both (guardrail 2). */
-  private borrow(from: "table" | "file", day: number, month: number): Decision | undefined {
-    if (day > 0 && month > 0) {
+  /** The table's other date columns, with the order each decided: not a column of version numbers or codes. */
+  private tableLenders(column: number): Lender[] {
+    const lenders: Lender[] = [];
+    this.columns.forEach((evidence, index) => {
+      if (!evidence || index === column || !evidence.lends) return;
+      const lean = leanOf(evidence.day, evidence.month);
+      if (lean) lenders.push({ lean, day: evidence.day, month: evidence.month });
+    });
+    return lenders;
+  }
+
+  /** The columns of the file's other tables, and a workbook's custom date formats, with the order each decided. */
+  private fileLenders(): Lender[] {
+    const lenders: Lender[] = [];
+    for (const [table, columns] of this.file.tables) {
+      for (const { day, month } of columns.values()) {
+        const lean = leanOf(day, month);
+        if (lean) lenders.push({ lean, day, month, table });
+      }
+    }
+    const formats = this.settings.formats;
+    const lean = formats ? leanOf(formats.dayFirst, formats.monthFirst) : undefined;
+    if (formats && lean) lenders.push({ lean, day: formats.dayFirst, month: formats.monthFirst, formats: true });
+    return lenders;
+  }
+
+  /**
+   * The order lenders lend: undefined when none decided one; the fallback, flagged, when two decide
+   * opposite orders or one has as many proofs of each (guardrail 2, decision 41).
+   */
+  private borrow(from: "table" | "file", lenders: Lender[]): Decision | undefined {
+    if (lenders.length === 0) return undefined;
+    const leans = new Set(lenders.map((lender) => lender.lean));
+    const [lean] = leans;
+    if (leans.size > 1 || lean === "both") {
       const fallback = this.settings.fallback;
+      const day = lenders.reduce((sum, lender) => sum + lender.day, 0);
+      const month = lenders.reduce((sum, lender) => sum + lender.month, 0);
       return { order: fallback, readAs: fallback, basis: "fallback", assumed: true, borrowConflict: { from, day, month } };
     }
-    if (day > 0) return { order: "day-first", readAs: "day-first", basis: from, assumed: false };
-    if (month > 0) return { order: "month-first", readAs: "month-first", basis: from, assumed: false };
-    return undefined;
+    const order = lean as DateOrder;
+    return { order, readAs: order, basis: from, assumed: false };
   }
 
   /** A cell of a column read as a date in this pass: its seconds and whether it has a time, or undefined. */
@@ -701,6 +767,7 @@ export class TableDates {
         assumed: decision.assumed,
         ...(decision.tie ? { tie: true as const } : {}),
         ...(decision.borrowConflict ? { borrow_conflict: { from: decision.borrowConflict.from, day_first_cells: decision.borrowConflict.day, month_first_cells: decision.borrowConflict.month } } : {}),
+        ...(decision.fileDisagrees ? { file_disagrees: { order: decision.fileDisagrees.order, tables: decision.fileDisagrees.tables, ...(decision.fileDisagrees.formats ? { date_formats: true as const } : {}) } } : {}),
         ...(evidence.twoDigitYears > 0 ? { two_digit_years: evidence.twoDigitYears } : {}),
         ...(misfits && misfits.cells > 0 ? { values_not_dates: misfits } : {}),
       };
@@ -767,7 +834,11 @@ function noteOf(name: string, decision: Decision, evidence: ColumnEvidence): str
   return sentences.length > 0 ? sentences.join(" ") : undefined;
 }
 
-/** The sentence of a column whose order was assumed, is in conflict, or was given with proofs that do not fit it; undefined otherwise. */
+/**
+ * The sentence of a column whose order was assumed, is in conflict, was given with proofs that do
+ * not fit it, or was borrowed from the table while other tables of the file decide the opposite
+ * order (decision 40: table numbers only, no cell text); undefined otherwise.
+ */
 function orderNote(column: string, decision: Decision, evidence: ColumnEvidence): string | undefined {
   if (decision.strict) {
     // The proofs of the other order are no dates; the YY-MM-DD cells have their own sentence.
@@ -783,12 +854,24 @@ function orderNote(column: string, decision: Decision, evidence: ColumnEvidence)
     if (evidence.both === 0) return undefined;
     return `Column ${column} has as many cells that fit only day/month as only month/day (${evidence.day} each), so the ${evidence.both} that fit both were read ${words(decision.readAs)}, the default; say so in your answer if it depends on them.`;
   }
+  if (decision.fileDisagrees && evidence.both > 0) {
+    const { order, tables, formats, noun } = decision.fileDisagrees;
+    const said = `${words(order)}; if the answer depends on these dates, say so.`;
+    const most = tables.length > 0 ? `most dates of ${noun}${tables.length === 1 ? "" : "s"} ${listOf(tables.map(String))} of this file that show the order` : undefined;
+    const disagree = most && formats ? `${most}, and the workbook's date formats, are ${said}` : most ? `${most} are ${said}` : `the workbook's date formats are ${said}`;
+    return `Column ${column} was read ${words(decision.readAs)}, as the other date columns of this table prove, but ${disagree}`;
+  }
   if (!decision.assumed || evidence.both === 0) return undefined;
   if (decision.borrowConflict) {
     const where = decision.borrowConflict.from === "table" ? "the other date columns of this table" : "the other dates of this file";
     return `No cell of ${column} shows whether it is day/month or month/day, and ${where} prove both orders, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
   }
   return `No date of ${column} or of this file shows whether it is day/month or month/day, so its dates were read ${words(decision.readAs)}, the default; if the file uses ${words(other(decision.readAs))} dates, these dates are wrong: say so in your answer.`;
+}
+
+/** Items joined as a sentence lists them: "2", "2 and 4", "2, 3 and 4". */
+function listOf(items: string[]): string {
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 /**
@@ -803,7 +886,7 @@ function yearFirstNote(column: string, decision: Decision, evidence: ColumnEvide
   if (decision.strict === "month-first") {
     return `${subject}: ${cells === 1 ? "it does" : "they do"} not fit the month/day order given, so ${cells === 1 ? "it was not read as a date" : "they were not read as dates"} (values_not_dates); if the file writes the year first, these dates are missing: say so in your answer.`;
   }
-  return `${subject}: ${cells === 1 ? "it was" : "they were"} read day, month, year, and prove no order; if the file writes the year first, these dates are wrong: say so in your answer.`;
+  return `${subject}: ${cells === 1 ? "it was" : "they were"} read day, month, year, and ${cells === 1 ? "proves" : "prove"} no order; if the file writes the year first, these dates are wrong: say so in your answer.`;
 }
 
 /** The fields of the tool's result that say how the dates of the table were read (`TableDates.report`): none for a table with no such dates. */
