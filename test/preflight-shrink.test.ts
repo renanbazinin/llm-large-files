@@ -42,7 +42,9 @@ const windowOf = (window: number, events: AskEvent[], then: Parameters<typeof fa
 async function ask(files: LargeFiles, documentIds: string[], messages: ChatMessage[], contextTokens: number, script: (events: AskEvent[]) => Parameters<typeof fakeModel>[0], appendOnly = false, units?: Units) {
   const events: AskEvent[] = [];
   const model = fakeModel(script(events), appendOnly ? { appendOnly: true } : {});
-  const result = await askWithFiles({ files, model, documentIds, messages, budget: budget(contextTokens), onEvent: (event) => events.push(event), ...(units ? { [UNITS]: units } : {}) } as Parameters<typeof askWithFiles>[0]);
+  // "send": the stored rounds of a file left out of documentIds go as they were stored (0.99.17
+  // makes them removed stand-ins by default, E11), so that the shrink is what is looked at.
+  const result = await askWithFiles({ files, model, documentIds, messages, budget: budget(contextTokens), onEvent: (event) => events.push(event), history: { unplanned: "send" }, ...(units ? { [UNITS]: units } : {}) } as Parameters<typeof askWithFiles>[0]);
   return { model, result, events };
 }
 

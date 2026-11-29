@@ -182,7 +182,8 @@ function isWorkbookResult(result: ToolResult): boolean {
  */
 export function rePresentStoredResult(result: ToolResult, call: Pick<ToolCall, "name">): ToolResult | "unknown" {
   if (result === null || typeof result !== "object" || Array.isArray(result)) return result;
-  if (typeof result.error === "string" || result.dropped === true || call.name === TOOL_NAMES.analyze || call.name === TOOL_NAMES.view) return result;
+  // The removed stand-in of 0.99.17 (E11) is a stand-in too.
+  if (typeof result.error === "string" || result.dropped === true || result.removed === true || call.name === TOOL_NAMES.analyze || call.name === TOOL_NAMES.view) return result;
   if (!isWorkbookResult(result)) return result;
   let changed = false;
   let unknown = false;

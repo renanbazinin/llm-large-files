@@ -56,6 +56,8 @@
 //                    into each run (`closeAfter`). Live only in practice: a replay of such a run needs
 //                    its own recording.
 //   EVAL_SIZE_LIMIT  The size mode's gate, in percent (3 by default).
+//   EVAL_GUIDE_HISTORY  "on": every case's history is built the chatbot guide's way (0.99.17, E30),
+//                    as the cases with `guideHistory` have it. To name the cassettes a unit changes.
 //   GEMINI_API_KEY   For record and live. Never written: cassettes hold no key.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -93,6 +95,8 @@ const questionInputTokens = env.EVAL_QUESTION_INPUT_TOKENS ? Number(env.EVAL_QUE
 /** The units every case runs with, when EVAL_UNITS_OFF names them; else each case's default (`RunCaseOptions.units`). */
 const units = env.EVAL_UNITS_OFF !== undefined && env.EVAL_UNITS_OFF !== "" ? unitsOff(env.EVAL_UNITS_OFF) : undefined;
 const closeAfter = env.EVAL_CLOSE_AFTER ? Number(env.EVAL_CLOSE_AFTER) : undefined;
+if (env.EVAL_GUIDE_HISTORY !== undefined && !["on", "off", ""].includes(env.EVAL_GUIDE_HISTORY)) throw new Error(`EVAL_GUIDE_HISTORY must be "on" or "off", and is "${env.EVAL_GUIDE_HISTORY}".`);
+const guideHistory = env.EVAL_GUIDE_HISTORY === "on";
 if (closeAfter !== undefined && !(Number.isInteger(closeAfter) && closeAfter >= 1)) throw new Error(`EVAL_CLOSE_AFTER must be a whole number from 1, and is "${env.EVAL_CLOSE_AFTER}".`);
 const sizeLimit = env.EVAL_SIZE_LIMIT ? Number(env.EVAL_SIZE_LIMIT) : 3;
 
@@ -133,7 +137,7 @@ const line = (run: CaseRun) => {
 /** One lenient replay of a case with these units: its requests sized, its calls and errors. */
 async function armRun(model: string, evalCase: (typeof allCases)[number], given: Units): Promise<ArmRun> {
   const requests: SizedRequest[] = [];
-  const run = await runCase({ mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, units: given, onRequest: ({ body, bytes, hash }) => requests.push({ ...sizeOf(body, bytes), hash }) });
+  const run = await runCase({ mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, units: given, ...(guideHistory ? { guideHistory } : {}), onRequest: ({ body, bytes, hash }) => requests.push({ ...sizeOf(body, bytes), hash }) });
   const recorded = readdirSync(path.join(CASSETTES, model, evalCase.id)).flatMap((name) => /^\d+-([0-9a-f]+)\.json$/.exec(name)?.[1] ?? []);
   // A request's hash is the cassette's (`requestHash` of the normalized request), so the control's are compared with the recorded ones.
   return { model, case: evalCase.id, requests, calls: run.questions.flatMap((question) => question.calls ?? []), errors: [...(run.replayProblems ?? []), ...run.questions.flatMap((question) => (question.error ? [question.error] : []))], recorded };
@@ -191,6 +195,7 @@ for (const model of lenient ? [] : models) {
             ...(mode === "recheck" ? { rewriteFacts: true } : {}),
             ...(units ? { units } : {}),
             ...(closeAfter !== undefined ? { closeAfter } : {}),
+            ...(guideHistory ? { guideHistory } : {}),
           });
           runs.push(run);
           // Written straight to the output: Vitest keeps a passing test's console to itself.

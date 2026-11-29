@@ -3,11 +3,11 @@
 // results; older results go back as stand-ins, and a pointer to one becomes "Not run then". What
 // askWithFiles sends with `history` is what `boundHistory` gives, through the three exporters too.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, boundHistory, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type ToolTurn } from "llm-large-files";
+import { askWithFiles, boundHistory, createLargeFiles, pruneToolTurns, MemoryDocumentStore, type AskOptions, type ChatMessage, type ToolTurn } from "llm-large-files";
 import { anthropicToolTurns } from "llm-large-files/anthropic";
 import { geminiToolTurns } from "llm-large-files/gemini";
 import { openAiToolTurns } from "llm-large-files/openai";
-import { POINTER_DROPPED_NOTE } from "../src/history.js";
+import { POINTER_DROPPED_NOTE, REMOVED_NOTE } from "../src/history.js";
 import { checkedHistory } from "../src/history-bound.js";
 import type { ModelMessage, ModelToolRound } from "../src/model.js";
 import { fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
@@ -141,5 +141,38 @@ describe("askWithFiles({ history }) sends what boundHistory gives (E1)", () => {
     const plain = await asked(undefined);
     expect(answersIn(plain.messages).flat().some(({ result }) => result.dropped === true)).toBe(false);
     expect((await asked({ unplanned: "send" })).messages).toEqual(plain.messages);
+  });
+});
+
+describe("a file left out of documentIds, with the history policy (E1 after E11, merged 0.99.17)", () => {
+  // Q1's read and Q3's whole read are of salary.txt, which this question no longer lists: they go as
+  // the removed stand-in first, then the policy runs, so the stand-ins never count as whole reads.
+  const SALARY = "salary-1";
+  const onSalary = (call: ToolTurn["calls"][number]): ToolTurn["calls"][number] => ({ ...call, args: { ...call.args, document_id: SALARY }, result: { ...call.result, document: "salary.txt" } });
+  const chat = (): ChatMessage[] => storedChat().map((message, index) => (message.role === "tools" && (index === 1 || index === 7) ? { ...message, calls: message.calls.map((call, at) => (at === 0 ? onSalary(call) : call)) } : message));
+
+  it("sends what boundHistory(pruneToolTurns(...)) gives, through the exporters too", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000 } });
+    await files.ingest({ id: LOG, name: "app.log", bytes: utf8(serviceLog(3_000)) });
+    const model = fakeModel([says("The answer.")]);
+    const history = { fullQuestions: 2, wholeReads: 2 };
+    await askWithFiles({ files, model, documentIds: [LOG], messages: chat(), history });
+    const sent = model.requests[0]!.messages.filter((message): message is ModelToolRound => message.role === "tools").map((round) => round.answers.map(({ call, result }) => ({ call, result })));
+    // The guide's way: the stored rounds pruned to the live files, then bounded.
+    const stored = chat();
+    const pruned = pruneToolTurns(roundsOf(stored), [LOG]);
+    let next = 0;
+    const app = boundHistory(stored.map((message) => (message.role === "tools" ? pruned[next++]! : message)), history);
+    const bound = roundsOf(app);
+    expect(sent).toEqual(bound.map((round) => round.calls.map(({ result, ...call }) => ({ call, result }))));
+    const asTurns: ToolTurn[] = sent.map((answers) => ({ role: "tools", version: 1, calls: answers.map(({ call, result }) => ({ ...call, result })) }));
+    expect(geminiToolTurns(bound)).toEqual(geminiToolTurns(asTurns));
+    expect(openAiToolTurns(bound)).toEqual(openAiToolTurns(asTurns));
+    expect(anthropicToolTurns(bound)).toEqual(anthropicToolTurns(asTurns));
+    // The removed stand-ins stay as they are, and the two newest whole reads of app.log stay whole.
+    expect(sent[0]![0]!.result).toEqual({ document: "salary.txt", removed: true, note: REMOVED_NOTE });
+    expect(sent[2]![0]!.result).toEqual({ document: "salary.txt", removed: true, note: REMOVED_NOTE });
+    expect(sent[1]![0]!.result.dropped).toBeUndefined();
+    expect(sent[3]![0]!.result.dropped).toBeUndefined();
   });
 });

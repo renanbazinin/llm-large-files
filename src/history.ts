@@ -1,9 +1,14 @@
 // The history of a conversation as it goes back to the model (0.99.17). The pointer rule moved here
 // from askWithFiles with no change of a byte, so that `boundHistory` (E1) applies the same rule to
-// what it bounds. Pure: the messages given are not changed.
-import type { ModelMessage, ModelToolRound, ToolAnswer } from "./model.js";
+// what it bounds. Files that are not part of the conversation any more (E9-E12), the text of earlier
+// answers (E13-E15) and the attachments line (E17) are here too. Pure: the messages given are not changed.
+import { checkToolTurnVersion, type ChatMessage, type ChatTurn, type ModelMessage, type ModelTextMessage, type ModelToolRound, type ToolAnswer, type ToolCall, type ToolTurn } from "./model.js";
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "./tools.js";
+import { CitationHider, type HiderEntry, type HiderPlace } from "./citations.js";
+import { locatorInWords } from "./describe-locator.js";
+import type { CitationAnchor, CitedSource, SourceLocator } from "./sources.js";
 import type { ToolResult } from "./types.js";
+import { rewritesWorkbookRows, unitsOf } from "./units.js";
 
 /** The note of a pointer whose result is no longer in the conversation in full. */
 export const POINTER_DROPPED_NOTE = "Not run then: it repeated an earlier call whose result was later dropped from the conversation to make room. Call it again if you need it.";
@@ -80,6 +85,390 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
     }
     if (!touched) return;
     out[index] = { ...message, answers };
+  });
+  return out;
+}
+
+// ---- Files that are not part of the conversation any more (E9-E12, unit u11) ----
+
+/**
+ * The note of a stored call on a file that is not part of the conversation any more. Neutral words:
+ * the library cannot tell a file deleted from one not asked about.
+ */
+export const REMOVED_NOTE = "This file is not part of the conversation any more: what this call showed is no longer available. Do not use it; say so if the question needs it.";
+
+/** The stand-in of a stored result of a file that is not part of the conversation any more: which file, and that it is gone. */
+export function removedStandIn(result: ToolResult): ToolResult {
+  return { ...(typeof result?.document === "string" ? { document: result.document } : {}), removed: true, note: REMOVED_NOTE };
+}
+
+/** Whether a result is the stand-in of a file that is not part of the conversation any more. */
+export const isRemovedStandIn = (result: unknown): boolean => result !== null && typeof result === "object" && (result as ToolResult).removed === true;
+
+/**
+ * Whether a stored call is made the removed stand-in when its file is gone: a call on a document,
+ * whose result is not an error (a call that named a wrong ID never showed a file) and not the stand-in already.
+ */
+function swaps(call: Pick<ToolCall, "args">, result: unknown, gone: (id: string) => boolean): boolean {
+  const id = call.args?.document_id;
+  if (typeof id !== "string" || !gone(id)) return false;
+  if (result === null || typeof result !== "object") return false;
+  return typeof (result as ToolResult).error !== "string" && !isRemovedStandIn(result);
+}
+
+/**
+ * Stored tool rounds (`AskResult.toolTurns`) with each call on a file not in `liveIds` answered by
+ * a short stand-in that names the file and says it is not part of the conversation any more. The
+ * call stays, so every round is still a call with its answer; errors stay as they are. What the
+ * calls showed of the removed files is gone from the copy: write it back to your storage when your
+ * rules say a removed file's text must not be kept. The answers' own words stay (`pruneSources`,
+ * `assistantTurnOf`). Copies: the turns given are not changed. A round of a newer version is a
+ * `TypeError`, as in `askWithFiles`. New in 0.99.17.
+ */
+export function pruneToolTurns(turns: readonly ToolTurn[], liveIds: Iterable<string>): ToolTurn[] {
+  for (const turn of turns) checkToolTurnVersion(turn);
+  const live = new Set(liveIds);
+  const gone = (id: string) => !live.has(id);
+  return turns.map((turn) => ({
+    ...turn,
+    calls: turn.calls.map((call) => {
+      const { result, ...rest } = call;
+      return swaps(rest, result, gone) ? { ...rest, result: removedStandIn(result) } : { ...call };
+    }),
+  }));
+}
+
+/** What `pruneSources` keeps of a source of a removed file. New in 0.99.17. */
+export type RemovedSource = Pick<CitedSource, "key" | "documentId" | "name" | "from" | "to" | "form"> & { removed: true };
+
+/**
+ * The sources of an answer (`AskResult.sources`, stored with the turn) with those of files not in
+ * `liveIds` kept as their key, file and lines only, `removed: true`: stored anchors still find their
+ * key, and a chip can say "file removed". Their locators, quote and candidates are dropped (sheet
+ * names, headings and quotes are text of the file). A source with no document keeps only the
+ * candidates of files still there. Copies: the sources given are not changed. New in 0.99.17.
+ */
+export function pruneSources<S extends Partial<CitedSource>>(sources: readonly S[], liveIds: Iterable<string>): Array<S | RemovedSource> {
+  const live = new Set(liveIds);
+  return sources.map((source): S | RemovedSource => {
+    if ((source as { removed?: unknown }).removed === true) return { ...source };
+    if (typeof source.documentId === "string") {
+      if (live.has(source.documentId)) return { ...source };
+      const kept: Record<string, unknown> = {};
+      for (const key of ["key", "documentId", "name", "from", "to", "form"] as const) if (source[key] !== undefined) kept[key] = source[key];
+      return { ...kept, removed: true } as RemovedSource;
+    }
+    if (!Array.isArray(source.candidates)) return { ...source };
+    const candidates = source.candidates.filter((candidate) => typeof candidate?.documentId !== "string" || live.has(candidate.documentId));
+    const { candidates: _all, ...rest } = source;
+    return (candidates.length > 0 ? { ...rest, candidates } : rest) as S;
+  });
+}
+
+/**
+ * The assistant turn that goes back in place of an answer that used a removed file (E9): the
+ * answer is not shown, and why. Each name JSON-quoted, as frames and cards quote names; "a file
+ * that was removed" when no name is known.
+ */
+export function forgottenAnswerText(count: number, names: readonly string[]): string {
+  const which = count > 1 ? "files that were removed" : "a file that was removed";
+  return `[This answer is not shown: it used ${which}${names.length > 0 ? ` (${names.map((name) => JSON.stringify(name)).join(", ")})` : ""}.]`;
+}
+
+/** The file name of each document the stored rounds of `messages` name, from their results. */
+export function storedNames(messages: readonly ChatMessage[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const message of messages) {
+    if (message.role !== "tools" || !Array.isArray((message as ToolTurn).calls)) continue;
+    for (const call of (message as ToolTurn).calls) {
+      const id = call.args?.document_id;
+      const name = call.result?.document;
+      if (typeof id === "string" && typeof name === "string" && !names.has(id)) names.set(id, name);
+    }
+  }
+  return names;
+}
+
+/** How `askWithFiles` sends stored rounds and answers of documents it does not plan (`HistoryOptions.unplanned`). */
+export type UnplannedMode = "forget" | "keep" | "send";
+
+/** `history.unplanned`, checked: "forget" when it is not given. */
+export function unplannedMode(history: unknown): UnplannedMode {
+  if (history === undefined || history === null || typeof history !== "object") return "forget";
+  const given = (history as { unplanned?: unknown }).unplanned;
+  if (given === undefined) return "forget";
+  if (given === "forget" || given === "keep" || given === "send") return given;
+  throw new TypeError(`history.unplanned must be "forget", "keep" or "send", and is ${typeof given === "string" ? JSON.stringify(given) : typeof given}.`);
+}
+
+/** `ChatTurn.attachments` and `ChatTurn.usedDocumentIds` checked: arrays of document IDs where they are given. */
+export function checkTurnFields(messages: readonly ChatMessage[]): void {
+  messages.forEach((message, index) => {
+    for (const field of ["attachments", "usedDocumentIds"] as const) {
+      const value = (message as Partial<ChatTurn>)[field] as unknown;
+      if (value === undefined) continue;
+      if (!Array.isArray(value) || value.some((id) => typeof id !== "string")) throw new TypeError(`messages[${index}].${field} must be an array of document IDs.`);
+    }
+  });
+}
+
+/**
+ * The documents each assistant turn of `given` used (`ChatTurn.usedDocumentIds`), by the message
+ * `toMessages` made of it (`messages`, the same index): found by the message, so that a step that
+ * replaces stored rounds in between (`boundHistory`) does not move them.
+ */
+export function usedByTurn(given: readonly ChatMessage[], messages: readonly ModelMessage[]): WeakMap<ModelMessage, readonly string[]> {
+  const used = new WeakMap<ModelMessage, readonly string[]>();
+  given.forEach((message, index) => {
+    const ids = (message as Partial<ChatTurn>).usedDocumentIds;
+    const made = messages[index];
+    if (message.role !== "tools" && message.role !== "user" && Array.isArray(ids) && ids.length > 0 && made) used.set(made, ids);
+  });
+  return used;
+}
+
+/**
+ * Internal (`askWithFiles`, u11): `messages` with every stored call on a document `gone` says is
+ * gone answered by the removed stand-in, and, under "forget", every assistant turn that used such a
+ * document (`used`) sent as the stand-in of E9. Rounds of the question asked (from `asked` on) are
+ * left as they are. Returns a new array: a message that changed is a copy, every other one is the one given.
+ */
+export function withoutUnplanned(messages: readonly ModelMessage[], options: { gone: (id: string) => boolean; mode: "forget" | "keep"; used: WeakMap<ModelMessage, readonly string[]>; names: ReadonlyMap<string, string>; asked: number }): ModelMessage[] {
+  const { gone, mode, used, names, asked } = options;
+  return messages.map((message, index): ModelMessage => {
+    if (index >= asked) return message;
+    if (isRound(message)) {
+      let touched = false;
+      const answers = message.answers.map((answer): ToolAnswer => {
+        if (!swaps(answer.call, answer.result, gone)) return answer;
+        touched = true;
+        return { call: answer.call, result: removedStandIn(answer.result) };
+      });
+      return touched ? { ...message, answers } : message;
+    }
+    if (mode !== "forget" || message.role !== "assistant") return message;
+    const removed = [...new Set(used.get(message)?.filter(gone) ?? [])];
+    if (removed.length === 0) return message;
+    const known = removed.flatMap((id) => (names.has(id) ? [names.get(id)!] : []));
+    return { role: "assistant", parts: [{ text: forgottenAnswerText(removed.length, known) }] } satisfies ModelTextMessage;
+  });
+}
+
+// ---- The text of an earlier answer (E9, E10, E13-E15, unit u12) ----
+
+/**
+ * What `assistantTurnOf` reads of a stored question: the answer as the model wrote it (`modelText`)
+ * and as the page showed it (`text`), the documents it used (`AskResult.usedDocumentIds`), and its
+ * sources and anchors, as `AskResult` gives them. Every field is optional: a record stored before
+ * 0.99.14 has no sources, one before 0.99.13 no `modelText` (its `text` is then sent). New in 0.99.17.
+ */
+export type AssistantTurnRecord = {
+  modelText?: string;
+  text?: string;
+  usedDocumentIds?: readonly string[];
+  sources?: ReadonlyArray<Partial<CitedSource>>;
+  anchors?: ReadonlyArray<Pick<CitationAnchor, "sources" | "status">>;
+  /** The question's stored rounds: their results name files, and hold text of them a citation form may be a word of. */
+  toolTurns?: readonly ToolTurn[];
+};
+
+/** Options of `assistantTurnOf`. New in 0.99.17. */
+export type AssistantTurnOptions = {
+  /** File names by document ID, for files the record's sources do not name: those of removed files above all (keep them with the chat). */
+  names?: Readonly<Record<string, string>> | ReadonlyMap<string, string>;
+  /** The sheet names of each workbook, in order, by document ID: a sheet written in a citation is then read with it. The sources give those they name. */
+  sheets?: Readonly<Record<string, readonly string[]>>;
+};
+
+/**
+ * The assistant turn to send back for a stored question, or undefined when it has no answer.
+ *
+ * - "forget" (the default, decision 3): when the answer used a file not in `liveIds`
+ *   (`usedDocumentIds`), a short stand-in is sent in its place: "[This answer is not shown: it used
+ *   a file that was removed ("salary.txt").]". Otherwise the turn carries `usedDocumentIds`, so that
+ *   `askWithFiles` withholds it too when it finds one of them gone at planning.
+ * - "keep": the answer is sent, without the citations of removed files.
+ *
+ * Before it goes back, the citations of the answer are looked at (HISTORY-CITES): one each number
+ * of which a stored source resolved, on a file still there, stays as written; a workbook row is
+ * written in the current form, "(sales.xlsx, Sales, Row 8)"; any other is taken out with its
+ * separator, as the page took it out, or put in the words the page showed when the answer needed
+ * the place. A record with no sources is sent as stored, but citations of removed files whose names
+ * are known (`options.names`) are taken out. Pure. New in 0.99.17.
+ */
+export function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<string>, mode: "forget" | "keep" = "forget", options: AssistantTurnOptions = {}): ChatTurn | undefined {
+  if (mode !== "forget" && mode !== "keep") throw new TypeError(`assistantTurnOf's mode must be "forget" or "keep", and is ${typeof mode === "string" ? JSON.stringify(mode) : typeof mode}.`);
+  const answer = typeof record.modelText === "string" ? record.modelText : typeof record.text === "string" ? record.text : undefined;
+  if (answer === undefined) return undefined;
+  const units = unitsOf(options);
+  const live = new Set(liveIds);
+  const names = namesOf(record, options.names);
+  const used = Array.isArray(record.usedDocumentIds) ? [...new Set(record.usedDocumentIds.filter((id) => typeof id === "string"))] : [];
+  if (mode === "forget") {
+    const removed = used.filter((id) => !live.has(id));
+    if (removed.length > 0) return { role: "assistant", text: forgottenAnswerText(removed.length, removed.flatMap((id) => (names.has(id) ? [names.get(id)!] : []))) };
+  }
+  const text = units.u12 ? historyText(answer, record, live, names, options.sheets, rewritesWorkbookRows(units)) : answer;
+  return { role: "assistant", text, ...(mode === "forget" && used.length > 0 ? { usedDocumentIds: used } : {}) };
+}
+
+/** File names by document ID: the record's sources, its stored rounds, then the names given. */
+function namesOf(record: AssistantTurnRecord, given: AssistantTurnOptions["names"]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const source of record.sources ?? []) if (typeof source?.documentId === "string" && typeof source.name === "string" && source.name) names.set(source.documentId, source.name);
+  for (const [id, name] of storedNames(record.toolTurns ?? [])) if (!names.has(id)) names.set(id, name);
+  const entries = given instanceof Map ? [...given] : Object.entries(given ?? {});
+  for (const [id, name] of entries) if (typeof name === "string" && name && !names.has(id)) names.set(id, name);
+  return names;
+}
+
+/** The sheet names of each workbook, in order, from the row and sheet locators of the sources ("" where none names it), then those given. */
+function sheetsOf(sources: AssistantTurnRecord["sources"], given: AssistantTurnOptions["sheets"]): Record<string, string[]> {
+  const sheets: Record<string, string[]> = {};
+  for (const source of sources ?? []) {
+    if (typeof source?.documentId !== "string" || !Array.isArray(source.locators)) continue;
+    for (const locator of source.locators) {
+      if ((locator.kind !== "row" && locator.kind !== "sheet") || typeof locator.sheet !== "string" || typeof locator.sheetIndex !== "number" || locator.sheetIndex < 1 || locator.sheetIndex > 1_000) continue;
+      const list = (sheets[source.documentId] ??= []);
+      while (list.length < locator.sheetIndex) list.push("");
+      list[locator.sheetIndex - 1] = locator.sheet;
+    }
+  }
+  for (const [id, list] of Object.entries(given ?? {})) if (Array.isArray(list)) sheets[id] = list.map((name) => (typeof name === "string" ? name : ""));
+  return sheets;
+}
+
+
+/** A source's place as a workbook row (a row locator with its sheet's name), or undefined. */
+const workbookRow = (locator: SourceLocator): { sheet: string; rows: string } | undefined => (locator.kind === "row" && typeof locator.sheet === "string" && locator.sheet
+  ? { sheet: locator.sheet, rows: locator.toRow !== undefined && locator.toRow !== locator.row ? `Rows ${locator.row}-${locator.toRow}` : `Row ${locator.row}` }
+  : undefined);
+
+/** "(budget.xlsx, Budget, Row 32)": U1's form, one parenthesis per sheet, rows in the order cited. */
+function rowsForm(name: string, locators: readonly SourceLocator[]): string | undefined {
+  const bySheet = new Map<string, string[]>();
+  for (const locator of locators) {
+    const row = workbookRow(locator);
+    if (!row) return undefined;
+    bySheet.set(row.sheet, [...bySheet.get(row.sheet) ?? [], row.rows]);
+  }
+  if (bySheet.size === 0) return undefined;
+  return [...bySheet].map(([sheet, rows]) => `(${name}, ${sheet}, ${rows.join(", ")})`).join(" ");
+}
+
+/**
+ * HISTORY-CITES' minimal edit of an answer (E13), or E14's for a record with no sources. Each
+ * citation the hider reads in it again is kept as written, written in the current form, taken out
+ * with its separator, or put in words.
+ */
+function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySet<string>, names: ReadonlyMap<string, string>, givenSheets: AssistantTurnOptions["sheets"], rewriteRows: boolean): string {
+  const sources = Array.isArray(record.sources) ? record.sources : undefined;
+  const byKey = new Map<string, Partial<CitedSource>>();
+  for (const source of sources ?? []) if (typeof source?.key === "string") byKey.set(source.key, source);
+  // A key is resolved when every anchor that opens it is; with no anchors, when it has no candidates.
+  const status = new Map<string, boolean>();
+  for (const anchor of record.anchors ?? []) for (const key of anchor.sources ?? []) status.set(key, (status.get(key) ?? true) && anchor.status === "resolved");
+  const resolved = (source: Partial<CitedSource>): boolean => source.removed !== true && (status.get(source.key!) ?? (record.anchors === undefined && !source.candidates));
+  // With no file named, the one stored source of those lines when only one file has one: the
+  // answer's tracker decided the file (by what the files hold), and the key says which.
+  const sourceOf = (id: string | undefined, number: { from: number; to: number; form: "line" | "row" }) => {
+    const fits = (source: Partial<CitedSource> | undefined) => source !== undefined && (source.form ?? "line") === number.form;
+    if (id !== undefined) {
+      const source = byKey.get(`${id}:${number.from}-${number.to}`);
+      return fits(source) ? source : undefined;
+    }
+    const found = (sources ?? []).filter((source) => typeof source?.documentId === "string" && source.from === number.from && source.to === number.to && fits(source));
+    return new Set(found.map((source) => source.documentId)).size === 1 ? found[0] : undefined;
+  };
+  // The words of a needed place, as the page put them: the stored places of a resolved citation, else its numbers (the hider's own).
+  const describe = (place: HiderPlace): string | undefined => {
+    if (place.ids.length !== 1) return undefined;
+    const words = place.numbers.map((number) => {
+      const source = sourceOf(place.ids[0], number);
+      const locator = source && resolved(source) && Array.isArray(source.locators) && source.locators.length === 1 ? source.locators[0]! : undefined;
+      return locator && locator.kind !== "document" ? locatorInWords(locator, place.hebrew ? "he" : "en") : undefined;
+    });
+    return words.every((word) => word !== undefined) ? words.join(", ") : undefined;
+  };
+  const hider = new CitationHider(Object.fromEntries(names), [], { wholeAnswer: false, sheets: sheetsOf(sources, givenSheets), describe });
+  // What the question's tools showed, as askWithFiles gave it to its hider: a citation form written
+  // there is a word of the file. A whole-file read's notes hold the model's own citations: left out.
+  for (const turn of record.toolTurns ?? []) for (const call of turn.calls ?? []) if (call.name !== TOOL_NAMES.analyze) hider.addToolResult(call.result);
+  hider.push(text);
+  hider.flush();
+  const shown = typeof record.text === "string" ? record.text : undefined;
+  const edits: Array<{ span: [number, number]; text: string; separator: boolean }> = [];
+  const takeOut = (entry: HiderEntry) => edits.push(entry.kind === "converted" ? { span: entry.span, text: entry.words ?? entry.text, separator: false } : { span: entry.span, text: "", separator: true });
+  for (const entry of hider.entries()) {
+    if (entry.kind === "kept" || entry.numbers.length === 0) continue;
+    const id = entry.documentId;
+    if (!sources) {
+      // E14: only the citations of removed files whose name is known go.
+      if (id !== undefined && !live.has(id) && names.has(id)) takeOut(entry);
+      continue;
+    }
+    // The page showed it as written: a word of a file, not a citation, when it was answered.
+    if (shown !== undefined && shown.includes(entry.text)) continue;
+    const found = id === undefined || live.has(id) ? entry.numbers.map((number) => sourceOf(id, number)) : [];
+    const file = found[0]?.documentId;
+    if (found.length > 0 && file !== undefined && live.has(file) && found.every((source) => source !== undefined && source.documentId === file && resolved(source))) {
+      // A citation that named no file keeps its form: the current one would name it.
+      const form = rewriteRows && id !== undefined ? rowsForm(found[0]!.name ?? names.get(id) ?? "", found.flatMap((source) => source!.locators ?? [])) : undefined;
+      if (form !== undefined && form !== entry.text) edits.push({ span: entry.span, text: form, separator: false });
+      continue;
+    }
+    takeOut(entry);
+  }
+  let out = text;
+  for (const edit of edits.sort((left, right) => right.span[0] - left.span[0])) {
+    let [from, to] = edit.span;
+    if (edit.separator) {
+      // The space before it goes with it; at the start of a line, the space after it.
+      let before = from;
+      while (before > 0 && (out[before - 1] === " " || out[before - 1] === "\t")) before--;
+      if (before > 0 && out[before - 1] !== "\n") from = before;
+      else while (to < out.length && (out[to] === " " || out[to] === "\t")) to++;
+    }
+    out = out.slice(0, from) + edit.text + out.slice(to);
+  }
+  return out;
+}
+
+// ---- The attachments line (E17, unit u13) ----
+
+/**
+ * The line that goes before the user's words in a turn that says which files came with it
+ * (`ChatTurn.attachments`): `[Attached with this message: "invoice.txt"]`. Names JSON-quoted, as
+ * frames quote them; the document_id too when two files of the question share the name. A file the
+ * question does not plan is "no longer available", by the name its stored rounds give, if any.
+ * `planned`: the question's documents (ID and name); `names`: names of others, from the history.
+ */
+export function attachmentsLine(ids: readonly string[], planned: ReadonlyArray<{ id: string; name: string }>, names: ReadonlyMap<string, string>): string {
+  const count = new Map<string, number>();
+  for (const meta of planned) count.set(meta.name, (count.get(meta.name) ?? 0) + 1);
+  const byId = new Map(planned.map((meta) => [meta.id, meta.name]));
+  let gone = false;
+  const items = [...new Set(ids)].map((id) => {
+    const name = byId.get(id);
+    if (name !== undefined) return (count.get(name) ?? 0) > 1 ? `${JSON.stringify(name)} (document_id ${JSON.stringify(id)})` : JSON.stringify(name);
+    gone = true;
+    const known = names.get(id);
+    return known !== undefined ? `${JSON.stringify(known)}, no longer available` : "a file that is no longer available";
+  });
+  // "; " between them once one says ", no longer available", so the list still reads as one.
+  return `[Attached with this message: ${items.join(gone && items.length > 1 ? "; " : ", ")}]`;
+}
+
+/**
+ * The turns of the user that say which files came with them, by the message `toMessages` made of
+ * each (the same index), and the IDs.
+ */
+export function attachedByTurn(given: readonly ChatMessage[], messages: readonly ModelMessage[]): Array<{ message: ModelTextMessage; ids: readonly string[] }> {
+  const out: Array<{ message: ModelTextMessage; ids: readonly string[] }> = [];
+  given.forEach((message, index) => {
+    const ids = (message as Partial<ChatTurn>).attachments;
+    const made = messages[index];
+    if (message.role === "user" && Array.isArray(ids) && ids.length > 0 && made && made.role === "user") out.push({ message: made, ids });
   });
   return out;
 }

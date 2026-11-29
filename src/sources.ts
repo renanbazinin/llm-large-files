@@ -106,6 +106,12 @@ export type CitedSource = {
   quote?: string;
   /** True when `onToolResult` changed the tool result the quote was cut from. */
   redacted?: true;
+  /**
+   * True on a source of a file that is not part of the chat any more, as `pruneSources` keeps it:
+   * its key, file and lines, with no locators, quote or candidates. Never set by `askWithFiles`.
+   * New in 0.99.17.
+   */
+  removed?: true;
 };
 
 /**

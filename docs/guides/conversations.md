@@ -12,7 +12,7 @@ is one of three kinds:
 
 | Kind | Shape | What it is |
 |---|---|---|
-| `ChatTurn` | `{ role: "user" \| "assistant" \| "model", text }` | A plain turn. `"model"` is the same as `"assistant"`. |
+| `ChatTurn` | `{ role: "user" \| "assistant" \| "model", text, attachments?, usedDocumentIds? }` | A plain turn. `"model"` is the same as `"assistant"`. Since 0.99.17 a user turn may say which files came with it (`attachments`), and an assistant turn which files its answer used (`usedDocumentIds`, [below](#documents-that-are-gone)). |
 | `ToolTurn` | `{ role: "tools", calls: [{ id?, name, args, result }] }` | One tool round of an earlier question, as `AskResult.toolTurns` returned it. |
 | `ModelTextMessage` | `{ role: "user" \| "assistant", parts: [{ text } \| { native, text? }] }` | A turn with parts in the provider's own form: an image, an inline PDF. |
 
@@ -654,13 +654,20 @@ the explorer's calls and results, built in its own form ([Explorer model](./expl
   the message "A document is no longer available: doc_…. Upload it again." `partialResultOf` gives
   undefined for it: nothing was asked.
 - **A document you take out of `documentIds` is no longer planned or offered.** Its card is not
-  sent, and a tool call that names it is answered "Unknown document_id …". The stored rounds that
-  hold its lines still go to the model, which can use what they show. To take a document out of
-  the conversation completely, drop those rounds from the history too.
+  sent, and a tool call that names it is answered "Unknown document_id …". Since 0.99.17 it leaves
+  the history too: each stored call on it is sent as a short stand-in, `{ document, removed: true,
+  note }`, that says the file is not part of the conversation any more, and an assistant turn whose
+  `usedDocumentIds` name it is sent as "[This answer is not shown: it used a file that was removed
+  ("salary.txt").]". Before, the stored rounds that held its lines still went to the model. An app
+  that scopes `documentIds` per question on purpose passes `history: { unplanned: "send" }` for
+  0.99.16's behavior, or `"keep"` for the stand-ins with the answers kept.
 - **Stored rounds hold the text of the files, word for word**, up to `toolResultCharacters` per
   result, and the answers of whole-file reads (up to 40,000 characters). They outlive the
   document: its expiry (`ttlMs` of `createLargeFiles`) and `files.delete`. Your rules for keeping and
   deleting data must cover them ([Security](../security.md), [Storage](./storage.md)).
+  `pruneToolTurns(turns, liveIds)` and `pruneSources(sources, liveIds)` (new in 0.99.17) give the
+  stored rounds and sources without what a removed file showed: write them back. The answers' own
+  words stay, as the page shows them: an answer can still hold a value of the file.
 
 ### Documents that are gone
 
@@ -712,11 +719,25 @@ export async function askWithoutGone(sessionId: string, userId: string, question
   changes nothing that is sent. The touches are best effort: a store write that fails leaves that
   file's expiry as it was, and the question goes on. A `LargeFiles` of your own (not made by `createLargeFiles`) is touched
   by the default 72 hours, whatever its own `ttlMs`.
-- **The stored rounds still hold a gone file's text.** `"drop"` leaves the file out of the plan,
-  but rounds that read it still carry its lines into every later question. To keep a gone file
-  out of the request, leave out the stored calls whose `document_id` is no longer one of the
-  chat's documents (the sample above takes `result.missing` off the chat) before you send the
-  history, as [A chatbot in one page](./chatbot.md) does.
+- **A gone file leaves the request** (since 0.99.17, `history.unplanned`, "forget" by default).
+  The stored calls that read a file `"drop"` left out, or one you no longer list, go as stand-ins
+  that say the file is not part of the conversation any more; their lines are not sent again.
+  Errors stay as they are. An answer that used it is withheld from the model when its assistant
+  turn says so: store `result.usedDocumentIds` with the answer and pass it back as the turn's
+  `usedDocumentIds`, or send the turn through `assistantTurnOf(record, liveIds)`, which also takes
+  out the citations of removed files and writes old workbook citations in the current form. The
+  page keeps every bubble: only what the model is sent changes.
+
+```ts
+import { assistantTurnOf, pruneToolTurns, type ChatMessage } from "llm-large-files";
+
+// `earlier` are the stored questions of the chat, oldest first (`question`, `toolTurns`, `modelText`,
+// `sources`, `anchors`, `usedDocumentIds`), and `live` the IDs of its files still there.
+const history: ChatMessage[] = earlier.flatMap((turn): ChatMessage[] => {
+  const answer = assistantTurnOf(turn, live); // the stand-in when it used a file no longer there
+  return [{ role: "user", text: turn.question }, ...pruneToolTurns(turn.toolTurns, live), ...(answer ? [answer] : [])];
+});
+```
 
 ## Related pages
 

@@ -22,6 +22,8 @@
 //                              by default); its control has every unit off
 //   --close-after N            at most N tool turns per question: the forced-closing variant (D33)
 //   --size-limit 3             the size mode's gate, in percent above 0.99.15 per model
+//   --guide-history on         every case's history built the chatbot guide's way (0.99.17, E30),
+//                              not only the cases that ask for it: to name the cassettes a unit changes
 //
 // Record and live read GEMINI_API_KEY from the environment.
 import { spawn } from "node:child_process";
@@ -44,6 +46,7 @@ const OPTIONS = {
   "--units-off": "EVAL_UNITS_OFF",
   "--close-after": "EVAL_CLOSE_AFTER",
   "--size-limit": "EVAL_SIZE_LIMIT",
+  "--guide-history": "EVAL_GUIDE_HISTORY",
 };
 
 const [mode, ...rest] = process.argv.slice(2);

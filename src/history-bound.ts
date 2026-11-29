@@ -6,7 +6,7 @@
 // send their history through the exporters call `boundHistory` before them. Both apply the pointer
 // rule of src/history.ts after it, so no "already shown" points at a stand-in.
 import { stubResultFor } from "./evidence.js";
-import { unpointed } from "./history.js";
+import { isRemovedStandIn, unpointed } from "./history.js";
 import { checkToolTurnVersion, laterResult, type ChatMessage, type ModelMessage, type ModelToolRound, type ToolAnswer, type ToolTurn } from "./model.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { HistoryOptions, ToolResult } from "./types.js";
@@ -54,8 +54,7 @@ export function checkedHistory(given: unknown): HistoryBound | undefined {
  * stand-in (`dropped`, 0.99.16's forced ones included) and not a removed file's stand-in (E11).
  */
 export function isWholeReadResult(call: { name: string }, result: ToolResult): boolean {
-  // `removed` is the mark of E11's stand-in (src/history.ts, area R).
-  return call.name === TOOL_NAMES.analyze && typeof result.error !== "string" && result.dropped !== true && result.removed !== true;
+  return call.name === TOOL_NAMES.analyze && typeof result.error !== "string" && result.dropped !== true && !isRemovedStandIn(result);
 }
 
 /**
