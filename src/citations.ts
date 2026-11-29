@@ -278,6 +278,10 @@ function firstNotShown(shown: NumberRange[] | "whole", from: number, to: number)
 /** A citation as `checkCitations` reads it, with the documents its name rule gives it. */
 type Attributed = Cited & { ids?: string[] };
 
+/** Before a number of a list: it does not start with "0" ("2024-03", "01/03"), which no line number does. */
+const NOT_ZERO = "(?!0)";
+/** After a number of a list: no part of a date or a time follows ("2024-03-01", "1.3.2024", "15:30"). */
+const NOT_DATE_AFTER = String.raw`(?![-–—־/.:]\d)`;
 /** A form word in the plural, before a list: "lines 96, 106", "Rows 7, 32", "שורות 96, 106, 116". */
 const PLURAL_HEAD = /^(?:[Ll]ines|[Rr]ows|[בלמוהכש]{0,2}שורות)\s/u;
 /**
@@ -286,11 +290,17 @@ const PLURAL_HEAD = /^(?:[Ll]ines|[Rr]ows|[בלמוהכש]{0,2}שורות)\s/u;
  * `lastIndex`), and its blanks bounded, so that a long run of blanks after a head is read in linear
  * time (F43 of 0.99.16's review).
  */
-const LIST_ENTRY = new RegExp(String.raw`(\s{0,8}(?:[,،;&]\s{1,8}(?:(?:and|or|ו|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו)[-־]?\s{0,8})${NUMBER}(?:${RANGE_END}${NUMBER})?${EDGE_AFTER}`, "iuy");
-/** The blanks after a list's entry, then what ends the list: a closing bracket or the end of the text. */
-const LIST_CLOSE = /\s{0,8}(?:[)\]】）］]|$)/uy;
-/** The blanks after a list's entry, then a separator and what follows it: another number, or "etc.". */
-const LIST_GOES_ON = /\s{0,8}(?:[,،;&]\s{0,8}(?:(?:and|or|ו|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו)[-־]?\s{0,8}(?:(\d)|(etc\b|וכו))?/iuy;
+const LIST_ENTRY = new RegExp(String.raw`(\s{0,8}(?:[,،;&]\s{1,8}(?:(?:and|or|ו|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו)[-־]?\s{0,8})${NOT_ZERO}${NUMBER}(?:${RANGE_END}${NOT_ZERO}${NUMBER})?${NOT_DATE_AFTER}${EDGE_AFTER}`, "iuy");
+/** The blanks after a list's entry, then what ends the list: a closing bracket, "…" or "...", or the end of the text. */
+const LIST_CLOSE = /\s{0,8}(?:[)\]】）］]|…|\.{2,}|$)/uy;
+/**
+ * The blanks after a list's entry, then a separator and what follows it: another number, or "etc."
+ * ("וכו׳" too: its "ו" is not taken for "and"). The first group holds "," or ":", after which the
+ * hider takes an entry before any words; ";", "&" and the words for "and" go on to more citations only.
+ */
+const LIST_GOES_ON = /\s{0,8}(?:(?:([,،:])|[;&])\s{0,8}(?:(?:and|or|ו(?!כו)|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו(?!כו))[-־]?\s{0,8}(?:(\d)|(etc\b|וכו))?/iuy;
+/** The blanks after a list's entry, then "etc." or "וכו׳" with no separator before it: the list ends well. */
+const LIST_ETC = /\s{0,8}(?:etc\b|וכו)/iuy;
 /** Quotes, backticks and emphasis that may stand before a file name or a citation after a separator. */
 const LIST_MARKS = /[\x60"'״׳“”‘’*_]{0,4}/uy;
 
@@ -298,9 +308,12 @@ const LIST_MARKS = /[\x60"'״׳“”‘’*_]{0,4}/uy;
  * The later numbers of a list that starts with `head` ("שורות 96, 106, 116", "lines 96, 106 and
  * 120", "(L96, 106)"), each a citation of its own with the head's form: only after a form word in
  * the plural, or inside parentheses. A bare "L4, 9 people" in prose is no list. Without a plural
- * head, an entry counts only when the list goes on to the closing bracket, another citation or a
- * file name (`startsHere`): "(x L1203, 3 times)" and "(x L1203, 2024-03-01)" hold no list (F4, F9
- * of 0.99.16's review). New in 0.99.16.
+ * head, an entry counts only when "," or ":", the closing bracket, "…", another number,
+ * "etc.", another citation or a file name (`startsHere`) follows it: "(x L1203, 3 times)" holds no
+ * list, "(x L1203, 1209, 2 times)" holds 1209, as the hider reads them. A part of a date or a time,
+ * or a number written with a leading zero, is no entry, after a plural head too: "(x L1203,
+ * 2024-03-01)", "(x lines 1203-1204, 2024-03-01)" and "(x L1203, 2024-03)" hold no list (F4, F9 of
+ * 0.99.16's review, and its round 2). New in 0.99.16.
  */
 function listAfter(read: string, head: Cited, inParentheses: boolean, startsHere: (at: number) => boolean = () => false): Cited[] {
   const plural = PLURAL_HEAD.test(head.written ?? "");
@@ -326,15 +339,27 @@ function listAfter(read: string, head: Cited, inParentheses: boolean, startsHere
       good = out.length;
       continue;
     }
+    LIST_ETC.lastIndex = end;
+    if (LIST_ETC.test(read)) {
+      good = out.length;
+      break;
+    }
     LIST_GOES_ON.lastIndex = end;
     const on = LIST_GOES_ON.exec(read);
+    // A word right after it ("3 times", "12 months"): no entry, and the list ends before it.
     if (!on || on[0].length === 0) break;
-    // Another number: whether it is an entry decides. "etc.", a citation or a file name: the list ends well.
-    if (on[1] !== undefined) continue;
+    // Before "," or ":" (", errors", ": errors", ", 2 times"), as the hider reads it, or before
+    // another number, it is an entry; before ";", "&" or a word for "and" ("1209 and more", "1209;
+    // see x"), only when "etc.", a citation or a file name follows (round 2 of F4).
+    if (on[1] !== undefined || on[2] !== undefined) {
+      good = out.length;
+      if (on[2] !== undefined) continue;
+      break;
+    }
     const after = end + on[0].length;
     LIST_MARKS.lastIndex = after;
     const marks = LIST_MARKS.exec(read)?.[0].length ?? 0;
-    if (on[2] !== undefined || startsHere(after + marks)) good = out.length;
+    if (on[3] !== undefined || startsHere(after + marks)) good = out.length;
     break;
   }
   return plural ? out : out.slice(0, good);
@@ -694,9 +719,10 @@ const NUMBER_WORDS = "מס['׳]?|מספר|no\\.?|nos\\.?";
 const RUN_FILLER = new RegExp(String.raw`^(?:${FILLER_CHARS}|[…]|${EDGE_BEFORE}(?:${FILLER_WORDS}|${LEAD_WORDS}|${RANGE_WORDS}|${NUMBER_WORDS})${EDGE_AFTER}|${EDGE_BEFORE}${HE_PREFIX}{0,2}(?:${LEAD_WORDS_HE}|${RANGE_WORDS_HE}|${FILE_WORDS})${EDGE_AFTER}|${EDGE_BEFORE}${HE_PREFIX}{1,2}(?=[-־"'“”״\x60])|${PAGE})*$`, "iu");
 /**
  * A bare number that continues a list of citations: "שורות 12, 15 ו-18", "L4, 9, 12". Not a part
- * of a date ("2024-03-01", "01/03/2024", "1.3.2024"), which is the answer's words (F9 of 0.99.16's review).
+ * of a date ("2024-03-01", "01/03/2024", "1.3.2024") nor a year and month ("2024-03"), which are
+ * the answer's words (F9 of 0.99.16's review, and its round 2).
  */
-const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?<!\d[-–—־/.])${NUMBER}(?:\s*[-–—־]\s*${NUMBER})?(?![-–—־/.]\d)${EDGE_AFTER}`, "gu");
+const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?<!\d[-–—־/.])${NOT_ZERO}${NUMBER}(?:\s*[-–—־]\s*${NOT_ZERO}${NUMBER})?(?![-–—־/.]\d)${EDGE_AFTER}`, "gu");
 /** What may stand between two entries of a list: ", ", " ו-", " and ", " & ". */
 const LIST_SEP = /^\s*(?:[,،;&]\s*)?(?:(?:and|or|ו|או)\s*)?[-־]?\s*$/iu;
 /** The start of a lead-in sentence, removed whole with its run: "Data source: x L4.", "מקור: x שורה 4." */
@@ -1311,19 +1337,44 @@ export class CitationHider {
         const sheetUnits = masked.split("");
         for (const { start, end } of segments) for (let index = start; index < end; index++) sheetUnits[index] = " ";
         masked = sheetUnits.join("");
-        // Each citation takes the sheet written before it, else the one after it ("(x Row 2,
-        // Sales)"), never across a file name. A sheet that a later citation takes as written before
-        // it is that one's, not an earlier citation's: in "(x L11, Sales Row 2)" and "(y.docx L4;
-        // x, Sales, Row 2)", L11 and L4 have none (F2 of 0.99.16's review).
+        // Each sheet goes with the citation just before it ("(x Row 2, Sales)") or the one just after
+        // it ("(x, Sales, Row 2)"), never across a file name. A sheet between two citations goes the
+        // way the run writes its sheets: after its citation when the run ends with a sheet and none
+        // stands before its first citation ("(x Row 2, Costs; Row 3, Sales)", "(x, שורה 2 בגיליון
+        // Costs, שורה 3 בגיליון Sales)"), before it when only a sheet before the first citation
+        // shows the way; else with the citation it is nearer to by its separators, ";" farther than
+        // ",", "," farther than a blank or a word ("(x Row 2, Costs; L9)": Row 2's; "(x L11, Sales
+        // Row 2)": Row 2's). A citation takes its own sheet, written before it first, else the sheet
+        // written before it that opened the citations after it ("(x, Costs, Row 2, Row 3)": both
+        // Costs), never the sheet of an earlier citation written after that one (F2 of 0.99.16's
+        // review, and its round 2).
         const nameBetween = (start: number, end: number) => spans.slice(0, nameCount).some((span) => span.start >= start && span.end <= end);
-        const beforeOf = (one: Cited) => segments.filter((segment) => segment.end <= one.start && !nameBetween(segment.end, one.start)).at(-1);
-        const taken = new Set(cited.map(beforeOf).filter((segment) => segment !== undefined));
+        const strength = (start: number, end: number) => {
+          const gap = read.slice(start, end);
+          return /[;]/u.test(gap) ? 2 : /[,،]/u.test(gap) ? 1 : 0;
+        };
+        const sides = segments.map((segment) => ({
+          prev: cited.filter((one) => one.end <= segment.start && !nameBetween(one.end, segment.start)).at(-1),
+          next: cited.find((one) => one.start >= segment.end && !nameBetween(segment.end, one.start)),
+        }));
+        const leading = sides.some((side) => side.next && !side.prev);
+        const trailing = sides.some((side) => side.prev && !side.next);
+        const owner = sides.map(({ prev, next }, index) => {
+          if (!prev || !next) return prev ?? next;
+          if (trailing !== leading) return trailing ? prev : next;
+          const segment = segments[index]!;
+          return strength(prev.end, segment.start) < strength(segment.end, next.start) ? prev : next;
+        });
         for (const one of cited) {
           if (one.sheet !== undefined) continue;
-          const before = beforeOf(one);
-          const next = before ? undefined : segments.find((segment) => segment.start >= one.end);
-          const after = next && !taken.has(next) && !nameBetween(one.end, next.start) && !cited.some((other) => other.start >= one.end && other.start < next.start) ? next : undefined;
-          const sheet = (before ?? after)?.sheet;
+          const own = segments.filter((_, index) => owner[index] === one);
+          const ownBefore = own.filter((segment) => segment.end <= one.start).at(-1);
+          const ownAfter = own.find((segment) => segment.start >= one.end);
+          // The sheet before it that opened a citation before it, carried on to it.
+          const lastIndex = segments.findLastIndex((segment) => segment.end <= one.start && !nameBetween(segment.end, one.start));
+          const opener = lastIndex >= 0 ? owner[lastIndex] : undefined;
+          const carried = opener && opener !== one && opener.start >= segments[lastIndex]!.end ? segments[lastIndex] : undefined;
+          const sheet = (ownBefore ?? ownAfter ?? carried)?.sheet;
           if (sheet !== undefined) one.sheet = sheet;
         }
         if (!named) ids = [...sheetDocs];
