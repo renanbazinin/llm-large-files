@@ -664,25 +664,27 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 | A `Record<keyof DocumentMeta, …>` | TS2739: `hasTable` and `pageLabels` are missing (TS2741 when you added one of them) | Add the keys. A `DocumentMeta` built by hand needs neither: they are optional |
 | A `Record<keyof ExtractedText, …>` | TS2741: `pageLabels` is missing | Add the key |
 | A `Record<keyof Evidence, …>` | TS2739: `presentation`, `notesChecked` and `failedParts` are missing | Add the keys |
-| A `Record<keyof AskOptions, …>` or `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
+| A `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
 
 ### Behavior to check in 0.99.16
 
 - **Cards go through `onToolResult`.** A hook sees one more call per searched file per question,
   with `card: true` and `call.id` `"card"`, shaped like a `get_document_overview` result with a
   `table_profile` field it does not have. A hook that throws on shapes it does not know now fails
-  the question; one that counts, bills or logs calls counts cards too. To keep 0.99.15's cards:
+  the question; one that counts, bills or logs calls counts cards too. To keep 0.99.15's cards,
+  return undefined for `context.card`:
 
   ```ts
   import { askWithFiles, type AskOptions, type AskResult } from "llm-large-files";
 
   // options are those of askWithFiles, with your onToolResult.
   export function ask(options: AskOptions): Promise<AskResult> {
-    return askWithFiles({ ...options, onCard: null }); // or return undefined for context.card
+    const hook = options.onToolResult;
+    return askWithFiles({ ...options, ...(hook ? { onToolResult: (context) => (context.card ? undefined : hook(context)) } : {}) });
   }
   ```
 
-  ([Cards: `onCard`](./security.md#cards-oncard)).
+  ([Cards](./security.md#cards)).
 - **A workbook's text in `onToolResult` has no "N|"**: reads, passages, overviews and a search's
   context lines hold `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
 - **The closing request says "with citations"** (`FINAL_ANSWER_REQUEST`), and the citation sentence
@@ -698,8 +700,8 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 
 ### New and optional in 0.99.16
 
-- **`onCard`** on `askWithFiles` and `files.prepare`, with the types `CardContext` and `CardHook`
-  ([`CardContext` and `CardHook`](./reference/ask.md#cardcontext-and-cardhook)).
+- **`onCard`** on `files.prepare`, where `askWithFiles` passes its `onToolResult`, with the type
+  `CardContext` ([`CardContext`](./reference/ask.md#cardcontext)).
 - **What the model can ask for:** `sheet`, `start_row` and `end_row` on `read_document` over a
   workbook ([Workbooks: rows, not lines](./reference/tools.md#workbooks-rows-not-lines)).
 - **Metadata** an application may read: `DocumentMeta.hasTable` and `pageLabels`, a page

@@ -62,7 +62,7 @@ import {
 } from "./tools.js";
 import type { AnswerRemark, Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, HistoryOptions, PageImageOptions, PreparedContext, RemarksMode, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
 import { needsStandIn, showsRows } from "./workbook-view.js";
-import { cardsRedactedOf, checkedCardHook, describedVerdict, oncePerCard } from "./card-hook.js";
+import { cardsRedactedOf, describedVerdict, oncePerCard } from "./card-hook.js";
 import { wholeReadCost } from "./whole-cost.js";
 import { atStandInSize, shrinkOrder } from "./room.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
@@ -189,22 +189,18 @@ export type AskOptions = {
    * a value of another shape, ends the question. Each call's hook is called as soon as its result
    * is in, so those of one turn may run at the same time; the verdicts are applied in call order,
    * and what they let through is then fitted to the room in the request. The parts of a whole-file
-   * read go to the model that reads them, not through this. Since 0.99.16 the cards of searched
-   * files go through it too, with `card: true`, unless `onCard` is given (see `onCard`). New in 0.10.0.
+   * read go to the model that reads them, not through this. New in 0.10.0.
+   *
+   * Since 0.99.16 the card of each file searched with the tools goes through it too, before the
+   * model gets it (CARD-HOOK, decision 79): a card's first lines, outline and profiles are text of
+   * the document. Its context is then shaped like that of a `get_document_overview` call, with
+   * `card: true` (`CardContext`); return undefined for `context.card` to send a card as it is.
+   * `{ result }` writes the card again from the fields returned, within the card's caps and with no
+   * more lines or entries than it had; `{ reject }` keeps only its header, document_id, sizes, how
+   * to read it and the lines made from metadata, and says why. A card it changed marks the document
+   * redacted for its sources. The call for a card has no event, step or evidence.
    */
   onToolResult?: (context: ToolResultContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
-  /**
-   * The hook the card of each file searched with the tools goes through before the model gets it
-   * (CARD-HOOK, decision 79): a card's first lines, outline and profiles are text of the document.
-   * Left out, cards go through `onToolResult` when that is given; a function goes in its place, and
-   * `null` sends the cards as they are. Its context is shaped like that of a `get_document_overview`
-   * call (`CardContext`). `{ result }` writes the card again from the fields returned, within the
-   * card's caps and with no more lines or entries than it had; `{ reject }` keeps only its header,
-   * document_id, sizes, how to read it and the lines made from metadata, and says why; what it
-   * throws ends the question. A card it changed marks the document redacted for its sources. The
-   * call has no event, step or evidence. New in 0.99.16.
-   */
-  onCard?: CardHook | null;
   /**
    * The conversation; the last message must be the user's question. Plain turns
    * (`{ role, text }`), the tool rounds an earlier question returned (`AskResult.toolTurns`), and
@@ -529,15 +525,12 @@ export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: To
 export type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
 
 /**
- * What a hook on cards (`AskOptions.onCard`, `PrepareOptions.onCard`, or `onToolResult` in their
- * place) is given: a context shaped like that of a `get_document_overview` call, with `call.id`
- * "card" and `card: true`. Its result holds the parts of the card that are text of the document:
+ * What a hook is given for a card (`AskOptions.onToolResult`, `PrepareOptions.onCard`): a context
+ * shaped like that of a `get_document_overview` call, with `call.id` "card" and `card: true`. Its
+ * result holds the parts of the card that are text of the document:
  * `{ document, format, first_lines, outline, log_profile?, table_profile? }`. New in 0.99.16.
  */
 export type CardContext = ToolResultContext & { card: true };
-
-/** A hook on cards: see `AskOptions.onCard`. New in 0.99.16. */
-export type CardHook = (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 
 /**
  * What `AskOptions.onMissingDocuments` says to do with the documents that are missing:
@@ -1338,11 +1331,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const deadline = deadlineOf(state, limits.answerWithinMs, clockOf(options));
   /** True once the deadline stopped the tools: `budget_reached` then says so. */
   let stoppedByTime = false;
-  // The hook the cards go through (CARD-HOOK, since 0.99.16): onCard, else onToolResult; null for none.
-  const givenCardHook = checkedCardHook(options.onCard);
-  const ownCardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
-  // Once per card per question: a document planned again (onMissingDocuments, a Replan) is not asked about twice.
-  const cardHook = ownCardHook ? oncePerCard(ownCardHook, state.cardVerdicts ??= new Map()) : undefined;
+  // The cards go through `onToolResult` (CARD-HOOK, since 0.99.16), once per card per question: a
+  // document planned again (onMissingDocuments, a Replan) is not asked about twice.
+  const cardHook = options.onToolResult ? oncePerCard(options.onToolResult, state.cardVerdicts ??= new Map()) : undefined;
   // A question planned again goes on counting what its first try paid for.
   const usage = carried?.usage ?? new UsageMeter();
 

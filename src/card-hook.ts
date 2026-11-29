@@ -2,15 +2,22 @@
 // its first lines, outline and profiles, which reached the model without `onToolResult`. `prepare`
 // now gives those parts to the application's hook, shaped like a get_document_overview result, and
 // writes the card from what the hook returns, within the card's caps: a hook can mask or drop a
-// part, never make the card larger. The hook call is no tool call: no event, step or evidence.
-import type { CardContext, CardHook, ToolResultVerdict } from "./ask.js";
+// part, a mask is kept whole, and the card has no more lines or entries than it had, each within
+// the cap a value of the file has at that place. The hook call is no tool call: no event, step or
+// evidence.
+import { LOG_TEMPLATE_CHARACTERS } from "./analyze.js";
+import type { CardContext, ToolResultVerdict } from "./ask.js";
 import type { DocumentScope } from "./types.js";
 import { cardOutlineLines, CARD_HEAD_CHARACTERS, type CardParts } from "./plan.js";
+import { MAX_PROFILE_TABLE_NAME, MAX_PROFILE_TEXT } from "./table-profile.js";
 import { sliceWhole, wellFormedJson } from "./text.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, LogProfile, TableProfile, ToolResult } from "./types.js";
 
 export { CARD_HEAD_CHARACTERS };
+
+/** The hook a card goes through, as `PrepareOptions.onCard` takes it: `askWithFiles` gives its `onToolResult`. */
+export type OnCard = (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 
 /** The `call.id` of the context a card hook is given, as `readLines` gives "preview". */
 export const CARD_CALL_ID = "card";
@@ -97,7 +104,7 @@ export function checkedCardVerdict(verdict: unknown): ToolResultVerdict | undefi
       if (typeof reject === "string") return { reject };
     }
   }
-  throw new TypeError(`The card hook (onCard, or onToolResult in its place) returned ${describedVerdict(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+  throw new TypeError(`The card hook (onToolResult, or onCard of files.prepare) returned ${describedVerdict(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
 }
 
 /**
@@ -106,7 +113,7 @@ export function checkedCardVerdict(verdict: unknown): ToolResultVerdict | undefi
  * window, is given the verdict its hook gave the first time, when its parts are the same. `verdicts`
  * lives as long as the question. Since 0.99.16's review: each plan called the hook again.
  */
-export function oncePerCard(hook: CardHook, verdicts: Map<string, Promise<ToolResultVerdict | undefined>>): CardHook {
+export function oncePerCard(hook: OnCard, verdicts: Map<string, Promise<ToolResultVerdict | undefined>>): OnCard {
   return (context) => {
     let key: string;
     try {
@@ -123,28 +130,36 @@ export function oncePerCard(hook: CardHook, verdicts: Map<string, Promise<ToolRe
   };
 }
 
-/** `onCard` checked: undefined, null or a function, else a TypeError. */
-export function checkedCardHook(given: unknown): CardHook | null | undefined {
-  if (given === undefined || given === null || typeof given === "function") return given as CardHook | null | undefined;
-  throw new TypeError(`onCard must be a function or null, and is ${typeof given}.`);
+/** `PrepareOptions.onCard` checked: undefined or a function, else a TypeError. */
+export function checkedOnCard(given: unknown): OnCard | undefined {
+  if (given === undefined || typeof given === "function") return given as OnCard | undefined;
+  throw new TypeError(`onCard must be a function, and is ${given === null ? "null" : typeof given}.`);
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
-/** `value` when it is a string, cut to the length of `own`, the card's own string at the same place; undefined when there is none. */
-const noLonger = (value: unknown, own: unknown): string | undefined => {
-  const room = typeof own === "string" ? own.length : typeof own === "number" ? String(own).length : 0;
-  return typeof value === "string" && room > 0 ? sliceWhole(value, room) : undefined;
+/**
+ * `value` when it is a string, cut to `cap` characters: the cap a value of the file has at that
+ * place when a card is written, so a mask longer than the value it hides is kept whole. Where the
+ * card's own string at that place (`own`) is longer than the cap, as in a document stored by
+ * another version, its length is the cap: a string given back as it was is never cut. Undefined
+ * when `value` is no string.
+ */
+const within = (value: unknown, cap: number, own: unknown): string | undefined => {
+  const room = Math.max(cap, typeof own === "string" ? own.length : typeof own === "number" ? String(own).length : 0);
+  return typeof value === "string" ? sliceWhole(value, room) : undefined;
 };
+/** `within` for a place that has no cap of its own (an outline line, a level, a timestamp): a line of the card's first lines is the measure. */
+const withinLine = (value: unknown, own: unknown): string | undefined => within(value, CARD_HEAD_CHARACTERS, own);
 
-/** A log profile a hook returned, with no more levels and problems than the card's own (`own`), each string no longer than its own; undefined when it is not one. */
+/** A log profile a hook returned, with no more levels and problems than the card's own (`own`), each string within its cap; undefined when it is not one. */
 function logProfileOf(value: unknown, own: LogProfile): LogProfile | undefined {
   if (!isObject(value)) return undefined;
   const ownLevels = Object.keys(isObject(own.levels) ? own.levels : {});
   const levels: Record<string, number> = {};
   if (isObject(value.levels)) {
     Object.entries(value.levels).slice(0, Math.min(LOG_LEVELS, ownLevels.length)).forEach(([level, count], index) => {
-      const name = noLonger(level, ownLevels[index]);
+      const name = withinLine(level, ownLevels[index]);
       if (name && isCount(count)) levels[name] = count;
     });
   }
@@ -154,17 +169,18 @@ function logProfileOf(value: unknown, own: LogProfile): LogProfile | undefined {
     const mine = ownIssues[topIssues.length];
     if (!mine) break;
     if (!isObject(issue)) continue;
-    const level = noLonger(issue.level, mine.level);
-    const template = noLonger(issue.template, mine.template);
+    const level = withinLine(issue.level, mine.level);
+    const template = within(issue.template, LOG_TEMPLATE_CHARACTERS, mine.template);
     if (level === undefined || template === undefined || !isCount(issue.count) || !isCount(issue.firstLine)) continue;
     topIssues.push({ template, level, count: issue.count, firstLine: issue.firstLine });
   }
-  const first = noLonger(value.firstTimestamp, own.firstTimestamp);
-  const last = noLonger(value.lastTimestamp, own.lastTimestamp);
+  // A time range only where the card had one.
+  const first = own.firstTimestamp ? withinLine(value.firstTimestamp, own.firstTimestamp) : undefined;
+  const last = own.lastTimestamp ? withinLine(value.lastTimestamp, own.lastTimestamp) : undefined;
   return { levels, ...(first ? { firstTimestamp: first } : {}), ...(last ? { lastTimestamp: last } : {}), topIssues };
 }
 
-/** A table profile a hook returned, with no more tables, columns and values than the card's own (`own`), each string no longer than its own; undefined when it is not one. */
+/** A table profile a hook returned, with no more tables, columns and values than the card's own (`own`), each string within its cap; undefined when it is not one. */
 function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undefined {
   if (!isObject(value) || !Array.isArray(value.tables)) return undefined;
   const ownTables = Array.isArray(own.tables) ? own.tables.slice(0, PROFILE_TABLES) : [];
@@ -173,7 +189,7 @@ function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undef
     const ownTable = ownTables[tables.length];
     if (!ownTable) break;
     if (!isObject(table)) continue;
-    const name = noLonger(table.table, ownTable.table);
+    const name = within(table.table, MAX_PROFILE_TABLE_NAME, ownTable.table);
     if (name === undefined || !isCount(table.rows)) continue;
     const ownColumns = Array.isArray(ownTable.columns) ? ownTable.columns.slice(0, PROFILE_COLUMNS) : [];
     const columns: TableProfile["tables"][number]["columns"] = [];
@@ -181,9 +197,10 @@ function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undef
       const ownColumn = ownColumns[columns.length];
       if (!ownColumn) break;
       if (!isObject(column)) continue;
-      const columnName = noLonger(column.name, ownColumn.name);
+      const columnName = within(column.name, MAX_PROFILE_TEXT, ownColumn.name);
       if (columnName === undefined || typeof column.type !== "string" || !COLUMN_TYPES.has(column.type) || !isCount(column.filled) || !isCount(column.distinct)) continue;
-      const end = (given: unknown, mine: unknown) => (typeof given === "number" && Number.isFinite(given) ? given : noLonger(given, mine));
+      // A smallest or largest value in words (a mask) only where the card had one.
+      const end = (given: unknown, mine: unknown) => (typeof given === "number" && Number.isFinite(given) ? given : mine === undefined ? undefined : within(given, MAX_PROFILE_TEXT, mine));
       const min = end(column.min, ownColumn.min);
       const max = end(column.max, ownColumn.max);
       const ownTop = Array.isArray(ownColumn.top) ? ownColumn.top.slice(0, PROFILE_VALUES) : [];
@@ -191,7 +208,7 @@ function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undef
       for (const entry of Array.isArray(column.top) ? column.top : []) {
         const mine = ownTop[top.length];
         if (!mine) break;
-        const shown = Array.isArray(entry) ? noLonger(entry[0], mine[0]) : undefined;
+        const shown = Array.isArray(entry) ? within(entry[0], MAX_PROFILE_TEXT, mine[0]) : undefined;
         if (shown !== undefined && isCount(entry[1])) top.push([shown, entry[1]]);
       }
       columns.push({
@@ -222,20 +239,21 @@ function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undef
  * The parts of a card after its hook's verdict: undefined keeps them; `{ result }` takes each part
  * from the field of the same name (a field left out, or not of its shape, is dropped), with no
  * more lines, headings, problems, tables, columns or values than the card had, and each line or
- * value no longer than the card's own at the same place: a hook can mask and drop, and the card
- * does not grow; `{ reject }` keeps none, and the card says why.
+ * value cut to the cap a value of the file has at that place (`within`): a hook can mask and
+ * drop, a mask is kept whole, and the card stays within the caps any card has; `{ reject }` keeps
+ * none, and the card says why.
  */
 export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: CardParts, meta: DocumentMeta): CardParts {
   if (verdict === undefined) return parts;
   if ("reject" in verdict) return { head: "", outline: [], outlineShown: [], withheld: sliceWhole(verdict.reject.replace(/\s+/g, " ").trim(), CARD_HEAD_CHARACTERS) };
   const result = verdict.result as Record<string, unknown>;
-  // The card shows each first line cut to CARD_HEAD_CHARACTERS: a line given back is no longer than that.
-  const ownHead = parts.head === "" ? [] : parts.head.split("\n").map((line) => sliceWhole(line, CARD_HEAD_CHARACTERS));
+  // The card shows each first line cut to CARD_HEAD_CHARACTERS: a line given back is cut the same.
+  const ownLines = parts.head === "" ? 0 : parts.head.split("\n").length;
   const given = typeof result.first_lines === "string" && result.first_lines !== "" ? result.first_lines.split("\n") : [];
-  const head = given.slice(0, ownHead.length).map((line, index) => noLonger(line, ownHead[index]) ?? "").join("\n");
+  const head = given.slice(0, ownLines).map((line) => sliceWhole(line, CARD_HEAD_CHARACTERS)).join("\n");
   const ownOutline = cardOutlineLines(parts.outline, meta);
   const outlineShown = Array.isArray(result.outline) ? result.outline.slice(0, ownOutline.length).flatMap((line, index) => {
-    const shown = noLonger(line, ownOutline[index]);
+    const shown = withinLine(line, ownOutline[index]);
     return shown === undefined ? [] : [shown];
   }) : [];
   const logProfile = parts.logProfile ? logProfileOf(result.log_profile, parts.logProfile) : undefined;
@@ -248,7 +266,7 @@ export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: Ca
  * the one it would be without the hook. What the hook throws, or a verdict of another shape, is
  * thrown.
  */
-export async function cardThroughHook(hook: CardHook, meta: DocumentMeta, parts: CardParts, asker: CardAsker): Promise<{ parts: CardParts; verdict: ToolResultVerdict | undefined }> {
+export async function cardThroughHook(hook: OnCard, meta: DocumentMeta, parts: CardParts, asker: CardAsker): Promise<{ parts: CardParts; verdict: ToolResultVerdict | undefined }> {
   const verdict = checkedCardVerdict(await hook(cardContext(meta, parts, asker)));
   return { parts: cardPartsAfter(verdict, parts, meta), verdict };
 }

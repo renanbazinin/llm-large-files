@@ -445,7 +445,7 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   first 25 lines, up to 40 outline headings, for a log up to 8 message templates, and for a CSV
   file or a workbook the names of its columns, their smallest and largest values and the commonest
   values of each column of text (up to 10 tables of 12 columns). Since 0.99.16 these go through the
-  hook too ([Cards: `onCard`](#cards-oncard)). The model still gets text of the files that the hook
+  hook too ([Cards](#cards)). The model still gets text of the files that the hook
   does not see:
   - a document small enough to be sent whole goes into the prompt as it is;
   - the parts of a whole-file read (`analyze_whole_document`) go to the model that reads them, in
@@ -457,17 +457,18 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   bytes of its masked text; for PDF, Word or Excel, mask the text in an extractor of your own
   (`extractors` of `createLargeFiles`).
 
-### Cards: `onCard`
+### Cards
 
 New in 0.99.16. Until 0.99.15 the card of a searched document reached the model without
 `onToolResult`: in a probe over synthetic files with planted canaries (unique words, ID numbers,
 names), 1,523 canaries a hook masked in tool results still reached the model through the cards of
-0.99.15, in 60 of 81 runs (1,275 on 0.99.12). Now `askWithFiles` gives each card's text to a hook
-before the model gets it:
+0.99.15, in 60 of 81 runs (1,275 on 0.99.12). Now `askWithFiles` gives each card's text to your
+hook before the model gets it:
 
-- **Which hook.** `AskOptions.onCard` when you give one; left out, `onToolResult`; `onCard: null`
-  sends the cards as they are, as before 0.99.16. `PrepareOptions.onCard` does the same for
-  `files.prepare` (left out or `null`, no hook). A `prepare` of your own ignores it.
+- **Which hook.** `onToolResult`: one hook for tool results and for cards. A hook that wants a
+  card as it is returns undefined for `context.card`. `files.prepare` takes the hook as
+  `PrepareOptions.onCard` (left out, no hook), and `askWithFiles` passes its `onToolResult` there.
+  A `prepare` of your own ignores it.
 - **What it is given.** A context shaped like that of a `get_document_overview` call, with
   `call.id` `"card"` and `card: true`: `result` is `{ document, format, first_lines, outline,
   log_profile?, table_profile? }`, with the first lines as `"N| text"` lines and the outline as the
@@ -478,8 +479,13 @@ before the model gets it:
   results by field name must add it, as it holds cell values.
 - **What it returns.** Undefined keeps the card. `{ result }` writes the card again from the four
   fields you return: a field left out, or not of its shape, is dropped, and the card keeps no more
-  lines, headings, problems, tables or columns than it had, each cut to the card's caps, so a hook
-  cannot make it larger. `{ reject: "why" }` keeps only the card's frame, `document_id`, sizes, how
+  lines, headings, problems, tables, columns or values than it had. Each string is cut to the cap
+  a value of the file has at that place: a first line to 300 characters, a log's problem to 180,
+  a table's name to 64, a column's name and each of its values to 32, and an outline line, a log
+  level or a timestamp, which have no cap of their own, to 300 (or to the length the card's own
+  string has there, when that is longer). So a mask longer than the value it hides
+  (`"[REDACTED]"` for a number of three digits) is kept whole, a hook can mask and drop, and the
+  card stays within the caps any card has. `{ reject: "why" }` keeps only the card's frame, `document_id`, sizes, how
   to read it and the lines made from metadata (encoding, pages without text, scripts, a workbook
   read in part), and says why in place of the parts. What the hook throws, or a value of another
   shape, ends the question; the error names the type and keys of what it returned, never a value.
@@ -498,9 +504,8 @@ drops a whole passage of a search for one line keeps the other lines of the card
 per call can choose to keep a card.
 
 Upgrading: a hook that throws on a result shape it does not know now fails the question at its
-first card. Return undefined for `card: true`, or pass `onCard: null`. A hook that counts, bills or
-logs calls now sees one context per card per question that the model never made: skip
-`call.id === "card"`.
+first card. Return undefined for `card: true`. A hook that counts, bills or logs calls now sees one
+context per card per question that the model never made: skip `call.id === "card"`.
 
 ### Quotes and previews
 
@@ -1553,8 +1558,7 @@ What you log is your choice, and some of what the library hands you holds user d
 - Pass `refuseCrossSite: true` to `createDocumentHandlers`, with `allowedOrigins` for other sites
   of yours that upload ([Uploads from another site's page](#uploads-from-another-sites-page)).
 - With data loss prevention, mask at ingest: the parts of whole-file reads reach the model without
-  `onToolResult`. Cards go through it since 0.99.16, unless you pass `onCard: null`
-  ([Cards: `onCard`](#cards-oncard)).
+  `onToolResult`. Cards go through it since 0.99.16 ([Cards](#cards)).
 - Keep `eventResults` off in a stream to a browser ([What the library logs](#what-the-library-logs)).
 - Set `ttlMs` to your data policy, run `sweep` on a schedule, and make your deletion rules cover
   stored `toolTurns` ([Storage and retention](#storage-and-retention)).

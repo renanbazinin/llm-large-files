@@ -1,10 +1,12 @@
 // CARD-HOOK (D23, decision 79): the card of a searched file holds text of the document (its first
 // lines, outline and profiles), so it goes through the application's hook before the model gets it:
-// `onCard`, or `onToolResult` in its place; `onCard: null` sends cards as they are. The context is
-// shaped like a get_document_overview result, with `call.id` "card" and `card: true`.
+// `onToolResult` of `askWithFiles`, which `files.prepare` takes as `onCard`. The context is shaped
+// like a get_document_overview result, with `call.id` "card" and `card: true`.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, ModelRequestError, type AskEvent, type AskOptions, type CardContext, type PrepareOptions, type ToolResult, type ToolResultContext } from "../src/index.js";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, ModelRequestError, type AskEvent, type CardContext, type PrepareOptions, type ToolResult, type ToolResultContext } from "../src/index.js";
+import { LOG_TEMPLATE_CHARACTERS } from "../src/analyze.js";
 import { CARD_HEAD_CHARACTERS } from "../src/card-hook.js";
+import { MAX_PROFILE_TABLE_NAME, MAX_PROFILE_TEXT } from "../src/table-profile.js";
 import { CARD_LINES } from "../src/plan.js";
 import { sseMessageOf } from "../src/node/index.js";
 import { fakeModel, says, utf8 } from "./fake-model.js";
@@ -108,7 +110,7 @@ describe("a card verdict", () => {
     expect(head).not.toContain("Tables (");
   });
 
-  it("cannot make the card larger: no more lines or entries, none longer than the card's own", async () => {
+  it("keeps the card within its caps: no more lines or entries than it had, and a string far over its cap is cut", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
     const many = await files.ingest({ name: "many.md", bytes: utf8(Array.from({ length: 300 }, (_, index) => (index % 3 === 0 ? `# Heading ${index}` : `Line ${index}`)).join("\n")) });
     const { meta: csv } = await people().then(async ({ meta }) => ({ meta: await files.ingest({ name: "people.csv", bytes: utf8(["ID,Name", ...Array.from({ length: 300 }, (_, index) => `${index},N${index}`)].join("\n")) }), unused: meta }));
@@ -125,26 +127,82 @@ describe("a card verdict", () => {
     for (const meta of [many, csv, logged]) {
       const plain = await preparedCard(files, meta.id);
       const card = await preparedCard(files, meta.id, { onCard } as PrepareOptions);
-      // No line or value longer than the card's own at its place: the card does not grow.
-      expect(card.length).toBeLessThanOrEqual(plain.length);
       const lines = card.split("\n");
+      // No more lines than the card had, and none holds a string as it was given: each was cut to its cap.
       expect(lines.length).toBeLessThanOrEqual(plain.split("\n").length);
+      expect(lines.every((line) => !line.includes(long))).toBe(true);
       const head = lines.slice(lines.indexOf("First lines:") + 1, -1);
       expect(head).toHaveLength(CARD_LINES);
-      for (const line of head) expect(line.length).toBeLessThanOrEqual(2 + CARD_HEAD_CHARACTERS);
-      expect(lines.every((line) => !line.includes(long))).toBe(true);
+      // A first line: CARD_HEAD_CHARACTERS.
+      for (const line of head) expect(line).toBe(`  ${"x".repeat(CARD_HEAD_CHARACTERS)}`);
       if (meta === many) {
         expect(lines.find((line) => line.startsWith("Outline ("))).toBe("Outline (40 of 100 headings):");
-        expect(lines.filter((line) => /^ {2}x+$/.test(line))).toHaveLength(40 + CARD_LINES);
+        // An outline line has no cap of its own: a first line's.
+        expect(lines.filter((line) => line === `  ${"x".repeat(CARD_HEAD_CHARACTERS)}`)).toHaveLength(40 + CARD_LINES);
       }
       // No part the card did not have: a Markdown file gets no log or table profile.
       if (meta !== logged) expect(card).not.toContain("Log levels:");
       if (meta !== csv) expect(card).not.toContain("Tables (");
-      // No more problems than the card had: two message shapes.
-      if (meta === logged) expect(lines.filter((line) => line.startsWith("  [x")).length).toBe(logged.logProfile!.topIssues.length);
-      // No more tables than the card had: one.
-      if (meta === csv) expect(lines.slice(lines.findIndex((line) => line.startsWith("Tables (")) + 1).filter((line) => /^ {2}x+: /.test(line))).toHaveLength(1);
+      if (meta === logged) {
+        // No more levels and problems than the card had: two of each. A level and a timestamp have
+        // no cap of their own (a first line's); a problem's template has the profile's.
+        const wide = "x".repeat(CARD_HEAD_CHARACTERS);
+        expect(lines.find((line) => line.startsWith("Log levels: "))).toBe(`Log levels: ${`L0${long}`.slice(0, CARD_HEAD_CHARACTERS)} 1, ${`L1${long}`.slice(0, CARD_HEAD_CHARACTERS)} 1`);
+        expect(lines.find((line) => line.startsWith("Time range: "))).toBe(`Time range: ${wide} → ${wide}`);
+        const problems = lines.filter((line) => line.startsWith("  [x"));
+        expect(problems).toHaveLength(logged.logProfile!.topIssues.length);
+        for (const line of problems) expect(line).toBe(`  [${wide} ×1, L1] ${"x".repeat(LOG_TEMPLATE_CHARACTERS)}`);
+      }
+      if (meta === csv) {
+        // No more tables and columns than the card had: one table of two columns, and no commonest
+        // value where the card had none. A table's name and a column's name have the profile's caps.
+        const tables = lines.slice(lines.findIndex((line) => line.startsWith("Tables (")) + 1).filter((line) => /^ {2}x+: /.test(line));
+        const column = `${"x".repeat(MAX_PROFILE_TEXT)} (text, 1 value)`;
+        expect(tables).toEqual([`  ${"x".repeat(MAX_PROFILE_TABLE_NAME)}: 1 row; ${column}, ${column}`]);
+      }
     }
+  });
+
+  it("keeps a mask that is longer than the value it hides: a first line, an outline line, a column name and a top value", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const notesMeta = await files.ingest({ name: "notes.md", bytes: utf8(["# Ann", "", "Bo", ...Array.from({ length: 600 }, (_, index) => `Line ${index}: nothing here.`)].join("\n")) });
+    const tableMeta = await files.ingest({ name: "t.csv", bytes: utf8(["ID,Kind", ...Array.from({ length: 300 }, (_, index) => `${index},${index % 2 ? "A1" : "B2"}`)].join("\n")) });
+    for (const mask of ["[REDACTED]", "[מידע חסוי]"]) {
+      // Every short value of the two files, in whatever string of the card holds it.
+      const hide = (text: string) => text.replace(/\b(?:Ann|Bo|ID|A1|B2)\b/g, mask);
+      const masked = (value: unknown): unknown => (typeof value === "string" ? hide(value) : Array.isArray(value) ? value.map(masked) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, masked(item)])) : value);
+      const onCard = (context: CardContext) => ({ result: masked(context.result) as ToolResult });
+      const notesCard = (await preparedCard(files, notesMeta.id, { onCard } as PrepareOptions)).split("\n");
+      // An outline line ("L1 Ann") and two first lines ("1| # Ann", "3| Bo").
+      expect(notesCard).toContain(`  L1 ${mask}`);
+      expect(notesCard).toContain(`  1| # ${mask}`);
+      expect(notesCard).toContain(`  3| ${mask}`);
+      const tableCard = await preparedCard(files, tableMeta.id, { onCard } as PrepareOptions);
+      // A column name ("ID") and the commonest values ("A1", "B2"), and the first line that names the columns.
+      expect(tableCard).toContain(`; ${mask} (number, 300 values, 0 to 299), Kind (text, 2 values: ${mask} ×150, ${mask} ×150)`);
+      expect(tableCard).toContain(`  1| ${mask},Kind`);
+      expect(tableCard).not.toMatch(/\b(?:A1|B2)\b/);
+    }
+    // A string far over its cap is still cut: to a first line's, and to the profile's.
+    const long = "y".repeat(1_000);
+    const far = (context: CardContext) => {
+      const result = structuredClone(context.result) as { first_lines: string; outline: string[]; table_profile?: { tables: Array<{ columns: Array<{ name: string; top?: Array<[string, number]> }> }> } };
+      result.first_lines = result.first_lines.split("\n").map((line, index) => (index === 0 ? long : line)).join("\n");
+      if (result.outline.length) result.outline[0] = long;
+      const column = result.table_profile?.tables[0]?.columns[1];
+      if (column) {
+        column.name = long;
+        column.top = column.top!.map(([, count]): [string, number] => [long, count]);
+      }
+      return { result: result as unknown as ToolResult };
+    };
+    const notesCard = (await preparedCard(files, notesMeta.id, { onCard: far } as PrepareOptions)).split("\n");
+    expect(notesCard.filter((line) => line === `  ${"y".repeat(CARD_HEAD_CHARACTERS)}`)).toHaveLength(2);
+    expect(notesCard.some((line) => line.includes("y".repeat(CARD_HEAD_CHARACTERS + 1)))).toBe(false);
+    const tableCard = await preparedCard(files, tableMeta.id, { onCard: far } as PrepareOptions);
+    const short = "y".repeat(MAX_PROFILE_TEXT);
+    expect(tableCard).toContain(`, ${short} (text, 2 values: ${short} ×150, ${short} ×150)`);
+    expect(tableCard).toContain(`First lines:\n  ${"y".repeat(CARD_HEAD_CHARACTERS)}\n  2| 0,B2`);
   });
 
   it("{ reject } keeps the header, document_id, sizes and how to read it, and none of the parts", async () => {
@@ -164,13 +222,15 @@ describe("a card verdict", () => {
     const { files, meta } = await people();
     await expect(preparedCard(files, meta.id, { onCard: () => { throw new Error("DLP is down"); } } as PrepareOptions)).rejects.toThrow("DLP is down");
     await expect(preparedCard(files, meta.id, { onCard: () => ({ result: "masked" }) } as unknown as PrepareOptions)).rejects.toThrow(TypeError);
-    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/The card hook \(onCard, or onToolResult in its place\) returned a string of 6 characters/);
-    await expect(preparedCard(files, meta.id, { onCard: "mask" } as unknown as PrepareOptions)).rejects.toThrow(/onCard must be a function or null/);
+    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/The card hook \(onToolResult, or onCard of files\.prepare\) returned a string of 6 characters/);
+    await expect(preparedCard(files, meta.id, { onCard: "mask" } as unknown as PrepareOptions)).rejects.toThrow("onCard must be a function, and is string.");
+    // Left out means no hook: null is not a way to say so.
+    await expect(preparedCard(files, meta.id, { onCard: null } as unknown as PrepareOptions)).rejects.toThrow("onCard must be a function, and is null.");
   });
 });
 
 describe("cards in a question", () => {
-  it("go through onToolResult when onCard is left out, once per card, with no event, step or evidence for the call", async () => {
+  it("go through onToolResult, once per card, with no event, step or evidence for the call", async () => {
     const { files, meta } = await people();
     const seen: ToolResultContext[] = [];
     const events: AskEvent[] = [];
@@ -184,28 +244,21 @@ describe("cards in a question", () => {
     expect(events.filter((event) => event.type.startsWith("tool."))).toEqual([]);
   });
 
-  it("go through onCard in place of onToolResult, and as they are with onCard: null", async () => {
+  it("are sent as they are by a hook that returns undefined for context.card", async () => {
     const { files, meta } = await people();
-    const byTool: ToolResultContext[] = [];
-    const byCard: CardContext[] = [];
-    const onToolResult = (context: ToolResultContext) => { byTool.push(context); return masking(context); };
-    const own = fakeModel([says("Done.")]);
-    await askWithFiles({ files, model: own, documentIds: [meta.id], messages: question("Who?"), onToolResult, onCard: (context) => { byCard.push(context); return undefined; } });
-    expect(byCard).toHaveLength(1);
-    expect(byTool).toHaveLength(0);
-    expect(JSON.stringify(own.requests[0]!.messages)).toMatch(SECRET);
-    const none = fakeModel([says("Done.")]);
-    await askWithFiles({ files, model: none, documentIds: [meta.id], messages: question("Who?"), onToolResult, onCard: null });
-    expect(byTool).toHaveLength(0);
+    const seen: ToolResultContext[] = [];
+    const kept = fakeModel([says("Done.")]);
+    await askWithFiles({ files, model: kept, documentIds: [meta.id], messages: question("Who?"), onToolResult: (context) => { seen.push(context); return context.card ? undefined : masking(context); } });
+    expect(seen).toHaveLength(1);
+    expect(JSON.stringify(kept.requests[0]!.messages)).toMatch(SECRET);
     const plain = fakeModel([says("Done.")]);
     await askWithFiles({ files, model: plain, documentIds: [meta.id], messages: question("Who?") });
-    expect(JSON.stringify(none.requests)).toBe(JSON.stringify(plain.requests));
+    expect(JSON.stringify(kept.requests)).toBe(JSON.stringify(plain.requests));
   });
 
-  it("refuses an onCard that is not a function or null before any request, and ends the question on a throw", async () => {
+  it("end the question before any request when the hook throws", async () => {
     const { files, meta } = await people();
     const model = fakeModel([says("Done.")]);
-    await expect(askWithFiles({ files, model, documentIds: [meta.id], messages: question("Who?"), onCard: "mask" } as unknown as AskOptions)).rejects.toThrow(/onCard must be a function or null/);
     await expect(askWithFiles({ files, model, documentIds: [meta.id], messages: question("Who?"), onToolResult: () => { throw new Error("DLP is down"); } })).rejects.toThrow("DLP is down");
     expect(model.requests).toHaveLength(0);
   });
@@ -213,10 +266,10 @@ describe("cards in a question", () => {
   it("marks the document redacted for its sources when the hook changed the card", async () => {
     const { files, meta } = await people();
     const answer = "Name 3 is on team 3 (people.csv L5).";
-    const changed = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: question("Who?"), citationMarkers: "remove", sources: "on", onCard: masking });
+    const changed = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: question("Who?"), citationMarkers: "remove", sources: "on", onToolResult: masking });
     expect(changed.sources?.length).toBeGreaterThan(0);
     expect(changed.sources!.every((source) => source.redacted === true)).toBe(true);
-    const same = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: question("Who?"), citationMarkers: "remove", sources: "on", onCard: (context) => ({ result: context.result }) });
+    const same = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: question("Who?"), citationMarkers: "remove", sources: "on", onToolResult: (context) => ({ result: context.result }) });
     expect(same.sources?.length).toBeGreaterThan(0);
     expect(same.sources!.some((source) => source.redacted === true)).toBe(false);
   });
@@ -225,7 +278,7 @@ describe("cards in a question", () => {
 // Review round 1 of 0.99.16 (F34, F44, F45): the hook runs once per card per question, also when
 // the question is planned again, and its mistakes never put text of the document in an error.
 describe("the card hook, once per card per question (F34)", () => {
-  const count = (seen: CardContext[]) => seen.reduce<Record<string, number>>((counts, context) => ({ ...counts, [context.documentId!]: (counts[context.documentId!] ?? 0) + 1 }), {});
+  const count = (seen: ToolResultContext[]) => seen.reduce<Record<string, number>>((counts, context) => ({ ...counts, [context.documentId!]: (counts[context.documentId!] ?? 0) + 1 }), {});
   async function two() {
     const { files, meta: people_ } = await people();
     const other = await files.ingest({ name: "other.csv", bytes: utf8(["A,B", ...Array.from({ length: 300 }, (_, index) => `${index},${index * 2}`)].join("\n")) });
@@ -234,12 +287,12 @@ describe("the card hook, once per card per question (F34)", () => {
 
   it("onMissingDocuments { replace }: the card of a document planned twice goes through the hook once", async () => {
     const { files, people: peopleMeta, other } = await two();
-    const seen: CardContext[] = [];
+    const seen: ToolResultContext[] = [];
     const model = fakeModel([says("Done.")]);
     const result = await askWithFiles({
       files, model, documentIds: [peopleMeta.id, "gone-1"], messages: question("Who?"),
       onMissingDocuments: () => ({ replace: { "gone-1": other.id } }),
-      onCard: (context) => { seen.push(context); return masking(context); },
+      onToolResult: (context) => { seen.push(context); return masking(context); },
     });
     expect(result.answered).toBe(true);
     expect(model.requests).toHaveLength(1);
@@ -250,7 +303,7 @@ describe("the card hook, once per card per question (F34)", () => {
 
   it("a provider window rejection (planned again): each card goes through the hook once", async () => {
     const { files, people: peopleMeta, other } = await two();
-    const seen: CardContext[] = [];
+    const seen: ToolResultContext[] = [];
     let first = true;
     const model = fakeModel([() => {
       if (first) {
@@ -259,7 +312,7 @@ describe("the card hook, once per card per question (F34)", () => {
       }
       return says("Answered.");
     }]);
-    const result = await askWithFiles({ files, model, documentIds: [peopleMeta.id, other.id], messages: question("Who?"), onCard: (context) => { seen.push(context); return masking(context); } });
+    const result = await askWithFiles({ files, model, documentIds: [peopleMeta.id, other.id], messages: question("Who?"), onToolResult: (context) => { seen.push(context); return masking(context); } });
     expect(model.requests).toHaveLength(2);
     expect(result.steps[0]).toMatch(/planned again/);
     expect(count(seen)).toEqual({ [peopleMeta.id]: 1, [other.id]: 1 });
@@ -268,35 +321,33 @@ describe("the card hook, once per card per question (F34)", () => {
 
   it("a card that differs is a card of its own: two questions each call the hook", async () => {
     const { files, people: peopleMeta } = await two();
-    const seen: CardContext[] = [];
-    const onCard = (context: CardContext) => { seen.push(context); return undefined; };
-    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onCard });
-    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onCard });
+    const seen: ToolResultContext[] = [];
+    const onToolResult = (context: ToolResultContext) => { seen.push(context); return undefined; };
+    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onToolResult });
+    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onToolResult });
     expect(seen).toHaveLength(2);
   });
 });
 
 describe("a card hook's mistake (F44, F45)", () => {
-  for (const via of ["onCard", "onToolResult"] as const) {
-    it(`does not put what the hook returned (text of the document) in run.error or SSE (${via})`, async () => {
-      const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
-      const lines = ["Jane Roe 012345678 salary 250000", ...Array.from({ length: 600 }, (_, index) => `Line ${index}: text.`)];
-      const meta = await files.ingest({ name: "a.txt", bytes: utf8(lines.join("\n")) });
-      for (const hook of [
-        // The usual DLP mistake: the masked copy itself, without { result }.
-        (context: ToolResultContext) => maskStrings(context.result) as never,
-        // A string: the first lines, masked.
-        (context: ToolResultContext) => String(context.result.first_lines) as never,
-      ]) {
-        const events: AskEvent[] = [];
-        const outcome = askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [meta.id], messages: question("Who?"), onEvent: (event) => events.push(event), [via]: hook });
-        await expect(outcome).rejects.toThrow(TypeError);
-        await expect(outcome).rejects.toThrow(/^The card hook \(onCard, or onToolResult in its place\) returned (an object with the keys document, format, first_lines, outline|a string of \d+ characters): it must return/);
-        const error = events.find((event) => event.type === "run.error")!;
-        const sse = JSON.stringify(sseMessageOf(error as never));
-        expect(sse).not.toContain("Jane Roe");
-        expect(sse).not.toContain("250000");
-      }
-    });
-  }
+  it("does not put what the hook returned (text of the document) in run.error or SSE", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const lines = ["Jane Roe 012345678 salary 250000", ...Array.from({ length: 600 }, (_, index) => `Line ${index}: text.`)];
+    const meta = await files.ingest({ name: "a.txt", bytes: utf8(lines.join("\n")) });
+    for (const hook of [
+      // The usual DLP mistake: the masked copy itself, without { result }.
+      (context: ToolResultContext) => maskStrings(context.result) as never,
+      // A string: the first lines, masked.
+      (context: ToolResultContext) => String(context.result.first_lines) as never,
+    ]) {
+      const events: AskEvent[] = [];
+      const outcome = askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [meta.id], messages: question("Who?"), onEvent: (event) => events.push(event), onToolResult: hook });
+      await expect(outcome).rejects.toThrow(TypeError);
+      await expect(outcome).rejects.toThrow(/^The card hook \(onToolResult, or onCard of files\.prepare\) returned (an object with the keys document, format, first_lines, outline|a string of \d+ characters): it must return/);
+      const error = events.find((event) => event.type === "run.error")!;
+      const sse = JSON.stringify(sseMessageOf(error as never));
+      expect(sse).not.toContain("Jane Roe");
+      expect(sse).not.toContain("250000");
+    }
+  });
 });

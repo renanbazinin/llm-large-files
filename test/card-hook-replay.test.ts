@@ -8,18 +8,20 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { CardHook, LargeFiles, PrepareOptions } from "llm-large-files";
+import type { LargeFiles, PrepareOptions } from "llm-large-files";
 import { evalCases } from "../evals/cases.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { runCase } from "../evals/lib/runner.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+/** A hook on cards, as `files.prepare` takes it. */
+type OnCard = NonNullable<PrepareOptions["onCard"]>;
 
 /** The library with `hook` on the cards of every question's prepare, and how many cards it saw. */
-function withCardHook(files: LargeFiles, hook: CardHook): { files: LargeFiles; seen: { cards: number } } {
+function withHookOnCards(files: LargeFiles, hook: OnCard): { files: LargeFiles; seen: { cards: number } } {
   const seen = { cards: 0 };
-  const counted: CardHook = (context) => {
+  const counted: OnCard = (context) => {
     seen.cards++;
     return hook(context);
   };
@@ -27,10 +29,10 @@ function withCardHook(files: LargeFiles, hook: CardHook): { files: LargeFiles; s
 }
 
 describe("a card hook that changes nothing", () => {
-  for (const [name, hook] of [["returns undefined", () => undefined], ["gives the same result back", (context) => ({ result: context.result })]] as Array<[string, CardHook]>) {
+  for (const [name, hook] of [["returns undefined", () => undefined], ["gives the same result back", (context) => ({ result: context.result })]] as Array<[string, OnCard]>) {
     it(`${name}: every request is the one sent with no hook`, async () => {
       const library = await evalLibrary();
-      const hooked = withCardHook(library.files, hook);
+      const hooked = withHookOnCards(library.files, hook);
       const problems: string[] = [];
       let replayed = 0;
       for (const model of MODELS) {

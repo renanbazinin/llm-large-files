@@ -4,7 +4,7 @@
 // The card hook (decision 79) is called once per card, and its fields are shortened after it, never
 // grown.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, estimateTokens, MemoryDocumentStore, type AskOptions, type CardContext, type ModelRequest } from "llm-large-files";
+import { askWithFiles, createLargeFiles, estimateTokens, MemoryDocumentStore, type AskOptions, type ModelRequest, type ToolResultContext } from "llm-large-files";
 import { renderCard, cardParts } from "../src/plan.js";
 import { fakeModel, httpError, serviceLog, says, utf8 } from "./fake-model.js";
 
@@ -56,11 +56,11 @@ describe("cards counted and shortened in the plan (E4)", () => {
 
   it("calls the card hook once per card, and shortens what it returned", { timeout: 60_000 }, async () => {
     const seen: string[] = [];
-    const onCard = (context: CardContext) => {
+    const onToolResult = (context: ToolResultContext) => {
       seen.push(String(context.documentId));
       return { result: { ...context.result, first_lines: String(context.result.first_lines).replaceAll("ERROR", "E****") } };
     };
-    const { result, model } = await ask(60, { onCard });
+    const { result, model } = await ask(60, { onToolResult });
     expect(result!.answered).toBe(true);
     expect(seen).toHaveLength(60);
     expect(new Set(seen).size).toBe(60);

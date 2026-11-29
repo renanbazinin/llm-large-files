@@ -4,8 +4,7 @@
 // (`PrepareContext`), and the options of the call as they were given. With no option new in 0.10.0,
 // its blocks and its instruction are those of 0.9.
 import type { AccessRules, Caller } from "./access.js";
-import type { CardHook } from "./ask.js";
-import { cardThroughHook, CARDS_REDACTED, checkedCardHook } from "./card-hook.js";
+import { cardThroughHook, CARDS_REDACTED, checkedOnCard, type OnCard } from "./card-hook.js";
 import type { AccessOptions, PrepareOptions } from "./library.js";
 import {
   canBeReadWhole,
@@ -80,7 +79,7 @@ type Size = { tokens: number; bytes: number };
  * How the text of a document sent whole is given (`numberInline`, `inlineTables`), and the files
  * that may go as they are (`nativeDocuments`, since 0.99.9).
  */
-type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan; card?: { hook: CardHook; signal: AbortSignal } };
+type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan; card?: { hook: OnCard; signal: AbortSignal } };
 
 /**
  * The prompt text of a document, and, for one sent whole, whether the tools can count its tables,
@@ -163,7 +162,7 @@ function shapeOf(options: PrepareOptions | undefined): Shape {
   const tables: unknown = options?.inlineTables;
   if (tables !== undefined && tables !== "tools" && tables !== "text") throw new TypeError(`PrepareOptions.inlineTables must be "tools" or "text" (got ${JSON.stringify(tables) ?? String(tables)}).`);
   const native = nativePlanOf(options?.nativeDocuments);
-  const hook = checkedCardHook(options?.onCard);
+  const hook = checkedOnCard(options?.onCard);
   // The hook's signal: the call's, or one that never aborts.
   const card = hook ? { hook, signal: options?.signal ?? new AbortController().signal } : undefined;
   return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}), ...(card ? { card } : {}) };

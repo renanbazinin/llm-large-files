@@ -17,7 +17,7 @@ import {
 } from "llm-large-files";
 import type {
   AskOptions, AskLimits, AskResult, MissingDocumentsAction, MissingDocumentsContext,
-  ToolResultContext, ToolResultVerdict, CardContext, CardHook, CitationCheck, LineCitation, AnswerInfo,
+  ToolResultContext, ToolResultVerdict, CardContext, CitationCheck, LineCitation, AnswerInfo,
   HistoryOptions, RemovedSource, AssistantTurnRecord, AssistantTurnOptions,
   QuestionAskOptions, QuestionRegistry, QuestionRegistryOptions, QuestionRegistryStats,
   ChatMessage, ChatTurn, ToolTurn,
@@ -42,7 +42,7 @@ Contents:
   [`MissingDocumentsContext`](#missingdocumentscontext),
   [`DEFAULT_INPUT_TOKENS`](#default_input_tokens),
   [`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict),
-  [`CardContext` and `CardHook`](#cardcontext-and-cardhook),
+  [`CardContext`](#cardcontext),
   [`CitationCheck`](#citationcheck), [`AnswerInfo`](#answerinfo),
   [question IDs](#question-ids) (`QUESTION_ID_PATTERN`, `createQuestionRegistry`,
   `QuestionConflictError`)
@@ -330,8 +330,7 @@ The options of `askWithFiles`.
 | `remarks` | `"show" \| "hide"` | `"show"` | Text the model writes in a request that goes on to call tools (or whose tool call could not be read, or a draft answer asked for again) is a remark: a `remark` notice names its request, and `result.remarks` lists it. `"show"` keeps it in `text` and `modelText`, as before. `"hide"` takes it out of both once its request ends: the notice then has `discardText: true` and `keepChars` (keep that many characters of the shown text, in UTF-16 code units), and the remark's chips and the sources only they open are dropped. Given (either value), `text` events carry their request's `purpose` and `result.remarks` is there even when empty. What is sent to the model does not change. The take-back is told only in events: a page that hides remarks listens to them (`onEvent`, `askStream`), since `onText` cannot take text back. White space alone is not a remark. A `TypeError` for another value. See [Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). New in 0.99.17. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
-| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`, unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)). New in 0.10.0. |
-| `onCard` | [`CardHook`](#cardcontext-and-cardhook) \| `null` | `onToolResult` | The hook the card of each searched file goes through before the model gets it. Left out, `onToolResult` (when given) is used; `null` sends the cards as they are, as before 0.99.16. Another value is a `TypeError` before any request. New in 0.99.16. |
+| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`: return undefined for `context.card` to send a card as it is ([`CardContext`](#cardcontext)). New in 0.10.0. |
 | `signal` | `AbortSignal` | none | Stops the question: the request under way is aborted through the adapter, tool calls stop, and nothing is sent again. `askWithFiles` then throws the signal's reason, at once: the loop does not wait for an adapter, or a part reader, that does not look at the signal. A request left running that way may be billed by the provider, and is not counted in the usage. Since 0.10.0 the loop does not wait either for `files.prepare`, a tool call or `onToolResult` once it aborts, and it passes the signal on with the access of the question (`PrepareOptions.signal`, `ToolOptions.access.signal`), for a library that ends its own waits for the store with it. |
 
 `inlineTables` and `numberInline` were removed in 0.99.9: a table sent whole always gets the tools
@@ -625,7 +624,7 @@ waiting for the hooks of the other calls.
 | `owner` | `string`, optional | The question's `owner`. |
 | `scope` | [`DocumentScope`](./library.md#documentscope), optional | The question's `scope`. |
 | `signal` | `AbortSignal` | Aborts when the question is stopped or fails: pass it to a call of your own, such as a DLP service. |
-| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.16. |
+| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` ([`CardContext`](#cardcontext)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.16. |
 
 | Verdict | What the model is sent | `tool.end` outcome |
 |---|---|---|
@@ -663,15 +662,15 @@ export function askMasked(options: AskOptions): Promise<AskResult> {
 }
 ```
 
-### `CardContext` and `CardHook`
+### `CardContext`
 
 ```ts
 type CardContext = ToolResultContext & { card: true };
-type CardHook = (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 ```
 
-What a hook on cards is given (`AskOptions.onCard`, `PrepareOptions.onCard`, or `onToolResult` in
-their place), and what it returns. New in 0.99.16.
+What a hook is given for a card: `onToolResult` of `askWithFiles`, which `files.prepare` takes as
+`PrepareOptions.onCard`. It returns a [`ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)
+or undefined, as for a tool result. New in 0.99.16.
 
 The card of a searched file is passed once per question, before the model gets it, shaped like a
 `get_document_overview` result: `result` is `{ document, format, first_lines, outline,
@@ -684,18 +683,20 @@ a table's columns): a hook that masks by field name must add it.
 | Verdict | The card the model is sent |
 |---|---|
 | `undefined` | The card as it is. |
-| `{ result }` | The card written from the fields returned: head lines, outline lines, profiles. Never larger than it was: no more lines or values than the card had, each cut to the length of the card's own. A changed card marks its document redacted for the answer's sources. |
+| `{ result }` | The card written from the fields returned: head lines, outline lines, profiles. No more lines or values than the card had, each string cut to the cap a value of the file has at that place (a first line 300 characters, a log's problem 180, a table's name 64, a column's name and a value 32; an outline line, a log level and a timestamp 300), so a mask longer than the value it hides is kept whole. A changed card marks its document redacted for the answer's sources. |
 | `{ reject: "why" }` | The frame, `document_id`, sizes, how to read the file and the metadata lines, and "The first lines, outline and profiles of this file are not shown: why". |
 
 What the hook throws, or a value of another shape, ends the question. No event, step or evidence
-is made for a card. See [Cards: `onCard`](../security.md#cards-oncard).
+is made for a card. See [Cards](../security.md#cards).
 
 ```ts
 import { askWithFiles, type AskOptions, type AskResult } from "llm-large-files";
 
-// options are those of askWithFiles. Cards are sent as they are; tool results go through the hook.
-export function askWithoutCardHook(options: AskOptions): Promise<AskResult> {
-  return askWithFiles({ ...options, onCard: null });
+// options are those of askWithFiles, with your onToolResult. Cards are sent as they are; tool
+// results go through the hook.
+export function askWithCardsAsTheyAre(options: AskOptions): Promise<AskResult> {
+  const hook = options.onToolResult;
+  return askWithFiles({ ...options, ...(hook ? { onToolResult: (context) => (context.card ? undefined : hook(context)) } : {}) });
 }
 ```
 

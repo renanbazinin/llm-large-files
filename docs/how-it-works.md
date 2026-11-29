@@ -300,8 +300,8 @@ Since 0.99.16 the card's first and last lines carry the mark of a file sent whol
 the file can end the card early; until 0.99.15 they were `--- Large attached file: app.log ---` and
 `--- End large attached file: app.log ---`. A workbook's card counts sheets ("xlsx · 9 KB · 3 sheets
 · about …"), shows its first rows as `Row 1: | … |` with no line number, and its outline without
-line numbers. The card goes through `onToolResult` (or `onCard`) before the model gets it
-([Cards: `onCard`](./security.md#cards-oncard)).
+line numbers. The card goes through `onToolResult` before the model gets it
+([Cards](./security.md#cards)).
 
 A card holds:
 

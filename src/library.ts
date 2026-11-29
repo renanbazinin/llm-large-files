@@ -19,7 +19,7 @@ import { isSha256, sha256InSlices } from "./source.js";
 import { APP_DOCUMENT_ID_PATTERN, usableStoreMethod } from "./stores.js";
 import { utf8Bytes, wellFormed } from "./text.js";
 import type { RetryOptions } from "./retry.js";
-import type { CardHook, ToolResultVerdict } from "./ask.js";
+import type { CardContext, ToolResultVerdict } from "./ask.js";
 import type { ToolCall } from "./model.js";
 import { versionToken } from "./version-token.js";
 import { createDocumentTools, TOOL_NAMES, type PageLookTurns } from "./tools.js";
@@ -483,15 +483,15 @@ export type PrepareOptions = AccessOptions & {
   nativeDocuments?: NativeDocumentsPlan;
   /**
    * The hook the card of each file searched with the tools goes through (CARD-HOOK, decision 79):
-   * a card's first lines, outline and profiles are text of the document. Left out or `null`, the
-   * cards are as they are; `askWithFiles` passes its `onCard`, or its `onToolResult` in its place.
-   * Its context is shaped like that of a `get_document_overview` call (`CardContext`). `{ result }`
-   * writes the card again from the fields returned, within the card's caps and with no more lines or
-   * entries than it had; `{ reject }` keeps only its header, document_id, sizes, how to read it and
-   * the lines made from metadata, and says why; what it throws fails the call. Another value than a
-   * function or null is a TypeError. New in 0.99.16.
+   * a card's first lines, outline and profiles are text of the document. Left out, the cards are
+   * as they are; `askWithFiles` passes its `onToolResult`. Its context is shaped like that of a
+   * `get_document_overview` call (`CardContext`). `{ result }` writes the card again from the
+   * fields returned, within the card's caps and with no more lines or entries than it had;
+   * `{ reject }` keeps only its header, document_id, sizes, how to read it and the lines made from
+   * metadata, and says why; what it throws fails the call. Another value than a function is a
+   * TypeError. New in 0.99.16.
    */
-  onCard?: CardHook | null;
+  onCard?: (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 };
 
 export type ToolOptions = {

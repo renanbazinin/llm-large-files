@@ -241,7 +241,7 @@ Code written for 0.99.15 compiles, with one exception:
 
 - **Some types have more optional keys:** `DocumentMeta` has `hasTable` and `pageLabels`,
   `ExtractedText` has `pageLabels`, `Evidence` has `presentation`, `notesChecked` and
-  `failedParts`, `AskOptions` and `PrepareOptions` have `onCard`, `CitationHiderOptions` has
+  `failedParts`, `PrepareOptions` has `onCard`, `CitationHiderOptions` has
   `sheets`, `HiderNumber` has `sheet`, `ToolResultContext` has `card`, and a page `SourceLocator`
   has `pageLabel` and `toPageLabel`. A `Record<keyof DocumentMeta, …>` or `Record<keyof Evidence,
   …>` fails with TS2739, and one of a type with one key more (`ExtractedText`, `AskOptions`,
@@ -260,8 +260,7 @@ These changes in behavior may need a line in an application:
   name must add it; one that maps every string masks it as it is. A hook that throws on a shape it
   does not know now fails the question; one that counts, bills or logs calls sees one context per
   card per question that the model never made. **What to do:** return undefined for `card: true`
-  to keep 0.99.15's cards, or pass `onCard: null`; or give `onCard` a function of its own
-  ([Cards: `onCard`](docs/security.md#cards-oncard)).
+  to keep 0.99.15's cards ([Cards](docs/security.md#cards)).
 - **Breaking for hooks: `onToolResult` gets a workbook's reads, passages, overviews and the context
   lines of an exact or regex search without "N|"** (CIT-11). `text` holds `Row 8: | East | 1200 |` where it held `12| Row 8: | East | 1200 |`;
   `lines` still says which lines they are. Previews (`readLines`, `onPreview`) and whole-file read
@@ -289,12 +288,14 @@ These changes in behavior may need a line in an application:
 
 ### New: what you can add
 
-- **`AskOptions.onCard`, `PrepareOptions.onCard`**, with the exported types `CardContext` and
-  `CardHook`: a hook of its own for cards, or `null` to send them as they are. `{ result }` writes
-  the card from the fields returned, never larger than it was; `{ reject }` keeps the frame,
+- **`PrepareOptions.onCard`**, with the exported type `CardContext`: the hook the cards of
+  `files.prepare` go through, where `askWithFiles` passes its `onToolResult`. `{ result }` writes
+  the card from the fields returned, with no more lines or values than it had, each string cut to
+  the cap a value of the file has at that place (a first line 300 characters, a column's name 32),
+  so a mask longer than the value it hides is kept whole; `{ reject }` keeps the frame,
   `document_id`, sizes, how to read it and the metadata lines, and says why. A changed card marks
   its document redacted for the answer's sources. No event, step or evidence for the call
-  ([Cards: `onCard`](docs/security.md#cards-oncard)).
+  ([Cards](docs/security.md#cards)).
 - **`read_document` reads a workbook by `sheet`, `start_row` and `end_row`**, declared only when a
   workbook is in the question (where `start_line` is then not required). They win over
   `start_line`/`end_line`, which are then ignored, with `arguments_note`. A missing row starts at
@@ -417,7 +418,7 @@ These changes in behavior may need a line in an application:
 - **Data loss prevention**: masked text reached the model through cards, which skipped
   `onToolResult` (1,523 masked canaries in 60 of 81 runs of the spec-03 probe). A card's own hook
   now removes it: 0 canaries a card's hook removed reach the model in that card. An `onToolResult`
-  or `onCard` hook that returned a value of the wrong shape had that value quoted in the error, so
+  hook that returned a value of the wrong shape had that value quoted in the error, so
   in `run.error` and SSE; the error now gives only its type, its length and up to 8 key names (an
   `onMissingDocuments` verdict or an option is quoted up to 40 characters). The card hook runs once
   per card per question, also when the question is planned again.

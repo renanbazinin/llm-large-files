@@ -8,8 +8,12 @@ import { sseMessageOf } from "llm-large-files/node";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 
 // Since 0.99.16 the cards go through onToolResult too (CARD-HOOK, test/card-hook.test.ts): these
-// tests are of tool results, so their questions send the cards as they are.
-const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow({ onCard: null, ...options });
+// tests are of tool results, so their hooks send the cards as they are, as a hook does by
+// returning undefined for `context.card`.
+const askWithFiles: typeof askWithFilesNow = (options) => {
+  const hook = options.onToolResult;
+  return askWithFilesNow(typeof hook === "function" ? { ...options, onToolResult: (context) => (context.card ? undefined : hook(context)) } : options);
+};
 
 const question = (text: string) => [{ role: "user" as const, text }];
 const roundsOf = (messages: ModelMessage[]) => messages.filter((message): message is ModelToolRound => message.role === "tools");

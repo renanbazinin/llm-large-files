@@ -44,7 +44,7 @@ describe("F37: a workbook card's first_lines, as security.md tells them", () => 
     expect(lines.some((line) => /^\d+\| /.test(line))).toBe(false);
     expect(lines.slice(0, 3)).toEqual(["## Sheet 1: Data", "Columns: | A | B |", "Row 1: | Region | Amount |"]);
 
-    const cards = between(security, "### Cards: `onCard`", "### Quotes and previews");
+    const cards = between(security, "### Cards\n", "### Quotes and previews");
     expect(cards).toContain("for a workbook, its rows as `\"Row R: | … |\"` lines");
     const breaking = between(changelog, "- **Breaking for hooks: cards go through `onToolResult`**", "- **Breaking for hooks: `onToolResult` gets");
     expect(breaking).toContain("a workbook's `first_lines` are its rows without \"N|\"");
@@ -66,7 +66,7 @@ describe("F47: security.md names the text-bearing fields 0.99.16 adds to tool re
   });
 
   it("the hook section lists them for a hook that masks named fields", () => {
-    const hook = between(security, "- **It fails closed.**", "### Cards: `onCard`");
+    const hook = between(security, "- **It fails closed.**", "### Cards\n");
     const bullet = between(hook, "- **New fields quote the document (0.99.16).**", "\n- **");
     for (const field of ["section", "table_headers", "page_label", "page_labels", "rows_with_terms", "sheet", "sections_shown", "rows_shown", "note"]) {
       expect(bullet, field).toContain("`" + field);
@@ -244,12 +244,11 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
 });
 
 describe("F65: ask.md's API list, CitationHider and describeLocator", () => {
-  it("lists CardContext and CardHook in the import block and the contents", () => {
-    expect(read("src/index.ts")).toMatch(/CardContext, CardHook/);
+  it("lists CardContext in the import block and the contents", () => {
+    expect(read("src/index.ts")).toMatch(/\bCardContext\b/);
     const imports = ask.slice(0, ask.indexOf("```", ask.indexOf("```ts") + 5));
     expect(imports).toContain("CardContext");
-    expect(imports).toContain("CardHook");
-    expect(between(ask, "Contents:", "The rest of the main entry")).toContain("(#cardcontext-and-cardhook)");
+    expect(between(ask, "Contents:", "The rest of the main entry")).toContain("(#cardcontext)");
   });
   it("says sheets is a new option of CitationHider, whose constructor takes options", () => {
     const hider = between(ask, "### `CitationCheck`", "### Sources and chips");

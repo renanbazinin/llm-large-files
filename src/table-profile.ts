@@ -35,8 +35,9 @@ const MAX_DISTINCT = 1_000;
 /** Commonest values kept for a column: all of them when it has at most `ALL_VALUES`, else `TOP_VALUES`. */
 const TOP_VALUES = 3;
 const ALL_VALUES = 5;
-/** A value, a column name or a table name of a profile is cut to this many characters. */
-const MAX_PROFILE_TEXT = 32;
+/** A value or a column name of a profile is cut to this many characters, and a table name to twice as many. */
+export const MAX_PROFILE_TEXT = 32;
+export const MAX_PROFILE_TABLE_NAME = MAX_PROFILE_TEXT * 2;
 /** Tables an overview lists, at most. */
 const MAX_OVERVIEW_TABLES = 50;
 /** A header an overview gives is cut to this many characters. */
@@ -384,7 +385,7 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
     const names = columnNames(table, kind, width);
     const described = columns.flatMap((column, index) => (column.filled > 0 ? [{ index, column }] : []));
     return {
-      table: sliceWhole(table.title, MAX_PROFILE_TEXT * 2),
+      table: sliceWhole(table.title, MAX_PROFILE_TABLE_NAME),
       rows: table.rows,
       columns: described.slice(0, MAX_PROFILE_COLUMNS).map(({ index, column }) => columnProfile(names[index]!, column)),
       ...(described.length + (further.get(table)?.size ?? 0) > MAX_PROFILE_COLUMNS ? { columnsNotProfiled: described.length + (further.get(table)?.size ?? 0) - MAX_PROFILE_COLUMNS } : {}),
