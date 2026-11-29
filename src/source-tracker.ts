@@ -5,7 +5,7 @@ import { attributedCitations, type HiderEntry } from "./citations.js";
 import { locatorInWords } from "./describe-locator.js";
 import type { Evidence } from "./evidence.js";
 import { lineTalkOf, type LineTalkFile } from "./line-talk.js";
-import { aggregateSideOf, claimAround, deriveLocatorTables, fieldLinesOf, resolveCitation, type AggregateSide, type LocatorTables, type ResolvedLocation } from "./locators.js";
+import { aggregateSideOf, claimAround, deriveLocatorTables, fieldLinesOf, resolveCitation, sheetIndexOf, sheetNamesOf, type AggregateSide, type LocatorTables, type ResolvedLocation } from "./locators.js";
 import type { ModelToolRound } from "./model.js";
 import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen } from "./sources.js";
 import { TOOL_NAMES } from "./tools.js";
@@ -401,13 +401,13 @@ export class SourceTracker {
       const found = resolveCitation({ citation, claim, group, tablesOf, documents: [...this.metas.keys()], aggregates: this.aggregates, evidence: [...this.options.evidence], fieldLines: this.fieldLines });
       const resolved: ResolvedLocation = found === "pending" ? { ...(citation.documentId ? { documentId: citation.documentId } : {}), locators: [{ kind: "document" }], status: "unresolved", reason: "document_not_in_hand", basis: "none", shown: false } : found;
       const documentId = resolved.documentId;
-      const key = `${documentId ?? "?"}:${citation.from}-${citation.to}`;
+      const key = `${documentId ?? "?"}:${citation.from}-${citation.to}${this.sheetKeyOf(documentId, citation.sheet)}`;
       keys.push(key);
       if (resolved.status === "ambiguous") status = "ambiguous";
       else if (resolved.status === "unresolved" && status === "resolved") status = "unresolved";
       if (this.sources.has(key)) continue;
       const meta = documentId ? this.metas.get(documentId) : undefined;
-      const seen = this.seenOf(documentId, citation.from, citation.to, citation.form);
+      const seen = this.seenOf(documentId, citation.from, citation.to, citation.form, resolved);
       const quote = documentId ? this.quoteFor(documentId, citation, resolved) : undefined;
       const source: CitedSource = {
         key,
@@ -439,20 +439,27 @@ export class SourceTracker {
    * file sent whole ("shown"); else by a whole-file read, whose notes cite them inside their part
    * ("noted"), whose part with them failed ("part_failed"), or whose notes do not ("not_noted").
    */
-  private seenOf(documentId: string | undefined, from: number, to: number, form: "line" | "row"): SourceSeen {
+  private seenOf(documentId: string | undefined, from: number, to: number, form: "line" | "row", resolved?: ResolvedLocation): SourceSeen {
     if (!documentId) return "not_shown";
     const meta = this.metas.get(documentId);
     if (form === "line" && meta && to > meta.lines) return "past_end";
+    let excelRow = false;
     if (form === "row" && meta?.format === "xlsx") {
-      // A row of a workbook: shown when a line the model was sent starts with it.
-      for (const line of this.sent.get(documentId)?.values() ?? []) if (rowNumberOf(line.text) === from) return "shown";
+      // A row of a workbook: shown when a line the model was sent starts with it, in the sheet its
+      // locator names, as for its quote (F8 of 0.99.16's review).
+      const locator = resolved?.locators.length === 1 ? resolved.locators[0]! : undefined;
+      const sheetIndex = locator && (locator.kind === "row" || locator.kind === "sheet") ? locator.sheetIndex : undefined;
+      const inSheet = (line: number) => sheetIndex === undefined || !this.lines.has(documentId) || !this.tables.has(documentId) || sameSheet(this.lineSheet(documentId, line), sheetIndex);
+      for (const [line, sent] of this.sent.get(documentId) ?? []) if (rowNumberOf(sent.text) === from && inSheet(line)) return "shown";
+      // Read as Excel's row of a sheet: the text lines the tools showed say nothing of it.
+      if (sheetIndex !== undefined && locator!.kind === "row" && EXCEL_ROW_READING.test(resolved!.reason)) excelRow = true;
     }
     const ranges: Array<[number, number]> = [];
     for (const entry of this.options.evidence) {
       if (entry.documentId !== documentId) continue;
       if (entry.tool === "inline") return "shown";
       // A whole-file read's entry holds every line: what it noted is told apart below.
-      if (entry.tool === TOOL_NAMES.analyze) continue;
+      if (entry.tool === TOOL_NAMES.analyze || excelRow) continue;
       for (const range of entry.lines ?? []) ranges.push([range[0], range[1]]);
     }
     if (covered(ranges, from, to)) return "shown";
@@ -461,6 +468,20 @@ export class SourceTracker {
     if (covered(read.noted, from, to)) return "noted";
     if (read.failed.some(([start, end]) => from <= end && to >= start)) return "part_failed";
     return "not_noted";
+  }
+
+  /**
+   * What a citation's key adds for the sheet written in it, when that is a sheet of the workbook
+   * ("@Costs", by the workbook's own name of it): "(x, Sales, Row 2)" and "(x, Costs, Row 2)" are
+   * two sources, and so are "(x L4)" and "(x, Sales, Row 4)" (F1 of 0.99.16's review). Nothing
+   * otherwise, so that a key is `${documentId}:${from}-${to}` as before.
+   */
+  private sheetKeyOf(documentId: string | undefined, sheet: string | undefined): string {
+    if (documentId === undefined || sheet === undefined) return "";
+    const meta = this.metas.get(documentId);
+    const names = meta?.format === "xlsx" ? sheetNamesOf(meta) : undefined;
+    const index = names ? sheetIndexOf(names, sheet) : undefined;
+    return index === undefined ? "" : `@${names![index - 1]}`;
   }
 
   /**
@@ -600,3 +621,5 @@ function joinedInWords(locators: readonly SourceLocator[], language: "he" | "en"
 }
 
 const sameSheet = (found: number | undefined, wanted: number) => found === undefined || found === wanted;
+/** The reasons of a workbook row read as Excel's row (not as a text line). */
+const EXCEL_ROW_READING = /(?:^|\+)(?:row_in_written_sheet|english_row_is_excel_row|english_row_sheet_by_cells|hebrew_row_cells_match_excel_row)$/;
