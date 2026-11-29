@@ -159,6 +159,13 @@ export type ModelUsage = {
   thoughtTokens: number;
 };
 
+/**
+ * On a `ModelReply`, the input tokens of the attempt that answered, when `usage.inputTokens` counts
+ * more than one attempt (Anthropic's `fallbacks`, each attempt billed): the size of the request,
+ * which `askWithFiles` measures its requests by (`room_left`, the batch). Internal (0.99.17).
+ */
+export const ANSWERED_INPUT_TOKENS = Symbol.for("llm-large-files.answeredInputTokens");
+
 export type ModelReply = {
   /** What the model wrote for the user in this reply. Thoughts are not part of it. */
   text: string;

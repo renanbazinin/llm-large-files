@@ -1500,15 +1500,27 @@ export function createDocumentTools(options: {
       }
       if (name === TOOL_NAMES.read && units.u2 && readsRows(args)) {
         // A read by sheet and rows (since 0.99.16): its rows, never the sheet's name (text of the document).
-        const row = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.max(1, Math.trunc(Number(value))));
-        const [from, to] = [row(args.start_row), row(args.end_row)];
+        const whole = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.trunc(Number(value)));
+        const [startRow, endRow] = [whole(args.start_row), whole(args.end_row)];
+        if ((startRow ?? 1) < 0 || (endRow ?? 1) < 0) {
+          // Rows counted from the end (E28, since 0.99.17), as the tool reads them: a negative start
+          // reads to the last row, -1 is the last row.
+          if (startRow !== undefined && startRow < 0 && (endRow === undefined || endRow === -1)) return `Read ${file}, the last ${startRow === -1 ? "row" : `${-startRow} rows`}`;
+          return `Read ${file} ${startRow !== undefined ? `from row ${startRow} to` : "up to"} row ${endRow}, counted from the end`;
+        }
+        const row = (value: number | undefined) => (value === undefined ? undefined : Math.max(1, value));
+        const [from, to] = [row(startRow), row(endRow)];
         return `Read ${file} ${from !== undefined ? `rows ${from}${to !== undefined && to > from ? `-${to}` : ""}` : to !== undefined ? `rows up to ${to}` : "a sheet"}`;
       }
       if (name === TOOL_NAMES.read && readsFromEnd(args)) {
         // Lines counted from the end (since 0.99.17): "the last 50 lines" for -50, or -50 and -1.
+        // A start from the end with an end of 0 or more (a line number, not resolved): the read
+        // starts at the start, and ends there unless the end is past it, which only the total tells.
         const [start, end] = requestedLines(args);
-        if (start < 0 && (end === 0 || end === -1)) return `Read ${file}, the last ${start === -1 ? "line" : `${-start} lines`}`;
-        return `Read ${file} lines ${start}${end !== 0 ? ` to ${end}` : ""}, counted from the end`;
+        const endGiven = args.end_line !== undefined && args.end_line !== null && args.end_line !== "";
+        if (start < 0 && (!endGiven || end === -1)) return `Read ${file}, the last ${start === -1 ? "line" : `${-start} lines`}`;
+        if (start < 0 && end >= 0) return end === 0 ? `Read ${file} line ${start}, counted from the end` : `Read ${file} from line ${start}, counted from the end, to line ${end}`;
+        return `Read ${file} lines ${start}${endGiven ? ` to ${end}` : ""}, counted from the end`;
       }
       if (name === TOOL_NAMES.read) {
         // The lines as the tool reads them (`requestedLines`): an end sent as text ("250") too, and

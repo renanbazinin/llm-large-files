@@ -1845,9 +1845,11 @@ declare function boundHistory(messages: readonly ChatMessage[], history: History
 The conversation with [`HistoryOptions`](#historyoptions) applied, as `askWithFiles({ history })`
 sends it: for an application that sends its history through `geminiToolTurns`, `openAiToolTurns`
 or `anthropicToolTurns`, which take tool rounds only and cannot count questions. Each stored result
-is given as a later question shows it, as the exporters show it. Pure: it returns copies. Send what
-it returns, and store the conversation as it was, full. With neither count given, it returns the
-messages as they are. New in 0.99.17.
+is given as a later question shows it, as the exporters show it. Pure: it does not change what it
+is given. The messages it leaves as they are are the ones given, and a round it rebuilds shares its
+calls' `args` with them: copy before you change what it returns. Send what it returns, and store
+the conversation as it was, full. With neither count given, it returns the messages as they are.
+New in 0.99.17.
 
 ```ts
 const sent = boundHistory([...stored, { role: "user", text: question }], { fullQuestions: 2, wholeReads: 2 });

@@ -26,6 +26,7 @@ import {
 } from "./plan.js";
 import { visualFile } from "./native.js";
 import { declarationsFor } from "./tools.js";
+import { CardsTooLargeError } from "./errors.js";
 import { DocumentGoneError } from "./ranged.js";
 import type { DocumentSource } from "./search.js";
 import { estimateTokens, jsonBytes } from "./text.js";
@@ -411,7 +412,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
       const most = budget.contextTokens - Math.floor(budget.reservedTokens / 2);
       if (fixed <= most && fixed + cardsTokens() > most) {
         const count = (value: number) => Math.round(value).toLocaleString("en-US");
-        throw new Error(`${searched.length.toLocaleString("en-US")} files' cards need about ${count(cardsTokens())} tokens even at their shortest, and the request has room for ${count(most - fixed)}: ask about fewer files at once.`);
+        throw new CardsTooLargeError(`${searched.length.toLocaleString("en-US")} files' cards need about ${count(cardsTokens())} tokens even at their shortest, and the request has room for ${count(most - fixed)}: ask about fewer files at once.`);
       }
       if (shape.native) {
         cards.tokens = cardsTokens();

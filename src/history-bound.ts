@@ -114,8 +114,9 @@ export function boundMessages(messages: readonly ModelMessage[], bound: HistoryB
  * stand-in a result dropped to make room gets. A pointer ("already shown above") whose result is
  * now a stand-in becomes a "Not run then" note, as `askWithFiles` makes it. Each stored result is
  * given as a later question shows it (`laterResult`), as the exporters do. Pure: what is given is
- * not changed. Send what it returns; store the conversation as it was, full. With neither count
- * given, the messages are returned as they are. New in 0.99.17.
+ * not changed; not a deep copy either: the messages it leaves alone are the ones given, and a
+ * rebuilt round shares its calls' `args`. Send what it returns; store the conversation as it was,
+ * full. With neither count given, the messages are returned as they are. New in 0.99.17.
  */
 export function boundHistory(messages: readonly ChatMessage[], history: HistoryOptions): ChatMessage[] {
   const bound = checkedHistory(history);

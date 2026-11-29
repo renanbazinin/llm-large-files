@@ -158,11 +158,14 @@ These changes in behavior may need a line in an application:
   too. Cards that do not fit are shortened in steps (first lines 25, 10, 5; outline 40, 10, 0), and
   when even the shortest do not fit the question fails before any request with "N files' cards need
   about X tokens even at their shortest, and the request has room for Y: ask about fewer files at
-  once." A card hook is called once per card, as before.
+  once." `errorInfoOf` gives it code "context_overflow", status 413, as the provider's refusal was.
+  A card hook is called once per card, as before.
 - **Older results are shortened in an order** (M11b, decision 94): those a later read in the
   conversation covers, then the oldest, the whole-file reads the policy keeps last; a request past
   80% of the token limit is shortened to 60% in one step, judged from the provider's last reported
-  count. The estimate's safety factor never goes below 1.
+  count, when 60% can be reached (what may not be shortened, such as a file sent whole, may already
+  be above it). After a refusal the results the refused request carried are shortened last. The
+  estimate's safety factor never goes below 1.
 - **`room_left`** next to `tool_turns_left` in tool results once a question passes half of its
   token limit (S2, decision 94): the tokens left, rounded down to 1,000. On Claude 4.5 models it
   sits beside the API's own token warning, and counts against this library's limit.
