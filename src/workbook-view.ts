@@ -235,12 +235,13 @@ function aroundAgain(match: unknown): unknown {
 }
 
 /**
- * Whether a stored result is of a workbook: its file name says so, or, with no name, its text holds
- * numbered lines only a workbook's text has. Stored rounds carry no format, and this runs before the
- * question's documents are looked up.
+ * Whether a stored result is of a workbook: its file name says so, or its text holds numbered lines
+ * only a workbook's text has. Stored rounds carry no format, and this runs before the question's
+ * documents are looked up. A workbook's name need not end in ".xlsx": its format may come from its
+ * MIME type or its bytes ("sales", "Budget Q3"; review F12 of 0.99.16).
  */
 function isWorkbookResult(result: ToolResult): boolean {
-  if (typeof result.document === "string") return WORKBOOK_NAME.test(result.document.trim());
+  if (typeof result.document === "string" && WORKBOOK_NAME.test(result.document.trim())) return true;
   return strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text));
 }
 
