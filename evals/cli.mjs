@@ -1,4 +1,4 @@
-// npm run eval:replay | eval:record | eval:live | eval:recheck | eval:size [-- options], or
+// npm run eval:replay | eval:record | eval:live | eval:recheck | eval:size | eval:fingerprint [-- options], or
 // node evals/cli.mjs report --results file.json, or node evals/cli.mjs hybrids: runs evals/run.ts
 // under Vitest with vitest.evals.config.ts, the options turned into the variables run.ts reads.
 //
@@ -24,6 +24,8 @@
 //   --size-limit 3             the size mode's gate, in percent above 0.99.15 per model
 //   --guide-history on         every case's history built the chatbot guide's way (0.99.17, E30),
 //                              not only the cases that ask for it: to name the cassettes a unit changes
+//   --write                    the fingerprint mode: write evals/baseline/fingerprint.json again,
+//                              instead of comparing with it
 //
 // Record and live read GEMINI_API_KEY from the environment.
 import { spawn } from "node:child_process";
@@ -50,13 +52,17 @@ const OPTIONS = {
 };
 
 const [mode, ...rest] = process.argv.slice(2);
-if (!["replay", "record", "live", "recheck", "report", "size", "hybrids"].includes(mode ?? "")) {
-  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|hybrids [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
+if (!["replay", "record", "live", "recheck", "report", "size", "hybrids", "fingerprint"].includes(mode ?? "")) {
+  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|hybrids|fingerprint [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
   process.exit(2);
 }
 const env = { ...process.env, EVAL_MODE: mode };
 for (let index = 0; index < rest.length; index++) {
   const [flag, inline] = rest[index].split(/=(.*)/s, 2);
+  if (flag === "--write") {
+    env.EVAL_FINGERPRINT_WRITE = "1";
+    continue;
+  }
   const name = OPTIONS[flag];
   if (!name) {
     console.error(`Unknown option ${flag}. The options are: ${Object.keys(OPTIONS).join(", ")}.`);

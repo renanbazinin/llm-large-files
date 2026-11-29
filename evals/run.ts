@@ -28,6 +28,12 @@
 //                    token estimate, and each arm's cassettes, to EVAL_RESULTS
 //                    (evals/results/hybrids.json by default): the bodies the live run's attribution
 //                    resends.
+//                    "fingerprint": no key. The same lenient replay, once, with the build as it is:
+//                    the hash and size of each request, and a digest of each question's events and
+//                    result, compared with evals/baseline/fingerprint.json (evals/lib/fingerprint.ts).
+//                    A refactor leaves it as it is; EVAL_FINGERPRINT_WRITE=1 (--write) writes it
+//                    again, after a change that is meant to move it. EVAL_FINGERPRINT_DUMP=<folder>
+//                    writes what each digest read, a file per cassette, to compare two builds.
 //   EVAL_K           Runs of each case in live mode.
 //   EVAL_MODELS      Comma-separated Gemini models. Defaults to gemini-3.5-flash-lite and
 //                    gemini-3.8-flash; in a replay or a recheck, to every model with cassettes.
@@ -65,6 +71,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, it } from "vitest";
 import { evalCases } from "./cases.js";
 import { evalLibrary } from "./fixtures.js";
+import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
 import { gateProblems, lostFacts, type LostFact } from "./lib/gate.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
 import { recheckRun, runCase, type CaseRun, type RunMode } from "./lib/runner.js";
@@ -78,18 +85,19 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const BASELINE = path.join(HERE, "baseline", "0.99.15.json");
 
 const env = process.env;
-const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "hybrids";
-if (!["replay", "record", "live", "report", "recheck", "size", "hybrids"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size or hybrids, and is "${mode}".`);
-/** A recheck is a replay that writes the facts it checked; the size and hybrid modes replay leniently. */
-const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "hybrids" ? "replay" : (mode as RunMode);
-const lenient = mode === "size" || mode === "hybrids";
+const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "hybrids" | "fingerprint";
+if (!["replay", "record", "live", "report", "recheck", "size", "hybrids", "fingerprint"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size, hybrids or fingerprint, and is "${mode}".`);
+/** A recheck is a replay that writes the facts it checked; the size, hybrid and fingerprint modes replay leniently. */
+const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "hybrids" || mode === "fingerprint" ? "replay" : (mode as RunMode);
+const lenient = mode === "size" || mode === "hybrids" || mode === "fingerprint";
+const FINGERPRINT = path.join(HERE, "baseline", "fingerprint.json");
 const apiKey = env.GEMINI_API_KEY;
 if ((mode === "record" || mode === "live") && !apiKey) throw new Error(`The ${mode} mode calls the Gemini API: set GEMINI_API_KEY.`);
 const k = mode === "live" ? Math.max(1, Number(env.EVAL_K) || 3) : 1;
 const list = (value: string | undefined) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
 const recordedModels = existsSync(CASSETTES) ? readdirSync(CASSETTES, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort() : [];
 const models = mode === "report" ? [] : list(env.EVAL_MODELS).length ? list(env.EVAL_MODELS) : runMode === "replay" ? recordedModels : MODELS;
-const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : lenient || runMode !== "replay" ? path.join(HERE, "results", `${mode}.json`) : undefined;
+const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : mode === "fingerprint" ? FINGERPRINT : lenient || runMode !== "replay" ? path.join(HERE, "results", `${mode}.json`) : undefined;
 const cap = env.EVAL_MAX_INPUT_TOKENS ? { spent: 0, max: Number(env.EVAL_MAX_INPUT_TOKENS) } : undefined;
 const questionInputTokens = env.EVAL_QUESTION_INPUT_TOKENS ? Number(env.EVAL_QUESTION_INPUT_TOKENS) : undefined;
 /** The units every case runs with, when EVAL_UNITS_OFF names them; else each case's default (`RunCaseOptions.units`). */
@@ -143,7 +151,51 @@ async function armRun(model: string, evalCase: (typeof allCases)[number], given:
   return { model, case: evalCase.id, requests, calls: run.questions.flatMap((question) => question.calls ?? []), errors: [...(run.replayProblems ?? []), ...run.questions.flatMap((question) => (question.error ? [question.error] : []))], recorded };
 }
 
-if (lenient) {
+if (mode === "fingerprint") {
+  const found: Fingerprint = { about: ABOUT, cases: {} };
+  for (const model of models) {
+    describe(model, () => {
+      for (const evalCase of cases) {
+        it.concurrent(evalCase.id, async () => {
+          const requests: string[] = [];
+          const events = new Map<number, unknown[]>();
+          const outcomes = new Map<number, unknown>();
+          const run = await runCase({
+            mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, units: units ?? ALL_UNITS_ON, ...(guideHistory ? { guideHistory } : {}),
+            onRequest: ({ hash, bytes }) => requests.push(`${hash}:${bytes}`),
+            onEvent: (turn, event) => events.set(turn, [...(events.get(turn) ?? []), event]),
+            onQuestion: (turn, outcome) => outcomes.set(turn, outcome),
+          });
+          const read = (turn: number, error: string | undefined): [unknown[], unknown] => [events.get(turn) ?? [], outcomes.get(turn) ?? { error }];
+          found.cases[`${model}/${evalCase.id}`] = { requests, questions: run.questions.map((question) => questionDigest(...read(question.turn, question.error))) };
+          // What each digest read, to compare two builds by hand when one moved.
+          if (env.EVAL_FINGERPRINT_DUMP) {
+            const folder = path.join(path.resolve(env.EVAL_FINGERPRINT_DUMP), model);
+            mkdirSync(folder, { recursive: true });
+            writeFileSync(path.join(folder, `${evalCase.id}.jsonl`), `${run.questions.flatMap((question) => questionLines(...read(question.turn, question.error))).join("\n")}\n`);
+          }
+        });
+      }
+    });
+  }
+  afterAll(() => {
+    const kept: Fingerprint | undefined = existsSync(resultsFile!) ? (JSON.parse(readFileSync(resultsFile!, "utf8")) as Fingerprint) : undefined;
+    const requests = Object.values(found.cases).reduce((sum, one) => sum + one.requests.length, 0);
+    if (env.EVAL_FINGERPRINT_WRITE === "1") {
+      // A run of some cases only (--cases, --models) keeps the others as they were.
+      mkdirSync(path.dirname(resultsFile!), { recursive: true });
+      writeFileSync(resultsFile!, fingerprintText({ about: ABOUT, cases: { ...kept?.cases, ...found.cases } }));
+      process.stdout.write(`Fingerprint written: ${Object.keys(found.cases).length} cassettes, ${requests} requests, to ${path.relative(process.cwd(), resultsFile!)}\n`);
+      return;
+    }
+    if (!kept) throw new Error(`${path.relative(process.cwd(), resultsFile!)} is not there: write it with npm run eval:fingerprint -- --write.`);
+    const replayed = new Set(Object.keys(found.cases));
+    const whole = !only.length && !list(env.EVAL_MODELS).length;
+    const diff = fingerprintDiff(whole ? kept : { about: kept.about, cases: Object.fromEntries(Object.entries(kept.cases).filter(([name]) => replayed.has(name))) }, found);
+    if (diff.length) throw new Error(`The fingerprint moved in ${diff.length} of ${replayed.size} cassettes:\n${diff.join("\n")}\nA change meant to move it: npm run eval:fingerprint -- --write, and say in the commit which cassettes moved and why.`);
+    process.stdout.write(`Fingerprint unchanged: ${replayed.size} cassettes, ${requests} requests.\n`);
+  });
+} else if (lenient) {
   const arms = mode === "size" ? [{ name: "control", units: ALL_UNITS_OFF }, { name: "treatment", units: units ?? ALL_UNITS_ON }] : hybridArms();
   const byArm = new Map<string, ArmRun[]>(arms.map((arm) => [arm.name, []]));
   for (const model of models) {

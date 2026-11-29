@@ -3,7 +3,7 @@
 // it: the answer streamed, the chat's earlier questions with their tool rounds and answers.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { askWithFiles, assistantTurnOf, pruneToolTurns, type AskOptions, type AskResult, type AssistantTurnOptions, type ChatMessage, type CitationCheck } from "../../src/index.js";
+import { askWithFiles, assistantTurnOf, pruneToolTurns, type AskEvent, type AskOptions, type AskResult, type AssistantTurnOptions, type ChatMessage, type CitationCheck } from "../../src/index.js";
 import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js";
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
@@ -142,6 +142,9 @@ export type RunCaseOptions = {
   lenient?: boolean;
   /** Each request body as it was sent (lenient replay and the size and hybrid modes). */
   onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
+  /** Each event of each question, and what the question gave back (the fingerprint mode). */
+  onEvent?: (turn: number, event: AskEvent) => void;
+  onQuestion?: (turn: number, outcome: { result?: AskResult; error?: string }) => void;
   /** At most this many tool turns per question, then the closing request: the forced-closing variant (D33, `--close-after`). */
   closeAfter?: number;
   /**
@@ -320,6 +323,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     let spent = 0;
     const listener: typeof recorder.listener = (event) => {
       recorder.listener(event);
+      options.onEvent?.(number, event);
       if (event.type !== "request.end") return;
       const used = event.usage?.inputTokens ?? 0;
       spent += used;
@@ -357,6 +361,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     }
     const ms = Date.now() - began;
     const log = recorder.requests();
+    options.onQuestion?.(number, { ...(result ? { result } : {}), ...(error !== undefined ? { error } : {}) });
     if (!result) {
       questions.push({ ...empty(number, error ?? "no result"), log, ms, tools: recorder.tools().map((call) => call.tool), calls: recorder.calls() });
       stopped = `not asked: question ${number} ended with an error`;

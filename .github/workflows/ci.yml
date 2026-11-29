@@ -165,6 +165,9 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run eval:replay
+      # What the build sends and shows on the same recordings, replayed leniently, against
+      # evals/baseline/fingerprint.json: a refactor must leave it as it is.
+      - run: npm run eval:fingerprint
 
   perf:
     # Performance budgets (npm run perf, scripts/perf.ts): the time and memory of 100 uploads of 2 MB
