@@ -11,6 +11,8 @@ import {
   canBeReadWhole,
   cardParts,
   CARD_LINES,
+  CARD_HEAD_CHARACTERS,
+  CARD_STEPS,
   documentToolsInstruction,
   inlineSize,
   inlineText,
@@ -23,6 +25,7 @@ import {
   type WholeRead,
 } from "./plan.js";
 import { visualFile } from "./native.js";
+import { declarationsFor } from "./tools.js";
 import { DocumentGoneError } from "./ranged.js";
 import type { DocumentSource } from "./search.js";
 import { estimateTokens, jsonBytes } from "./text.js";
@@ -86,7 +89,10 @@ type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan;
  * `nativeDocuments`, whether its pages show what its text cannot and it has no table to count;
  * for a card, whether its hook changed it (`onCard`, since 0.99.16).
  */
-type Rendered = { text: string; toolable: boolean; size?: Size; visual?: boolean; redacted?: true };
+type Rendered = { text: string; toolable: boolean; size?: Size; visual?: boolean; redacted?: true; card?: CardSource };
+
+/** What a card is written from, once its hook had its say: so that it can be written shorter (u9, E4) without asking the hook again. */
+type CardSource = { meta: DocumentMeta; parts: CardParts; viewable: boolean; wholeRead: WholeRead };
 
 /**
  * What a document contributes to the prompt: its text, or its card. Undefined when it is gone
@@ -126,13 +132,13 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
     }
     if (parts) {
       const plain = renderCard(document.meta, parts, viewable, wholeRead, shape.units);
-      rendered = { text: plain, toolable: false };
+      rendered = { text: plain, toolable: false, card: { meta: document.meta, parts, viewable, wholeRead } };
       // The card's parts go through the application's hook (CARD-HOOK, since 0.99.16). What it
       // throws fails the call. A card it changed marks its document redacted for its sources.
       if (shape.card) {
         const hooked = await cardThroughHook(shape.card.hook, document.meta, parts, shape.units, { ...(caller.owner !== undefined ? { owner: caller.owner } : {}), ...(caller.scope !== undefined ? { scope: caller.scope } : {}), signal: shape.card.signal });
         const text = hooked.verdict ? renderCard(document.meta, hooked.parts, viewable, wholeRead, shape.units) : plain;
-        rendered = { text, toolable: false, ...(text !== plain ? { redacted: true as const } : {}) };
+        rendered = { text, toolable: false, ...(text !== plain ? { redacted: true as const } : {}), card: { meta: document.meta, parts: hooked.parts, viewable, wholeRead } };
       }
     }
     return await context.stillOpened(document, caller) ? rendered : undefined;
@@ -162,6 +168,31 @@ function shapeOf(options: PrepareOptions | undefined): Shape {
   // The hook's signal: the call's, or one that never aborts.
   const card = hook ? { hook, signal: options?.signal ?? new AbortController().signal } : undefined;
   return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}), units: unitsOf(options), ...(card ? { card } : {}) };
+}
+
+/**
+ * u9 (E4): the size of the tool guide and the declarations of a question with these documents
+ * searched: the guide as written for them, the declarations of every tool they may get. Before the
+ * plan, every document is counted as searched: a size no plan of them passes.
+ */
+function toolsSize(documents: DocumentMeta[], viewable: DocumentMeta[], wholeReads: boolean, units: Units): Size {
+  const guide = documentToolsInstruction(documents, viewable, wholeReads, units);
+  const names = ["search_document", "read_document", "get_document_overview", "aggregate_table", ...(wholeReads ? ["analyze_whole_document" as const] : []), ...(viewable.length > 0 ? ["view_pages" as const] : [])] as const;
+  const declared = JSON.stringify(declarationsFor([...names]));
+  return { tokens: estimateTokens(guide) + estimateTokens(declared), bytes: jsonBytes(guide) + declared.length };
+}
+
+/**
+ * u9 (E4): the size of the card of `meta` before its first lines are read, for planning: the card
+ * without them, and its first lines from the document's own characters a line (at most a card's
+ * 300 characters a line, with their numbers). The card hook can only make it smaller.
+ */
+function cardEstimate(meta: DocumentMeta, viewable: boolean, wholeRead: WholeRead, units: Units): Size {
+  const card = renderCard(meta, { head: "", outline: meta.outline, ...(meta.logProfile ? { logProfile: meta.logProfile } : {}), ...(meta.tableProfile ? { tableProfile: meta.tableProfile } : {}) }, viewable, wholeRead, units);
+  const lines = Math.min(CARD_LINES, Math.max(0, meta.lines));
+  const perLine = Math.min(CARD_HEAD_CHARACTERS, meta.lines > 0 ? meta.characters / meta.lines : 0) + 10;
+  const perToken = meta.estimatedTokens > 0 ? Math.min(4, Math.max(0.8, meta.characters / meta.estimatedTokens)) : 2;
+  return { tokens: estimateTokens(card) + Math.ceil((lines * perLine) / perToken), bytes: jsonBytes(card) + Math.ceil(lines * perLine * 3) };
 }
 
 const sum = (sizes: Iterable<Size>): Size => {
@@ -310,12 +341,16 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
   };
   let extraPlans = 0;
   let best: { planned: Planned; excess: number } | undefined;
+  // u9 (E4, since 0.99.17): the cards, the tool guide and the declarations are counted in the plan.
+  const cardsCounted = shape.numbered && shape.units.u9;
   // Planning needs only the metadata. The text is read for the documents sent whole, and the
   // first lines for the others. One that is gone by then is missing, and the plan is made again.
   for (;;) {
-    const plan = planDocuments(documents, budget, base, {
+    const tools = cardsCounted ? toolsSize(documents, viewableOf(), analysis, shape.units) : undefined;
+    const plan = planDocuments(documents, budget, tools ? { tokens: base.tokens + tools.tokens, bytes: base.bytes + tools.bytes } : base, {
       numbered: shape.numbered,
       ...(measured.size > 0 ? { measured } : {}),
+      ...(cardsCounted ? { cardSizes: new Map(documents.map((meta) => [meta.id, cardEstimate(meta, viewableOf().includes(meta), !analysis ? "not_offered" : canBeReadWhole(meta, budget) ? "offered" : "too_large", shape.units)])) } : {}),
     });
     const inline = new Set(plan.inline.map((meta) => meta.id));
     const viewable = viewableOf();
@@ -354,6 +389,33 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     // A whole-document read is named only when the tools have it, and one of the files is
     // small enough for it.
     const wholeReads = analysis && plan.searchable.some((meta) => canBeReadWhole(meta, budget));
+    // u9 (E4): cards that do not fit with the rest of the request are written shorter, in steps,
+    // from what their hook returned (it is not asked again); even the shortest that do not fit the
+    // request at all are an error, before any request is sent.
+    if (cardsCounted) {
+      const instruction = documentToolsInstruction(plan.searchable, viewable, wholeReads, shape.units, plan.inline);
+      const whole = shape.numbered ? sum(plan.inline.map((meta) => inlineSize(meta, true, measured.get(meta.id)))) : { tokens: plan.inlineTokens, bytes: plan.inlineBytes };
+      const fixed = base.tokens + whole.tokens + estimateTokens(instruction) + toolsSize(plan.searchable, viewable, wholeReads, shape.units).tokens;
+      const searched = plan.searchable.flatMap((meta) => {
+        const card = renders[documents.indexOf(meta)]?.card;
+        return card ? [{ id: meta.id, card }] : [];
+      });
+      const cardsTokens = () => searched.reduce((total, { id }) => total + estimateTokens(blocks.get(id) ?? ""), 0);
+      const room = budget.contextTokens - budget.reservedTokens;
+      for (const caps of CARD_STEPS.slice(1)) {
+        if (fixed + cardsTokens() <= room) break;
+        for (const { id, card } of searched) blocks.set(id, renderCard(card.meta, card.parts, card.viewable, card.wholeRead, shape.units, caps));
+      }
+      const most = budget.contextTokens - Math.floor(budget.reservedTokens / 2);
+      if (fixed + cardsTokens() > most) {
+        const count = (value: number) => Math.round(value).toLocaleString("en-US");
+        throw new Error(`${searched.length.toLocaleString("en-US")} files' cards need about ${count(cardsTokens())} tokens even at their shortest, and the request has room for ${count(Math.max(0, most - fixed))}: ask about fewer files at once.`);
+      }
+      if (shape.native) {
+        cards.tokens = cardsTokens();
+        cards.bytes = searched.reduce((total, { id }) => total + jsonBytes(blocks.get(id) ?? ""), 0);
+      }
+    }
     const toolable = shape.tables ? plan.inline.filter((meta) => toolableIds.has(meta.id)) : undefined;
     // The numbered text is counted as it was measured, where that is larger than its estimate.
     const counted = shape.numbered ? sum(plan.inline.map((meta) => inlineSize(meta, true, measured.get(meta.id)))) : undefined;

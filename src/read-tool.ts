@@ -23,6 +23,21 @@ import { isPiece, piecesOf, presentedLineList, showsRows } from "./workbook-view
 export const DEFAULT_READ_LINES = 200;
 export const MAX_READ_LINES = 600;
 
+/**
+ * u8 (E7, since 0.99.17): the cap `askWithFiles` gives a read in place of the tool set's own, when
+ * the application gave no `toolResultCharacters` (an eighth of the room left, at most
+ * `MOST_READ_CHARACTERS`). A registered symbol on `ToolCallLimits`, not part of the public types.
+ */
+export const READ_CAP = Symbol.for("llm-large-files.readCap");
+/** The most characters a read's cap grows to with the room left (u8). */
+export const MOST_READ_CHARACTERS = 64_000;
+
+/** The cap `askWithFiles` gave a read (`READ_CAP`), when it gave one. */
+export function readCapOf(limits: ToolCallLimits): number | undefined {
+  const cap: unknown = (limits as { [READ_CAP]?: unknown })[READ_CAP];
+  return typeof cap === "number" && Number.isFinite(cap) && cap > 0 ? Math.min(cap, MOST_READ_CHARACTERS) : undefined;
+}
+
 /** The declaration of `read_document`. */
 export const READ_DECLARATION: ToolDeclaration = {
   name: TOOL_NAMES.read,
@@ -314,9 +329,28 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   let body = shownLines ? shownLines.join("\n") : numberLines(read, start);
   // The limit is on the result as it is sent, as JSON: quotes, tabs and line breaks each take two characters there.
   const fits = (text: string) => JSON.stringify(text).length <= room;
-  while (!fits(body) && to > start) {
-    to = start + Math.max(0, Math.floor((to - start) * 0.7));
-    body = bodyOf(to);
+  if (tool.units.u8) {
+    // u8 (E7, since 0.99.17): the most lines that fit, by a binary search.
+    if (!fits(body)) {
+      let low = start + 1;
+      let high = end - 1;
+      to = start;
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2);
+        if (fits(bodyOf(middle))) {
+          to = middle;
+          low = middle + 1;
+        } else {
+          high = middle - 1;
+        }
+      }
+      body = bodyOf(to);
+    }
+  } else {
+    while (!fits(body) && to > start) {
+      to = start + Math.max(0, Math.floor((to - start) * 0.7));
+      body = bodyOf(to);
+    }
   }
   const pages = tool.viewable.has(document.meta.id) || (u3 && document.meta.format === "pdf") ? document.pagesOfLines(start, to) : undefined;
   const labels = u3 ? pageLabelsOf(document.meta, pages) : undefined;

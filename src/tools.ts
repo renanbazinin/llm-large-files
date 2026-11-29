@@ -20,7 +20,7 @@ import { estimateParts, formatBytes, outlineLines, outlineTitles, REQUEST_BYTES_
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
-import { READ_DECLARATION, READ_ROWS_DECLARATION, readDocument, readsRows, requestedLines, type ReadTool } from "./read-tool.js";
+import { READ_DECLARATION, READ_ROWS_DECLARATION, readCapOf, readDocument, readsRows, requestedLines, type ReadTool } from "./read-tool.js";
 import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-notes.js";
 import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
@@ -961,7 +961,8 @@ export function createDocumentTools(options: {
   }
 
   /** What `read_document` (src/read-tool.ts) needs of this tool set. */
-  const readTool: ReadTool = { documentFor, limitOf: (limits) => limitOf(limits), viewable, wholeFileHint: wholeFileHintFor, units };
+  // u8 (E7, since 0.99.17): a read's cap may be the one askWithFiles gave it (`READ_CAP`).
+  const readTool: ReadTool = { documentFor, limitOf: (limits) => limitOf(limits, units.u8 ? Math.max(cap, readCapOf(limits) ?? cap) : cap), viewable, wholeFileHint: wholeFileHintFor, units };
 
   /** The tools that return JSON. `signal` is the call's (`signalOf`). */
   const handlers: Record<string, (args: Record<string, unknown>, limits: ToolCallLimits, hooks: ToolCallHooks, signal: AbortSignal | undefined) => Promise<ToolResult>> = {

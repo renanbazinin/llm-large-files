@@ -16,6 +16,11 @@ export const REQUEST_BYTES_MARGIN = 256 * 1024;
 const CARD_HEAD_LINES = 25;
 const CARD_OUTLINE_ENTRIES = 40;
 
+/** The first lines and outline entries a card shows at most (u9, E4, since 0.99.17). */
+export type CardCaps = { head: number; outline: number };
+/** A card as it always was, then the two shorter steps a plan takes when the cards do not fit (u9, E4). */
+export const CARD_STEPS: readonly CardCaps[] = [{ head: CARD_HEAD_LINES, outline: CARD_OUTLINE_ENTRIES }, { head: 10, outline: 10 }, { head: 5, outline: 0 }];
+
 /**
  * How planning places documents besides their size (`planDocuments`). New in 0.10.0: without it,
  * the plan is that of 0.9.
@@ -456,7 +461,7 @@ export function cardParts(meta: DocumentMeta, lines: string[], units: Units = AL
  * units (src/units.ts); with u2, a workbook's card counts its sheets and no lines, reads its rows,
  * and has no line numbers in its outline (decisions 59, 64); u6 marks its frame (`cardFrame`).
  */
-export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", units: Units = ALL_UNITS_ON): string {
+export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", units: Units = ALL_UNITS_ON, caps: CardCaps = CARD_STEPS[0]!): string {
   const note = readingNote(meta, false);
   const rows = showsRows(meta, units);
   const size = rows
@@ -483,7 +488,8 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
     }
   }
   // The outline as a card hook returned it, else from the headings (CARD-HOOK, since 0.99.16).
-  const outline = parts.outlineShown ?? cardOutlineLines(parts.outline, meta, units);
+  // A shorter card (u9, E4) shows fewer of them: those a card hook returned, cut, never more.
+  const outline = (parts.outlineShown ?? cardOutlineLines(parts.outline, meta, units)).slice(0, caps.outline);
   if (outline.length) {
     out.push(`Outline (${outline.length} of ${parts.outline.length} headings):`);
     out.push(...outline.map((line) => `  ${line}`));
@@ -492,7 +498,7 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
   out.push(...profileLines(parts.tableProfile));
   // A card hook that refused the parts says why in their place; one that dropped the first lines leaves them out.
   if (parts.withheld !== undefined) out.push(`The first lines, outline and profiles of this file are not shown: ${parts.withheld}`);
-  else if (parts.head !== "") out.push(`First lines:`, parts.head.split("\n").map((line) => `  ${sliceWhole(line, CARD_HEAD_CHARACTERS)}`).join("\n"));
+  else if (parts.head !== "") out.push(`First lines:`, parts.head.split("\n").slice(0, caps.head).map((line) => `  ${sliceWhole(line, CARD_HEAD_CHARACTERS)}`).join("\n"));
   out.push(cardFrame(meta, units).last);
   return out.join("\n");
 }

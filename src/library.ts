@@ -803,6 +803,12 @@ function defaultMaxStuck(): number {
  */
 export const TOUCH_ON_USE = Symbol.for("llm-large-files.touchOnUse");
 export type TouchOnUse = (documents: readonly DocumentMeta[], access?: AccessOptions) => Promise<void>;
+/**
+ * The fields of the budget the application gave `createLargeFiles` (u8, E7, since 0.99.17): a read's
+ * cap grows with the room left only when neither it nor the question gave `toolResultCharacters`. A
+ * registered symbol, as `TOUCH_ON_USE` is; a library without it is taken to have given it.
+ */
+export const GIVEN_BUDGET = Symbol.for("llm-large-files.givenBudget");
 /** Documents touched at once for `touchOnUse`: each touch reads the metadata, then writes it. */
 const TOUCHES_AT_ONCE = 8;
 
@@ -1482,7 +1488,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       return { document: { id: meta.id, name: meta.name }, version, lines, truncated: cut || last < Math.min(to, document.lineCount) };
     },
   };
-  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse });
+  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse, [GIVEN_BUDGET]: (): Partial<Budget> => ({ ...ownBudget }) });
 
   /**
    * The caller a document was handed to `tools` for (without `access`): its owner and scope, and the
