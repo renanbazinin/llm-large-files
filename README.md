@@ -114,8 +114,7 @@ How to keep a chat's history, tool turns included, across requests and servers:
 [Conversations](docs/guides/conversations.md).
 
 Every model gets the same loop. A failed request is sent again when another try can help (a lost
-connection, HTTP 408, 409, 429 or 5xx), never for a quota that ran out; one whose text was shown
-is sent again once a question when the events are listened to, after the text is taken back. With
+connection, HTTP 408, 409, 429 or 5xx), never for a quota that ran out or once text was shown. With
 the built-in adapters, a model silent for 10 minutes before its reply (`firstByteTimeoutMs`) or 5
 minutes inside it (`idleTimeoutMs`) is cut off and asked once more. A request the provider refuses
 as too large is made smaller, or the files are planned again for a window a little smaller than the

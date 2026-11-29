@@ -372,7 +372,7 @@ A test that pins the library's exact output breaks when that output changes. The
 - **A stream must say that it ended.** A fake stream without Gemini's `finishReason`, an
   OpenAI-compatible `finish_reason` or `[DONE]`, or Claude's `stop_reason`, is no longer a whole
   reply: it throws "Gemini's reply ended before it was complete." (or "The model's …",
-  "Claude's …"), status 0, kind `unreachable`, and is sent again (when some of its text was shown, once a question, since 0.99.17).
+  "Claude's …"), status 0, kind `unreachable`, and is sent again when none of its text was shown.
   Give the last piece of a fake stream its end marker.
 - **A repeated call is not run.** The same search, read or overview, or a read of lines inside a
   read shown in full, gets a pointer to the earlier result: `already_shown: true` and a note, a
@@ -839,7 +839,7 @@ the adapter takes it for a broken one:
 A stream that closes without its end is taken for a reply cut off on its way, with `status` 0:
 "Gemini's reply ended before it was complete.", "The model's reply ended before it was complete."
 (OpenAI-compatible) or "Claude's reply ended before it was complete." The loop then sends the
-request again (when text of it was shown, once a question, since 0.99.17), and `onActivity` gets "The model's reply was cut off
+request again, unless text of it was shown, and `onActivity` gets "The model's reply was cut off
 on its way. Trying again…". When a fake stream seems to be sent twice, check that it ends as the
 table above says: for Claude, a `message_delta` event with `stop_reason`, not only `message_stop`.
 A stream that said it is whole (`[DONE]`, `message_stop`) and then stays open is read for one more

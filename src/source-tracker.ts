@@ -590,8 +590,8 @@ export class SourceTracker {
   }
 
   /**
-   * The text of one request was taken back (a remark under `remarks: "hide"`, or a cut stream sent
-   * again: `discardText` with `keepChars`, 0.99.17): its anchors, told or still waiting, are
+   * The text of one request was taken back (a remark under `remarks: "hide"`: `discardText` with
+   * `keepChars`, 0.99.17): its anchors, told or still waiting, are
    * dropped, with the sources no other anchor opens, and the raw text goes back to `rawLength`, the
    * length it had when the request began. Every anchor of the request sits at or past `keepChars`;
    * those of earlier requests stay.

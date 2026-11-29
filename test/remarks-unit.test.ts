@@ -1,8 +1,8 @@
-// The pure parts of src/remarks.ts (0.99.17, E16 and E24-E25): what a remark is, how it is shown,
-// whether a cut request fits the question's ceilings, and the fresh hider a take-back makes.
+// The pure parts of src/remarks.ts (0.99.17, E16): what a remark is, how it is shown, and the
+// fresh hider a take-back makes.
 import { describe, expect, it } from "vitest";
 import { CitationHider } from "llm-large-files";
-import { checkRemarks, isRemark, refedHider, resendFits, shownRemark } from "../src/remarks.js";
+import { checkRemarks, isRemark, refedHider, shownRemark } from "../src/remarks.js";
 import type { ModelReply } from "../src/model.js";
 
 const reply = (more: Partial<ModelReply>): ModelReply => ({ text: "", calls: [], ...more });
@@ -30,24 +30,6 @@ describe("remarks: the pure parts", () => {
     expect(shownRemark("\n\nNow the warnings.", true)).toBe("Now the warnings.");
     expect(shownRemark("\n\nNow the warnings.", false)).toBe("\n\nNow the warnings.");
     expect(shownRemark("Looking.", true)).toBe("Looking.");
-  });
-
-  it("fits a cut request within limits.requests: a tool turn keeps one for the answer", () => {
-    const base = { paid: 10, again: 10, spent: 0, ceiling: Number.POSITIVE_INFINITY, closing: 10 };
-    // The cut attempt and the retry: two requests; a turn keeps a third.
-    expect(resendFits({ ...base, answering: true, requests: 3, maxRequests: 5 })).toBe(true);
-    expect(resendFits({ ...base, answering: true, requests: 4, maxRequests: 5 })).toBe(false);
-    expect(resendFits({ ...base, answering: false, requests: 2, maxRequests: 5 })).toBe(true);
-    expect(resendFits({ ...base, answering: false, requests: 3, maxRequests: 5 })).toBe(false);
-    expect(resendFits({ ...base, answering: false, requests: 300 })).toBe(true);
-  });
-
-  it("fits a cut request within the ceiling of input tokens", () => {
-    const base = { requests: 1, paid: 10, again: 12, closing: 20, spent: 100 };
-    expect(resendFits({ ...base, answering: true, ceiling: 122 })).toBe(true);
-    expect(resendFits({ ...base, answering: true, ceiling: 121 })).toBe(false);
-    expect(resendFits({ ...base, answering: false, ceiling: 142 })).toBe(true);
-    expect(resendFits({ ...base, answering: false, ceiling: 141 })).toBe(false);
   });
 
   it("makes a fresh hider in the old one's state: what comes next is shown alike, chips at the same places", () => {

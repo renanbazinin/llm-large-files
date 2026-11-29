@@ -226,7 +226,7 @@ request that never had a turn (its question was stopped, or a part read gave up 
 | `requestId` | `string` | The request sent again. |
 | `attempt` | `number` | 1 for the first retry. |
 | `delayMs` | `number` | The wait before it is sent again. |
-| `reason` | `"auth_refresh" \| "stream_cut"`, optional | `"auth_refresh"`: the request was refused with HTTP 401 and is sent again at once with a new token (new in 0.99.13). `"stream_cut"`: the request was cut while its text came, and is sent again once (new in 0.99.17). |
+| `reason` | `"auth_refresh"`, optional | The request was refused with HTTP 401 and is sent again at once with a new token. New in 0.99.13. |
 | `error` | [`EventError`](#errors-eventerror) | Why it failed, in words for users. |
 | `message` | `string` | The line `onActivity` gets for a retry of a chat request: "The model did not answer (HTTP 503). Trying again…". |
 
@@ -243,13 +243,6 @@ refresh can come before the retries of the same request: when the new token coul
 for a connection that failed, the request is sent again as one that got no answer
 ([errors and retries](./errors-and-retries.md#key-and-token-functions)).
 
-**A cut stream sent again** (new in 0.99.17). A chat request whose reply was cut off after its text
-began to show is sent again once a question, with the same body, when the retry rule would send it
-again anyway, the question's limits leave room, and the events are listened to (`onEvent`,
-`askStream`: with `onText` alone it is not sent again). Before its `retry` (`reason: "stream_cut"`), an
-`answer_retried` notice says `discardText` and `keepChars`: the page takes back what that request
-showed. See [a stream cut off](../guides/errors-and-reliability.md#a-stream-cut-off).
-
 #### `text`
 
 | Field | Type | What it holds |
@@ -259,7 +252,7 @@ showed. See [a stream cut off](../guides/errors-and-reliability.md#a-stream-cut-
 | `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the events of 0.99.16. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
 
 Joined, the deltas of a run are `AskResult.text`, less the text a notice with `discardText` took
-back (a dropped filtered answer, a hidden remark, a cut request sent again). Only the text that is shown comes: the answering
+back (a dropped filtered answer, a hidden remark). Only the text that is shown comes: the answering
 model's, never an explorer's. When a later reply adds text, it starts with a delta of `"\n\n"`, as
 for `onText`.
 
@@ -346,9 +339,9 @@ outcome that says so.
 | `display` | [`NoticeDisplay`](#noticecode-and-noticedisplay) | Where it went in the callbacks: `"activity"`, `"step"` or `"none"`. |
 | `documentIds` | `string[]`, optional | The documents the notice is about: those left out (`"documents_missing"`), the one found gone (`"document_gone"`), the one whose pages were not looked at (`"page_looks_busy"`), the one a whole-file read could not read all of (`"read_incomplete"`, since 0.99.13). New in 0.9.0. |
 | `counts` | `{ failed: number; parts: number }`, optional | With `"read_incomplete"`: the parts of the whole-file read that could not be read, and all of its parts, those included. New in 0.99.13. |
-| `discardText` | `true`, optional | Text already sent (`text` events, `onText`) is to be taken back. With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: the answer is dropped, and the page takes away all the text it showed for the question and shows its own message; absent when no text was sent (new in 0.10.0). Since 0.99.17 also with `"remark"` under `AskOptions.remarks: "hide"` and with `"answer_retried"`, both with `keepChars`. See [taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). |
+| `discardText` | `true`, optional | Text already sent (`text` events, `onText`) is to be taken back. With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: the answer is dropped, and the page takes away all the text it showed for the question and shows its own message; absent when no text was sent (new in 0.10.0). Since 0.99.17 also with `"remark"` under `AskOptions.remarks: "hide"`, with `keepChars`. See [taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). |
 | `keepChars` | `number`, optional | With `discardText`: how many characters of the text sent so far the page keeps (the length of the text before the request it takes back), in UTF-16 code units, as JavaScript's `String` `length` counts them: a page in another language counts them so, not code points or bytes. Absent: take it all away. The chips (`citation` events) of the request named by `requestId` go with the text: they all sit at or past `keepChars`. New in 0.99.17. |
-| `requestId` | `string`, optional | The request the notice is about: the one that wrote the remark (`"remark"`), or the one cut and sent again (`"answer_retried"`). New in 0.99.17. |
+| `requestId` | `string`, optional | The request the notice is about: the one that wrote the remark (`"remark"`). New in 0.99.17. |
 
 #### `run.finish`
 
@@ -408,8 +401,7 @@ These hold for every run.
    `answer_cut` come last, right before `run.finish`, after every `text` event of the question
    (new in 0.10.0). `remark` comes right after the `request.end` of the request that wrote it,
    before the next `request.start`; for an answer asked for again, before the `answer_again`
-   notice. `answer_retried` comes between the `request.start` and `request.end` of the cut
-   request, after its `text` events and right before its `retry` (new in 0.99.17).
+   notice (new in 0.99.17).
 
 A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids)
 (new in 0.99.9) gets the run's events from the moment it joined: its first event is not
@@ -479,14 +471,13 @@ to `onStep` and `AskResult.steps`, `"none"` to neither. The `"none"` notices are
 | `"answer_cut"` | none | The answer stopped at the output limit (`AskResult.finish` `"cut"`). Right before `run.finish`. The answer is kept. New in 0.10.0. | "The answer stopped at the model's output limit, so it is incomplete.", or "… before any text came." |
 | `"read_incomplete"` | none | A whole-file read could not read some of its parts, even after their retries, so its answer misses what they hold. The model was told so in the call's result, and the call's step ends with `, incomplete`. Once for each such read, before its `tool.end`. `documentIds` names the document, and `counts` gives `{ failed, parts }`. Read from the result the tool returned, whatever `onToolResult` made of it. New in 0.99.13. | "2 of the 29 parts of app.log could not be read, so the answer may miss what they hold." |
 | `"remark"` | none | A request whose reply went on to call tools (or ended in a tool call that could not be read, or was a draft answer asked for again) wrote text: a remark, not the answer. `requestId` names the request; `AskResult.remarks` lists it. Under `AskOptions.remarks: "hide"` it has `discardText` and `keepChars`, and the remark is not in `AskResult.text` or `modelText`. New in 0.99.17. | "The model wrote this before it called a tool: it is a remark, not the answer.", or under `"hide"` "…, and is taken out of it." |
-| `"answer_retried"` | none | A chat request was cut off while its text came, and is sent again once (a `retry` of reason `"stream_cut"` follows). `discardText` and `keepChars` say what to take back; `requestId` names the request. New in 0.99.17. | "The model's reply was cut off on its way: what it had written is taken back, and the request is sent again." |
 | `"citations_only"` | none | With `showCitations: false`, the answer was nothing but line citations, which would have left it shown empty: the lines it cited are shown in words instead ("line 8", "שורה 8"; see [citations the user does not see](./ask.md#citations-the-user-does-not-see)). `answered` stays true. Once a question. New in 0.99.13. | "The answer was only line citations, which are not shown: the lines it cited are shown in words." |
 
 The messages are written for people and may change between versions. Test `code`, not `message`.
 
 New codes come with new versions: 0.9.0 added `"documents_missing"`, `"document_gone"` and
 `"page_looks_busy"`, 0.10.0 `"answer_filtered"` and `"answer_cut"`, 0.99.13
-`"read_incomplete"` and `"citations_only"`, and 0.99.17 `"remark"` and `"answer_retried"`. In TypeScript, a `switch`
+`"read_incomplete"` and `"citations_only"`, and 0.99.17 `"remark"`. In TypeScript, a `switch`
 over `NoticeCode` that must handle every code (one with a `never` check in its `default`) no longer
 compiles until it handles them. Give such a switch a `default` that shows nothing, or the message.
 

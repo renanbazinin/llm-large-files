@@ -140,10 +140,7 @@ export type ToolOutcome = "ok" | "error" | "refused" | "already_shown" | "not_ru
  *   instead ("line 8", "שורה 8"). New in 0.99.13;
  * - "remark": a request whose reply went on to call tools wrote text (`requestId`): a remark, not
  *   the answer (`AskResult.remarks`). With `AskOptions.remarks: "hide"` it has `discardText` and
- *   `keepChars`. New in 0.99.17;
- * - "answer_retried": a request was cut while its text came, and is sent again (a `retry` event of
- *   reason "stream_cut" follows); `discardText` and `keepChars` say what to take back. New in
- *   0.99.17.
+ *   `keepChars`. New in 0.99.17.
  *
  * A switch over every code must handle the codes added in a later version.
  */
@@ -166,8 +163,7 @@ export type NoticeCode =
   | "answer_cut"
   | "read_incomplete"
   | "citations_only"
-  | "remark"
-  | "answer_retried";
+  | "remark";
 
 /**
  * Where a notice went in the callbacks of earlier versions: "activity" to `onActivity`, "step" to
@@ -267,10 +263,9 @@ export type AskEvent =
       /**
        * "auth_refresh": the request was refused with HTTP 401 and is sent again at once with a new
        * token (`vertexAi({ accessToken })` as a function): attempt 1, delayMs 0. Absent for the
-       * other retries. New in 0.99.13. "stream_cut": a chat request was cut while its text came and
-       * is sent again once, after an "answer_retried" notice. New in 0.99.17.
+       * other retries. New in 0.99.13.
        */
-      reason?: "auth_refresh" | "stream_cut";
+      reason?: "auth_refresh";
       error: EventError;
       message: string;
     })
@@ -374,8 +369,8 @@ export type AskEvent =
       /**
        * With "answer_filtered", under `AskOptions.filteredAnswer: "drop"`: text of the answer was
        * already sent (`text` events, `onText`), and the page should take it away. New in 0.10.0.
-       * Since 0.99.17 also with "remark" (under `remarks: "hide"`) and "answer_retried": then with
-       * `keepChars`, the page keeps that much of the text and takes away the rest.
+       * Since 0.99.17 also with "remark" (under `remarks: "hide"`): then with `keepChars`, the page
+       * keeps that much of the text and takes away the rest.
        */
       discardText?: true;
       /**
@@ -384,7 +379,7 @@ export type AskEvent =
        * Absent: take it all away. New in 0.99.17.
        */
       keepChars?: number;
-      /** The request the notice is about ("remark", "answer_retried"). New in 0.99.17. */
+      /** The request the notice is about ("remark"). New in 0.99.17. */
       requestId?: string;
     })
   /** Always last when the question returns. Nothing comes after it. */

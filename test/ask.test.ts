@@ -137,7 +137,7 @@ describe("a model request that fails", () => {
     expect(long.requests).toHaveLength(1);
   });
 
-  it("is sent again once after text of it was shown (0.99.17, E24) when the events are listened to, not twice, nor after the question was stopped", async () => {
+  it("is not sent again once text of it was shown, or after the question was stopped", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "a.txt", bytes: utf8("alpha") });
     const broken = fakeModel([(_request, _call, hooks) => {
@@ -146,11 +146,9 @@ describe("a model request that fails", () => {
     }]);
     const shown: string[] = [];
     await expect(askWithFiles({ files, model: broken, documentIds: [meta.id], messages: question("?"), retry: quickRetry().retry, onText: (delta) => shown.push(delta), onEvent: () => undefined })).rejects.toMatchObject({ status: 0 });
-    // Cut after its text began, with the events listened to: sent again once, its text taken back
-    // first ("answer_retried"); cut again, it fails.
-    expect(broken.requests).toHaveLength(2);
-    expect(shown).toEqual(["The answer is ", "The answer is "]);
-    // With onText alone nothing could take the text back: not sent again (G30).
+    // Cut after its text began: not sent again, with the events listened to or not.
+    expect(broken.requests).toHaveLength(1);
+    expect(shown).toEqual(["The answer is "]);
     const alone = fakeModel([(_request, _call, hooks) => {
       hooks.onText?.("The answer is ");
       return httpError(0, "The model could not be reached (terminated).");

@@ -718,8 +718,8 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 
 | Code of yours | The error | What to write |
 |---|---|---|
-| A `switch` over `NoticeCode` that ends in a `never` check | TS2322: `"remark" \| "answer_retried"` is not assignable to `never` | Add both cases |
-| A `Record<NoticeCode, …>` | TS2739: `remark` and `answer_retried` are missing | Add the keys |
+| A `switch` over `NoticeCode` that ends in a `never` check | TS2322: `"remark"` is not assignable to `never` | Add the case |
+| A `Record<NoticeCode, …>` | TS2741: `remark` is missing | Add the key |
 | A `Record<keyof AskResult, …>` | TS2740 or TS2741: `usedDocumentIds` and `remarks` are missing | Add the keys. An `AskResult` built by hand needs neither |
 
 ### Behavior to check in 0.99.17
@@ -728,11 +728,6 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   `"forget"` by default): its stored calls go as "removed" stand-ins, and an assistant turn whose
   `usedDocumentIds` name it is withheld. Pass every document of the chat, or `history: { unplanned:
   "keep" }` or `"send"` ([Conversations](./guides/conversations.md)).
-- **A reply cut off after its text began is sent again** once a question, when the events are
-  listened to (`onEvent`, `askStream`; not with `onText` alone), after a notice with
-  `discardText` and `keepChars` (UTF-16 code units): a page that only appends `text` deltas shows
-  the cut text twice. Handle `discardText`, and show `result.text` at `run.finish`
-  ([Taking text back](./guides/errors-and-reliability.md#taking-text-back-discardtext)).
 - **`AskResult.remarks` and a `remark` notice come whenever the model wrote a remark**, with
   `remarks` unset: a test that compares a result or the events whole must expect them.
 - **A 429 that names no wait is sent again 4 times from 2 s** when `retries` is not given: a test

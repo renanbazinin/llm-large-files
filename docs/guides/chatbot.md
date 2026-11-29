@@ -390,8 +390,7 @@ app.post("/api/chat", express.json(), async (req, res) => {
 - `remarks: "hide"` (new in 0.99.17): text the model writes before it calls a tool ("יש 51
   שגיאות… אבדוק שוב.") is shown as it streams, then taken back when the request ends, with a
   `remark` notice that has `discardText` and `keepChars`; `text` and `modelText` hold the answer
-  alone, so the history does not carry an unchecked claim. A reply cut off on its way is sent again
-  once, with an `answer_retried` notice of the same shape. The page handles both by the field
+  alone, so the history does not carry an unchecked claim. The page handles it by the field
   ([Taking text back](./errors-and-reliability.md#taking-text-back-discardtext)).
 - `limits.answerWithinMs` (new in 0.99.17) is a soft deadline: past three quarters of it no tool
   turn, whole-file read or part read starts, a read answers from the notes it has and names the
@@ -409,7 +408,7 @@ The page reads the events and shows them:
 | `tool.start`, `tool.end` | What the model is doing: `label`, then `step` ("Search app.log (exact) for “timeout” — 12 matching lines"). |
 | `text` | The answer, growing: add each `delta`. |
 | `citation` | A chip (new in 0.99.14): at `anchor.at` in the text shown so far, opening `sources` (the file, and a sheet and row, a page, a slide or a clause). See "Chips" below. |
-| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. Any notice with `discardText` (`remark`, `answer_retried`, new in 0.99.17): keep the first `keepChars` characters of the text shown (UTF-16 code units, as JavaScript counts; all of it gone when there is no `keepChars`) and drop the chips of its `requestId`. |
+| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. Any notice with `discardText` (`remark`, new in 0.99.17): keep the first `keepChars` characters of the text shown (UTF-16 code units, as JavaScript counts; all of it gone when there is no `keepChars`) and drop the chips of its `requestId`. |
 | `run.finish` | The end. `result.answered` is `false` when no answer came: show your own message. |
 | `run.error` | `error.message`, which is safe to show, or your own words for `error.kind`. |
 

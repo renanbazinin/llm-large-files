@@ -1,7 +1,7 @@
 // A page that shows a question's events as the guide's generic `discardText` handler does
 // (docs/guides/errors-and-reliability.md): text events add to the text, citation events place
 // chips, and a notice with `discardText` keeps the first `keepChars` characters (all of it gone when
-// absent) and drops the chips of its request. Used by the remark and cut-stream tests.
+// absent) and drops the chips of its request. Used by the remark tests.
 import type { AskEvent } from "llm-large-files";
 
 export function pageView(events: readonly AskEvent[]): { text: string; chips: number[] } {

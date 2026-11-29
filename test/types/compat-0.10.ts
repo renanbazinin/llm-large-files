@@ -276,7 +276,7 @@ export function noticeOf09913(code: NoticeCode): string {
     case "citations_only":
       return code;
     default: {
-      // @ts-expect-error -- "remark" | "answer_retried" is not assignable to 'never' (TS2322).
+      // @ts-expect-error -- "remark" is not assignable to 'never' (TS2322).
       const unhandled: never = code;
       return unhandled;
     }
@@ -305,7 +305,6 @@ export function noticeOf09917(code: NoticeCode): string {
     case "read_incomplete":
     case "citations_only":
     case "remark":
-    case "answer_retried":
       return code;
     default: {
       const unhandled: never = code;

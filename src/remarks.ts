@@ -1,7 +1,6 @@
-// The answer stream's two take-backs (0.99.17): a remark, text a model wrote in a request that went
-// on to call tools (LOOP-2, E16), and the text of a request whose stream was cut and is sent again
-// (LOOP-6, E24-E25). Both keep the text shown before that request (`keepChars`) and take the rest
-// back. Nothing here changes what is sent to the model.
+// The answer stream's take-back (0.99.17): a remark, text a model wrote in a request that went on
+// to call tools (LOOP-2, E16). Under `remarks: "hide"` the text shown before that request stays
+// (`keepChars`) and the rest is taken back. Nothing here changes what is sent to the model.
 import { CitationHider } from "./citations.js";
 import type { ModelReply } from "./model.js";
 import type { RemarksMode } from "./types.js";
@@ -10,8 +9,6 @@ import type { RemarksMode } from "./types.js";
 export const REMARK_SHOWN = "The model wrote this before it called a tool: it is a remark, not the answer.";
 /** The remark notice, under "hide": the page takes it back. */
 export const REMARK_HIDDEN = "The model wrote this before it called a tool: it is a remark, not the answer, and is taken out of it.";
-/** The notice before a cut request is sent again. */
-export const ANSWER_RETRIED = "The model's reply was cut off on its way: what it had written is taken back, and the request is sent again.";
 
 /** `remarks` checked: "show", "hide" or nothing. */
 export function checkRemarks(given: unknown): asserts given is RemarksMode | undefined {
@@ -67,17 +64,4 @@ export function refedHider(make: () => CitationHider, fed: readonly unknown[], s
     hider.drainEntries();
   }
   return { hider, shown };
-}
-
-/**
- * Whether a cut request may be sent again within the question's ceilings (E24): the cut attempt
- * was paid (`paid`, as a request without usage is counted) and the retry costs `again` (as the
- * meter counts it now); a tool turn also keeps one request, and the room, for the answer's request
- * after it (`closing`), as `spent()` does before each tool turn.
- */
-export function resendFits(given: { answering: boolean; paid: number; again: number; requests: number; maxRequests?: number | undefined; spent: number; ceiling: number; closing: number }): boolean {
-  const kept = given.answering ? 0 : 1;
-  if (given.maxRequests !== undefined && given.requests + 2 + kept > given.maxRequests) return false;
-  if (!(given.ceiling < Number.POSITIVE_INFINITY)) return true;
-  return given.spent + given.paid + given.again + (given.answering ? 0 : given.closing) <= given.ceiling;
 }

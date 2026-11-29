@@ -990,13 +990,6 @@ Three more cases run the call again:
   for once more, and `answered` is false when it comes again. Before, the remark was the answer.
   Since 0.99.17 such a remark is also named by a `remark` notice and in `result.remarks`, and
   `remarks: "hide"` takes it out of the text.
-- **A reply cut off on its way after its text began** (since 0.99.17) is sent again once a
-  question, the same request, for an error the retry rule would retry: a tool turn, a second try or
-  the answer's request alike, when something listens to the events. The text it showed is taken
-  back first (an `answer_retried` notice with `discardText` and `keepChars`); with `onText` alone
-  nothing could take it back, so the question fails as before. It is one of the question's two second tries, and is not made
-  past `limits.requests` or the ceiling of input tokens, with the cut attempt counted. A second cut
-  fails the question, as a cut did before.
 
 Gemini is the one adapter that reports a broken call as a turn of its own (`finish:
 "malformed_call"`). The OpenAI-compatible and Claude adapters mark the call itself, which the
@@ -1056,19 +1049,16 @@ were planned again to fit it".
   limits, a Gemini quota per day); an error of kind `context_overflow`, whatever its status, which
   only a smaller request can pass; one that Claude's API marks `x-should-retry: false`; a reply of
   HTTP 200 that is not JSON, such as a gateway's sign-in page (kind `invalid`); a request whose
-  reply already showed text, once the question sent one such request again ([a stream cut off](./guides/errors-and-reliability.md#a-stream-cut-off)); a request after you stopped the question; and, in a chat request, an
+  reply already showed text; a request after you stopped the question; and, in a chat request, an
   error with no status.
 - **Silence.** Each adapter watches a chat request. One that gets nothing for `firstByteTimeoutMs`
   (600 s) before the first piece of its reply, or for `idleTimeoutMs` (300 s) between two pieces, is
-  aborted (kind `timeout`, status 0) and sent again once; when text of it was shown, once a
-  question at most, after that text is taken back (since 0.99.17). Headers do
+  aborted (kind `timeout`, status 0) and sent again once, unless text of it was shown. Headers do
   not count as a piece: a model that thinks sends nothing until it has thought. Keep-alives do. A
   reply that keeps arriving has no limit. 0 turns a wait off.
 - **A stream that closes without saying why it ended** was cut off on its way, by a proxy or a
   dropped connection. It is not taken for a whole reply: it is sent again when none of it was shown,
-  and when some was, once a question at most, when the events are listened to, after an
-  `answer_retried` notice takes that text back (since 0.99.17; until then, and with `onText`
-  alone, it is an error). So is a reply of HTTP 200 whose body is empty. `onActivity` then says
+  and is an error otherwise. So is a reply of HTTP 200 whose body is empty. `onActivity` then says
   "The model's reply was cut off on its way. Trying again…".
 - **A stream that said it is whole** (`[DONE]`, Claude's `message_stop`) returns its reply, though
   the server then leaves the connection open, or the connection breaks: its body is read for at
@@ -1282,8 +1272,7 @@ The adapters also handle what their providers do differently:
   is marked `is_error`. An error inside a stream gets the status of its type
   (`invalid_request_error` 400, `authentication_error` 401, `billing_error` 402,
   `permission_error` 403, `not_found_error` 404, `request_too_large` 413), and a type it does not
-  know is 500, sent again by the retry rule (when text of the reply was shown, once a question at
-  most, since 0.99.17). With `clear_tool_uses` or compaction in
+  know is 500, sent again when none of the reply was shown. With `clear_tool_uses` or compaction in
   `body.context_management`, the adapter declares `clearsToolResults`
   ([Pointers to repeated calls](#pointers-to-repeated-calls)). [Claude](./guides/anthropic.md).
 

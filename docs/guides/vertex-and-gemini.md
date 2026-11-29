@@ -249,8 +249,7 @@ What the Gemini adapter does in either case:
   before it did, which may let Vertex AI's prompt cache serve more of it; a tool call that still
   comes back is asked for again once. "omit" stays the default until a live measure says otherwise.
 - **A stream that ends without a `finishReason` was cut off** on its way (a proxy, a dropped
-  connection). It is sent again; when some of its text was shown, once a question, after that text is taken
-  back (since 0.99.17; until then it was an error).
+  connection). It is sent again when none of its text was shown, and is an error otherwise.
 - **A turn with `MALFORMED_FUNCTION_CALL`, `UNEXPECTED_TOOL_CALL` or (since 0.10.0)
   `MALFORMED_RESPONSE`** is asked for once more, the request for the answer included: there the
   note says that no tool can be called, and asks for the answer in text.
@@ -706,13 +705,13 @@ not an overflow.
 | A conflict | 409 | `"invalid"` | Yes |
 | A gateway refused the body as too large | 413 | `"context_overflow"` | Made smaller, as in [A request too large](#a-request-too-large) |
 | Gemini failed on its side | 5xx | `"server"` | Yes |
-| An error inside a stream, or in a body of HTTP 200, without a numeric code | The status of its `google.rpc` name: `"UNAVAILABLE"` 503, `"RESOURCE_EXHAUSTED"` 429, `"DEADLINE_EXCEEDED"` 504, `"INVALID_ARGUMENT"` 400 …; 500 for a name it does not know. Before 0.10.0, 200. | By the status | Yes for 408, 409, 429 and 5xx (`"ABORTED"` and `"ALREADY_EXISTS"` are 409); when text was shown, once a question (since 0.99.17); a daily quota is `"quota"`, and is not |
+| An error inside a stream, or in a body of HTTP 200, without a numeric code | The status of its `google.rpc` name: `"UNAVAILABLE"` 503, `"RESOURCE_EXHAUSTED"` 429, `"DEADLINE_EXCEEDED"` 504, `"INVALID_ARGUMENT"` 400 …; 500 for a name it does not know. Before 0.10.0, 200. | By the status | Yes for 408, 409, 429 and 5xx (`"ABORTED"` and `"ALREADY_EXISTS"` are 409), unless text was shown; a daily quota is `"quota"`, and is not |
 | Nothing came for `firstByteTimeoutMs` or `idleTimeoutMs` | 0 | `"timeout"` | Once |
 | Node's `fetch` cut the request: no headers or no piece of the body for 300 s (undici's `UND_ERR_HEADERS_TIMEOUT`, `UND_ERR_BODY_TIMEOUT`) | 0 | `"timeout"` (since 0.99.13; `"unreachable"` before) | Once ([Waits](#waits-a-model-that-thinks-sends-nothing)) |
 | Your `accessToken` or `headers` function threw on a connection that failed | 0 | `"unreachable"` (since 0.99.13) | Yes |
 | Your `accessToken` or `headers` function threw for another reason | 0 | `"auth"` (since 0.99.13) | No |
 | A part read took longer than `timeoutMs` | 0 | `"timeout"` | Once (since 0.10.0) |
-| The connection failed, or a stream ended before its `finishReason` | 0 | `"unreachable"` | Yes; when text was shown, once a question (since 0.99.17) |
+| The connection failed, or a stream ended before its `finishReason` | 0 | `"unreachable"` | Yes, unless text was shown |
 | A reply of HTTP 200 whose body is empty | 0 | `"unreachable"` | Yes |
 | A reply of HTTP 200 whose body is not JSON (a gateway's page) | 200 | `"invalid"` | No |
 | An event of a stream longer than 64,000,000 characters | 200 | `"invalid"` | No |

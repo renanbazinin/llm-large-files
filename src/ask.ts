@@ -46,7 +46,7 @@ import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retr
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
 import { attachedByTurn, attachmentsLine, checkTurnFields, pointerTo, storedNames, unplannedMode, unpointed, usedByTurn, withoutUnplanned } from "./history.js";
 import { boundMessages, checkedHistory, newestWholeReads } from "./history-bound.js";
-import { ANSWER_RETRIED, checkRemarks, isRemark, refedHider, REMARK_HIDDEN, REMARK_SHOWN, resendFits, shownRemark, type TextMark } from "./remarks.js";
+import { checkRemarks, isRemark, refedHider, REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
 import {
   eventErrorTextOf,
   failureKind,
@@ -310,17 +310,13 @@ export type AskOptions = {
   sources?: SourcesMode;
   /**
    * Answer text as it arrives. The adapter streams when this is set and it can (see `streamText`).
-   * Never taken back: text a reply cut off and sent again showed comes again (since 0.99.17), and
-   * only the events say what to take back (a notice with `discardText`).
+   * Never taken back: only the events say what to take back (a notice with `discardText`).
    */
   onText?: (delta: string) => void;
   /**
    * Whether to ask the model for the answer as it is written (the adapter's streaming request).
    * Defaults to true when `onText` is given, false otherwise; `askStream` defaults it to true. With
-   * it, a reply that fails after its first piece of text is sent again once a question at most,
-   * and only when `onEvent` (or `askStream`) can be told to take that text back, by an
-   * "answer_retried" notice with `discardText` (since 0.99.17; until then never). With `onText`
-   * alone it is not sent again. New in 0.7.0.
+   * it, a reply that fails after its first piece of text is not sent again. New in 0.7.0.
    */
   streamText?: boolean;
   /** Short-lived status, such as "Searching app.log for “timeout”…". */
@@ -400,8 +396,7 @@ export type AskOptions = {
 export type AskResult = {
   /**
    * Everything the model wrote, including any remark it made before calling a tool, unless
-   * `remarks` is "hide" (since 0.99.17). Text a notice with `discardText` took back is not in it
-   * (a cut request sent again, since 0.99.17). With an explorer model, only what the answering model wrote: the explorer's words are not shown. With
+   * `remarks` is "hide" (since 0.99.17). With an explorer model, only what the answering model wrote: the explorer's words are not shown. With
    * `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12);
    * a request that showed nothing but citations shows the lines they cite in words instead ("line
    * 8", since 0.99.13).
@@ -1213,23 +1208,13 @@ type RunState = {
   calls: number;
   /** True once "budget_reached" was said. */
   budgetSaid: boolean;
-  /** The remarks of the question (E16), and whether a cut stream was sent again (E24): once a question. */
+  /** The remarks of the question (E16). */
   remarks?: AnswerRemark[];
-  streamCut?: boolean;
   /** The error the question failed with, and what it had done: for its own `run.error`. */
   failed?: { error: unknown; result: AskResult };
   /** The verdicts of the card hook, by card: the hook runs once per card per question, also when it is planned again (`oncePerCard`). */
   cardVerdicts?: Map<string, Promise<ToolResultVerdict | undefined>>;
-  /** Whether the text shown can be taken back now (`TAKES_BACK`): when absent, whenever the events are listened to. */
-  takesBack?: () => boolean;
 };
-
-/**
- * An internal option of `askWithFiles` for `createQuestionRegistry`, whose own `onEvent` always
- * listens: whether the callers of the run can take shown text back right now, so a cut stream is
- * sent again only then (G30). Not part of the API.
- */
-export const TAKES_BACK = Symbol("llm-large-files.takesBack");
 
 /** Which model a chat request goes to, and why. */
 type RequestKind = { role: RequestRole; purpose: RequestPurpose };
@@ -1244,8 +1229,7 @@ export async function askWithFiles(options: AskOptions): Promise<AskResult> {
   // An ID that is not one stamps nothing: the question ends with its TypeError, after run.start.
   const questionId = validQuestionId(options.questionId);
   const events = new EventEmitter<AskEvent>(options.runId ?? newRunId(), options.onEvent, questionId);
-  const takesBack = (options as { [TAKES_BACK]?: () => boolean })[TAKES_BACK];
-  const state: RunState = { events, requests: 0, calls: 0, budgetSaid: false, ...(typeof takesBack === "function" ? { takesBack } : {}) };
+  const state: RunState = { events, requests: 0, calls: 0, budgetSaid: false };
   try {
     if (events.active) {
       // Always first, whatever the options hold: they are checked after it, and a question whose
@@ -1566,7 +1550,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   let text = "";
   /**
    * Whether the model wrote text in this question, taken back since or not: a take-back (a hidden
-   * remark, a cut stream sent again) does not make the question one that may be planned again.
+   * remark) does not make the question one that may be planned again.
    */
   let wroteText = false;
   let turns = carried?.turns ?? 0;
@@ -1619,9 +1603,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }));
   const hiderNames = Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name]));
   const newHider = () => new CitationHider(hiderNames, [], { describe: tracker!.describe, wholeAnswer: false, sheets });
-  // A take-back (a hidden remark, a cut stream sent again: src/remarks.ts) puts a fresh one in its place.
+  // A take-back (a hidden remark: src/remarks.ts) puts a fresh one in its place.
   let hider = hides ? newHider() : undefined;
-  /** What the hider was fed of the files, in order: a fresh hider is fed it again (0.99.17, E25). */
+  /** What the hider was fed of the files, in order: a fresh hider is fed it again (0.99.17). */
   const hiderFed: unknown[] = [];
   /** Where the text of each request whose hider was flushed ends in `text`: a fresh hider is given it again. */
   const said: number[] = [];
@@ -1726,7 +1710,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /**
    * Takes back the text of request `requestId`, to where it stood at `mark` (`keepChars` is
    * `mark.shown`): its chips and the sources only they open go, and a fresh hider, fed again every
-   * round read and the text before the mark, takes the old one's place (0.99.17, E16 and E25).
+   * round read and the text before the mark, takes the old one's place (0.99.17, E16).
    */
   const takeBack = (mark: TextMark, requestId: string) => {
     text = text.slice(0, mark.text);
@@ -1847,28 +1831,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /**
    * One model request of the chat. Text is passed on as it arrives when it is `shown`: an
    * explorer's words are not, because the answer comes from the other model. A request that
-   * failed is sent again by the rule of `retry`; one whose text was shown, once a question at most
-   * (`mayResend`), after that text is taken back.
+   * failed is sent again by the rule of `retry`, unless text of it was already shown.
    */
   /** Chat requests of the question that were answered, those of a first try included: each took a tool turn. */
   let answeredRequests = carried?.answered ?? 0;
   const streamText = options.streamText ?? options.onText !== undefined;
   /** The last shown request, for the closing request's draft answer, which is a remark once it is asked again. */
   let lastShown: { requestId: string; mark: TextMark; wrote: boolean } | undefined;
-  /** The question's ceiling of input tokens, and the answer's request: known once the tools are (see `ceiling`). */
-  let ceilingNow = (): number => limits.inputTokens ?? Number.POSITIVE_INFINITY;
-  let closingNow = (): number => 0;
-  /** What the ceiling counts as spent, and the history part of a request it leaves out, by the estimate (E2: with the default ceiling). */
-  let spentNow = (): number => usage.totals.inputTokens + (usage.totals.estimatedInputTokens ?? 0);
-  let historyNow = (): number => 0;
-  /**
-   * Whether a request cut after its text began may be sent again (LOOP-6, E24): once a question,
-   * as one of its second tries, within its ceilings with the cut attempt counted.
-   */
-  const mayResend = (kind: RequestKind, paid: number, again: number): boolean => {
-    if (state.streamCut || nudges >= MOST_NUDGES || signal?.aborted) return false;
-    return resendFits({ answering: kind.role === "answer", paid, again, requests: usage.totals.requests, maxRequests: limits.requests, spent: spentNow(), ceiling: ceilingNow(), closing: closingNow() });
-  };
   const request = async (adapter: ModelAdapter, body: ModelRequest, shown: boolean, kind: RequestKind): Promise<ModelReply> => {
     turns++;
     const requestId = `req_${++state.requests}`;
@@ -1880,7 +1849,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const mark = markOf();
     /** Where the text this request shows starts, in `shownText`. */
     const shownFrom = shownText.length;
-    /** The attempt whose text is shown: an attempt sent again leaves the text of the one before it. */
+    /** The attempt being waited for: one that failed and was sent again shows nothing more. */
     let live = 0;
     const write = (delta: string) => {
       // Nothing more is shown once the question was stopped, by an adapter that goes on regardless.
@@ -1928,29 +1897,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }), {
         retry: options.retry,
         signal,
-        // Text was shown: sent again once a question (E24), its text taken back first. Only when
-        // something listens to the events, which alone can take the cut text back: `onText` cannot,
-        // so with it alone the question fails as in 0.99.16 (G30). A registry's run listens for its
-        // callers: it says whether they can take the text back (`TAKES_BACK`).
-        canRetry: () => got.length === 0 || (events.active && (state.takesBack?.() ?? true) && mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter))),
+        // A request whose text was shown is not sent again: the text could not be taken back.
+        canRetry: () => got.length === 0,
         onRetry: (retried) => {
           live++;
-          const cut = got.length > 0;
-          if (cut) {
-            // The cut attempt was paid: counted by its estimate. The retry is a second try of the question.
-            usage.add(adapter.id, undefined, estimated * scaleOf(adapter));
-            // Its history part too, which the default ceiling leaves out (E2), as `send` counts it.
-            historySpent += historyNow() * scaleOf(adapter);
-            state.streamCut = true;
-            nudges++;
-            events.emit({ type: "notice", code: "answer_retried", message: ANSWER_RETRIED, display: "none", requestId, discardText: true, keepChars: mark.shown });
-            takeBack(mark, requestId);
-            got = "";
-            separated = text.length === 0;
-          }
           const message = retryMessage(retried);
           options.onActivity?.(message);
-          if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, ...(cut ? { reason: "stream_cut" as const } : {}), error: eventErrorOf(retried.error), message });
+          if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, error: eventErrorOf(retried.error), message });
         },
       });
     } catch (error) {
@@ -2486,12 +2439,6 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const closing = lookAhead(model);
       return spentTokens() + next + closing > ceiling;
     };
-    // For a cut request sent again (E24): the same ceiling, and the answer's request kept.
-    // With the default ceiling, as it counts: own work only (E2).
-    ceilingNow = () => ceiling;
-    closingNow = () => lookAhead(model);
-    spentNow = spentTokens;
-    historyNow = () => (ownWork ? historyTokens() : 0);
     /**
      * The whole-file reads of the question that sent requests, by document: those that returned, and
      * those that failed after they sent them. Counted from what the tool returned, before

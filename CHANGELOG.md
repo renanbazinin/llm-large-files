@@ -42,8 +42,8 @@ A chat that stays cheap and honest. A long conversation no longer grows every re
 opt-in history policy keeps the last two questions and the two newest whole-file reads whole, and
 the default ceiling counts each question's own work. A file that was removed leaves the history:
 its tool rounds go as a short stand-in, and the answers that used it are not sent again. Text the
-model writes before a tool call can be kept apart from the answer, a reply cut off on its way is
-sent again once, and a library can share the provider's quota fairly between questions.
+model writes before a tool call can be kept apart from the answer, and a library can share the
+provider's quota fairly between questions.
 
 ### Upgrading: what you need to change
 
@@ -55,15 +55,13 @@ Code written for 0.99.16 compiles, with two exceptions:
   `skippedParts`; `CitedSource` has `removed`; `RetryOptions` has `rateLimitRetries` and
   `rateLimitBaseDelayMs`; `ToolOptions` has `wholeReadConcurrency`; the library options have
   `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars` and
-  `requestId`; a `retry` event's `reason` can be `"stream_cut"`; a `text` event has `purpose`. A
+  `requestId`; a `text` event has `purpose`. A
   `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
   built by hand needs none of them: they are optional. `askWithFiles` always sets
   `usedDocumentIds`, so a test that compares a result whole must expect it.
-- **`NoticeCode` has two more members, `"remark"` and `"answer_retried"`.** A switch over every
-  code that ends in a `never` check fails with TS2322, and a `Record<NoticeCode, …>` fails with
-  TS2739. A switch over a `retry` event's `reason` that ends in a `never` check fails the same way
-  on `"stream_cut"`. **What to do:** add the cases; a `remark` notice has `display: "none"`, and
-  both may carry `discardText`
+- **`NoticeCode` has one more member, `"remark"`.** A switch over every code that ends in a
+  `never` check fails with TS2322, and a `Record<NoticeCode, …>` fails with TS2741. **What to
+  do:** add the case; a `remark` notice has `display: "none"`, and may carry `discardText`
   ([`NoticeCode`](docs/reference/events.md#noticecode-and-noticedisplay)).
 
 These changes in behavior may need a line in an application:
@@ -92,17 +90,6 @@ These changes in behavior may need a line in an application:
   every question, as the guides say, or `history: { unplanned: "send" }` to keep 0.99.16's
   behavior; `"keep"` sends the answers and stand-ins for the rounds
   ([Conversations](docs/guides/conversations.md)).
-- **A cut stream is sent again** (LOOP-6, decisions 113-114). Until 0.99.16 a request whose text
-  had begun to show was never sent again. Now, when something listens to the events (`onEvent`,
-  `askStream`), it is sent again once a question, after an `answer_retried` notice with
-  `discardText: true` and `keepChars`, so the shown text can shrink. With `onText` alone (the
-  quick start), nothing changes: such a question still fails. In `createQuestionRegistry()`, a
-  run is sent again only when a caller listens to the events and no caller gets the text by
-  `onText` alone.
-  **What to do:** handle `discardText` by the field, not by `code === "answer_filtered"`: keep the
-  first `keepChars` characters (all gone without it) and drop the chips of the notice's
-  `requestId`. A page that clears everything on `discardText` is safe
-  ([Taking text back](docs/guides/errors-and-reliability.md#taking-text-back-discardtext)).
 - **A 429 that names no wait is sent again 4 times from 2 s, 15 to 30 s in all** (RETRY-1,
   decision 111), when `retries` is not given (it was 3 times from 500 ms, 1.75 to 3.5 s). A test
   that throws such a 429 with no `retry.sleep` of its own now waits up to 30 s. **What to do:**
@@ -239,7 +226,6 @@ and the `remark` notice come without it (Upgrading, above).
   - A 429 with no wait reached the user after 1.75-3.5 s.
   - An app's `AbortSignal.timeout(4000)` on a 29-part read paid for 16 part requests and ended
     with no text; `answerWithinMs` answers from the parts read.
-  - A reply cut off after its text began failed the question (and its paid input).
 - **Tools**
   - `start_line: -50` read lines 1-200, with no error; `-50, -1` read line 1. In one turn with a
     read of 1-200 it was not run, as "the same call".

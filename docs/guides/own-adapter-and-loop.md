@@ -196,9 +196,8 @@ you can call to see how a message is read. The kinds and what to show for each a
   unless it is longer than `maxDelayMs`: the error is then thrown at once.
 - **Sent again once**: kind `"timeout"` with status 0.
 - **Not sent again**: kind `"quota"`, any other status, and an error without a status (a plain
-  `Error` ends the question). Nothing is sent again after the signal aborted, and a request
-  whose text was passed to `onText` once a question at most, after that text is taken back (since
-  0.99.17).
+  `Error` ends the question). Nothing is sent again once text of the request was passed to
+  `onText`, or after the signal aborted.
 - **Made smaller**: kind `"context_overflow"`. It is never sent again as it is, whatever its status:
   only a smaller request can pass. Older tool results are shortened and the request is sent again,
   at most twice in a question, and never for an `appendOnly` model. When nothing could be
@@ -1115,8 +1114,8 @@ matter:
 - `onData` is called for each piece of bytes that arrives, keep-alive comments included: restart
   your wait for a silent stream there.
 - `onDone` is called for `data: [DONE]`. A stream that ends with neither it nor the provider's own
-  last event was cut off on its way: throw status 0, so that the request is sent again (when some
-  of its text was shown, once a question, since 0.99.17).
+  last event was cut off on its way: throw status 0, so that the request is sent again while none
+  of its text was shown.
 - `signal`: when it aborts, the reader stops waiting and throws the signal's reason. Join the
   caller's signal and your own wait in it, as below.
 - `maxEventLength`: the most characters one event may hold, 64,000,000 by default (`Infinity`

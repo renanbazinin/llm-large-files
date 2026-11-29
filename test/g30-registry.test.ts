@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, createQuestionRegistry, MemoryDocumentStore, partialResultOf, type AskEvent } from "llm-large-files";
+import { askWithFiles, createLargeFiles, createQuestionRegistry, MemoryDocumentStore, partialResultOf } from "llm-large-files";
 import { calls, fakeModel, says, serviceLog, utf8, type Scripted } from "./fake-model.js";
 
 const cutError = () => Object.assign(new Error("The model's reply was cut off on its way"), { status: 0, kind: "unreachable" });
@@ -11,7 +11,7 @@ async function library() {
 }
 const search = (id: string, documentId: string) => ({ id, name: "search_document", args: { document_id: documentId, query: "ERROR", mode: "exact", max_results: 3 } });
 
-describe("G30 via registry", () => {
+describe("a reply cut off after its text began, through the registry", () => {
   it("askWithFiles onText only: fails (baseline)", async () => {
     const { files, log } = await library();
     const model = fakeModel([calls([search("c1", log.id)]), cutter("There are 51 errors, mostly in worker-3 and"), says("There are 51 errors.")]);
@@ -20,7 +20,7 @@ describe("G30 via registry", () => {
     await expect(run).rejects.toThrow(/cut off/);
     expect(model.requests).toHaveLength(2);
   });
-  it("registry.ask onText only: same as askWithFiles (G30)", async () => {
+  it("registry.ask onText only: same as askWithFiles", async () => {
     const { files, log } = await library();
     const model = fakeModel([calls([search("c1", log.id)]), cutter("There are 51 errors, mostly in worker-3 and"), says("There are 51 errors.")]);
     const printed: string[] = [];
@@ -31,29 +31,7 @@ describe("G30 via registry", () => {
     expect(model.requests).toHaveLength(2);
     expect(partialResultOf(outcome)?.text).toBe(printed.join(""));
   });
-  it("registry.ask with onEvent too: sent again once, and the take-back reaches the caller", async () => {
-    const { files, log } = await library();
-    const model = fakeModel([calls([search("c1", log.id)]), cutter("There are 51 errors, mostly in worker-3 and"), says("There are 51 errors.")]);
-    const notices: AskEvent[] = [];
-    const registry = createQuestionRegistry();
-    const result = await registry.ask({ files, model, questionId: "q-1", documentIds: [log.id], messages: [{ role: "user", text: "Summarize the errors" }], onText: () => {}, onEvent: (e) => { if (e.type === "notice" && e.code === "answer_retried") notices.push(e); }, retry: { sleep: async () => {} } });
-    expect(result.text).toBe("There are 51 errors.");
-    expect(model.requests).toHaveLength(3);
-    expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ discardText: true });
-  });
-  it("registry.askStream: sent again once (the stream listens)", async () => {
-    const { files, log } = await library();
-    const model = fakeModel([calls([search("c1", log.id)]), cutter("There are 51 errors, mostly in worker-3 and"), says("There are 51 errors.")]);
-    const registry = createQuestionRegistry();
-    const stream = registry.askStream({ files, model, questionId: "q-1", documentIds: [log.id], messages: [{ role: "user", text: "Summarize the errors" }], retry: { sleep: async () => {} } });
-    const codes: string[] = [];
-    for await (const event of stream) if (event.type === "notice") codes.push(event.code);
-    expect((await stream.result).text).toBe("There are 51 errors.");
-    expect(model.requests).toHaveLength(3);
-    expect(codes).toContain("answer_retried");
-  });
-  it("registry.ask: a joiner with onText alone keeps the run from being sent again", async () => {
+  it("registry.ask: a run with a joiner is not sent again, and the joiner gets the error", async () => {
     const { files, log } = await library();
     const registry = createQuestionRegistry();
     const asked = { files, questionId: "q-1", documentIds: [log.id], messages: [{ role: "user" as const, text: "Summarize the errors" }], retry: { sleep: async () => {} } };

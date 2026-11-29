@@ -20,11 +20,10 @@ import {
 } from "llm-large-files";
 
 type Notice = Extract<AskEvent, { type: "notice" }>;
-type Retry = Extract<AskEvent, { type: "retry" }>;
 type Text = Extract<AskEvent, { type: "text" }>;
 
 describe("the fields of 0.99.17, declared once", () => {
-  it("are all optional, of the types the decisions give (E1, E10, E16, E17, E18, E21-E23, E25)", () => {
+  it("are all optional, of the types the decisions give (E1, E10, E16, E17, E18, E21-E23)", () => {
     // Each line fails to compile when a field is missing or required.
     const history: Required<HistoryOptions> = { fullQuestions: 2, wholeReads: 2, unplanned: "forget" };
     const ask: Pick<Required<AskOptions>, "history" | "remarks" | "wholeReadConcurrency"> = { history, remarks: "hide", wholeReadConcurrency: 4 };
@@ -36,9 +35,8 @@ describe("the fields of 0.99.17, declared once", () => {
     const remark: AnswerRemark = { requestId: "req_1", text: "I will check the totals again." };
     const result: Pick<Required<AskResult>, "usedDocumentIds" | "remarks"> = { usedDocumentIds: ["invoice-1"], remarks: [remark] };
     const evidence: Pick<Required<Evidence>, "skippedParts"> = { skippedParts: [[93, 137]] };
-    const codes: NoticeCode[] = ["remark", "answer_retried"];
-    const notice: Pick<Required<Notice>, "code" | "discardText" | "keepChars" | "requestId"> = { code: "answer_retried", discardText: true, keepChars: 47, requestId: "req_3" };
-    const retry: Pick<Required<Retry>, "reason"> = { reason: "stream_cut" };
+    const codes: NoticeCode[] = ["remark"];
+    const notice: Pick<Required<Notice>, "code" | "discardText" | "keepChars" | "requestId"> = { code: "remark", discardText: true, keepChars: 47, requestId: "req_3" };
     const text: Pick<Required<Text>, "purpose"> = { purpose: "closing" };
     const library: Pick<Required<LargeFilesOptions>, "maxConcurrentModelRequests"> = { maxConcurrentModelRequests: 6 };
     const stats: Pick<Required<LargeFilesStats>, "modelRequests"> = { modelRequests: { active: 6, waiting: 2, waitedMs: 1_500 } };
@@ -49,6 +47,6 @@ describe("the fields of 0.99.17, declared once", () => {
     const wrong: HistoryOptions["unplanned"] = "drop";
     // @ts-expect-error remarks are shown or hidden
     const hidden: RemarksMode = "off";
-    expect([ask, optional, limits, tools, user, assistant, result, evidence, codes, notice, retry, text, library, stats, retryOptions, modes, unplanned, wrong, hidden]).toHaveLength(19);
+    expect([ask, optional, limits, tools, user, assistant, result, evidence, codes, notice, text, library, stats, retryOptions, modes, unplanned, wrong, hidden]).toHaveLength(18);
   });
 });

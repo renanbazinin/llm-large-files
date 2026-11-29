@@ -1,14 +1,11 @@
-// The docs of 0.99.17 say what 0.99.17 does (review round 1, group "docs": G26, G31-G33, G45-G54).
+// The docs of 0.99.17 say what 0.99.17 does (review round 1, group "docs": G26, G33, G45-G54).
 // Most checks read the docs; where the docs describe the code, the code is run too.
 import { readFileSync } from "node:fs";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type AskEvent } from "llm-large-files";
-import { createDemoServer, demoLibrary } from "../examples/server.js";
 import { withRetry } from "../src/retry.js";
 import { toolResultSummary } from "../src/tools.js";
-import { calls, fakeModel, says, serviceLog, utf8, type Scripted } from "./fake-model.js";
+import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 import { book } from "./workbook-fixtures.js";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -17,23 +14,6 @@ const flat = (path: string) => read(path).replace(/\s+/g, " ");
 const changelog = read("CHANGELOG.md");
 const entry = changelog.slice(changelog.indexOf("## 0.99.17"), changelog.indexOf("\n## 0.99.16"));
 const upgrading = entry.slice(entry.indexOf("### Upgrading"), entry.indexOf("### New"));
-
-const cutError = () => Object.assign(new Error("The model's reply was cut off on its way"), { status: 0, kind: "unreachable" });
-/** A streamed reply that shows `half` and is then cut off. */
-const cutter = (half: string): Scripted => (_request, _call, hooks) => { hooks.onText?.(half); return cutError(); };
-const HALF = "There are 51 errors, mostly";
-const FULL = "There are 51 errors.";
-
-let server: Server | undefined;
-let close: (() => Promise<void>) | undefined;
-afterEach(async () => {
-  await close?.();
-  close = undefined;
-  if (!server) return;
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server!.close(() => resolve()));
-  server = undefined;
-});
 
 describe("G26: a record with no sources", () => {
   it("a default-settings (keep) record has no sources and goes as stored; the reference and JSDoc say keep mode is one", async () => {
@@ -54,109 +34,8 @@ describe("G26: a record with no sources", () => {
   });
 });
 
-describe("G31: pages that show a cut retry", () => {
-  it("examples/server.ts's page ends on result.text after a cut retry", async () => {
-    const { files, isolated } = demoLibrary(new MemoryDocumentStore());
-    close = () => isolated.close();
-    server = createDemoServer({ files, model: fakeModel([cutter(HALF), says(FULL)]) });
-    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    let cookie = "";
-    const request = async (path: string, init: RequestInit = {}) => {
-      const response = await fetch(`${base}${path}`, { ...init, headers: { ...(init.headers as Record<string, string>), ...(cookie ? { Cookie: cookie } : {}) } });
-      const set = response.headers.get("set-cookie");
-      if (set) cookie = set.split(";")[0]!;
-      return response;
-    };
-    const html = await (await request("/")).text();
-    const { id } = (await (await request("/api/documents", { method: "POST", headers: { "X-File-Name": "app.log" }, body: "ERROR one\nERROR two\n" })).json()) as { id: string };
-    const sse = await (await request("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId: "c", question: "How many errors?", documentIds: [id] }) })).text();
-    const messages = sse.split("\n\n").filter(Boolean).flatMap((block) => {
-      const name = /^event: (.+)$/m.exec(block)?.[1];
-      const data = /^data: (.+)$/m.exec(block)?.[1];
-      return name && data ? [{ name, data: JSON.parse(data) as unknown }] : [];
-    });
-    expect(messages.some((m) => m.name === "notice" && (m.data as { discardText?: boolean }).discardText === true)).toBe(true);
-
-    // The page's own handler of the chat's events, as the server serves it, run on stand-ins of its elements.
-    const askHandler = html.slice(html.indexOf("ask.onclick"));
-    const start = askHandler.indexOf("await readEvents(response, ") + "await readEvents(response, ".length;
-    const end = askHandler.indexOf("\n  });\n};", start);
-    const handler = askHandler.slice(start, end + "\n  }".length);
-    const element = () => ({ textContent: "", className: "" });
-    const log = element();
-    const activity = element();
-    const on = new Function("activity", "log", "line", "calls", "MARKS", `let answer = ""; return ${handler};`)(
-      activity, log, () => element(), new Map(), {},
-    ) as (name: string, data: unknown) => void;
-    const shown: string[] = [];
-    for (const { name, data } of messages) {
-      on(name, data);
-      shown.push(log.textContent);
-    }
-    // Right after the take-back the cut text is gone, and the page ends on the answer.
-    expect(shown.some((text) => text.includes(HALF))).toBe(true);
-    expect(log.textContent).toBe(FULL);
-  }, 20_000);
-
-  it("the web-app chat page and the getting-started route handle the take-back; onText is said to re-send with the events", async () => {
-    const guide = read("docs/guides/web-app.md");
-    const chatPage = guide.slice(guide.indexOf("// chat-page.ts"), guide.indexOf("- **The page reads `data` alone.**"));
-    expect(chatPage).toContain("discardText");
-    expect(chatPage).toContain("event.result.text");
-    expect(guide).not.toContain("**`onText`.** The pieces add up to `result.text`.");
-    expect(guide.replace(/\s+/g, " ")).not.toContain("Once text of a reply was shown, that reply is not sent again if it fails");
-    const start = read("docs/getting-started.md");
-    expect(start.slice(start.indexOf("export async function ask(session"), start.indexOf("- The last message must be"))).toContain("discardText");
-    const onTextRow = read("docs/reference/ask.md").split("\n").find((line) => line.startsWith("| `onText` |"))!;
-    expect(onTextRow).toMatch(/discardText/);
-
-    // What the rows say: with the events listened to, onText's pieces hold the cut text, and
-    // result.text does not. With onText alone the cut request is not sent again (G30).
-    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
-    const log = await files.ingest({ name: "app.log", bytes: utf8("ERROR one\nERROR two\n") });
-    const model = fakeModel([cutter(HALF), says(FULL)]);
-    const pieces: string[] = [];
-    const result = await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "How many errors?" }], onText: (d) => pieces.push(d), onEvent: () => {}, retry: { sleep: async () => {} } });
-    expect(result.text).toBe(FULL);
-    expect(model.requests).toHaveLength(2);
-    expect(pieces.join("")).toBe(HALF + FULL);
-    const alone = fakeModel([cutter(HALF), says(FULL)]);
-    await expect(askWithFiles({ files, model: alone, documentIds: [log.id], messages: [{ role: "user", text: "How many errors?" }], onText: () => {}, retry: { sleep: async () => {} } })).rejects.toThrow();
-    expect(alone.requests).toHaveLength(1);
-  });
-});
-
-describe("G32: no page says a shown request is never sent again", () => {
-  it("the docs and JSDoc state the 0.99.17 rule", () => {
-    const stale: Array<[string, string]> = [
-      ["docs/reference/ask.md", "but never once text of its reply was shown"],
-      ["docs/reference/ask.md", "A reply that fails after its first piece of text is not sent again: that text was shown."],
-      ["src/ask.ts", "a reply that fails after its first piece of text is not sent again"],
-      ["docs/guides/errors-and-reliability.md", "Nothing is sent again once text of the reply was shown to the user"],
-      ["docs/how-it-works.md", "sent again once, unless text of it was shown"],
-      ["docs/how-it-works.md", "a request whose reply already showed text;"],
-      ["docs/how-it-works.md", "and is an error otherwise"],
-      ["docs/how-it-works.md", "a type it does not know is 500, sent again when none of the reply was shown."],
-      ["src/events.ts", "Joined, the deltas of a run are `AskResult.text`."],
-      ["docs/reference/ask.md", "Everything the answering model wrote, as `onText` got it"],
-    ];
-    const found = stale.filter(([path, phrase]) => flat(path).includes(phrase)).map(([path, phrase]) => `${path}: ${phrase}`);
-    expect(found).toEqual([]);
-  });
-});
-
 describe("G33: keepChars is in UTF-16 code units", () => {
-  it("keepChars counts UTF-16 units, and every page that defines it says so", async () => {
-    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000 } });
-    const log = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(5_000)) });
-    const events: AskEvent[] = [];
-    const search = { id: "c1", name: "search_document", args: { document_id: log.id, query: "ERROR", mode: "exact", max_results: 3 } };
-    const model = fakeModel([calls([search], { text: "😀😀 בודק (app.log L97)." }), cutter("There are 51 errors (app.log L97)"), says("There are 51 errors (app.log L194).")]);
-    await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "q" }], citationMarkers: "remove", retry: { sleep: async () => {} }, onText: () => {}, onEvent: (e) => events.push(e) });
-    const retried = events.find((e) => e.type === "notice" && e.code === "answer_retried") as { keepChars: number } | undefined;
-    expect(retried?.keepChars).toBe("😀😀 בודק.".length);
-
+  it("every page that defines keepChars says so", () => {
     const row = read("docs/reference/events.md").split("\n").find((l) => l.startsWith("| `keepChars`"))!;
     expect(row).toMatch(/UTF-16/);
     expect(flat("docs/guides/errors-and-reliability.md")).toMatch(/`keepChars` is the length of the text the page was sent before the request taken back, in UTF-16 code units/);
@@ -189,9 +68,9 @@ describe("G45: what an app that sets nothing gets", () => {
 });
 
 describe("G46: Upgrading names the new NoticeCode members", () => {
-  it("does not claim one exception, and names remark and answer_retried as NoticeCode members", () => {
+  it("does not claim one exception, and names remark as a NoticeCode member", () => {
     expect(upgrading).not.toContain("Code written for 0.99.16 compiles, with one exception");
-    expect(upgrading).toMatch(/`NoticeCode` has two more members[^]*"remark"[^]*"answer_retried"[^]*TS2322/);
+    expect(upgrading).toMatch(/`NoticeCode` has one more member, `"remark"`[^]*TS2322/);
     expect(upgrading.replace(/\s+/g, " ")).toMatch(/notice has `keepChars` and `requestId`/);
   });
 });
