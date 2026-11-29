@@ -220,7 +220,8 @@ describe("createLargeFiles", () => {
     expect(String(tail.text).split("\n")).toHaveLength(51);
     expect(await tools.execute("read_document", { document_id: meta.id, start_line: 100 })).toMatchObject({ lines: "100-299", next_start_line: 300 });
     // A start past the end is refused since 0.99.13, as search_document refuses a from_line past it (READ-END).
-    expect(await tools.execute("read_document", { document_id: meta.id, start_line: 5_000 })).toEqual({ error: "start_line 5000 is past the end of the file, which has 1000 lines." });
+    // Since 0.99.17 (u8, E27) it says how to read the end.
+    expect(await tools.execute("read_document", { document_id: meta.id, start_line: 5_000 })).toEqual({ error: "start_line 5000 is past the end of the file, which has 1000 lines. A negative start_line counts from the end: -50 reads the last 50 lines." });
   });
 
   it("keeps tool results under the character budget", async () => {

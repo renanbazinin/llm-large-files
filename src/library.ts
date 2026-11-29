@@ -8,7 +8,7 @@ import type { DocumentStoreOperation } from "./errors.js";
 import type { IngestEvent } from "./events.js";
 import { until } from "./http.js";
 import { checkAppData, expiryAfter, ingestDocument, LONGEST_TIMER_MS, type IngestContext } from "./ingest.js";
-import { Limiter } from "./limiter.js";
+import { FairLimiter, Limiter, MODEL_SLOT, type ModelSlot } from "./limiter.js";
 import { canBeReadWhole, offersAggregate } from "./plan.js";
 import { prepareDocuments, type PrepareContext } from "./prepare.js";
 import { openRangedDocument, pieceKey, RangedDocument, type CachedPiece, type RangeStore, type ScanSettings } from "./ranged.js";
@@ -678,7 +678,8 @@ export type LargeFilesStats = {
   pageLooks: { active: number; waiting: number };
   /**
    * Model requests running, those waiting their turn (`maxConcurrentModelRequests`), and the
-   * milliseconds requests have waited in all. New in 0.99.17.
+   * milliseconds requests have waited in all. Counted only with that limit set: zeros without it.
+   * Always there on what `createLargeFiles` returns. New in 0.99.17.
    */
   modelRequests?: { active: number; waiting: number; waitedMs: number };
   /**
@@ -956,6 +957,15 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
     waitMs: Math.max(0, numberOption("pageLookWaitMs", options.pageLookWaitMs, DEFAULT_PAGE_LOOK_WAIT_MS)),
     holdMs: slotCapMs,
   };
+
+  /**
+   * The turns of the model requests of every question of this library (`maxConcurrentModelRequests`,
+   * E18-E20): the questions served in turn. None when it is not set: requests do not wait.
+   */
+  const modelRequests = options.maxConcurrentModelRequests === undefined
+    ? undefined
+    : new FairLimiter(Math.max(1, Math.trunc(numberOption("maxConcurrentModelRequests", options.maxConcurrentModelRequests, Number.POSITIVE_INFINITY))));
+  const modelSlot: ModelSlot | undefined = modelRequests && ((owner, signal) => modelRequests.tryAcquire() ?? modelRequests.acquire(owner, signal));
 
   const scannedPdfPages = Math.max(0, Math.trunc(numberOption("scannedPdfPages", options.scannedPdfPages, 30)));
   const { originals } = options;
@@ -1353,6 +1363,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
         ingests: ingests.load,
         scans: scan.limiter.load,
         pageLooks: pageLooks.limiter.load,
+        modelRequests: modelRequests?.load ?? { active: 0, waiting: 0, waitedMs: 0 },
         cache: { bytes: cache.bytes, entries: cache.size, maxBytes: cacheBytes },
         stuckStoreCalls: stuckCalls(),
         maxStuckStoreCalls,
@@ -1488,7 +1499,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       return { document: { id: meta.id, name: meta.name }, version, lines, truncated: cut || last < Math.min(to, document.lineCount) };
     },
   };
-  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse, [GIVEN_BUDGET]: (): Partial<Budget> => ({ ...ownBudget }) });
+  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse, [GIVEN_BUDGET]: (): Partial<Budget> => ({ ...ownBudget }) }, modelSlot ? { [MODEL_SLOT]: modelSlot } : {});
 
   /**
    * The caller a document was handed to `tools` for (without `access`): its owner and scope, and the

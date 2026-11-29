@@ -619,16 +619,25 @@ What happens to an error, checked in this order:
 5. It has no numeric `status`: see `unknownErrors`.
 6. Its status is one that [`isRetryableStatus`](#isretryablestatusstatus) refuses (400, 401, 403,
    404, 413, 422…): it is thrown.
-7. `retries` retries were made already: it is thrown.
-8. Otherwise `run` is called again after a wait. When the error has a `retryAfterMs` (a finite
+7. Since 0.99.17, a status 429 with no `retryAfterMs`, when `retries` is not given (or
+   `rateLimitRetries` or `rateLimitBaseDelayMs` is): `rateLimitRetries` such retries were made
+   already, and it is thrown; otherwise the wait is `rateLimitBaseDelayMs × 2^m × (0.5 + random() / 2)`,
+   m the number of such retries made so far, never more than `maxDelayMs`. With the defaults: 1 to
+   2 s, 2 to 4 s, 4 to 8 s and 8 to 16 s, 15 to 30 s in all. These retries are counted apart from
+   the others (steps 8 and 9).
+8. `retries` retries were made already (not counting those of step 7): it is thrown.
+9. Otherwise `run` is called again after a wait. When the error has a `retryAfterMs` (a finite
    number, 0 or more), the wait is that; when that is longer than `maxDelayMs`, the error is
    thrown at once instead. Without one, the wait is `baseDelayMs × 2^n × (0.5 + random() / 2)`,
-   where n is the number of retries made so far, and never more than `maxDelayMs`. With the
-   defaults: 250 to 500 ms, then 500 to 1,000 ms, then 1,000 to 2,000 ms.
+   where n is the number of retries made so far (not counting those of step 7), and never more
+   than `maxDelayMs`. With the defaults: 250 to 500 ms, then 500 to 1,000 ms, then 1,000 to
+   2,000 ms.
 
-Every retry counts towards `retries`, the one after a silent model and the one of `unknownErrors`
-included, so `retries: 0` turns them all off. The one of `unknownErrors` is still made when the
-other retries have used up `retries`. Each call of `withRetry` has its own count.
+Every retry of steps 8 and 9 counts towards `retries`, the one after a silent model and the one of
+`unknownErrors` included, so `retries: 0` turns them all off; with `retries` given, a 429 that names
+no wait is one of them too, unless `rateLimitRetries` or `rateLimitBaseDelayMs` is given. The one of
+`unknownErrors` is still made when the other retries have used up `retries`. Each call of
+`withRetry` has its own count.
 
 Returns what `run` resolves to. Throws the last error of `run` as it came, not wrapped; or, when
 the signal aborts during a wait, the signal's reason (with the default `sleep`).
@@ -657,6 +666,8 @@ How the loop retries and what your users see meanwhile:
 type RetryOptions = {
   retries?: number;
   baseDelayMs?: number;
+  rateLimitRetries?: number; // new in 0.99.17
+  rateLimitBaseDelayMs?: number; // new in 0.99.17
   maxDelayMs?: number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   random?: () => number;
@@ -673,6 +684,8 @@ and `askGemini` it applies to the chat requests and to the part reads of a whole
 |---|---|---|---|
 | `retries` | `number` | 3 | How many times a failed request is sent again: at most 4 tries with the default, 5 when `unknownErrors: "once"` also retries an error without a status. A value that is not a finite number (`NaN`, `Infinity`, `-Infinity`, a string) counts as not set: 3. Any other number is cut to a whole number; 0 or less turns retries off. |
 | `baseDelayMs` | `number` | 500 | The first wait, in milliseconds, before the jitter. Each later wait is twice as long. A value that is not a finite number (`NaN`, `Infinity`, `-Infinity`, a string) counts as not set: 500; any other negative number counts as 0. |
+| `rateLimitRetries` | `number` | 4, or `retries` when that is given | How many times a request refused with HTTP 429 that names no wait (no `retryAfterMs`) is sent again, counted apart from the other retries. With `retries` given and neither this nor `rateLimitBaseDelayMs`, such a 429 is sent again as any other error is, on the one count of `retries`: so `retries: 0` still sends nothing again. Not a finite number: not set. Cut to a whole number; 0 or less sends such a 429 no more. New in 0.99.17. |
+| `rateLimitBaseDelayMs` | `number` | 2,000 | The first wait for such a 429, in milliseconds, before the jitter; each later one twice as long, never more than `maxDelayMs`. Not a finite number: not set; a negative number counts as 0. New in 0.99.17. |
 | `maxDelayMs` | `number` | 60,000 | The longest wait, in milliseconds. A computed wait is cut to it. When the provider asks for a longer one (`retryAfterMs`), the request is not sent again and the error is thrown at once. A value that is not a finite number (`NaN`, `Infinity`, `-Infinity`, a string) counts as not set: 60,000; any other negative number counts as 0. To allow longer waits, give a larger finite number, not `Infinity`. |
 | `sleep` | `(ms, signal?) => Promise<void>` | a timer that ends early, with the signal's reason, when the signal aborts | For tests: the wait itself. It gets the `signal` of `withRetry`. |
 | `random` | `() => number` | `Math.random` | For tests: the source of the jitter, a number from 0 up to 1. The wait is multiplied by `0.5 + random() / 2`: `() => 0` gives the shortest waits, `() => 1` the longest. |

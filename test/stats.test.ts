@@ -48,6 +48,8 @@ describe("files.stats()", () => {
       ingests: { active: 0, waiting: 0 },
       scans: { active: 0, waiting: 0 },
       pageLooks: { active: 0, waiting: 0 },
+      // Since 0.99.17: zeros without maxConcurrentModelRequests.
+      modelRequests: { active: 0, waiting: 0, waitedMs: 0 },
       cache: { bytes: 0, entries: 0, maxBytes: 1_000_000 },
       stuckStoreCalls: 0,
       maxStuckStoreCalls: 3,

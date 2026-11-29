@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, partialResultOf, type AskEvent, type AskOptions, type ChatMessage, type ToolTurn } from "llm-large-files";
 import { calls, fakeModel, says, serviceLog, utf8, type Scripted } from "./fake-model.js";
 import { pageView } from "./stream-page.js";
+import { CLOCK, type Clock } from "../src/deadline.js";
 
 type Notice = Extract<AskEvent, { type: "notice" }>;
 const notices = (events: AskEvent[], code?: string) => events.filter((event): event is Notice => event.type === "notice" && (code === undefined || event.code === code));
@@ -220,5 +221,25 @@ describe("a cut stream in a long chat (E24 with E2's own-work ceiling, merged 0.
     expect(result.text).toBe("51 errors.");
     expect(model.requests).toHaveLength(3);
     expect(notices(events, "answer_retried")).toHaveLength(1);
+  });
+});
+
+describe("a cut answer past the soft deadline (E24 with E23, merged 0.99.17)", () => {
+  it("is sent again: the answer's request runs past the deadline, and so does its one cut retry", async () => {
+    // Time jumps past the cut-off once the first turn is sent: no more tools, the answer's request runs.
+    let time = 0;
+    const clock: Clock = { now: () => time, after: () => () => {} };
+    const late = (id: string): Scripted => () => {
+      time = 60_000;
+      return calls([search("c1", id)]);
+    };
+    const { run, events, model } = await ask((id) => [late(id), cutter(HALF), says("51 errors.")], { limits: { answerWithinMs: 20_000 }, [CLOCK]: clock } as Partial<AskOptions>);
+    const result = await run;
+    expect(result.text).toBe("51 errors.");
+    expect(notices(events, "budget_reached")).toHaveLength(1);
+    expect(notices(events, "answer_retried")).toHaveLength(1);
+    expect(model.requests).toHaveLength(3);
+    expect(model.requests[1]!.toolChoice).toBe("none");
+    expect(JSON.stringify(model.requests[2])).toBe(JSON.stringify(model.requests[1]));
   });
 });

@@ -478,7 +478,7 @@ Gemini error's `details`), unless you pass `kind`:
 
 | Kind | A fake throws | The loop sends it again |
 | --- | --- | --- |
-| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes, up to `retry.retries` times (3) |
+| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes: with no named wait, 4 times from 2 s (`retry.rateLimitRetries`, since 0.99.17), or `retry.retries` times when you give it; with a named wait, `retry.retries` times (3) |
 | `quota` | `new ModelRequestError("You exceeded your current quota.", 429, { code: "insufficient_quota" })` | No |
 | `server` | `new ModelRequestError("The model is overloaded.", 503)` | Yes |
 | `timeout` | `new ModelRequestError("The model sent nothing for 600 s.", 0, { kind: "timeout" })` | Once |
@@ -548,7 +548,8 @@ describe("a question that fails", () => {
 
     expect(result.text).toBe("8 payments failed.");
     expect(model.requests).toHaveLength(2);
-    expect(waits).toEqual([500]);
+    // A 429 that names no wait starts at 2 s (since 0.99.17; another error at 500 ms).
+    expect(waits).toEqual([2_000]);
     // A request that failed and was sent again counts once.
     expect(result.usage.requests).toBe(1);
   });
@@ -586,10 +587,17 @@ Notes on these tests:
 
 - **Waits.** The loop sends a failed request again after a real wait: up to 500 ms the first
   time, then twice as long each time, with jitter that takes up to half off each wait. With
-  `random: () => 1` the waits are exactly 500, 1,000 and 2,000 ms. In tests, pass
-  `retry: { retries: 0 }` to get the error at once, or a `sleep` that records the waits and
-  returns at once, as above. Both are fields of
+  `random: () => 1` the waits are exactly 500, 1,000 and 2,000 ms. Since 0.99.17 a 429 that names
+  no wait, when `retries` is not given, waits 2, 4, 8 and 16 s at that jitter (4 retries, 30 s in
+  all): a test that throws one without a `sleep` of its own waits that long. In tests, pass
+  `retry: { retries: 0 }` to get the error at once (a 429 too), or a `sleep` that records the waits
+  and returns at once, as above. Both are fields of
   [`RetryOptions`](../reference/errors-and-retries.md#retryoptions).
+- **A deadline** (`limits.answerWithinMs`, since 0.99.17) is counted by `Date.now()`, and a part
+  waiting for a turn of `maxConcurrentModelRequests` gives up on a timer: fake timers that move
+  both (`vi.useFakeTimers()`, then `vi.advanceTimersByTimeAsync`) move the deadline too. Or keep real
+  time small: `answerWithinMs: 400` cuts off at 200 ms, so a fake part reader that waits 100 ms a
+  part reads two rounds of parts, and the read names the others "not read: no time left".
 - **`partialResultOf(error)`** gives what the question found and used before it failed: its steps,
   evidence, tool rounds and usage, with `answered: false`. Test that your application keeps them.
   Its `usage` is a copy taken when the question failed: a request of a fake that was still running

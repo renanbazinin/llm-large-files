@@ -73,9 +73,10 @@ describe("read_document past the end of the file", () => {
     expect(await tools.execute("read_document", { document_id: log.id, start_line: 9999 })).toEqual({ error: String(search.error).replace("from_line", "start_line") });
     expect(await tools.execute("read_document", { document_id: log.id, start_line: 51 })).toEqual({ error: "start_line 51 is past the end of the file, which has 50 lines." });
     expect(await tools.execute("read_document", { document_id: log.id, start_line: 50 })).toMatchObject({ lines: "50-50", note: "End of file." });
-    // A start that is not a number reads from line 1, as before (a negative one too: 0.99.17).
+    // A start that is not a number reads from line 1, as before. A negative one counts from the end
+    // since 0.99.17 (OQ-2, decision 12): -5 is line 46, and an end before it reads it alone.
     expect(await tools.execute("read_document", { document_id: log.id, start_line: "x", end_line: 2 })).toMatchObject({ lines: "1-2" });
-    expect(await tools.execute("read_document", { document_id: log.id, start_line: -5, end_line: 2 })).toMatchObject({ lines: "1-2" });
+    expect(await tools.execute("read_document", { document_id: log.id, start_line: -5, end_line: 2 })).toMatchObject({ lines: "46-46" });
   });
 
   it("refuses a start past the end after a read that showed the last line, with no pointer to that line", async () => {
@@ -84,7 +85,8 @@ describe("read_document past the end of the file", () => {
     const model = fakeModel([calls([read("c1", { start_line: 1, end_line: 50 })]), calls([read("c2", { start_line: 400 }), read("c3", { start_line: 40 })]), says("Done.")]);
     await askStream({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Line 400?" }] }).result;
     const answers = model.requests.at(-1)!.messages.flatMap((message) => (message.role === "tools" ? message.answers.map((answer) => answer.result) : []));
-    expect(answers[1]).toEqual({ error: "start_line 400 is past the end of the file, which has 50 lines.", tool_turns_left: 9 });
+    // Every unit on: with u8 (0.99.17, E27) the refusal says how to read the end.
+    expect(answers[1]).toEqual({ error: "start_line 400 is past the end of the file, which has 50 lines. A negative start_line counts from the end: -50 reads the last 50 lines.", tool_turns_left: 9 });
     // A start within the lines shown is still pointed to them.
     expect(answers[2]).toMatchObject({ lines: "40-50", already_shown: true });
   });

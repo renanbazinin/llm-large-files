@@ -19,6 +19,8 @@ export const READ_LINES = Symbol("llm-large-files.readLines");
 export type ReadLines = {
   noted: Array<[number, number]>;
   failed: Array<[number, number]>;
+  /** The parts not read because no time was left (`limits.answerWithinMs`, since 0.99.17). */
+  skipped?: Array<[number, number]>;
   checked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
 };
 
