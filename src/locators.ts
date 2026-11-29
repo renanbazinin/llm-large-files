@@ -11,6 +11,7 @@ import type { Evidence } from "./evidence.js";
 import type { SourceBasis, SourceLocator } from "./sources.js";
 import type { DocumentFormat, DocumentMeta } from "./types.js";
 import { csvSeparator } from "./table-rows.js";
+import { MAX_PAGE_LABELS } from "./meta-fields.js";
 
 /**
  * The newest version of the extractors' text this file knows, per format (`DocumentMeta.textVersion`).
@@ -121,6 +122,17 @@ export function numberingOf(line: string | undefined): string | undefined {
   return match.slice(1).find((part) => part !== undefined);
 }
 
+/**
+ * The last page whose printed label a PDF's `pageLabels` gives for certain: every page (Infinity)
+ * when the list is shorter than `MAX_PAGE_LABELS`, where a page it leaves out prints its number; the
+ * last page it lists when it holds that many, as the labels past it were not kept. New in 0.99.16.
+ */
+export function pageLabelsKnownThrough(pageLabels: unknown): number {
+  if (!Array.isArray(pageLabels) || pageLabels.length < MAX_PAGE_LABELS) return Infinity;
+  const last = pageLabels.at(-1) as unknown;
+  return Array.isArray(last) && typeof last[0] === "number" ? last[0] : 0;
+}
+
 /** Where a CSV line leaves its record: inside a quoted field or not, and whether the field it ends in is blank so far. */
 export type CsvQuote = { readonly quoted: boolean; readonly blank: boolean };
 /** The state at the start of a CSV line outside a quoted field. */
@@ -192,6 +204,8 @@ export type LocatorTables = {
   pages: number[];
   /** A PDF's printed page labels that differ from the page's number (`DocumentMeta.pageLabels`), by page. */
   pageLabels: ReadonlyMap<number, string> | undefined;
+  /** The last page whose label `pageLabels` is known to give (`pageLabelsKnownThrough`); every page when absent. */
+  pageLabelsThrough?: number;
   records: Array<{ line: number; row: number }>;
   csvReliable: boolean;
   csvReason: string | undefined;
@@ -305,7 +319,10 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
     }
   } else if (format === "pdf") {
     // The labels printed on pages, where they differ from the page's number (decision 72).
-    if (Array.isArray(meta.pageLabels) && meta.pageLabels.length > 0) t.pageLabels = new Map(meta.pageLabels.filter((entry) => Array.isArray(entry) && typeof entry[1] === "string"));
+    if (Array.isArray(meta.pageLabels) && meta.pageLabels.length > 0) {
+      t.pageLabels = new Map(meta.pageLabels.filter((entry) => Array.isArray(entry) && typeof entry[1] === "string"));
+      t.pageLabelsThrough = pageLabelsKnownThrough(meta.pageLabels);
+    }
     if (pageStarts && pageStarts.length) {
       t.pages = Array.from(pageStarts);
       t.basis = "pages";
@@ -530,11 +547,13 @@ export function locatorsOfRange(t: LocatorTables, from: number, to: number): Ran
       if (first.locator.kind === "document") return { locators: [documentLocator()], reason: first.reason, basis: "none" };
       const a = first.locator as PageLocator;
       const b = last.locator as PageLocator;
+      // An end past the labels known (MAX_PAGE_LABELS) has none for certain: then neither end prints one.
+      const labelled = b.page <= (t.pageLabelsThrough ?? Infinity);
       const locator: PageLocator = {
         kind: "page",
         page: a.page,
-        ...(a.pageLabel !== undefined ? { pageLabel: a.pageLabel } : {}),
-        ...(b.page !== a.page ? { toPage: b.page, ...(b.pageLabel !== undefined ? { toPageLabel: b.pageLabel } : {}) } : {}),
+        ...(labelled && a.pageLabel !== undefined ? { pageLabel: a.pageLabel } : {}),
+        ...(b.page !== a.page ? { toPage: b.page, ...(labelled && b.pageLabel !== undefined ? { toPageLabel: b.pageLabel } : {}) } : {}),
       };
       return { locators: [locator], reason: locator.toPage ? "page_range" : "page_marker", basis: first.basis };
     }

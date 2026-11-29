@@ -5,7 +5,7 @@
 // lists. Each is given only when it is certain, by the rules of src/locators.ts: never from the
 // line before, a nearby heading or a default. New in 0.99.16.
 import type { AggregateResult } from "./aggregate.js";
-import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS } from "./locators.js";
+import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS, pageLabelsKnownThrough } from "./locators.js";
 import { scanSource, type DocumentSource } from "./search.js";
 import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import type { DocumentMeta } from "./types.js";
@@ -51,12 +51,17 @@ export function pageLabelOf(meta: DocumentMeta, page: number | undefined): strin
   return found && typeof found[1] === "string" ? found[1] : undefined;
 }
 
-/** The labels of the pages "4" or "3-5", where either end has one: "iv", "iii–v", "ii–3". Undefined when neither has one. */
+/**
+ * The labels of the pages "4" or "3-5", where either end has one: "iv", "iii–v", "ii–3". Undefined
+ * when neither has one, or when an end is past the pages whose labels were kept (`MAX_PAGE_LABELS`):
+ * its label is not known, and is never taken as its number.
+ */
 export function pageLabelsOf(meta: DocumentMeta, pages: string | undefined): string | undefined {
   const range = pages ? /^(\d+)(?:-(\d+))?$/.exec(pages) : null;
   if (!range) return undefined;
   const from = Number(range[1]);
   const to = range[2] === undefined ? from : Number(range[2]);
+  if (Math.max(from, to) > pageLabelsKnownThrough(meta.pageLabels)) return undefined;
   const first = pageLabelOf(meta, from);
   const last = pageLabelOf(meta, to);
   if (first === undefined && last === undefined) return undefined;
