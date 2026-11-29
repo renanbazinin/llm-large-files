@@ -417,6 +417,19 @@ const READ_LINE = "- read_document reads a line range. Read around search hits b
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";
 const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
+// u1 (0.99.16, decisions 66-67): the same line for a question whose files are all workbooks, and for
+// one with workbooks and other files. A question with no workbook keeps EVIDENCE_LINE.
+const EVIDENCE_LINE_ROWS = "Base your answer on text you actually read. Cite the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+const EVIDENCE_LINE_MIXED = "Base your answer on text you actually read. Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+
+/**
+ * How a question's files are cited (u1, since 0.99.16): "lines" when none is a workbook, "rows" when
+ * all are, "mixed" otherwise. `files` are those searched and those sent whole.
+ */
+export function citationForm(files: readonly Pick<DocumentMeta, "format">[]): "lines" | "rows" | "mixed" {
+  const workbooks = files.filter((meta) => meta.format === "xlsx").length;
+  return workbooks === 0 ? "lines" : workbooks === files.length ? "rows" : "mixed";
+}
 const VIEW_LINES = [
   "- Use view_pages when the answer depends on a picture, photo, chart, diagram, map, handwriting, a stamp or signature, or on how a page is laid out. A page is worth a look when its text says it has a picture or has no text, or mentions a figure.",
   "- Page numbers are the N of the \"--- Page N ---\" lines in the text. Ask only for the pages you need: you have a limited number of tool turns.",
@@ -428,9 +441,10 @@ const VIEW_LINES = [
  * text tools. `viewable` are the PDFs whose pages it can look at with `view_pages`: some of them
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
- * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16; not read yet).
+ * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16): with u1 the
+ * citation line follows the formats of the files searched and of those sent whole (`inline`).
  */
-export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, _units: Units = ALL_UNITS_ON): string {
+export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, units: Units = ALL_UNITS_ON, inline: readonly DocumentMeta[] = []): string {
   // File names come from uploads. Quoting keeps a name that reads like an instruction a name.
   const named = (meta: DocumentMeta, detail = "") => `${JSON.stringify(meta.name)} (document_id ${meta.id}${detail})`;
   const guide: string[] = [];
@@ -444,7 +458,7 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
       OVERVIEW_LINE,
       ...(wholeReads ? [ANALYZE_LINE] : []),
       "You have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.",
-      EVIDENCE_LINE,
+      evidenceLine([...searchable, ...inline], units),
     );
   }
   if (viewable.length > 0) {
@@ -454,6 +468,13 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
     );
   }
   return guide.join("\n");
+}
+
+/** The guide's citation line for a question over `files` (searched and sent whole): per format with u1 (D10), else EVIDENCE_LINE. */
+function evidenceLine(files: readonly DocumentMeta[], units: Units): string {
+  if (!units.u1) return EVIDENCE_LINE;
+  const form = citationForm(files);
+  return form === "rows" ? EVIDENCE_LINE_ROWS : form === "mixed" ? EVIDENCE_LINE_MIXED : EVIDENCE_LINE;
 }
 
 /** The tools in the order a tool set declares them: search, read, overview, aggregate, analyze, view. New in 0.10.0. */
@@ -502,17 +523,30 @@ export const CITATION_EXAMPLE_NAME = "report.docx";
  */
 export const INLINE_CITATION_LINE = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12).`;
 
+// u1 (0.99.16, decisions 66-67): the citation line of a question whose files are all workbooks, and
+// of one with workbooks and other files; and INLINE_TABLES_LINE without its row sentence, once one
+// of those lines asks for the Row number (D11). The workbook example is always the same invented one.
+const INLINE_CITATION_LINE_ROWS = "Cite the Row number shown, like (sales.xlsx, Sales, Row 8).";
+const INLINE_CITATION_LINE_MIXED = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).`;
+const INLINE_TABLES_LINE_WITHOUT_ROWS = "Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines.";
+
 /**
  * The fixed lines a loop that sends `instruction` adds after it, for the files sent whole (P1):
  * `INLINE_TABLES_LINE` when the tools can count their tables (`toolable`), and
  * `INLINE_CITATION_LINE` when their lines are numbered and no file is searched, since only the
  * guide to searched files asks for citations: a question without tools, one over tables shown in
  * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0. `units`:
- * the question's prompt units (src/units.ts, 0.99.16; not read yet; u1 owns these lines).
+ * the question's prompt units (src/units.ts, 0.99.16): with u1, both lines follow the formats of
+ * the question's files, and the row sentence is said once (D10, D11).
  */
-export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean, _units: Units = ALL_UNITS_ON): string {
+export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean, units: Units = ALL_UNITS_ON): string {
   const lines: string[] = [];
-  if ((prepared.toolable?.length ?? 0) > 0) lines.push(INLINE_TABLES_LINE);
-  if (numbered && prepared.plan.inline.length > 0 && prepared.plan.searchable.length === 0) lines.push(INLINE_CITATION_LINE);
+  const cites = numbered && prepared.plan.inline.length > 0 && prepared.plan.searchable.length === 0;
+  // u1: the form of the question's files. Rows are asked for by the citation line, or by the
+  // guide's line when a file is searched; the table line then says no more of rows (D11).
+  const form = units.u1 ? citationForm([...prepared.plan.searchable, ...prepared.plan.inline]) : "lines";
+  const rowsAsked = form !== "lines" && (cites || prepared.plan.searchable.length > 0);
+  if ((prepared.toolable?.length ?? 0) > 0) lines.push(rowsAsked ? INLINE_TABLES_LINE_WITHOUT_ROWS : INLINE_TABLES_LINE);
+  if (cites) lines.push(form === "rows" ? INLINE_CITATION_LINE_ROWS : form === "mixed" ? INLINE_CITATION_LINE_MIXED : INLINE_CITATION_LINE);
   return lines.join("\n");
 }

@@ -448,6 +448,7 @@
                           ]
                         }
                       ],
+                      "cite": "Cite the lines listed in your answer, like (sales.csv L2, L6, L10).",
                       "tool_turns_left": 10
                     },
                     "files": []
@@ -888,6 +889,7 @@
                           ]
                         }
                       ],
+                      "cite": "Cite the lines listed in your answer, like (sales.csv L2, L6, L10).",
                       "tool_turns_left": 10
                     },
                     "files": []
@@ -1371,7 +1373,8 @@
                             13
                           ]
                         }
-                      ]
+                      ],
+                      "cite": "Cite the lines listed in your answer, like (sales.csv L2, L6, L10)."
                     }
                   }
                 ]
@@ -1851,7 +1854,8 @@
                             13
                           ]
                         }
-                      ]
+                      ],
+                      "cite": "Cite the lines listed in your answer, like (sales.csv L2, L6, L10)."
                     }
                   }
                 ]

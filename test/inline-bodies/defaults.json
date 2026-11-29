@@ -1469,7 +1469,7 @@
                 "role": "user",
                 "parts": [
                   {
-                    "text": "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question."
+                    "text": "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question."
                   }
                 ]
               }
@@ -2231,7 +2231,7 @@
                 "role": "user",
                 "parts": [
                   {
-                    "text": "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question."
+                    "text": "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question."
                   }
                 ]
               }

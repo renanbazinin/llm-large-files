@@ -636,7 +636,106 @@ export type CitationToResolve = {
   form: "line" | "row";
   /** The citation as it is written ("Row 7", "שורה 7"): an English "Row N" is Excel's row N. */
   written?: string;
+  /**
+   * The sheet written beside it ("Sales", "Sheet 2", "גיליון 2"), as the hider read it: when it is
+   * a sheet of the workbook (`sheetIndexOf`), the row is read in that sheet. New in 0.99.16.
+   */
+  sheet?: string;
 };
+
+/** A sheet's name as `sheetIndexOf` compares it: no marks, one space, lower case. */
+const sheetKey = (name: string) => normalized(name).replace(/\s+/g, " ").trim().toLocaleLowerCase();
+
+/**
+ * The number (from 1) of the sheet `written` names among a workbook's sheet names in order, by
+ * aggregate_table's first rules (TOOLS-4): a sheet whose name it is, ignoring case; else "Sheet N"
+ * or "גיליון N" with N a sheet. No part of a name, and no bare number for the Nth sheet: a bare
+ * number is a sheet's name or nothing. Undefined when it names none. New in 0.99.16.
+ */
+export function sheetIndexOf(names: readonly string[], written: string): number | undefined {
+  const key = sheetKey(written);
+  if (!key) return undefined;
+  const exact = names.findIndex((name) => name !== "" && sheetKey(name) === key);
+  if (exact !== -1) return exact + 1;
+  const numbered = /^(?:sheet|גיליון|גליון)\s*(\d{1,5})$/u.exec(key);
+  if (numbered && Number(numbered[1]) >= 1 && Number(numbered[1]) <= names.length) return Number(numbered[1]);
+  return undefined;
+}
+
+/**
+ * The names of a workbook's sheets in order, from its outline ("Sheet 2: Sales"): "" for a sheet the
+ * outline does not name. Undefined for a document that is not a workbook. New in 0.99.16.
+ */
+export function sheetNamesOf(meta: Pick<DocumentMeta, "format" | "outline" | "pages">): string[] | undefined {
+  if (meta.format !== "xlsx") return undefined;
+  const count = typeof meta.pages === "number" && meta.pages > 0 ? Math.min(meta.pages, 10_000) : 0;
+  const names: string[] = Array.from({ length: count }, () => "");
+  for (const entry of Array.isArray(meta.outline) ? meta.outline : []) {
+    const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(entry.title);
+    if (!sheet) continue;
+    const index = Number(sheet[1]) - 1;
+    if (index >= 0 && index < 10_000) names[index] = sheet[2]!;
+  }
+  return names;
+}
+
+/** The names of a workbook's sheets in order, from its locator tables ("" for a number with no heading). */
+function sheetNamesOfTables(t: LocatorTables): string[] {
+  const names: string[] = [];
+  for (const sheet of t.sheets) if (sheet.index >= 1 && sheet.index <= 10_000) names[sheet.index - 1] = sheet.name;
+  return Array.from(names, (name) => name ?? "");
+}
+
+/** The fields of a tool result whose value is a line number, or lines: `line`, `header_line`, `next_start_line`; `lines`, `extreme_lines`. */
+const LINE_FIELD = /(?:^|_)line$/;
+const LINES_FIELD = /(?:^|_)lines$/;
+/** Fields that hold text, notes or labels, not lines. */
+const NOT_LINE_FIELDS = /^(?:text|before|after|outline|cite|error|first_lines|last_lines)$|note$/;
+
+/**
+ * The line numbers a tool result gives in its fields, as the model may copy them (decision 61, D5):
+ * `line`, `header_line`, `next_start_line` and the like; `lines` as a list or a range ("29-53", both
+ * ends); `extreme_lines` per metric; at any depth (`total_rows_left_out[].line`). Not counts such
+ * as `total_matching_lines`, and not the numbers inside text. A JSON string is read too. New in 0.99.16.
+ */
+export function fieldLinesOf(result: unknown): Set<number> {
+  const out = new Set<number>();
+  let value = result;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return out;
+    }
+  }
+  const add = (one: unknown) => {
+    if (typeof one === "number" && Number.isSafeInteger(one) && one >= 1) out.add(one);
+  };
+  const addLines = (one: unknown): void => {
+    if (Array.isArray(one)) for (const item of one) add(item);
+    else if (typeof one === "string") {
+      const range = /^\s*(\d{1,9})(?:\s*-\s*(\d{1,9}))?\s*$/.exec(one);
+      if (range) {
+        add(Number(range[1]));
+        if (range[2] !== undefined) add(Number(range[2]));
+      }
+    } else if (one && typeof one === "object") for (const item of Object.values(one)) addLines(item);
+  };
+  const walk = (item: unknown, depth: number): void => {
+    if (depth > 8) return;
+    if (Array.isArray(item)) for (const one of item) walk(one, depth + 1);
+    else if (item && typeof item === "object") {
+      for (const [key, one] of Object.entries(item)) {
+        if (NOT_LINE_FIELDS.test(key)) continue;
+        if (LINE_FIELD.test(key)) add(one);
+        else if (LINES_FIELD.test(key) && !key.startsWith("total_")) addLines(one);
+        else walk(one, depth + 1);
+      }
+    }
+  };
+  walk(value, 0);
+  return out;
+}
 
 /** What `aggregate_table` returned, as CIT-5 reads it: each group's numbers and the lines of its first rows. */
 export type AggregateSide = { callId: string; documentId: string; groups: Array<{ values: number[]; lines: number[] }> };
@@ -781,6 +880,12 @@ export type ResolveInput = {
   documents?: readonly string[];
   aggregates?: readonly AggregateSide[];
   evidence?: readonly Evidence[];
+  /**
+   * The line numbers the question's tool results gave in their fields, by document (`fieldLinesOf`):
+   * on a workbook shown as rows (`Evidence.presentation`), an L-number among them is read as that
+   * text line, any other by the cells (decision 61). New in 0.99.16.
+   */
+  fieldLines?: ReadonlyMap<string, ReadonlySet<number>>;
 };
 
 const single = (locators: SourceLocator[]): SourceLocator => (locators.length === 1 ? locators[0]! : { kind: "document" });
@@ -800,6 +905,12 @@ const single = (locators: SourceLocator[]): SourceLocator => (locators.length ==
  * - A workbook L-number whose literal row holds none of the claim's cells while Excel row N holds
  *   one gives the sheet alone, "ambiguous", with both rows as candidates
  *   ("l_number_contradicts_claim"): it never names a doubtful row.
+ * - A sheet written beside it (`citation.sheet`, a sheet of the workbook by `sheetIndexOf`) reads
+ *   the row in that sheet; a line on another sheet gives the written sheet alone, "ambiguous"
+ *   ("sheet_written_differs"). Since 0.99.16.
+ * - On a workbook shown as rows (an evidence entry with `presentation: "rows"`), an L-number that
+ *   no field of the question's results gave (`fieldLines`) is read by the cells, as "שורה N" is;
+ *   one a field gave is read as that text line (decision 61). Since 0.99.16.
  */
 export function resolveCitation(input: ResolveInput): ResolvedLocation | "pending" {
   const { citation, claim, group, tablesOf } = input;
@@ -858,17 +969,49 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     return sheet ? { kind: "sheet", sheetIndex: sheet.index, sheet: sheet.name } : undefined;
   };
   const onlySheet = (): SourceLocator => (t.sheets.length === 1 ? sheetOf(t.sheets[0]!.index)! : documentLocator());
+  // The sheet written beside it, when it is one of this workbook's (D13, since 0.99.16): the row is read in that sheet.
+  const writtenSheet = t.format === "xlsx" && typeof citation.sheet === "string" ? sheetIndexOf(sheetNamesOfTables(t), citation.sheet) : undefined;
+  const inWrittenSheet = (locator: SourceLocator) => writtenSheet === undefined || ((locator.kind === "row" || locator.kind === "sheet") && locator.sheetIndex === writtenSheet);
 
   // Rows named as rows. Without the text's row table (no text, or a newer text version) a workbook
-  // row names only its sheet, and only when the workbook has one sheet.
+  // row names only its sheet, and only when the workbook has one sheet or the sheet is written.
   if (citation.form === "row" && t.format === "xlsx" && !(t.basis === "text" && knowsText(t))) {
-    return out({ locators: [onlySheet()], reason: "row_form_without_row_table", basis: t.sheets.length === 1 ? t.basis : "none" });
+    const sheet = writtenSheet !== undefined ? sheetOf(writtenSheet) : undefined;
+    return out({ locators: [sheet ?? onlySheet()], reason: "row_form_without_row_table", basis: sheet || t.sheets.length === 1 ? t.basis : "none" });
   }
+  /**
+   * Excel's row N or text line N, whichever's cells match the claim better (a reading that does not
+   * exist scores -1; the winner must match at least one cell), and the sheet alone ("ambiguous")
+   * when neither wins. Within the written sheet when there is one. `prefix` goes before the reason.
+   */
+  const byCells = (prefix: string): ResolvedLocation => {
+    const lineReading = locatorsOfRange(t, citation.from, citation.to);
+    const asLine = !lineReading.unresolved && lineReading.locators.every(inWrittenSheet) ? lineReading : { ...lineReading, unresolved: true as const };
+    const rowCandidates = rowsInSheets(t, citation.from, citation.to).filter((one) => inWrittenSheet(one.locator)).map((one) => ({ ...one, score: cellScore(claimText, one.lines) }));
+    const rowBestScore = rowCandidates.length ? Math.max(...rowCandidates.map((one) => one.score)) : -1;
+    const rowTop = rowCandidates.filter((one) => one.score === rowBestScore);
+    const rowBest = rowTop.length === 1 ? rowTop[0] : undefined;
+    const lineScore = asLine.unresolved ? -1 : cellScore(claimText, linesOfRange(t, citation.from, citation.to));
+    // Text line N is itself Excel row N's line: both readings open the same row.
+    if (rowBest && !asLine.unresolved && asLine.locators.length === 1 && sameLocator(asLine.locators[0], rowBest.locator)) return out({ locators: [rowBest.locator], reason: `${prefix}hebrew_row_same_either_way`, basis: "text" });
+    if (rowBest && rowBestScore > lineScore && rowBestScore > 0) return out({ locators: [rowBest.locator], reason: `${prefix}hebrew_row_cells_match_excel_row`, basis: "text" });
+    if (lineScore > rowBestScore && lineScore > 0) return out({ ...asLine, reason: `${prefix}hebrew_row_cells_match_text_line+${asLine.reason}` });
+    // Neither wins: the sheet alone, when both readings are on one sheet.
+    const sheets = new Set<number>();
+    for (const one of rowCandidates) if (one.locator.sheetIndex !== undefined) sheets.add(one.locator.sheetIndex);
+    if (!asLine.unresolved) for (const locator of asLine.locators) if (locator.kind === "row" || locator.kind === "sheet") if (locator.sheetIndex !== undefined) sheets.add(locator.sheetIndex);
+    const sheetOnly = writtenSheet !== undefined ? sheetOf(writtenSheet) ?? documentLocator() : sheets.size === 1 ? sheetOf([...sheets][0]!) ?? documentLocator() : onlySheet();
+    return ambiguous(sheetOnly, `${prefix}hebrew_row_tie`, "text", [
+      ...rowCandidates.map((one) => ({ documentId, locator: one.locator })),
+      ...(asLine.unresolved ? [] : [{ documentId, locator: single(asLine.locators) }]),
+    ]);
+  };
   if (citation.form === "row" && t.format === "xlsx") {
-    const asRows = rowsInSheets(t, citation.from, citation.to);
-    if (english) {
-      // "Row N" is Excel's row N.
-      if (asRows.length === 1) return out({ locators: [asRows[0]!.locator], reason: "english_row_is_excel_row", basis: "text" });
+    // "Row N" is Excel's row N; so is a row named with its sheet in no words ("Sales!2", a list's
+    // later number after a sheet).
+    if (english || (writtenSheet !== undefined && citation.written === undefined)) {
+      const asRows = rowsInSheets(t, citation.from, citation.to).filter((one) => inWrittenSheet(one.locator));
+      if (asRows.length === 1) return out({ locators: [asRows[0]!.locator], reason: writtenSheet !== undefined ? "row_in_written_sheet" : "english_row_is_excel_row", basis: "text" });
       if (asRows.length > 1) {
         const scored = asRows.map((one) => ({ ...one, score: cellScore(claimText, one.lines) }));
         const best = Math.max(...scored.map((one) => one.score));
@@ -876,29 +1019,11 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
         if (best > 0 && top.length === 1) return out({ locators: [top[0]!.locator], reason: "english_row_sheet_by_cells", basis: "text" });
         return ambiguous(documentLocator(), "english_row_in_several_sheets", "none", scored.map((one) => ({ documentId, locator: one.locator })));
       }
-      return { ...out({ locators: [onlySheet()], reason: "english_row_not_in_sheet", basis: "text" }), status: "unresolved" };
+      const sheet = writtenSheet !== undefined ? sheetOf(writtenSheet) : undefined;
+      return { ...out({ locators: [sheet ?? onlySheet()], reason: "english_row_not_in_sheet", basis: "text" }), status: "unresolved" };
     }
-    // Hebrew "שורה N": Excel's row N or text line N, whichever's cells match the claim better (a
-    // reading that does not exist scores -1; the winner must match at least one cell).
-    const asLine = locatorsOfRange(t, citation.from, citation.to);
-    const rowCandidates = asRows.map((one) => ({ ...one, score: cellScore(claimText, one.lines) }));
-    const rowBestScore = rowCandidates.length ? Math.max(...rowCandidates.map((one) => one.score)) : -1;
-    const rowTop = rowCandidates.filter((one) => one.score === rowBestScore);
-    const rowBest = rowTop.length === 1 ? rowTop[0] : undefined;
-    const lineScore = asLine.unresolved ? -1 : cellScore(claimText, linesOfRange(t, citation.from, citation.to));
-    // Text line N is itself Excel row N's line: both readings open the same row.
-    if (rowBest && !asLine.unresolved && asLine.locators.length === 1 && sameLocator(asLine.locators[0], rowBest.locator)) return out({ locators: [rowBest.locator], reason: "hebrew_row_same_either_way", basis: "text" });
-    if (rowBest && rowBestScore > lineScore && rowBestScore > 0) return out({ locators: [rowBest.locator], reason: "hebrew_row_cells_match_excel_row", basis: "text" });
-    if (lineScore > rowBestScore && lineScore > 0) return out({ ...asLine, reason: `hebrew_row_cells_match_text_line+${asLine.reason}` });
-    // Neither wins: the sheet alone, when both readings are on one sheet.
-    const sheets = new Set<number>();
-    for (const one of rowCandidates) if (one.locator.sheetIndex !== undefined) sheets.add(one.locator.sheetIndex);
-    if (!asLine.unresolved) for (const locator of asLine.locators) if (locator.kind === "row" || locator.kind === "sheet") if (locator.sheetIndex !== undefined) sheets.add(locator.sheetIndex);
-    const sheetOnly = sheets.size === 1 ? sheetOf([...sheets][0]!) ?? documentLocator() : onlySheet();
-    return ambiguous(sheetOnly, "hebrew_row_tie", "text", [
-      ...rowCandidates.map((one) => ({ documentId, locator: one.locator })),
-      ...(asLine.unresolved ? [] : [{ documentId, locator: single(asLine.locators) }]),
-    ]);
+    // Hebrew "שורה N": by the cells.
+    return byCells("");
   }
   if (citation.form === "row" && t.format === "csv" && t.csvReliable && knowsText(t)) {
     // A row form in a CSV: the spreadsheet's row N or text line N, the same unless a quoted line
@@ -922,6 +1047,12 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
   if (citation.form === "line") {
     const computed = computedOverSheet(t, documentId, group, claim.before, aggregates);
     if (computed) return out({ locators: [computed.locator], reason: "computed_over_sheet", basis: "tool" }, { callId: computed.callId });
+    // A workbook shown as rows, without "N|" (decision 61): an L-number no field of the question's
+    // results gave is read by the cells; one a field gave is read as that text line, as before.
+    if (t.format === "xlsx" && t.basis === "text" && knowsText(t) && evidence.some((entry) => entry.documentId === documentId && entry.presentation === "rows")) {
+      const given = input.fieldLines?.get(documentId);
+      if (!given?.has(citation.from) || !given.has(citation.to)) return byCells("l_number_by_cells+");
+    }
     // A workbook L-number whose literal row contradicts the claim (option B, decision 16): the
     // sheet alone, never a doubtful row.
     if (t.format === "xlsx" && citation.from === citation.to && t.basis === "text" && knowsText(t)) {
@@ -941,5 +1072,9 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     }
   }
   const range = locatorsOfRange(t, citation.from, citation.to);
+  // A line on another sheet than the one written: the written sheet alone, never the other row.
+  if (writtenSheet !== undefined && !range.unresolved && !range.locators.every(inWrittenSheet)) {
+    return ambiguous(sheetOf(writtenSheet) ?? documentLocator(), "sheet_written_differs", "text", range.locators.map((locator) => ({ documentId, locator })));
+  }
   return out({ ...range, reason: citation.form === "row" ? `row_form_read_as_line+${range.reason}` : range.reason });
 }

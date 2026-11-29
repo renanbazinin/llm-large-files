@@ -5,7 +5,7 @@ import { attributedCitations, type HiderEntry } from "./citations.js";
 import { locatorInWords } from "./describe-locator.js";
 import type { Evidence } from "./evidence.js";
 import { lineTalkOf, type LineTalkFile } from "./line-talk.js";
-import { aggregateSideOf, claimAround, deriveLocatorTables, resolveCitation, type AggregateSide, type LocatorTables, type ResolvedLocation } from "./locators.js";
+import { aggregateSideOf, claimAround, deriveLocatorTables, fieldLinesOf, resolveCitation, type AggregateSide, type LocatorTables, type ResolvedLocation } from "./locators.js";
 import type { ModelToolRound } from "./model.js";
 import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen } from "./sources.js";
 import { TOOL_NAMES } from "./tools.js";
@@ -72,6 +72,8 @@ export class SourceTracker {
   private readonly loading = new Map<string, Promise<void>>();
   private readonly sent = new Map<string, Map<number, SentLine>>();
   private readonly aggregates: AggregateSide[] = [];
+  /** The line numbers the results gave in their fields, by document: how an L-number on a workbook shown as rows is read (decision 61). */
+  private readonly fieldLines = new Map<string, Set<number>>();
   /** The documents a call of which `onToolResult` replaced or refused in this question. */
   private readonly redactedDocuments = new Set<string>();
   /** What the whole-file reads of each document noted, and the parts they could not read (CIT-9). */
@@ -129,6 +131,9 @@ export class SourceTracker {
       const redacted = (result as { redacted?: unknown }).redacted === true;
       if (redacted) this.redactedDocuments.add(id);
       if (typeof (result as { error?: unknown }).error === "string") continue;
+      const given = this.fieldLines.get(id) ?? new Set<number>();
+      for (const line of fieldLinesOf(result)) given.add(line);
+      this.fieldLines.set(id, given);
       // A result cut to the room as a fragment of JSON gives no quote: it has no whole lines.
       if (typeof (result as { truncated?: unknown }).truncated !== "undefined" && typeof (result as { partial?: unknown }).partial === "string") continue;
       // The notes of a whole-file read are the model's own words, not the file's: only its items'
@@ -226,7 +231,7 @@ export class SourceTracker {
       const group = place.numbers.map((number) => ({ documentId: ids[0]!, ids, ...number }));
       const locators: SourceLocator[] = [];
       for (const citation of group) {
-        const resolved = resolveCitation({ citation, claim: { before, after: "" }, group, tablesOf: (id) => this.tables.get(id), aggregates: this.aggregates, evidence: [...this.options.evidence] });
+        const resolved = resolveCitation({ citation, claim: { before, after: "" }, group, tablesOf: (id) => this.tables.get(id), aggregates: this.aggregates, evidence: [...this.options.evidence], fieldLines: this.fieldLines });
         if (resolved === "pending" || resolved.status !== "resolved" || resolved.locators.length !== 1) {
           locators.length = 0;
           break;
@@ -312,7 +317,7 @@ export class SourceTracker {
     const keys: string[] = [];
     let status: CitationAnchor["status"] = "resolved";
     for (const citation of group) {
-      const found = resolveCitation({ citation, claim, group, tablesOf, documents: [...this.metas.keys()], aggregates: this.aggregates, evidence: [...this.options.evidence] });
+      const found = resolveCitation({ citation, claim, group, tablesOf, documents: [...this.metas.keys()], aggregates: this.aggregates, evidence: [...this.options.evidence], fieldLines: this.fieldLines });
       const resolved: ResolvedLocation = found === "pending" ? { ...(citation.documentId ? { documentId: citation.documentId } : {}), locators: [{ kind: "document" }], status: "unresolved", reason: "document_not_in_hand", basis: "none", shown: false } : found;
       const documentId = resolved.documentId;
       const key = `${documentId ?? "?"}:${citation.from}-${citation.to}`;

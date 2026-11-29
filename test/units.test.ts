@@ -1,7 +1,9 @@
 // The switches of 0.99.16's prompt units (src/units.ts, decision 82): an internal option keyed by a
 // registered symbol, every unit on by default, u2 never on without u1, passed by hand to every place
-// that builds what the model is sent. The foundation reads no switch: a question with every unit off
-// and the same question with every unit on send the same bytes, and those of 0.99.15.
+// that builds what the model is sent. With every unit off a question sends the bytes of 0.99.15,
+// kept in fixtures/units-off-0.99.15.json (recorded at the foundation commit, where no unit read its
+// switch).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as entry from "llm-large-files";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type GenerateText, type LargeFiles, type PrepareOptions, type ToolOptions } from "llm-large-files";
@@ -118,8 +120,14 @@ async function bytesOf(units: Units | undefined): Promise<{ requests: string; pa
   return { requests: JSON.stringify(model.requests), parts, prepare, tools };
 }
 
+/**
+ * The bytes the same question sent at the foundation commit of 0.99.16, where no unit changed a
+ * byte, so those of 0.99.15: every request and every part of the whole read.
+ */
+const OF_09915 = JSON.parse(readFileSync(new URL("./fixtures/units-off-0.99.15.json", import.meta.url), "utf8")) as { requests: unknown[]; parts: unknown[] };
+
 describe("a question with every unit off", () => {
-  it("sends what the same question sends with every unit on (no unit changes a byte yet)", async () => {
+  it("sends the bytes of 0.99.15; with the units on (the default) it sends others", async () => {
     const on = await bytesOf(ALL_UNITS_ON);
     const off = await bytesOf(ALL_UNITS_OFF);
     const given = await bytesOf(undefined);
@@ -127,13 +135,25 @@ describe("a question with every unit off", () => {
     expect(on.parts.length).toBeGreaterThan(2);
     expect(on.requests).toContain("analyze_whole_document");
     expect(on.requests).toContain('"text":"5| a\\n6| b"');
-    expect(off.requests).toBe(on.requests);
-    expect(off.parts).toEqual(on.parts);
+    expect(JSON.parse(off.requests)).toEqual(OF_09915.requests);
+    expect(off.requests).toBe(JSON.stringify(OF_09915.requests));
+    expect(off.parts.map((part) => JSON.parse(part))).toEqual(OF_09915.parts);
+    expect(on.requests).not.toBe(off.requests);
     expect(given.requests).toBe(on.requests);
     // The units reach the library's prepare and tools as the symbol option: every unit on when not given.
     expect(off.prepare).toEqual([ALL_UNITS_OFF]);
     expect(off.tools).toEqual([ALL_UNITS_OFF]);
     expect(given.prepare).toEqual([ALL_UNITS_ON]);
+  });
+
+  it("u1 is the citation request (0.99.16): with u1 and u2 off, its strings are those of 0.99.15", async () => {
+    const u1Off = await bytesOf({ ...ALL_UNITS_ON, u1: false, u2: false });
+    const on = await bytesOf(ALL_UNITS_ON);
+    expect(on.requests).toContain("Cite the rows in your answer by sheet and Row number, like (budget.xlsx, Data, Row 2, Row 3, Row 4).");
+    expect(on.requests).toContain("Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).");
+    expect(on.requests).toContain("Each group lists where its first rows are, to cite.");
+    expect(u1Off.requests).not.toContain("sales.xlsx");
+    expect(u1Off.requests).toContain("Each group lists the lines of its first rows, to cite.");
   });
 
   it("refuses u2 on with u1 off before any request", async () => {

@@ -1,5 +1,6 @@
 // The line citations of an answer, checked against what the tools showed the model. New in 0.10.0.
 import { mergeRanges, type Evidence, type NumberRange } from "./evidence.js";
+import { sheetIndexOf } from "./locators.js";
 import type { DocumentFormat } from "./types.js";
 
 /** What `checkCitations` found in an answer (`AskResult.citations`). New in 0.10.0. */
@@ -39,8 +40,8 @@ export type LineCitation = {
   status: "supported" | "unsupported" | "unchecked";
 };
 
-/** A citation found in the text: where it is, the lines it names, and whether it names lines or rows. */
-type Cited = { start: number; end: number; from: number; to: number; form: "line" | "row"; bare: boolean; kind: number; written?: string };
+/** A citation found in the text: where it is, the lines it names, whether it names lines or rows, and the sheet written beside it (0.99.16). */
+type Cited = { start: number; end: number; from: number; to: number; form: "line" | "row"; bare: boolean; kind: number; written?: string; sheet?: string };
 
 /** Where a file name is written in the text (`from` with its prefix letter, `start` without), and the documents of that name. */
 type Named = { from: number; start: number; end: number; ids: string[] };
@@ -277,6 +278,34 @@ function firstNotShown(shown: NumberRange[] | "whole", from: number, to: number)
 /** A citation as `checkCitations` reads it, with the documents its name rule gives it. */
 type Attributed = Cited & { ids?: string[] };
 
+/** A form word in the plural, before a list: "lines 96, 106", "Rows 7, 32", "שורות 96, 106, 116". */
+const PLURAL_HEAD = /^(?:[Ll]ines|[Rr]ows|[בלמוהכש]{0,2}שורות)\s/u;
+/** One more number of a list, right after a citation or an earlier number: ", 106", " ו-18", " and 120-122", ", 6 עד 8". A comma with no space after it ("L1,20") ends the list. */
+const LIST_ENTRY = new RegExp(String.raw`^(\s*(?:[,،;&]\s+(?:(?:and|or|ו|או)\s*)?|(?:and|or|או)\s+|ו)[-־]?\s*)${NUMBER}(?:${RANGE_END}${NUMBER})?${EDGE_AFTER}`, "iu");
+
+/**
+ * The later numbers of a list that starts with `head` ("שורות 96, 106, 116", "lines 96, 106 and
+ * 120", "(L96, 106)"), each a citation of its own with the head's form: only after a form word in
+ * the plural, or inside parentheses. A bare "L4, 9 people" in prose is no list. New in 0.99.16.
+ */
+function listAfter(read: string, head: Cited, inParentheses: boolean): Cited[] {
+  if (!inParentheses && !PLURAL_HEAD.test(head.written ?? "")) return [];
+  const out: Cited[] = [];
+  let at = head.end;
+  for (let guard = 0; guard < 200; guard++) {
+    const match = LIST_ENTRY.exec(read.slice(at));
+    if (!match) break;
+    const first = numberOf(match[2]!);
+    const second = match[3] === undefined ? first : numberOf(match[3]);
+    const start = at + match[1]!.length;
+    const end = at + match[0].length;
+    if (first < 1 || second < 1) break;
+    out.push({ start, end, from: Math.min(first, second), to: Math.max(first, second), form: head.form, bare: head.bare, kind: head.kind, written: read.slice(start, end) });
+    at = end;
+  }
+  return out;
+}
+
 /**
  * The citations of `read` (a text without Hebrew points and direction marks, `plain`) that
  * `checkCitations` counts, in order, each with the IDs of the file named next to it (`nameById`
@@ -289,7 +318,8 @@ function attributed(read: string, nameById: Map<string, string>): Attributed[] {
   const named = namesIn(read, byName);
   const parentheses = parenthesesOf(read);
   const found: Attributed[] = [];
-  for (const one of citationsIn(read)) {
+  const all = citationsIn(read);
+  for (const [index, one] of all.entries()) {
     // A part of a file name ("report-L3.docx") is not a citation.
     const overlapping = named[firstFrom(named, (hit) => hit.end, one.start + 1)];
     if (overlapping && overlapping.start < one.end) continue;
@@ -298,6 +328,14 @@ function attributed(read: string, nameById: Map<string, string>): Attributed[] {
     if (!hit && one.bare && !around) continue;
     const ids = hit?.ids ?? only;
     found.push(ids ? { ...one, ids } : one);
+    // The later numbers of a list, up to the next citation, none in a file name (0.99.16).
+    const next = all[index + 1]?.start ?? Infinity;
+    for (const entry of listAfter(read, one, around !== undefined)) {
+      if (entry.end > next) break;
+      const inName = named[firstFrom(named, (name) => name.end, entry.start + 1)];
+      if (inName && inName.start < entry.end) break;
+      found.push(ids ? { ...entry, ids } : entry);
+    }
   }
   return found;
 }
@@ -405,6 +443,10 @@ export function checkCitations(text: string, evidence: Evidence[], names: Record
 // CitationHider: takes the citations out of an answer as it is written (0.99.12), with the rules of
 // 0.99.14 (CIT-4): more forms, a citation the answer needs put into words, and a record of each.
 
+/** The most sheet names of one workbook a hider reads as names; past them, only "Sheet N". */
+const MOST_SHEET_NAMES = 1_000;
+/** "Sheet 2", "גיליון 2", "בגיליון 2": a sheet by its number. */
+const SHEET_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?:[בלמוהכש]{0,2}(גיליון|גליון)|(sheet))\s*(\d{1,5})${EDGE_AFTER}`, "giu");
 /** The most characters of a parenthesis that the 0.99.12 rules hold back to see whether it is a citation. */
 const MOST_HELD = 200;
 /** The most characters a hold of the 0.99.14 rules keeps: a parenthesis, a tail or a lead-in sentence that may still be a run of citations. */
@@ -504,8 +546,8 @@ const PREFIX_LETTERS_END = new RegExp(`(?<![\\p{L}\\p{N}_])${HE_PREFIX}{1,2}$`, 
 const PREFIX_LETTERS_START = new RegExp(`^${HE_PREFIX}{1,2}[-־]?`, "u");
 /** A direction mark, which may stand between a prefix hyphen and a parenthesis ("ב-‏("). */
 const DIRECTION_MARK = /^[؜‎‏‪-‮⁦-⁩]$/u;
-/** A line's own markers, which the library writes and the file does not: "12| ", "Row 7: ". */
-const LIBRARY_LINE = /^(?:\d{1,9}\|[ \t]?)?(?:Row \d{1,9}(?: \(hidden\))?:[ \t]?)?/;
+/** A line's own markers, which the library writes and the file does not: "12| ", "Row 7: ", "Row 7 (continued): " (0.99.16). */
+const LIBRARY_LINE = /^(?:\d{1,9}\|[ \t]?)?(?:Row \d{1,9}(?: \((?:hidden|continued)\))?:[ \t]?)?/;
 /** A line the library writes whole: a sheet or slide heading, a page marker. */
 const LIBRARY_HEADING = /^(?:\d{1,9}\|[ \t]?)?(?:## (?:Sheet|Slide) \d{1,9}\b.*|--- Page \d{1,9} ---)$/;
 
@@ -518,6 +560,19 @@ function withoutLibraryMarkers(text: string): string {
 /** The keys by which `CitationHider` knows a citation form written in a file: its form, and its lines or one end of them. */
 function contentKeys(cited: Cited): string[] {
   return cited.from === cited.to ? [`${cited.kind}:${cited.from}`] : [`${cited.kind}:${cited.from}-${cited.to}`, `${cited.kind}:${cited.from}`, `${cited.kind}:${cited.to}`];
+}
+
+/**
+ * The run inside the parentheses that open the text of a link ("(x L4)" of "[(x L4)](x)"), or
+ * undefined when the text is not one pair of parentheses: `closed` once the brackets have closed,
+ * else while the text is still being written (its ")" may not have come yet).
+ */
+function linkText(text: string, closed: boolean): string | undefined {
+  const body = text.slice(1);
+  const close = body.indexOf(")");
+  if (/[(\[\]]/u.test(body)) return undefined;
+  if (close === -1) return closed ? undefined : body;
+  return close === body.length - 1 ? body.slice(0, -1) : undefined;
 }
 
 /** A held piece of text, with the place in the raw text of each UTF-16 unit. */
@@ -573,8 +628,12 @@ const heldAt = (text: string, pos: number): Held => {
   return held;
 };
 
-/** A number of a citation, as an entry of `CitationHider` gives it: its lines, and whether they are lines or rows. New in 0.99.14. */
-export type HiderNumber = { from: number; to: number; form: "line" | "row" };
+/**
+ * A number of a citation, as an entry of `CitationHider` gives it: its lines, whether they are lines
+ * or rows, and the sheet written beside it ("Sales", "Sheet 2", "גיליון 2"; since 0.99.16, only
+ * when it is a sheet of the workbook, `CitationHiderOptions.sheets`). New in 0.99.14.
+ */
+export type HiderNumber = { from: number; to: number; form: "line" | "row"; sheet?: string };
 
 /**
  * A citation `CitationHider` took out, put into words or left (`drainEntries`). New in 0.99.14.
@@ -643,6 +702,15 @@ export type CitationHiderOptions = {
   wholeAnswer?: boolean;
   /** Keep, for each unit shown, the place it came from and the call that showed it (`emittedPos`, `emittedCall`): for measuring how long text is held. */
   trace?: boolean;
+  /**
+   * The sheet names of each workbook, in order, by document ID (`sheetNamesOf`): a sheet written in
+   * a citation of that workbook ("(sales.xlsx, Sales, Row 8)", "(sales.xlsx Sheet 2 Row 8)",
+   * "(sales.xlsx Sales!8)") is then part of it, and goes with it. A sheet counts only inside brackets
+   * that name the file and hold its citation, and only when it is one of its sheets; with no file
+   * named, only "Sheet N" or "גיליון N" counts, when the question has one workbook. Not read by the
+   * 0.99.12 rules. New in 0.99.16.
+   */
+  sheets?: Record<string, readonly string[]>;
 };
 
 /** A reading of a run of citations: pure (nothing else), kept (pure, but a form written in the files), its numbers and the documents it names. */
@@ -714,6 +782,14 @@ export class CitationHider {
   private readonly content = new Set<string>();
   /** Every name and alias in lower case, for the hold. */
   private readonly aliases: string[] = [];
+  /** The sheet names of the workbooks of the question, by document ID (0.99.16). */
+  private readonly sheets = new Map<string, string[]>();
+  /** The pattern of every sheet name, longest first, and of a name with "!" and a row ("Sales!2"). */
+  private sheetNames?: RegExp;
+  private sheetBang?: RegExp;
+  private sheetBangHead?: RegExp;
+  /** The sheet names in lower case, for the hold. */
+  private readonly sheetAliases: string[] = [];
   private readonly record: Entry[] = [];
   private readonly drained = new Set<Entry>();
   private maxHeld = 0;
@@ -741,7 +817,7 @@ export class CitationHider {
   private frames: Frame[] = [];
   private tail: Tail | undefined;
   private lead: Lead | undefined;
-  private bracketPending: { group: Group; run: Run } | undefined;
+  private bracketPending: { group: Group; run: Run; target?: Held } | undefined;
   private cellPending: { entry: Entry; end: number; before: Held; after: Held } | undefined;
   private sepHold: { buf: Held } | undefined;
   private pendingSep: Held | undefined;
@@ -803,6 +879,22 @@ export class CitationHider {
       if (dot >= 3) this.aliases.push(name.slice(0, dot));
     }
     for (const text of content ?? []) this.addContent(text);
+    if (!this.legacy && options?.sheets && typeof options.sheets === "object") {
+      const every = new Set<string>();
+      for (const [id, list] of Object.entries(options.sheets)) {
+        if (this.names[id] === undefined || !Array.isArray(list)) continue;
+        const names = list.slice(0, 10_000).map((name) => (typeof name === "string" ? plain(name).replace(/\s+/g, " ").trim() : ""));
+        this.sheets.set(id, names);
+        for (const name of names.slice(0, MOST_SHEET_NAMES)) if (name) every.add(name);
+      }
+      const ordered = [...every].sort((left, right) => right.length - left.length).map(escaped);
+      if (ordered.length) {
+        this.sheetNames = new RegExp(String.raw`${EDGE_BEFORE}(?:${ordered.join("|")})${EDGE_AFTER}`, "giu");
+        this.sheetBang = new RegExp(String.raw`${EDGE_BEFORE}(?:'(${ordered.join("|")})'|(${ordered.join("|")}))!(\d{1,7})${EDGE_AFTER}`, "giu");
+        this.sheetBangHead = new RegExp(String.raw`${EDGE_BEFORE}'?(?:${ordered.join("|")})'?!\d*`, "giu");
+      }
+      for (const name of every) this.sheetAliases.push(name.toLocaleLowerCase());
+    }
   }
 
   /**
@@ -998,7 +1090,24 @@ export class CitationHider {
       spans.push({ start: one.start, end: one.end });
       cited.push(one);
     }
-    const ids = spans.slice(0, nameCount).flatMap((span) => span.ids ?? []);
+    let ids = spans.slice(0, nameCount).flatMap((span) => span.ids ?? []);
+    // A sheet written beside a workbook's citation (0.99.16): of the workbook the run names, or,
+    // with no file named, of the question's one workbook ("Sheet N" only).
+    const sheetDocs = this.legacy || this.sheets.size === 0 ? [] : this.sheetDocsOf(ids);
+    const named = sheetDocs.length > 0 && ids.length > 0;
+    if (named && this.sheetBang) {
+      for (const match of read.matchAll(this.sheetBang)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        const sheet = match[1] ?? match[2]!;
+        if (spans.some((span) => span.start < end && start < span.end) || !this.isSheetOf(sheetDocs, sheet)) continue;
+        const row = Number(match[3]);
+        if (row < 1) continue;
+        spans.push({ start, end });
+        cited.push({ start, end, from: row, to: row, form: "row", bare: false, kind: 2, written: `Row ${row}`, sheet });
+      }
+      cited.sort((left, right) => left.start - right.start);
+    }
     if (cited.length === 0) {
       const only = this.idsOnly(read);
       if (only) return { pure: true, kept: false, items: [], ids: only, idOnly: true };
@@ -1008,6 +1117,23 @@ export class CitationHider {
     const units = read.split("");
     for (const { start, end } of spans) for (let index = start; index < end; index++) units[index] = " ";
     let masked = units.join("");
+    if (sheetDocs.length) {
+      const segments = this.sheetSegments(read, masked, sheetDocs, named, cited[0]!.start);
+      if (segments.length) {
+        const sheetUnits = masked.split("");
+        for (const { start, end } of segments) for (let index = start; index < end; index++) sheetUnits[index] = " ";
+        masked = sheetUnits.join("");
+        // Each citation takes the sheet written before it, else the one after it.
+        for (const one of cited) {
+          if (one.sheet !== undefined) continue;
+          const before = segments.filter((segment) => segment.end <= one.start).at(-1);
+          const after = segments.find((segment) => segment.start >= one.end);
+          const sheet = (before ?? after)?.sheet;
+          if (sheet !== undefined) one.sheet = sheet;
+        }
+        if (!named) ids = [...sheetDocs];
+      }
+    }
     const items: Cited[] = cited.map((one) => ({ ...one }));
     if (!this.legacy) {
       masked = masked.replace(PAGE_ANY, (match) => " ".repeat(match.length));
@@ -1026,7 +1152,7 @@ export class CitationHider {
         const head = (previous.cit ?? previous.head)!;
         const first = numberOf(piece.first!);
         const second = piece.second === undefined ? first : numberOf(piece.second);
-        items.push({ start: piece.start, end: piece.end, from: Math.min(first, second), to: Math.max(first, second), form: head.form, kind: head.kind, bare: head.bare, written: read.slice(piece.start, piece.end) });
+        items.push({ start: piece.start, end: piece.end, from: Math.min(first, second), to: Math.max(first, second), form: head.form, kind: head.kind, bare: head.bare, written: read.slice(piece.start, piece.end), ...(head.sheet !== undefined ? { sheet: head.sheet } : {}) });
         piece.head = head;
         previous = piece;
       }
@@ -1039,6 +1165,60 @@ export class CitationHider {
     const pure = (this.legacy ? FILLER : RUN_FILLER).test(test);
     const kept = pure && nameCount === 0 && items.some((one) => this.isContent(one));
     return { pure, kept, items, ids };
+  }
+
+  /** The workbooks a run's sheet may be of: those it names that have sheets, or with none named the question's one workbook. */
+  private sheetDocsOf(ids: readonly string[]): string[] {
+    if (ids.length) return [...new Set(ids)].filter((id) => this.sheets.has(id));
+    const workbooks = [...this.sheets.keys()];
+    return workbooks.length === 1 ? workbooks : [];
+  }
+
+  /** Whether `written` is a sheet of one of `docs` (`sheetIndexOf`). */
+  private isSheetOf(docs: readonly string[], written: string): boolean {
+    return docs.some((id) => sheetIndexOf(this.sheets.get(id) ?? [], written) !== undefined);
+  }
+
+  /**
+   * The sheets written in a run (`read`, with its names and citations already blank in `masked`):
+   * "Sheet N" or "גיליון N", and with the file named (`named`) a sheet's own name; each a sheet of
+   * one of `docs`. A name that is a number counts only before the first citation (`first`), so that
+   * "(x, 2025, Row 7)" reads 2025 as the sheet and "(x Row 7, 2025)" as a list.
+   */
+  private sheetSegments(read: string, masked: string, docs: readonly string[], named: boolean, first: number): Array<{ start: number; end: number; sheet: string }> {
+    const found: Array<{ start: number; end: number; sheet: string }> = [];
+    const free = (start: number, end: number) => masked.slice(start, end) === read.slice(start, end) && !found.some((one) => one.start < end && start < one.end);
+    // "Sheet 2" first, so that its number is not read as a sheet named "2".
+    for (const match of read.matchAll(SHEET_NUMBER)) {
+      const start = match.index;
+      const end = start + match[0].length;
+      const sheet = match[0].slice(match[0].indexOf(match[1] ?? match[2]!));
+      if (free(start, end) && this.isSheetOf(docs, sheet)) found.push({ start, end, sheet });
+    }
+    if (named && this.sheetNames) {
+      for (const match of read.matchAll(this.sheetNames)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        const sheet = match[0];
+        if (/^\d+$/.test(sheet) ? end > first : sheet.length < 2) continue;
+        if (free(start, end) && this.isSheetOf(docs, sheet)) found.push({ start, end, sheet });
+      }
+    }
+    return found.sort((left, right) => left.start - right.start);
+  }
+
+  /** `text` with every sheet written as a run may write it blank, for the hold: names, "Sales!2" (its row still to come), "Sheet 2". */
+  private withoutSheets(text: string): string {
+    if (this.sheets.size === 0) return text;
+    const units = text.split("");
+    const blank = (pattern: RegExp | undefined) => {
+      if (!pattern) return;
+      for (const match of text.matchAll(pattern)) for (let index = match.index; index < match.index + match[0].length; index++) units[index] = " ";
+    };
+    blank(this.sheetBangHead);
+    blank(this.sheetNames);
+    blank(SHEET_NUMBER);
+    return units.join("");
   }
 
   /**
@@ -1100,7 +1280,7 @@ export class CitationHider {
       if (!/[\p{L}\p{N}_]/u.test(read[k] ?? "")) continue;
       const restWhole = lower.slice(k);
       const rest = restWhole.replace(PREFIX_LETTERS_START, "");
-      const namePrefix = this.aliases.some((alias) => alias.startsWith(restWhole) || (rest !== restWhole && alias.startsWith(rest)));
+      const namePrefix = [...this.aliases, ...this.sheetAliases].some((alias) => alias.startsWith(restWhole) || (rest !== restWhole && alias.startsWith(rest)));
       if (namePrefix && this.clean(read.slice(0, k))) return true;
     }
     return false;
@@ -1137,7 +1317,7 @@ export class CitationHider {
     for (const one of found) spans.push([one.start, one.end]);
     const units = text.split("");
     for (const [start, end] of spans) for (let index = start; index < end; index++) units[index] = " ";
-    let masked = units.join("");
+    let masked = this.withoutSheets(units.join(""));
     if (found.length > 0) masked = masked.replace(LIST_NUMBER, (match) => " ".repeat(match.length));
     return RUN_FILLER.test(masked);
   }
@@ -1218,7 +1398,7 @@ export class CitationHider {
       rule: "group",
       place: "trailing",
       ...rest,
-      numbers: items.map((item) => ({ from: item.from, to: item.to, form: item.form })),
+      numbers: items.map((item) => ({ from: item.from, to: item.to, form: item.form, ...(item.sheet !== undefined ? { sheet: item.sheet } : {}) })),
       written: items.map((item) => item.written),
     };
     // The 0.99.12 rules keep no record.
@@ -1735,12 +1915,17 @@ export class CitationHider {
     if (group.buf.length > this.maxHeld) this.maxHeld = group.buf.length;
     // A run longer than the hold is shown whole, never cut short by a tail.
     if (group.buf.length > MOST_HELD_RUN + 1) return this.replay("", pos, true);
-    if (!this.viableHeld(group, group.buf.s.slice(1), true)) this.replay("", pos);
+    // The text of a markdown link may be a citation in parentheses: "[(x L4)](x)" (0.99.16).
+    const inside = group.buf.s.slice(1);
+    const linked = LINKABLE.has(group.open) && inside.startsWith("(") ? linkText(inside, false) : undefined;
+    if (linked !== undefined ? !this.viableHeld(group, linked, false, "link") : !this.viableHeld(group, inside, true)) this.replay("", pos);
   }
 
   private closeGroup(): void {
     const group = this.group!;
-    const inside = group.buf.s.slice(1, -1);
+    const written = group.buf.s.slice(1, -1);
+    // "[(x L4)]": the run in its parentheses, inside the brackets of a link (0.99.16).
+    const inside = (!this.legacy && LINKABLE.has(group.open) && written.startsWith("(") ? linkText(written, true) : undefined) ?? written;
     const run = this.parseRun(inside);
     if (!this.legacy && run.pure && !run.kept) {
       // A form written in the files beside a citation with a file name ("(L4-L5, x.pdf L4)" of a
@@ -1782,7 +1967,22 @@ export class CitationHider {
   }
 
   private stepBracket(char: string, pos: number): void {
-    const { group } = this.bracketPending!;
+    const pending = this.bracketPending!;
+    const { group } = pending;
+    if (pending.target) {
+      if (char === "\n" || pending.target.length >= MOST_HELD) return this.notALinkToTheFile(char, pos);
+      pending.target.add(char, pos);
+      if (char !== ")") return;
+      // "[x L4](x)": a link to the file it cites goes with its citation (0.99.16).
+      if (!this.isFileTarget(pending.target.s.slice(1, -1))) return this.notALinkToTheFile("", pos);
+      this.bracketPending = undefined;
+      group.buf.addHeld(pending.target);
+      return this.resolveGroup(group, pending.run);
+    }
+    if (char === "(" && !pending.run.idOnly && pending.run.items.length) {
+      pending.target = new Held().add(char, pos);
+      return;
+    }
     if (char === "(" || char === ":") {
       // "[x L4](url)" is a link and "[x L4]: url" a reference: text.
       this.bracketPending = undefined;
@@ -1794,7 +1994,29 @@ export class CitationHider {
     this.step(char, pos);
   }
 
+  /** A link whose target is not the file: shown as text, as before 0.99.16; then `char`. */
+  private notALinkToTheFile(char: string, pos: number): void {
+    const { group, target } = this.bracketPending!;
+    this.bracketPending = undefined;
+    this.group = group;
+    this.replay("", 0);
+    for (const [one, at] of target!.chars()) this.step(one, at);
+    if (char) this.step(char, pos);
+  }
+
+  /** Whether a link's target is a file of the question: its name, with or without the extension, its ID, or a file name. */
+  private isFileTarget(target: string): boolean {
+    const key = plain(target).trim().replace(/^<(.*)>$/u, "$1").replace(/^\.?\//u, "");
+    if (!key) return false;
+    const lower = key.toLocaleLowerCase();
+    if (this.aliases.includes(lower) || this.idExact(key) !== undefined) return true;
+    for (const [id] of this.ids) if (plain(id).toLocaleLowerCase() === lower) return true;
+    const file = new RegExp(`^${FILE_NAME.source}$`, "iu");
+    return file.test(key);
+  }
+
   private resolveBracket(): void {
+    if (this.bracketPending!.target) return this.notALinkToTheFile("", 0);
     const { group, run } = this.bracketPending!;
     this.bracketPending = undefined;
     this.resolveGroup(group, run);

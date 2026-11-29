@@ -271,7 +271,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     if (taken.length === 0) return { ...planned, native: taken };
     const sent = new Set(taken.map((meta) => meta.id));
     const viewable = planned.viewable.filter((meta) => !sent.has(meta.id));
-    return { ...planned, viewable, instruction: documentToolsInstruction(planned.plan.searchable, viewable, planned.wholeReads === true, shape.units), native: taken };
+    return { ...planned, viewable, instruction: documentToolsInstruction(planned.plan.searchable, viewable, planned.wholeReads === true, shape.units, planned.plan.inline), native: taken };
   };
   const finish = (given: Planned): Marked => {
     const { plan, blocks, instruction, viewable, toolable, native } = shape.native ? withNative(given, shape.native) : given;
@@ -336,7 +336,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     const planned: Planned = {
       plan: counted ? { ...plan, inlineTokens: counted.tokens, inlineBytes: counted.bytes } : plan,
       blocks,
-      instruction: documentToolsInstruction(plan.searchable, viewable, wholeReads, shape.units),
+      instruction: documentToolsInstruction(plan.searchable, viewable, wholeReads, shape.units, plan.inline),
       viewable,
       ...(toolable ? { toolable } : {}),
       ...(shape.native ? { visual, cards, wholeReads } : {}),

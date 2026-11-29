@@ -10,6 +10,7 @@ import { aggregateToolResult } from "../src/table-result.js";
 import { isTotalFormula, MAX_LISTED_TOTAL_ROWS, totalLabelOf, totalsResultFields } from "../src/table-totals.js";
 import { toolResultSummary } from "../src/tools.js";
 import type { DocumentFormat, DocumentMeta } from "../src/types.js";
+import { ALL_UNITS_ON } from "../src/units.js";
 import { read, REL, RELS, S, zip } from "./xlsx-fixtures.js";
 
 const doc = (format: DocumentFormat, text: string, meta: Partial<DocumentMeta> = {}) =>
@@ -173,7 +174,7 @@ describe("total rows (TOOLS-1)", () => {
   it("adds no field to a table with no total row", async () => {
     const result = await aggregateTable(csv("Name,Amount", "A,1", "B,2", "C,3"), { metrics: ["sum:Amount", "count"] });
     expect(result.totals).toBeUndefined();
-    const fields = Object.keys(aggregateToolResult(result, { metrics: ["sum:Amount", "count"] }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta, false));
+    const fields = Object.keys(aggregateToolResult(result, { metrics: ["sum:Amount", "count"] }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta, false, { ...ALL_UNITS_ON, u1: false, u2: false }));
     expect(fields).toEqual(["document", "table", "header_line", "columns", "rows_read", "rows_matched", "groups"]);
   });
 });
