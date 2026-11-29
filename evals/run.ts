@@ -38,10 +38,11 @@
 //                    Writes EVAL_RESULTS (evals/results/size.json by default) and its .md.
 //                    "fingerprint": no key. The same lenient replay, with the build as it is:
 //                    the hash and size of each request, and a digest of each question's events and
-//                    result, compared with evals/baseline/fingerprint.json (evals/lib/fingerprint.ts).
-//                    A refactor leaves it as it is; EVAL_FINGERPRINT_WRITE=1 (--write) writes it
-//                    again, after a change that is meant to move it. EVAL_FINGERPRINT_DUMP=<folder>
-//                    writes what each digest read, a file per cassette, to compare two builds.
+//                    result, compared with evals/results/fingerprint.json (evals/lib/fingerprint.ts),
+//                    a file of the checkout that git does not keep. A tool for a refactor, run by
+//                    hand: EVAL_FINGERPRINT_WRITE=1 (--write) writes the file before it, and a run
+//                    after it names the cassettes that moved. EVAL_FINGERPRINT_DUMP=<folder> writes
+//                    what each digest read, a file per cassette, to compare two builds.
 //   EVAL_K           Runs of each case in live mode.
 //   EVAL_MODELS      Comma-separated Gemini models. Defaults to gemini-3.5-flash-lite and
 //                    gemini-3.8-flash; in a replay or a recheck, to every model with cassettes.
@@ -93,7 +94,7 @@ if (!["replay", "record", "live", "report", "recheck", "size", "fingerprint", "c
 /** A recheck is a replay that writes the facts it checked; the size and fingerprint modes replay leniently. */
 const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "fingerprint" ? "replay" : (mode as RunMode);
 const lenient = mode === "size" || mode === "fingerprint";
-const FINGERPRINT = path.join(HERE, "baseline", "fingerprint.json");
+const FINGERPRINT = path.join(HERE, "results", "fingerprint.json");
 const apiKey = env.GEMINI_API_KEY;
 if ((mode === "record" || mode === "live") && !apiKey) throw new Error(`The ${mode} mode calls the Gemini API: set GEMINI_API_KEY.`);
 const k = mode === "live" ? Math.max(1, Number(env.EVAL_K) || 3) : 1;

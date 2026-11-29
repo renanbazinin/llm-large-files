@@ -18,7 +18,7 @@
 //   --size-limit 3             the size mode's gate, in percent above the recorded requests per model
 //   --guide-history on         every case's history built the chatbot guide's way (0.99.17, E30),
 //                              not only the cases that ask for it: to name the cassettes it changes
-//   --write                    the fingerprint mode: write evals/baseline/fingerprint.json again,
+//   --write                    the fingerprint mode: write evals/results/fingerprint.json again,
 //                              instead of comparing with it
 //   --control file.json        the compare mode: the results file of the control arm
 //   --treatment file.json      the compare mode: the results file of the treatment arm. Both are

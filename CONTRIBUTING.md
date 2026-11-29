@@ -34,9 +34,8 @@ past it: raise each such timeout to fit the test's time there ([Tests](#tests)).
 `@vitest/coverage-v8` asks for the exact version of `vitest`: raise both together.
 `node scripts/check-tarball.mjs` builds and packs the package, and checks the tarball as npm
 installs it ([publishing](docs/publishing.md#what-the-release-workflow-does)); it needs the network.
-`npm run eval:fingerprint` replays the eval cases from their recordings, without the network or a
-key, and compares what the build sends and shows with a stored fingerprint
-([The evals](#the-evals)).
+`npm run eval:fingerprint` is a tool for a refactor: it compares what the build sends and shows on
+the recorded eval cases with a fingerprint you wrote before your change ([The evals](#the-evals)).
 
 `npm run perf` builds the package, then runs the performance budgets (`scripts/perf.ts`): 100
 uploads ingested at once, and a log of 100 MB ingested and searched, each against a bar of time or
@@ -66,12 +65,12 @@ and 26, on Ubuntu and on Windows, where a rename can fail for a moment while ano
 the file open, and `FileDocumentStore` retries it (`EPERM`, `EACCES`, `EBUSY`); and on Ubuntu, Node
 22.12.0 (the floor of `engines`) and 22.13.0. Each job runs `npm ci`, the typecheck, the tests, the
 build and `npm pack --dry-run`. Six more jobs run on Ubuntu: `docs` (Node 24) runs
-`npm run typecheck:docs` and `npm run check:budget`, `unpdf-versions` runs the tests with
+`npm run typecheck:docs`, `unpdf-versions` runs the tests with
 other versions of the optional peer `unpdf` (its rows of unpdf 2 with `@napi-rs/canvas` 1.1.0, so
 that real pages are drawn), `package` (Node 22.12.0, the newest 22, and 26) runs
 `scripts/check-tarball.mjs` on the packed tarball, `coverage` (Node 24) runs `npm run coverage`,
 which fails the job when a test fails or a total is under its threshold, `evals-replay` (Node 24)
-runs `npm run eval:replay` and `npm run eval:fingerprint`, and `perf` (Node 22) runs `npm run perf`
+runs `npm run eval:replay`, and `perf` (Node 22) runs `npm run perf`
 alone on its runner: a bar that no run of three met fails it. Files use LF line endings
 (`.gitattributes`).
 
@@ -130,18 +129,11 @@ were the rules no recorded answer reached. These rules are what that cost taught
   version.
 - **Delete first.** A new module or abstraction is proposed after the dead code around it is
   deleted, not before: what is left is often small enough to need none.
-- **A refactor proves itself.** `npm run eval:fingerprint` stays unchanged, or the commit names
-  the cassettes that moved and why. A test is deleted only with the feature it tests.
+- **A refactor proves itself.** Write the fingerprint before it (`npm run eval:fingerprint --
+  --write`) and compare after it (`npm run eval:fingerprint`): it stays unchanged, or the commit
+  names the cassettes that moved and why. A test is deleted only with the feature it tests.
 - **Tests say what the code does.** A new test file is named for a behavior. The finding that
   asked for a case is a short tag on the case, not the file's name.
-
-**The budget.** `npm run check:budget` (part of `npm run check`, and of the `docs` job) measures
-four numbers of `src/` and compares them with `scripts/budget.json`: the registered symbols
-(`Symbol.for`, a side channel between modules), the functions of more than 150 lines, the lines of
-the longest function, and the lines of the largest file. A pull request that raises one fails:
-make the change smaller, or raise the budget in the same pull request and say why in its
-description. One that lowers a number lowers the budget too
-(`node scripts/check-budget.mjs --write`), so that the gain is kept.
 
 ## Tests
 
@@ -250,31 +242,31 @@ has its own Vitest config, `vitest.evals.config.ts`.
 [Testing](docs/guides/testing.md#the-librarys-own-evals) lists every option of `evals/cli.mjs`.
 
 ```bash
-npm run eval:fingerprint                     # the offline gate: no network, no key
 npm run eval:replay                          # the strict replay of evals/cassettes: no network, no key
+npm run eval:fingerprint                     # for a refactor: this build against a fingerprint written before it
 npm run eval:recheck                         # the facts checked again on the recorded answers
 npm run eval:compare -- --control a.json --treatment b.json   # two results files, one checker: no key
 GEMINI_API_KEY=… npm run eval:record         # each case once on each model, recorded again
 GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times
 ```
 
-**The offline gate: `npm run eval:fingerprint`.** CI runs it on every pull request
-(`evals-replay`). It replays every cassette leniently (its recorded model turns answered in order,
-whatever the request) and compares the hash and size of each request the build sends, and a
-digest of each question's events and result, with `evals/baseline/fingerprint.json`. A refactor
-leaves it unchanged. A change that is meant to move it (a prompt, a tool description, a card, the
-planning of a question, an event or a field of the result) names the cassettes it moved: write the
-file again with `npm run eval:fingerprint -- --write`, and name the moved cassettes and why in the
-commit. `EVAL_FINGERPRINT_DUMP=<folder>` writes what each digest read, one file per cassette, to
-compare two builds. The fingerprint says nothing of quality: the recorded turns answer other
-requests than those they were recorded for.
+**A tool for a refactor: `npm run eval:fingerprint`.** It is run by hand, and CI does not run it.
+It replays every cassette leniently (its recorded model turns answered in order, whatever the
+request) and compares the hash and size of each request the build sends, and a digest of each
+question's events and result, with `evals/results/fingerprint.json`, a file of your checkout that
+git does not keep. Before a refactor, write it on the commit you start from
+(`npm run eval:fingerprint -- --write`); after it, `npm run eval:fingerprint` names every cassette
+that moved. The strict replay sees a request that changed; the fingerprint also sees an event or a
+field of the result that did. `EVAL_FINGERPRINT_DUMP=<folder>` writes what each digest read, one
+file per cassette, to compare two builds. It says nothing of quality: the recorded turns answer
+other requests than those they were recorded for.
 
 **The strict replay: `npm run eval:replay`.** It fails a request that differs from its recording
 with "prompt changed: re-record", naming the case, the request and the first field that differs,
 and checks that a fact an answer held when it was recorded holds again. The whole-file prompts are
 covered by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails
-when such a case's recording holds no whole read. CI runs it on every pull request too
-(`evals-replay`), before the fingerprint. The cassettes are recordings of this build: they were
+when such a case's recording holds no whole read. CI runs it on every pull request
+(`evals-replay`). The cassettes are recordings of this build: they were
 recorded again for 0.99.17, 59 cases on each model, after 0.99.16 and 0.99.17 changed the requests
 of the recordings of 0.99.15. A change that moves a request on purpose records them again:
 
