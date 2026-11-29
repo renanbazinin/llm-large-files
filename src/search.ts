@@ -1563,37 +1563,104 @@ class PassageRank {
 }
 
 /**
+ * Function words of a question ("is", "of", "much") that say nothing of the row it asks about. The
+ * ranking keeps them as it did; `linesWithTerms` leaves them out, as "of" starts "Office" (since
+ * review round 1 of 0.99.16).
+ */
+const ROW_FUNCTION_WORDS = new Set([
+  "is", "of", "in", "on", "at", "to", "by", "an", "as", "be", "it", "or", "if", "do", "so", "we", "us", "me", "my",
+  "our", "its", "his", "her", "much", "many", "which", "whose", "whom", "there", "their", "they", "them", "these",
+  "those", "been", "were", "will", "would", "could", "should", "than", "then", "some", "also", "just", "very", "please",
+]);
+/** A letter, mark or digit: a term found after one is inside a word. */
+const IN_WORD = /[\p{L}\p{M}\p{N}]/u;
+/** A term of a script that writes spaces between words and puts no prefix letters on them: found only at the start of a word. */
+const AT_WORD_START = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Georgian}\p{N}]/u;
+const DIGIT = /\p{N}/u;
+/** Letters, marks, digits and quotes: the part of a Hebrew word before a term found in it. */
+const HEBREW_WORD_PART = /[\p{L}\p{M}\p{N}'"\u05F3\u05F4]/u;
+
+/**
+ * Whether `variant`, found at `at` in the folded line `lower` (`length` long), is a word of it, or
+ * the start of one: a Latin, Cyrillic or Greek term (or a number) at the start of a word, a number
+ * not followed by a digit (120 is not found in 1200), a Hebrew term after at most three prefix
+ * letters. A term of another script (Han, Thai, Arabic) is found anywhere, as the ranking finds it.
+ */
+function isWordAt(variant: string, lower: string, at: number, length: number): boolean {
+  if (DIGIT.test(variant.at(-1) ?? "") && DIGIT.test(lower.charAt(at + length))) return false;
+  if (AT_WORD_START.test(variant)) return at === 0 || !IN_WORD.test(lower.charAt(at - 1));
+  if (HAS_HEBREW_LETTER.test(variant)) {
+    let start = at;
+    while (start > 0 && HEBREW_WORD_PART.test(lower.charAt(start - 1))) start--;
+    const before = lower.slice(start, at).replace(HEBREW_POINTS, "").replace(/['"\u05F3\u05F4]/g, "");
+    return before.length <= 3 && [...before].every((letter) => HEBREW_PREFIXES.includes(letter));
+  }
+  return true;
+}
+
+/** Whether one of `finders` finds its term in the folded line `lower` as a word (`isWordAt`). */
+function holdsWord(finders: ReadonlyArray<{ variant: string; finder: Finder }>, lower: string): boolean {
+  for (const { variant, finder } of finders) {
+    for (let at = finder.find(lower, 0); at !== -1; at = finder.find(lower, at + 1)) if (isWordAt(variant, lower, at, finder.length)) return true;
+  }
+  return false;
+}
+
+/**
  * The lines of a passage that hold what a keyword search of `query` looks for (U6, decision 81):
  * those that hold its whole phrase first, then those that hold every word of it, each in the
- * order of the text; when no line holds every word, those that hold the most words, if that is two
- * or more. A word is held when it, or one of its stems without prefix letters (`searchTerms`), is
- * found, by the finders the ranking uses. `lines` are the passage's lines, the first of them line
- * `firstLine`. New in 0.99.16.
+ * order of the text. A word is held when it, or one of its stems without prefix letters
+ * (`searchTerms`), is found as a word (`isWordAt`), by the finders the ranking uses; function
+ * words ("is", "of") are left out. `columns`, the column names of each table of the file: a word
+ * that no line of the passage holds and that names a column ("amount") is held by every row, and a
+ * line that holds every name of a table is its header, never marked; a question of only column
+ * names marks none. When no line holds every word: when the words the passage holds include a
+ * number or code (an order number), the lines that hold all of those; else those that hold the
+ * most words, if that is two or more. `lines` are the passage's lines, the first of them line
+ * `firstLine`. New in 0.99.16; words, numbers, columns and function words since its review.
  */
-export function linesWithTerms(query: string, lines: readonly string[], firstLine: number): number[] {
-  const terms = searchTerms(query);
+export function linesWithTerms(query: string, lines: readonly string[], firstLine: number, columns: ReadonlyArray<readonly string[]> = []): number[] {
+  const all = searchTerms(query);
+  const meant = all.filter(({ term }) => !ROW_FUNCTION_WORDS.has(term));
+  const terms = meant.length > 0 ? meant : all;
   if (terms.length === 0) return [];
-  const finderOf = ({ variants, hebrew }: QueryTerm) => variants.map((variant) => new Finder(variant, hebrew ? pointedPattern(variant) : undefined));
+  const finderOf = ({ variants, hebrew }: QueryTerm) => variants.map((variant) => ({ variant, finder: new Finder(variant, hebrew ? pointedPattern(variant) : undefined) }));
   // A stem goes with the word it was taken from: the word's letters before it are prefix letters (or a quote).
   const stemOf = (stem: string, word: string) => word.length > stem.length && word.endsWith(stem) && [...word.slice(0, word.length - stem.length)].every((letter) => HEBREW_PREFIXES.includes(letter) || letter === "\"" || letter === "'");
   const words = terms.filter(({ term }) => !terms.some((other) => stemOf(term, other.term)));
   const groups = words.map((word) => [word, ...terms.filter(({ term }) => stemOf(term, word.term))].flatMap(finderOf));
-  const phraseText = foldCase(composed(query.trim()));
+  const phraseText = foldCase(composed(query.trim().replace(/[?!.,;:]+$/u, "")));
   const hebrew = HAS_HEBREW_LETTER.test(phraseText);
   const bare = hebrew ? phraseText.replace(HEBREW_POINTS, "") : phraseText;
   const phrase = terms.length > 1 && bare.length <= 200 ? new Finder(bare, hebrew ? pointedPattern(bare) : undefined) : undefined;
-  const phraseLines: number[] = [];
-  const held = new Map<number, number>();
+  // The header of a table: a line that holds every column name of it.
+  const tables = columns.map((names) => names.map((name) => foldCase(composed(String(name).trim()))).filter((name) => name !== "")).filter((names) => names.length > 0);
+  const isHeader = (lower: string) => tables.some((names) => (names.length === 1 ? lower.trim() === names[0] : names.every((name) => lower.includes(name))));
+  const rows: Array<{ line: number; lower: string }> = [];
   lines.forEach((line, index) => {
     const lower = foldCase(line);
-    if (phrase && phrase.find(lower, 0) !== -1) phraseLines.push(firstLine + index);
-    const count = groups.filter((finders) => finders.some((finder) => finder.find(lower, 0) !== -1)).length;
-    if (count > 0) held.set(firstLine + index, count);
+    if (!isHeader(lower)) rows.push({ line: firstLine + index, lower });
   });
-  const most = Math.max(0, ...held.values());
-  const wanted = most === groups.length ? most : most >= 2 ? most : Number.POSITIVE_INFINITY;
+  const heldBy = rows.map(({ lower }) => new Set(groups.flatMap((finders, group) => (holdsWord(finders, lower) ? [group] : []))));
+  const names = tables.flat();
+  // A word no row of the passage holds, found in a column's name: every row has that column.
+  const needed = groups.flatMap((finders, group) => (heldBy.some((held) => held.has(group)) || !names.some((name) => holdsWord(finders, name)) ? [group] : []));
+  if (needed.length === 0) return [];
+  const phraseLines = phrase ? rows.flatMap(({ line, lower }) => (phrase.find(lower, 0) !== -1 ? [line] : [])) : [];
+  const holding = (wanted: readonly number[]) => rows.flatMap(({ line }, index) => (wanted.every((group) => heldBy[index]!.has(group)) ? [line] : []));
+  let chosen = holding(needed);
+  if (chosen.length === 0) {
+    const present = needed.filter((group) => heldBy.some((held) => held.has(group)));
+    // A number or code of the question names its row, whatever words the passage does not hold.
+    if (present.length < needed.length && present.some((group) => DIGIT.test(words[group]!.term))) chosen = holding(present);
+  }
+  if (chosen.length === 0) {
+    const counts = heldBy.map((held) => needed.filter((group) => held.has(group)).length);
+    const most = Math.max(0, ...counts);
+    if (most >= 2) chosen = rows.flatMap(({ line }, index) => (counts[index] === most ? [line] : []));
+  }
   const out = [...phraseLines];
-  for (const [line, count] of held) if (count >= wanted && !out.includes(line)) out.push(line);
+  for (const line of chosen) if (!out.includes(line)) out.push(line);
   return out;
 }
 

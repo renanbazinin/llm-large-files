@@ -398,9 +398,14 @@ file, next to the line numbers the tools take:
   `Row R (continued): …` in its text instead.
 - **Keyword passages** give the `section` each starts in, the `table_headers` of the tables they
   start inside, and, over a file that holds a table, `rows_with_terms`: the rows that hold the
-  whole phrase, then those that hold every word, in file order (when no row holds every word, those
-  with the most words, if that is two or more); a workbook's as `{ sheet, row }`, other files' as
-  line numbers. The passage text is unchanged.
+  whole phrase, then those that hold every word, in file order; a workbook's as `{ sheet, row }`,
+  other files' as line numbers. The passage text is unchanged. A word is held as a word or the
+  start of one (`order` in "orders", not in "border"; a number whole, `120` not in "1200"; a Hebrew
+  word after prefix letters); function words ("is", "of") do not count, nor a workbook row's
+  `Row N:` label. A word found only in a column's name ("amount") is held by every row, and a
+  table's header row is never listed: "what is the amount of order 40130?" lists the row of order
+  40130. When no row holds every word: the rows that hold every word the passage holds, when those
+  include a number or code, else those with the most words, if that is two or more.
 
 The notes of an exact or regex search name what they leave out in those units, never by line, for
 Markdown, DOCX, HTML, XLSX, CSV, PDF and PPTX files: "21 of the 37 matching lines are shown: the
