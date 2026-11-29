@@ -138,17 +138,22 @@ These changes in behavior may need a line in an application:
   **`assistantTurnOf(record, liveIds, "forget" | "keep", { names, sheets })`** (decisions 102-104):
   the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
   citations it can tie to a stored source on a live file as written, a workbook's line citation in
-  the current form `(file, Sheet, Row R)`, and the others deleted or put in words
+  the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation
+  that names two files is kept when each of its numbers ties to a stored source on a live file it
+  names; one that names a removed file's name that a live file shares, or no file, is kept in
+  `"keep"` with no sources; a number written in a second form (`שורה 1` after `L1`) still ties
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
 - **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
   included) and of the sources; IDs only, in `run.finish` and SSE. **`ChatTurn.usedDocumentIds`**:
   pass it back on the assistant turn and `askWithFiles` withholds that answer itself once one of
   them is not planned.
 - **`ChatTurn.attachments`** (DX-3, decision 106): a user turn with the IDs uploaded with it starts
-  with `[Attached with this message: "invoice.txt"]`.
+  with `[Attached with this message: "invoice.txt"]`. The document ID is added when two files of
+  the question share a name, which rewrites an older turn's line too.
 - **`AskOptions.remarks`** (`"show" | "hide"`, LOOP-2, decision 105) and **`AskResult.remarks`**:
   text written in a request that goes on to call tools is a remark, named by a `remark` notice;
-  `"hide"` takes it out of `text` and `modelText` (`discardText`, `keepChars`; its chips go). Given
+  `"hide"` takes it out of `text` and `modelText` (`discardText`, `keepChars`; its chips go), and
+  sends the model what `"show"` sends. White space alone is not a remark. Given
   (either value), `text` events carry their request's `purpose`
   ([Taking text back](docs/guides/errors-and-reliability.md#taking-text-back-discardtext)).
 - **`createLargeFiles({ maxConcurrentModelRequests })`** and **`files.stats().modelRequests`**
@@ -157,17 +162,22 @@ These changes in behavior may need a line in an application:
   retry holds none. Two questions with two whole-file reads each against a provider that takes 6 at
   once: 64 requests, none refused, every part read (0.99.15: about 150 sent, 106-111 refused, 22-24
   of 60 parts lost; 0.99.16 reads parts the same way) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
+  With the limit, a request's `request.start` comes once it holds a turn and its `request.end`
+  `ms` leaves out the wait; a part that gave up waiting is not counted as a request. A part reader
+  of your own that ignores the abort gives its turn back when the question stops.
 - **`AskOptions.wholeReadConcurrency`, `ToolOptions.wholeReadConcurrency`** (S7, decision 110):
   parts of a whole-file read at once, 4 by default.
 - **`limits.answerWithinMs`** (LOOP-7, decision 112): a soft deadline. At the deadline less a
   reserve (a quarter, at least 5 s, at most half) no tool turn, whole-file read, part or merge
   starts; a read answers from its notes and names the parts it did not read ("not read: no time
-  left", `parts_not_read`, `Evidence.skippedParts`, never failed); the answer's request runs,
-  bounded by `signal` ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
+  left", `parts_not_read`, `Evidence.skippedParts`, never failed), each merge checked as it
+  starts; the answer's request runs, bounded by `signal`. A cut-off more than 24.8 days away
+  works too ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
 - **`RetryOptions.rateLimitRetries`, `rateLimitBaseDelayMs`** (decision 111).
 - **`read_document` reads from the end:** a negative `start_line`/`end_line` (decisions 115, 117),
   and `start_row`/`end_row` per sheet in Excel row numbers. The call key, the twin check and the
-  pointer resolve them.
+  pointer resolve them, the next question's pointer rule too. The steps say "the last 50 lines",
+  "the last 10 rows" or "from line -50, counted from the end, to line 900".
 
 ### Changed: what works differently
 
@@ -185,14 +195,18 @@ These changes in behavior may need a line in an application:
   conversation covers, then the oldest, the whole-file reads the policy keeps last; a request past
   80% of the token limit is shortened to 60% in one step, judged from the provider's last reported
   count, when 60% can be reached (what may not be shortened, such as a file sent whole, may already
-  be above it). After a refusal the results the refused request carried are shortened last. The
-  estimate's safety factor never goes below 1.
+  be above it); short of 60%, only until the request fits. The results of the round the model has
+  not seen yet (after a refusal, the results the refused request carried) are shortened last. On
+  Claude, a request the API ran in more than one attempt is judged from its last attempt's count. The estimate's safety factor never goes below 1.
 - **`room_left`** next to `tool_turns_left` in tool results once a question passes half of its
-  token limit (S2, decision 94): the tokens left, rounded down to 1,000. On Claude 4.5 models it
+  token limit (S2, decision 94): the tokens left, rounded down to 1,000, the page images of
+  `view_pages` counted. On Claude 4.5 models it
   sits beside the API's own token warning, and counts against this library's limit.
 - **`read_document` shows the most lines that fit** (decision 96), found exactly where it was cut
   in steps of 0.7, and its cap grows to an eighth of the room left, at most 64,000 characters,
-  when neither the question nor the library gave `toolResultCharacters`. A long Hebrew section
+  when neither the question nor the library gave `toolResultCharacters` (for a model whose results
+  may be shortened, of the room left under 80% of the token limit, so a turn of reads does not set
+  off the shortening). A long Hebrew section
   takes 3 reads where it took 7. The declaration is unchanged.
 - **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
   start_line counts from the end: -50 reads the last 50 lines." (decision 116).
