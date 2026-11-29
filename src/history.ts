@@ -1,6 +1,6 @@
 // The history of a conversation as it goes back to the model (0.99.17). The pointer rule moved here
-// from askWithFiles with no change of a byte, so that `boundHistory` (E1) applies the same rule to
-// what it bounds. Files that are not part of the conversation any more (E9-E12), the text of earlier
+// from askWithFiles with no change of a byte (that of the reviewed 0.99.16: keys and pointers with
+// the question's units), so that `boundHistory` (E1) applies the same rule to what it bounds. Files that are not part of the conversation any more (E9-E12), the text of earlier
 // answers (E13-E15) and the attachments line (E17) are here too. Pure: the messages given are not changed.
 import { checkToolTurnVersion, type ChatMessage, type ChatTurn, type ModelMessage, type ModelTextMessage, type ModelToolRound, type ToolAnswer, type ToolCall, type ToolTurn } from "./model.js";
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "./tools.js";
@@ -8,7 +8,7 @@ import { CitationHider, type HiderEntry, type HiderPlace } from "./citations.js"
 import { locatorInWords } from "./describe-locator.js";
 import type { CitationAnchor, CitedSource, SourceLocator } from "./sources.js";
 import type { ToolResult } from "./types.js";
-import { rewritesWorkbookRows, unitsOf } from "./units.js";
+import { ALL_UNITS_ON, rewritesWorkbookRows, unitsOf, type Units } from "./units.js";
 
 /** The note of a pointer whose result is no longer in the conversation in full. */
 export const POINTER_DROPPED_NOTE = "Not run then: it repeated an earlier call whose result was later dropped from the conversation to make room. Call it again if you need it.";
@@ -19,8 +19,8 @@ const isRound = (message: ModelMessage): message is ModelToolRound => message.ro
  * `alreadyShown`, but never a pointer to a result that `onToolResult` replaced (`redacted: true`):
  * it does not hold what the call would return.
  */
-export function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
+export function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false, units: Units = ALL_UNITS_ON): ToolResult | undefined {
+  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored, units);
 }
 
 /**
@@ -32,10 +32,11 @@ export function pointerTo(call: { name: string; args: Record<string, unknown> },
  * reads without saying so, and `shownBefore` does not point to them either.
  *
  * `asked` is the number of messages of earlier questions and the question asked (those before it
- * are stored). Returns a new array: a round that changed is a copy (`raw` kept), every other message
+ * are stored). `units` are the question's (every unit on when not given): with u2 off a read's key
+ * and pointer are those of 0.99.15, whatever sheet or rows the call carries. Returns a new array: a round that changed is a copy (`raw` kept), every other message
  * is the one given.
  */
-export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, asked: number): ModelMessage[] {
+export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, asked: number, units: Units = ALL_UNITS_ON): ModelMessage[] {
   const out = [...messages];
   // What the answers before the one looked at hold, as they are now, found once in one pass:
   // the calls whose result is shown in full, by key, and the reads shown in full, by document,
@@ -63,12 +64,12 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
     const inRound = new Map<string, ToolAnswer>();
     const answers: ToolAnswer[] = [];
     for (const answer of message.answers) {
-      const key = toolCallKey(answer.call.name, answer.call.args, answer.call.name === TOOL_NAMES.read ? totals.get(answer.call.args.document_id) : undefined);
+      const key = toolCallKey(answer.call.name, answer.call.args, units, answer.call.name === TOOL_NAMES.read ? totals.get(answer.call.args.document_id) : undefined);
       let now = answer;
       if (answer.result.already_shown === true) {
         const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
           || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
+            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question, units) !== undefined)));
         if (!held) {
           touched = true;
           now = {
@@ -80,7 +81,7 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
             },
           };
         }
-      } else if (key !== undefined && pointerTo(answer.call, answer) !== undefined) {
+      } else if (key !== undefined && pointerTo(answer.call, answer, false, units) !== undefined) {
         // A result in full: what a later pointer may point to.
         if (answer.call.name === TOOL_NAMES.read) {
           const reads = shownReads.get(answer.call.args.document_id) ?? [];

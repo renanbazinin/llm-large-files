@@ -56,7 +56,7 @@ describe("a negative start_line", () => {
     expect(requestedLines({ start_line: -50, end_line: -1 }, 1_000)).toEqual([951, 1_000]);
     // Without the total a negative start is not folded into line 1.
     expect(toolCallKey("read_document", { document_id: "d", start_line: -50 })).not.toBe(toolCallKey("read_document", { document_id: "d", start_line: 1 }));
-    expect(toolCallKey("read_document", { document_id: "d", start_line: -50 }, 1_000)).toBe(toolCallKey("read_document", { document_id: "d", start_line: 951, end_line: 1_000 }, 1_000));
+    expect(toolCallKey("read_document", { document_id: "d", start_line: -50 }, undefined, 1_000)).toBe(toolCallKey("read_document", { document_id: "d", start_line: 951, end_line: 1_000 }, undefined, 1_000));
     // A read of 951-1000 shown in full: "the last 50" points to it; "the last 60" does not.
     const earlier = { call: { name: "read_document", args: { document_id: "d", start_line: 951, end_line: 1_000 } }, result: { document: "app.log", lines: "951-1000", total_lines: 1_000, text: "…", note: "End of file." } };
     expect(alreadyShown({ name: "read_document", args: { document_id: "d", start_line: -50 } }, earlier)).toMatchObject({ already_shown: true, lines: "951-1000" });

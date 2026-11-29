@@ -84,8 +84,8 @@ describe("part notes, checked against their own part", () => {
   it("that cite their own whole part get its clauses", async () => {
     const { sent, parts } = await read(ALL_UNITS_ON, { notes: (part) => `Notes on this part (lines ${part.from}-${part.to}): a fee (L${part.from + 1}).` });
     const final = finalOf(sent);
-    // Part 1 starts at the heading, with no clause number: its place is the heading.
-    expect(final).toContain('Notes on this part (under "Lease"): a fee (L2).');
+    // Part 1 starts at the heading, with no clause number: a heading is no unit (F26), so its number.
+    expect(final).toContain(`Notes on this part (part 1 of ${parts.length}): a fee (L2).`);
     expect(final.match(/Notes on this part \(clauses \d+–\d+\): a fee/gu)).toHaveLength(parts.length - 1);
     for (const part of parts) expect(final).not.toContain(`lines ${part.from}-${part.to}`);
   });

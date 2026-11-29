@@ -4,11 +4,39 @@
 import type { EvalCase } from "../cases.js";
 import type { CaseRun } from "./runner.js";
 import { countCitations } from "./score.js";
+import { UNIT_NAMES, UNIT_NAMES_0_99_16 } from "../../src/units.js";
 
-/** A fact that held in every baseline run of its model and case, and failed in a run now. */
-export type LostFact = { model: string; case: string; question: number; fact: string; runs: number; of: number; detail?: string };
+/**
+ * A fact that held in every baseline run of its model and case, and failed in a run now. `arm`: the
+ * run's arm (`armOf`) when it is not every unit on with no forced closing.
+ */
+export type LostFact = { model: string; case: string; question: number; fact: string; runs: number; of: number; detail?: string; arm?: string };
 
 const keyOf = (model: string, id: string, question: number, fact: string) => [model, id, question, fact].join("\u0000");
+
+/**
+ * A run of the control arm of the live A/B: every unit off (0.99.16). A run of 0.99.16 names only
+ * its own units (u1-u7); one of 0.99.17 is the control when it has those of 0.99.17 off too.
+ */
+export const isControl = (run: CaseRun) => {
+  if (run.unitsOff === undefined || !UNIT_NAMES_0_99_16.every((unit) => run.unitsOff!.includes(unit))) return false;
+  const later = UNIT_NAMES.filter((unit) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(unit));
+  const named = later.filter((unit) => run.unitsOff!.includes(unit));
+  return named.length === 0 || named.length === later.length;
+};
+
+/**
+ * The arm of a run in an A/B (0.99.16, F51), in words: the units it turned off ("units off: all",
+ * "units off: u3") and its forced closing ("close after 1"); "" for every unit on with no forced
+ * closing (a run before 0.99.16 too). One results file may hold several arms: they are never pooled.
+ */
+export function armOf(run: CaseRun): string {
+  const parts: string[] = [];
+  const off = run.unitsOff ?? [];
+  if (off.length) parts.push(`units off: ${isControl(run) ? "all" : [...off].sort().join(", ")}`);
+  if (run.closeAfter !== undefined) parts.push(`close after ${run.closeAfter}`);
+  return parts.join("; ");
+}
 
 /**
  * The facts lost against a baseline: each fact, by its words, that held in every baseline run of
@@ -26,18 +54,22 @@ export function lostFacts(baseline: CaseRun[], now: CaseRun[]): LostFact[] {
       }
     }
   }
+  // Each arm of the runs now is compared on its own (F51): its runs are the "of".
+  const runKey = (run: CaseRun) => [run.model, armOf(run), run.case].join("\u0000");
   const runsOf = new Map<string, number>();
-  for (const run of now) runsOf.set(`${run.model}\u0000${run.case}`, (runsOf.get(`${run.model}\u0000${run.case}`) ?? 0) + 1);
+  for (const run of now) runsOf.set(runKey(run), (runsOf.get(runKey(run)) ?? 0) + 1);
   const lost = new Map<string, LostFact>();
   for (const run of now) {
+    const arm = armOf(run);
     for (const question of run.questions) {
       for (const fact of question.facts) {
         const key = keyOf(run.model, run.case, question.turn, fact.fact);
         if (fact.status !== "fail" || held.get(key) !== true) continue;
-        const entry = lost.get(key) ?? { model: run.model, case: run.case, question: question.turn, fact: fact.fact, runs: 0, of: runsOf.get(`${run.model}\u0000${run.case}`) ?? 0 };
+        const armKey = `${arm}\u0000${key}`;
+        const entry = lost.get(armKey) ?? { model: run.model, case: run.case, question: question.turn, fact: fact.fact, runs: 0, of: runsOf.get(runKey(run)) ?? 0, ...(arm ? { arm } : {}) };
         entry.runs++;
         if (fact.detail) entry.detail = fact.detail;
-        lost.set(key, entry);
+        lost.set(armKey, entry);
       }
     }
   }

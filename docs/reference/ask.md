@@ -17,8 +17,8 @@ import {
 } from "llm-large-files";
 import type {
   AskOptions, AskLimits, AskResult, MissingDocumentsAction, MissingDocumentsContext,
-  ToolResultContext, ToolResultVerdict, CitationCheck, LineCitation, AnswerInfo, HistoryOptions,
-  RemovedSource, AssistantTurnRecord, AssistantTurnOptions,
+  ToolResultContext, ToolResultVerdict, CardContext, CardHook, CitationCheck, LineCitation, AnswerInfo,
+  HistoryOptions, RemovedSource, AssistantTurnRecord, AssistantTurnOptions,
   QuestionAskOptions, QuestionRegistry, QuestionRegistryOptions, QuestionRegistryStats,
   ChatMessage, ChatTurn, ToolTurn,
   ModelAdapter, ModelCapabilities, ModelRequest, ModelMessage, ModelTextMessage, ModelToolRound,
@@ -42,6 +42,7 @@ Contents:
   [`MissingDocumentsContext`](#missingdocumentscontext),
   [`DEFAULT_INPUT_TOKENS`](#default_input_tokens),
   [`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict),
+  [`CardContext` and `CardHook`](#cardcontext-and-cardhook),
   [`CitationCheck`](#citationcheck), [`AnswerInfo`](#answerinfo),
   [question IDs](#question-ids) (`QUESTION_ID_PATTERN`, `createQuestionRegistry`,
   `QuestionConflictError`)
@@ -179,7 +180,7 @@ planned again shortens them again without saying so twice.
 | `RangeError`: "limits.… must be a number, and is NaN. Leave it out for the default.", or `TypeError`: "limits.… must be a number, and is …" | A field of `options.limits` is NaN, or not a number. Before any request. New in 0.7.1. | undefined |
 | [`DocumentStoreError`](./library.md#documentstoreerror) | The store could not be read while the documents were planned. The documents are not gone: try again. A store that fails during a tool call is not thrown: the model gets the message as the tool's `error`. | undefined |
 | What a tool call rejected with | The tool set's `executeWithFiles` rejected: the question ends with it, and the model gets nothing of it. The calls of the turn still running stop. A store call that timed out inside a tool is thrown this way. | What the question had done |
-| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. New in 0.10.0. | What the question had done |
+| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. The message names the type of what it returned, the length of a string and the keys of an object, never a value (since 0.99.16: a string was quoted whole). New in 0.10.0. | What the question had done |
 | [`DocumentsNotFoundError`](#documentsnotfounderror) | A document of `documentIds` was never stored, has expired or been deleted, or belongs to another `owner` or `scope`, and `onMissingDocuments` is `"throw"` (the default) or returned it; or a retry or replace of `onMissingDocuments` did not bring it back. Before any request. | undefined |
 | `TypeError`: "onMissingDocuments must be "throw", "drop" or a function, and is …", or "onMissingDocuments returned …: it must return …" | `onMissingDocuments` is something else, or its function returned something else. New in 0.9.0. | undefined |
 | What the function of `onMissingDocuments` threw | It threw, or its promise rejected. Before any request. New in 0.9.0. | undefined |
@@ -599,7 +600,7 @@ whole-file reads added (see [the default ceiling](#asklimits)). New in 0.10.0.
 ### `ToolResultContext` and `ToolResultVerdict`
 
 ```ts
-type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal };
+type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
 type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
 ```
 
@@ -628,6 +629,7 @@ waiting for the hooks of the other calls.
 | `owner` | `string`, optional | The question's `owner`. |
 | `scope` | [`DocumentScope`](./library.md#documentscope), optional | The question's `scope`. |
 | `signal` | `AbortSignal` | Aborts when the question is stopped or fails: pass it to a call of your own, such as a DLP service. |
+| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.16. |
 
 | Verdict | What the model is sent | `tool.end` outcome |
 |---|---|---|
@@ -678,7 +680,9 @@ their place), and what it returns. New in 0.99.16.
 The card of a searched file is passed once per question, before the model gets it, shaped like a
 `get_document_overview` result: `result` is `{ document, format, first_lines, outline,
 log_profile?, table_profile? }`, `call` is `{ id: "card", name: "get_document_overview", args: {
-document_id } }`, and `card` is `true`. `table_profile` holds cell values (the commonest values of
+document_id } }`, and `card` is `true`. `first_lines` holds the card's first lines as `"N| text"`;
+a workbook's are its rows as `"Row R: | … |"`, with no "N|", after its `## Sheet` heading and
+`Columns:` line. `table_profile` holds cell values (the commonest values of
 a table's columns): a hook that masks by field name must add it.
 
 | Verdict | The card the model is sent |
@@ -708,7 +712,7 @@ type LineCitation = { document?: string; documentId?: string; from: number; to: 
 declare function checkCitations(text: string, evidence: Evidence[], names: Record<string, string>, formats?: Record<string, DocumentFormat>): CitationCheck;
 declare function hideCitations(text: string, names?: Record<string, string>, content?: readonly string[]): string;
 declare class CitationHider {
-  constructor(names?: Record<string, string>, content?: readonly string[]);
+  constructor(names?: Record<string, string>, content?: readonly string[], options?: CitationHiderOptions);
   addContent(text: string): void;
   addToolResult(result: unknown): void;
   push(delta: string): string;
@@ -859,8 +863,8 @@ result is read but its outline, its hint on how to cite, its notes and its error
 gives it the files sent whole and every tool result, but a whole-file read's own notes (only the
 quotes of its items). Both are new in 0.99.12.
 
-Since 0.99.16 `CitationHider` takes a third argument, `{ sheets }`: the sheet names of each workbook,
-in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
+Since 0.99.16 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
+not with `rules: "0.99.12"`: the sheet names of each workbook, in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
 8)", "(sales.xlsx Sheet 2 Row 8)", "(sales.xlsx Sales!8)", "גיליון 2") then goes with it, and the
 number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
 counts only inside brackets that name the file and hold its citation, and only when it is one of
@@ -922,7 +926,7 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. |
+| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. A citation that names a sheet of a workbook adds `@` and the sheet's name (`"doc:2-2@Costs"`, since 0.99.16), so the same row number of two sheets is two sources. |
 | `documentId`, `name` | `string`, optional | The document and its file name. Absent when the citation names no file and the question has several, or two files share the name and the cited lines do not tell them apart. |
 | `version` | `string`, optional | The document's version, opaque (16 hex digits): pass it to [`files.readLines`](./library.md#filesreadlinesid-range-access-options) or the preview route, which answer "changed" for a file replaced since. Holds no owner, scope or date. |
 | `textVersion` | `number`, optional | The version of the extractor that wrote the document's text: 1 until 0.99.15, and since 0.99.15 2 for an XLSX, DOCX or PDF uploaded with it. A source of a version newer than the library reading it knows names only its sheet, page or slide. |
@@ -964,7 +968,8 @@ from the text of `"remove"`. Also in `llm-large-files/client`. New in 0.99.14.
 #### describeLocator(locator, language)
 
 A locator as a short label, `"he"` or `"en"`: "גיליון לקוחות · שורה 8", "page 3", "slide 2 ·
-speaker notes", "4. Payments · clause 4.2". An empty string for `{ kind: "document" }`: show the
+speaker notes", "4. Payments · clause 4.2". Since 0.99.16 a page with a printed label reads
+"page iv (PDF page 4)" ("עמוד iv (עמוד 4 בקובץ)"), and a range "pages iv–vi (PDF pages 4–6)". An empty string for `{ kind: "document" }`: show the
 file's name alone. Also in `llm-large-files/client`. New in 0.99.14.
 
 ### `AnswerInfo`
@@ -1813,7 +1818,9 @@ declare function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[];
 
 New in 0.10.2. Stored tool rounds made small, for a database that keeps every question: each call's
 result is replaced by its [`stubResult`](#stubresultcall-result-hadfiles) stand-in when that is
-smaller, and errors and small results stay as they are. It returns copies, and makes the same
+smaller, and errors and small results stay as they are. Since 0.99.16 one more result is replaced
+whatever its size: a workbook result stored with numbered lines (`12| Row 8: …`) in a shape that a
+later question cannot show without the numbers, as `askWithFiles` does with such a stored round. It returns copies, and makes the same
 rounds that `storeRounds: "compact"` gives, from rounds stored in full (by 0.10.1 and earlier, or
 by `"full"`). A later question takes them as any stored round: the model sees that the results were
 dropped to make room, and reads again what it needs. A round of a newer version, or whose `version`
@@ -1955,9 +1962,9 @@ to 1,073), and replaced the result it was meant to shorten. Otherwise, by tool:
 
 | Tool | The stand-in keeps |
 |---|---|
-| `read_document` | `lines`, `total_lines` |
-| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note` |
-| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
+| `read_document` | `lines`, `total_lines`; since 0.99.16, also `pages`, `page_labels` and `section` as the result gave them, and `rows` (`"18-19"`), the workbook rows its `Row R:` lines showed. The note of a read that showed a workbook's rows says "These rows were shown to you earlier", not lines |
+| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note`; since 0.99.16, `pages_shown` (up to 60 page ranges of a PDF), `rows_shown` (a workbook's hit rows by sheet, as `{ section?, rows }`, `rows` such as `"2-4, 9"`) and `sections_shown` (up to 10 headings of the other hits and passages: text of the document) |
+| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups` (with their `row_numbers` and `extreme_rows` since 0.99.16); since 0.99.16, `sheet` and `header_row`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
 | `analyze_whole_document` | `parts_read`, and the first 6,000 characters of `answer`, followed by "…" when it was longer: the answer cannot be asked for again. A read that lists items (`output: "items"`): `parts_read`, `total_items`, `counts_by_label`, `unverified_items` and the first 20 `items`. Since 0.99.13 the stand-in of an incomplete read also keeps every field that says so (`parts_that_failed`, `notes_cut_short`, `notes_left_out`, `notes_only`, `answer_cut_short`, and since 0.99.15 `file_read_in_part`; for items, `parts_failed`, `parts_cut_short`, `file_read_in_part` and `more_items`, counted again against the 20 items kept), with the read's own note after the stand-in's, so a later question still knows the answer is incomplete. The stand-in of a complete read is unchanged |
 | `view_pages` | `pages`, `total_pages` |
 | `get_document_overview`, any other | nothing more than `document` and the note |

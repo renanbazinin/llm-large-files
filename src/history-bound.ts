@@ -101,7 +101,7 @@ export function boundMessages(messages: readonly ModelMessage[], bound: HistoryB
     });
     return touched ? { ...message, answers } : message;
   });
-  return unpointed(out, canPoint, out.length);
+  return unpointed(out, canPoint, out.length, units);
 }
 
 /**

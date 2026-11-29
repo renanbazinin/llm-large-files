@@ -412,6 +412,18 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   number was found in) and `running_header_example`; the overview `tables` (column names). A hook
   that masks every string of a result, as the sample above does, masks them. One that masks named
   fields, such as `matches[].text`, must add them.
+- **New fields quote the document (0.99.16).** Results now say where they are, in words read from
+  the stored text: `read_document` gives `section` (the heading the read starts under, or a
+  workbook's sheet), `table_headers` (the header rows above it, as `{ line, text }`) and, for a PDF,
+  `page_labels` (printed page labels); keyword passages give `section`, `page_labels` and
+  `rows_with_terms` (a workbook's as `{ sheet, row }`), with `table_headers` beside the passages;
+  exact and regex matches give `page_label`; `aggregate_table` gives `sheet` (the sheet's name).
+  The `note` of an exact or regex search, and the `note` and `answer` of `analyze_whole_document`,
+  name what they leave out or could not read by headings and sheets ("Payments · clauses
+  107–195", "rows 2–40 of sheet Sales"). The stand-in of a dropped result, made from what the hook
+  let through, keeps `section`, `page_labels`, `sheet`, `sections_shown` (headings) and
+  `rows_shown` (each sheet as its `section`). A hook that masks every string of a result masks
+  them. One that masks named fields must add them: no option leaves them out.
 - **It sees the whole result.** The hook gets what the tool returned, before it is fitted to the
   room in the request. What it lets through is fitted then, a masked copy as the tool's own result
   would be: a copy larger than the room is cut, and is still marked `redacted: true`.
@@ -459,19 +471,22 @@ before the model gets it:
 - **What it is given.** A context shaped like that of a `get_document_overview` call, with
   `call.id` `"card"` and `card: true`: `result` is `{ document, format, first_lines, outline,
   log_profile?, table_profile? }`, with the first lines as `"N| text"` lines and the outline as the
-  card shows it. A hook that maps every string of a result (the recipe above) masks cards with no
-  change. `table_profile` is a field `get_document_overview` does not have: a hook that masks
-  overview results by field name must add it, as it holds cell values.
+  card shows it; for a workbook, its rows as `"Row R: | … |"` lines with no line number, after its
+  `## Sheet` heading and `Columns:` line, so a hook that splits `"N| "` off each line finds none
+  there. A hook that maps every string of a result (the recipe above) masks cards with no change.
+  `table_profile` is a field `get_document_overview` does not have: a hook that masks overview
+  results by field name must add it, as it holds cell values.
 - **What it returns.** Undefined keeps the card. `{ result }` writes the card again from the four
   fields you return: a field left out, or not of its shape, is dropped, and the card keeps no more
   lines, headings, problems, tables or columns than it had, each cut to the card's caps, so a hook
   cannot make it larger. `{ reject: "why" }` keeps only the card's frame, `document_id`, sizes, how
   to read it and the lines made from metadata (encoding, pages without text, scripts, a workbook
   read in part), and says why in place of the parts. What the hook throws, or a value of another
-  shape, ends the question.
+  shape, ends the question; the error names the type and keys of what it returned, never a value.
 - **What else changes.** A card the hook changed marks its document redacted for the sources of the
   answer, as a tool result it replaced does. The call is no tool call: it has no event, step or
-  evidence. The hook runs once per card per question, before the first request: a slow hook
+  evidence. The hook runs once per card per question, before the first request (a document planned
+  again, by `onMissingDocuments` or for a smaller window, gets the verdict it had): a slow hook
   delays it, and one that gives the same bytes every time keeps the provider's prompt cache.
 - **What it does not cover.** The parts of a whole-file read (planned for 0.99.19). The plan in
   `run.finish` with `eventResults: true` still holds the outline and table profile from the

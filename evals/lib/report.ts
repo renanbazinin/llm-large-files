@@ -2,12 +2,12 @@
 // run passed), with requests (mean and median), reads and whole reads, input tokens, the cached
 // share, latency, the ceiling reached and the citations checked per answer; the release gates of
 // the plan, figured for each model; and the facts lost against the baseline. Written as JSON (every
-// run with its answers, for the next gate to compare with) and as Markdown.
+// run with its answers, for the next gate to compare with) and as Markdown. The arms of an A/B in
+// one results file (0.99.16: units off, forced closing) are reported apart, never pooled (F51).
 import type { EvalCase } from "../cases.js";
-import { phase2Gates, type LostFact } from "./gate.js";
+import { armOf, isControl, phase2Gates, type LostFact } from "./gate.js";
 import type { CaseRun, QuestionRun } from "./runner.js";
 import { countCitations } from "./score.js";
-import { UNIT_NAMES, UNIT_NAMES_0_99_16 } from "../../src/units.js";
 
 /** A results file: what the runs were, and every run. */
 export type Results = { title: string; notes: string[]; runs: CaseRun[] };
@@ -16,6 +16,8 @@ export type Results = { title: string; notes: string[]; runs: CaseRun[] };
 export type CaseSummary = {
   case: string;
   model: string;
+  /** The arm of its runs (`armOf`): "" for every unit on with no forced closing. */
+  arm: string;
   language: "he" | "en";
   kinds: string[];
   runs: number;
@@ -66,14 +68,18 @@ function supportedOf(questions: QuestionRun[]): number | null {
   return checked ? sum(questions.map((question) => question.citations?.supported ?? 0)) / checked : null;
 }
 
-/** The summaries of the runs, by model then in the order of the cases. */
+/** The arms of these runs (`armOf`), in the order they first appear. */
+const armsIn = (runs: CaseRun[]) => [...new Set(runs.map(armOf))];
+
+/** The summaries of the runs, by model, then by arm in the order they appear, then in the order of the cases. */
 export function summarize(runs: CaseRun[], order: string[] = []): CaseSummary[] {
   const groups = new Map<string, CaseRun[]>();
   for (const run of runs) {
-    const key = `${run.model}\u0000${run.case}`;
+    const key = `${run.model}\u0000${armOf(run)}\u0000${run.case}`;
     groups.set(key, [...(groups.get(key) ?? []), run]);
   }
   const position = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const arms = armsIn(runs);
   return [...groups.values()]
     .map((group): CaseSummary => {
       const first = group[0]!;
@@ -96,6 +102,7 @@ export function summarize(runs: CaseRun[], order: string[] = []): CaseSummary[] 
       return {
         case: first.case,
         model: first.model,
+        arm: armOf(first),
         language: first.language,
         kinds: first.kinds,
         runs: group.length,
@@ -118,7 +125,7 @@ export function summarize(runs: CaseRun[], order: string[] = []): CaseSummary[] 
         errors: [...new Set(questions.flatMap((question) => (question.error ? [question.error] : [])))],
       };
     })
-    .sort((left, right) => left.model.localeCompare(right.model) || position(left.case) - position(right.case));
+    .sort((left, right) => left.model.localeCompare(right.model) || arms.indexOf(left.arm) - arms.indexOf(right.arm) || position(left.case) - position(right.case));
 }
 
 const count = (value: number) => Math.round(value).toLocaleString("en-US");
@@ -128,6 +135,25 @@ const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ")
 
 /** One gate of the plan: its figure for a model, the bar, and whether it is met. */
 export type Gate = { name: string; figure: string; bar: string; met: boolean | null };
+
+/**
+ * What the report counts apart: a model's runs of one arm. `name` is the model, with the arm when
+ * the results hold more than one ("gemini-x (units off: all)").
+ */
+type Group = { model: string; arm: string; name: string; runs: CaseRun[] };
+
+/** The groups of these runs: by model, then by arm in the order they first appear (F51). */
+function groupsOf(runs: CaseRun[]): Group[] {
+  const arms = armsIn(runs);
+  const several = arms.length > 1;
+  const models = [...new Set(runs.map((run) => run.model))].sort((left, right) => left.localeCompare(right));
+  return models.flatMap((model) =>
+    arms.flatMap((arm) => {
+      const own = runs.filter((run) => run.model === model && armOf(run) === arm);
+      return own.length ? [{ model, arm, name: several && arm ? `${model} (${arm})` : model, runs: own }] : [];
+    }),
+  );
+}
 
 /** The questions of these runs that were asked. */
 const askedIn = (runs: CaseRun[]) => runs.flatMap((run) => run.questions.filter((question) => !question.error?.startsWith("not asked")).map((question) => ({ run, question })));
@@ -174,7 +200,10 @@ export function gatesOf(runs: CaseRun[], lost: LostFact[] = []): Gate[] {
  */
 export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[]): string {
   const summaries = summarize(results.runs, cases.map((one) => one.id));
-  const models = [...new Set(summaries.map((one) => one.model))];
+  const groups = groupsOf(results.runs);
+  const summariesOf = (group: Group) => summaries.filter((one) => one.model === group.model && one.arm === group.arm);
+  const lostOf = (group: Group) => (lost ?? []).filter((fact) => fact.model === group.model && (fact.arm ?? "") === group.arm);
+  const nameOf = (model: string, arm = "") => groups.find((group) => group.model === model && group.arm === arm)?.name ?? model;
   const lines: string[] = [`# ${results.title}`, "", ...results.notes.map((note) => `${note}`), ""];
   // The prompt units turned off (0.99.16), when a run says: one line per set, so that arms do not mix unseen.
   const arms = new Map<string, number>();
@@ -183,37 +212,37 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
   lines.push("## Totals", "");
   lines.push("| Model | Runs of each case | Cases passed in every run | Questions | Requests | Requests per question (median) | Input tokens | Cached share | Median latency of a question | Ceiling reached | Citations checked per answer |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-  for (const model of models) {
-    const own = summaries.filter((one) => one.model === model);
-    const runs = results.runs.filter((run) => run.model === model);
+  for (const group of groups) {
+    const own = summariesOf(group);
+    const runs = group.runs;
     const questions = askedIn(runs).map(({ question }) => question);
     const input = sum(questions.map((question) => question.inputTokens));
     const checked = questions.filter((question) => question.citations !== null);
     const k = [...new Set(own.map((one) => one.runs))].join(", ");
-    lines.push(`| ${model} | ${k} | ${own.filter((one) => one.passAll).length} of ${own.length} | ${questions.length} | ${count(sum(questions.map((question) => question.requests)))} | ${median(questions.map((question) => question.requests))} | ${count(input)} | ${percent(input ? sum(questions.map((question) => question.cachedInputTokens)) / input : 0)} | ${seconds(median(questions.map((question) => question.ms)))} | ${questions.filter((question) => question.ceilingReached).length} | ${checked.length ? mean(checked.map((question) => question.citations!.checked)).toFixed(1) : "not checked yet"} |`);
+    lines.push(`| ${group.name} | ${k} | ${own.filter((one) => one.passAll).length} of ${own.length} | ${questions.length} | ${count(sum(questions.map((question) => question.requests)))} | ${median(questions.map((question) => question.requests))} | ${count(input)} | ${percent(input ? sum(questions.map((question) => question.cachedInputTokens)) / input : 0)} | ${seconds(median(questions.map((question) => question.ms)))} | ${questions.filter((question) => question.ceilingReached).length} | ${checked.length ? mean(checked.map((question) => question.citations!.checked)).toFixed(1) : "not checked yet"} |`);
   }
-  lines.push("", "## Gates", "", "The gates of the plan, figured for each model. A gate with nothing to figure yet says so.", "");
-  lines.push(`| Gate | Bar | ${models.join(" | ")} |`);
-  lines.push(`| --- | --- | ${models.map(() => "---").join(" | ")} |`);
-  const gates = models.map((model) => gatesOf(results.runs.filter((run) => run.model === model), (lost ?? []).filter((fact) => fact.model === model)));
+  lines.push("", "## Gates", "", "The gates of the plan, figured for each model (and each arm, when the results hold several). A gate with nothing to figure yet says so.", "");
+  lines.push(`| Gate | Bar | ${groups.map((group) => group.name).join(" | ")} |`);
+  lines.push(`| --- | --- | ${groups.map(() => "---").join(" | ")} |`);
+  const gates = groups.map((group) => gatesOf(group.runs, lostOf(group)));
   for (const [index, gate] of (gates[0] ?? []).entries()) {
     if (gate.name === "Facts lost against the baseline" && !lost) continue;
     lines.push(`| ${gate.name} | ${gate.bar} | ${gates.map((own) => `${own[index]!.figure}${own[index]!.met === false ? " ✗" : ""}`).join(" | ")} |`);
   }
   if (lost?.length) {
     lines.push("", "### Facts lost against the baseline", "");
-    for (const fact of lost) lines.push(`- **${fact.model}/${fact.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${fact.of} runs${fact.detail ? ` (${cell(fact.detail)})` : ""}.`);
+    for (const fact of lost) lines.push(`- **${nameOf(fact.model, fact.arm)}/${fact.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${fact.of} runs${fact.detail ? ` (${cell(fact.detail)})` : ""}.`);
   }
-  for (const model of models) {
-    lines.push("", `## ${model}`, "");
+  for (const group of groups) {
+    lines.push("", `## ${group.name}`, "");
     lines.push("| Case | Language | Kinds | Passed | Requests per question (mean, median) | Answered in one request | Reads per question | Whole reads | Input tokens per question | Cached share | Median latency | Ceiling reached | Citations per answer | Answers with no citation |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-    for (const one of summaries.filter((summary) => summary.model === model)) {
+    for (const one of summariesOf(group)) {
       lines.push(`| ${one.case} | ${one.language} | ${one.kinds.join(", ")} | ${one.passes} of ${one.runs}${one.passAll ? "" : " ✗"} | ${one.requestsPerQuestion.toFixed(1)}, ${one.medianRequests} | ${percent(one.oneRequestShare)} | ${one.readsPerQuestion.toFixed(1)} | ${one.wholeReads} | ${count(one.inputTokensPerQuestion)} | ${percent(one.cachedShare)} | ${seconds(one.medianMs)} | ${one.ceilingReached} | ${one.citationsPerAnswer === null ? "not checked yet" : one.citationsPerAnswer.toFixed(1)} | ${one.noCitationShare === null ? "not checked yet" : percent(one.noCitationShare)} |`);
     }
-    const failing = summaries.filter((summary) => summary.model === model && (summary.failed.length || summary.errors.length));
+    const failing = summariesOf(group).filter((summary) => summary.failed.length || summary.errors.length);
     if (failing.length) {
-      lines.push("", `### What failed on ${model}`, "");
+      lines.push("", `### What failed on ${group.name}`, "");
       for (const one of failing) {
         for (const fact of one.failed) {
           lines.push(`- **${one.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${one.runs} runs${fact.detail ? ` (${cell(fact.detail)})` : ""}.${fact.excerpt ? ` The answer began: “${cell(fact.excerpt.slice(0, 200))}”` : ""}`);
@@ -222,7 +251,7 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
       }
     }
   }
-  lines.push(...citationSections(results.runs, models));
+  lines.push(...citationSections(results.runs, groups));
   const known = cases.filter((one) => one.failsOn090);
   if (known.length) {
     lines.push("", "## Why cases fail on 0.9.0", "");
@@ -237,32 +266,22 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
 }
 
 /**
- * A run of the control arm of the live A/B: every unit off (0.99.16). A run of 0.99.16 names only
- * its own units (u1-u7); one of 0.99.17 is the control when it has those of 0.99.17 off too.
- */
-const isControl = (run: CaseRun) => {
-  if (run.unitsOff === undefined || !UNIT_NAMES_0_99_16.every((unit) => run.unitsOff!.includes(unit))) return false;
-  const later = UNIT_NAMES.filter((unit) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(unit));
-  const named = later.filter((unit) => run.unitsOff!.includes(unit));
-  return named.length === 0 || named.length === later.length;
-};
-
-/**
  * The sections of 0.99.16's citation scoring (CIT-16), when some run has it: per model, where the
  * citations went and the coverage; the facts on what the model wrote that fail (rows and claims,
  * reported apart from the gate); the facts whose verdict differs on the answer kept with its
- * citations (one release); and the phase-2 gates against the control arm when the results hold one.
+ * citations (one release); and the phase-2 gates against the control arm when the results hold one:
+ * each other arm against the control of its own forced-closing setting, every unit on first (F51).
  */
-function citationSections(runs: CaseRun[], models: string[]): string[] {
+function citationSections(runs: CaseRun[], groups: Group[]): string[] {
   const lines: string[] = [];
   const scored = runs.some((run) => run.questions.some((question) => question.score));
   if (scored) {
     lines.push("", "## Citations", "", "Every citation the model wrote: each chip by its status, and each left in the text. A right chip covers a place a fact names; a wrong one opens a row a `rows` fact does not allow. Counted over every run.", "");
     lines.push("| Model | Answers | Citing | With a valid chip | Harmful line talk | Wrong workbook rows | Chips | Right | Wrong | Ambiguous | Unresolved | Left in text | Removed but needed | Coverage |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-    for (const model of models) {
-      const counts = countCitations(askedIn(runs.filter((run) => run.model === model)).map(({ question }) => question.score));
-      lines.push(`| ${model} | ${counts.answers} | ${counts.citing} | ${counts.validChip} | ${counts.harmful} | ${counts.wrongWorkbookRows} | ${counts.chips} | ${counts.right} | ${counts.wrong} | ${counts.ambiguous} | ${counts.unresolved} | ${counts.leftInText} | ${counts.removedButNeeded} | ${counts.coverage.withChip} of ${counts.coverage.sentences} |`);
+    for (const group of groups) {
+      const counts = countCitations(askedIn(group.runs).map(({ question }) => question.score));
+      lines.push(`| ${group.name} | ${counts.answers} | ${counts.citing} | ${counts.validChip} | ${counts.harmful} | ${counts.wrongWorkbookRows} | ${counts.chips} | ${counts.right} | ${counts.wrong} | ${counts.ambiguous} | ${counts.unresolved} | ${counts.leftInText} | ${counts.removedButNeeded} | ${counts.coverage.withChip} of ${counts.coverage.sentences} |`);
     }
   }
   const believed = askedIn(runs).filter(({ question }) => question.modelPassed === false);
@@ -278,14 +297,21 @@ function citationSections(runs: CaseRun[], models: string[]): string[] {
     lines.push("", "## Facts kept with citations", "", "Facts whose verdict on the answer with its citations (`modelText`, the keep mode) differs from the one on the text shown. Reported for one release (decision 84).", "");
     for (const { run, question, fact, shown } of differ) lines.push(`- **${run.model}/${run.case}** run ${run.run}, question ${question.turn}: ${cell(fact.fact)}: ${shown.status} shown, ${fact.status} kept.`);
   }
-  const control = runs.filter(isControl);
-  const treatment = runs.filter((run) => run.unitsOff !== undefined && !isControl(run));
-  if (control.length && treatment.length) {
-    lines.push("", "## Phase 2 gates against the control arm", "", "Counts per model over every run (decision 86): the control arm has every unit off.", "");
+  // Each arm with units on, against the control (every unit off) of its model and forced closing.
+  const closingOf = (group: Group) => group.runs[0]!.closeAfter;
+  const pairs = groups.flatMap((group) => {
+    if (group.runs[0]!.unitsOff === undefined || isControl(group.runs[0]!)) return [];
+    const control = groups.find((other) => other.model === group.model && isControl(other.runs[0]!) && closingOf(other) === closingOf(group));
+    return control ? [{ control, treatment: group }] : [];
+  });
+  const allOn = (group: Group) => (group.runs[0]!.unitsOff!.length === 0 ? 0 : 1);
+  pairs.sort((left, right) => groups.indexOf(left.control) - groups.indexOf(right.control) || allOn(left.treatment) - allOn(right.treatment) || groups.indexOf(left.treatment) - groups.indexOf(right.treatment));
+  if (pairs.length) {
+    lines.push("", "## Phase 2 gates against the control arm", "", "Counts per model and arm over every run of the arm (decision 86): the control arm has every unit off, and each arm is compared with the control of its own forced-closing setting.", "");
     lines.push("| Model | Gate | Control | Treatment | Bar | Met |", "| --- | --- | --- | --- | --- | --- |");
-    for (const model of models) {
-      for (const gate of phase2Gates(control.filter((run) => run.model === model), treatment.filter((run) => run.model === model))) {
-        lines.push(`| ${model} | ${gate.name} | ${cell(gate.control)} | ${cell(gate.treatment)} | ${gate.bar} | ${gate.met === null ? "—" : gate.met ? "yes" : "no ✗"} |`);
+    for (const { control, treatment } of pairs) {
+      for (const gate of phase2Gates(control.runs, treatment.runs)) {
+        lines.push(`| ${treatment.name} | ${gate.name} | ${cell(gate.control)} | ${cell(gate.treatment)} | ${gate.bar} | ${gate.met === null ? "—" : gate.met ? "yes" : "no ✗"} |`);
       }
     }
   }

@@ -64,15 +64,23 @@ export function cardContext(meta: DocumentMeta, parts: CardParts, units: Units, 
   };
 }
 
-const shown = (value: unknown): string => {
-  try {
-    const text = JSON.stringify(value);
-    if (text !== undefined) return text.length > 80 ? `${text.slice(0, 80)}…` : text;
-  } catch {
-    // A value JSON cannot write: its type.
-  }
-  return typeof value;
-};
+/**
+ * What a hook returned, as an error about it says: its type, the length of a string or an array,
+ * the keys of an object that are names, and never a value: what a hook returns is often text of the
+ * document, and the error reaches `run.error` and the browser whatever `eventResults` says
+ * (principle 9). Since 0.99.16's review; before, the first 80 characters of its JSON.
+ */
+export function describedVerdict(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "string") return `a string of ${value.length} characters`;
+  if (Array.isArray(value)) return `an array of ${value.length} items`;
+  if (typeof value !== "object") return typeof value;
+  const keys = Object.keys(value);
+  const named = keys.filter((key) => /^[A-Za-z_$][\w$]{0,39}$/.test(key)).slice(0, 8);
+  if (named.length === 0) return keys.length === 0 ? "an empty object" : `an object with ${keys.length} keys`;
+  const more = keys.length - named.length;
+  return `an object with the ${keys.length === 1 ? "key" : "keys"} ${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
 
 /**
  * What a card hook returned, checked as `onToolResult`'s verdict is: undefined, `{ result }` with
@@ -90,7 +98,30 @@ export function checkedCardVerdict(verdict: unknown): ToolResultVerdict | undefi
       if (typeof reject === "string") return { reject };
     }
   }
-  throw new TypeError(`The card hook (onCard, or onToolResult in its place) returned ${shown(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+  throw new TypeError(`The card hook (onCard, or onToolResult in its place) returned ${describedVerdict(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+}
+
+/**
+ * `hook`, called once per card per question (docs/security.md): a card planned again, for a
+ * document of `onMissingDocuments`' retry or replace, or for a question planned again for a smaller
+ * window, is given the verdict its hook gave the first time, when its parts are the same. `verdicts`
+ * lives as long as the question. Since 0.99.16's review: each plan called the hook again.
+ */
+export function oncePerCard(hook: CardHook, verdicts: Map<string, Promise<ToolResultVerdict | undefined>>): CardHook {
+  return (context) => {
+    let key: string;
+    try {
+      key = JSON.stringify([context.documentId, context.result]);
+    } catch {
+      return hook(context);
+    }
+    let verdict = verdicts.get(key);
+    if (!verdict) {
+      verdict = Promise.resolve().then(() => hook(context));
+      verdicts.set(key, verdict);
+    }
+    return verdict;
+  };
 }
 
 /** `onCard` checked: undefined, null or a function, else a TypeError. */

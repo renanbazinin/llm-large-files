@@ -7,7 +7,7 @@
 // and a read can name a sheet and rows (`sheet`, `start_row`, `end_row`), which win over
 // `start_line` and `end_line`. They are declared only when a workbook is in the question.
 import { DocumentTextError } from "./errors.js";
-import { partialEndNote } from "./partial-read.js";
+import { partialEndNote, partialSheets, partialSummary } from "./partial-read.js";
 import { CONTINUED_NOTE, pageLabelsOf, piecesIn, placeOfStart } from "./result-places.js";
 import { numberLines, scanSource, type DocumentSource } from "./search.js";
 import { chooseSheet } from "./table-rows.js";
@@ -128,12 +128,14 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
   const found = withRows.filter((sheet) => sheet.asked !== undefined);
   // With u2 on, the model sees rows and no lines: the error names rows only, and how to read them.
   if (rows) {
+    // A workbook read in part (TXT-6): a row no sheet read has may be among those not read (review F14 of 0.99.16).
+    const summary = partialSummary(document.meta);
     const where = found.length === 0
-      ? `No sheet has a Row ${start}.`
+      ? summary ? `No sheet read has a Row ${start}.` : `No sheet has a Row ${start}.`
       : `Row ${start} is in ${found.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}`).join(", and in ")}${found.length > MOST_SHEETS_NAMED ? `, and in ${found.length - MOST_SHEETS_NAMED} more sheets` : ""}.`;
     const ranges = withRows.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}, ${span("row", ...sheet.rows!)}`).join("; ");
     const more = withRows.length > MOST_SHEETS_NAMED ? `; and ${withRows.length - MOST_SHEETS_NAMED} more sheets` : "";
-    return new DocumentTextError(`${refusal} To read a workbook's rows, give sheet and start_row. ${where} Its sheets: ${ranges}${more}.`, refusal);
+    return new DocumentTextError(`${refusal} To read a workbook's rows, give sheet and start_row. ${where} Its sheets: ${ranges}${more}.${summary ? ` ${summary}` : ""}`, refusal);
   }
   const where = found.length === 0
     ? `no sheet has a Row ${start}.`
@@ -285,6 +287,15 @@ async function rowsRange(document: DocumentSource, args: Record<string, unknown>
   }
   let start = chosen.heading;
   if (startRow !== undefined) {
+    // A sheet of a workbook read in part (TXT-6): the rows past those kept were not read, which the
+    // error says (review F14 of 0.99.16). Sheets are numbered from 1 in the order of their headings.
+    const notRead = partialSheets(document.meta)?.some((entry) => entry.sheet === sheets.indexOf(chosen) + 1);
+    if (chosen.from === undefined && notRead) {
+      const summary = partialSummary(document.meta)!;
+      throw chosen.rows
+        ? new DocumentTextError(`start_row ${startRow} is past the last row read of sheet ${JSON.stringify(chosen.name)}, whose rows read are ${chosen.rows[0] === chosen.rows[1] ? chosen.rows[0] : `${chosen.rows[0]}–${chosen.rows[1]}`}. ${summary} Tell the user that row was not read.`, `start_row ${startRow} is past the last row read of the sheet, as the file was read in part.`)
+        : new DocumentTextError(`Sheet ${JSON.stringify(chosen.name)} was not read. ${summary} Tell the user it was not read.`, "The sheet was not read, as the file was read in part.");
+    }
     if (chosen.from === undefined) {
       throw chosen.rows
         ? new DocumentTextError(`start_row ${startRow} is past the last row of sheet ${JSON.stringify(chosen.name)}, whose rows are ${chosen.rows[0] === chosen.rows[1] ? chosen.rows[0] : `${chosen.rows[0]}–${chosen.rows[1]}`}.`, `start_row ${startRow} is past the last row of the sheet.`)
@@ -401,6 +412,25 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
       body = bodyOf(to);
     }
   }
+  // A read by rows that stops inside a row split at 2,000 characters (review F13 of 0.99.16): it
+  // stops before that row instead, so that next_start_row shows all of it; a row that starts the
+  // read and does not fit alone is said to go on, with the line its rest starts at.
+  let goesOn: { row: number; line: number } | undefined;
+  if (byRows && to < sheetEnd) {
+    const splits = piecesOf(document.meta);
+    const textOf = async (line: number) => (line - start < read.length ? read[line - start]! : (await document.readLines(line, line))[0] ?? "");
+    if (isPiece(to + 1, await textOf(to + 1), splits)) {
+      let rowStart = to;
+      while (rowStart > start && isPiece(rowStart, read[rowStart - start]!, splits)) rowStart--;
+      if (rowStart > start) {
+        to = rowStart - 1;
+        body = bodyOf(to);
+      } else {
+        const row = /^Row (\d+)(?: \(hidden\))?: /.exec(read[rowStart - start]!);
+        if (row) goesOn = { row: Number(row[1]), line: to + 1 };
+      }
+    }
+  }
   const pages = tool.viewable.has(document.meta.id) || (u3 && document.meta.format === "pdf") ? document.pagesOfLines(start, to) : undefined;
   const labels = u3 ? pageLabelsOf(document.meta, pages) : undefined;
   const pieces = splitPieces.filter((line) => line <= to);
@@ -419,7 +449,11 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
     // One line longer than the room: its text was cut, so the lines are not all shown.
     ...(cut ? { text_cut: true } : {}),
     ...(to < total
-      ? { next_start_line: to + 1, ...(nextRow !== undefined ? { next_start_row: nextRow } : byRows && to >= sheetEnd ? { note: "End of the sheet." } : {}) }
+      ? {
+        next_start_line: to + 1,
+        ...(nextRow !== undefined ? { next_start_row: nextRow } : byRows && to >= sheetEnd ? { note: "End of the sheet." } : {}),
+        ...(goesOn ? { row_note: `Row ${goesOn.row} goes on past what is shown, as it is longer than one read: read the rest of it with start_line ${goesOn.line}.` } : {}),
+      }
       : { note: partialEndNote(document.meta) ?? "End of file." }),
     // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
     ...olderNote(document.meta),

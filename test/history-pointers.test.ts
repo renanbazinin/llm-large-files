@@ -1,25 +1,28 @@
 // The pointer rule of askWithFiles (`unpoint`), moved to src/history.ts in 0.99.17 with no change of
 // a byte, so that boundHistory (E1) can apply the same rule: a pointer ("already shown above") whose
 // result is no longer shown in full becomes a "Not run then" stand-in. `oldUnpoint` below is the
-// inline function of the 0.99.16 build (src/ask.ts at f906430), copied as it was, with its closure
-// (messages, canPoint, asked, rawOwner) made parameters; the new one must give the same messages on
-// every conversation.
+// inline function of the reviewed 0.99.16 (src/ask.ts at 24e825d: keys and pointers with the
+// question's units, review F34/F39), copied as it was, with its closure (messages, canPoint, asked,
+// rawOwner, units) made parameters; the new one must give the same messages on every conversation
+// and every set of units. (0.99.17's own change, a read that counts from the end keyed by the lines
+// it reads (E26), is apart: these conversations have no negative lines.)
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage, type ToolResult } from "llm-large-files";
 import { fakeModel, says } from "llm-large-files/testing";
 import { POINTER_DROPPED_NOTE, pointerTo, unpointed } from "../src/history.js";
 import type { ModelAdapter, ModelMessage, ModelToolRound, ToolAnswer } from "../src/model.js";
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "../src/tools.js";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, UNIT_NAMES, type Units } from "../src/units.js";
 
 const isRound = (message: ModelMessage): message is ModelToolRound => message.role === "tools";
 
-/** 0.99.16's `pointerTo` (src/ask.ts), as it was. */
-function oldPointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
+/** 0.99.16's `pointerTo` (src/ask.ts at 24e825d), as it was. */
+function oldPointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored: boolean, units: Units): ToolResult | undefined {
+  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored, units);
 }
 
-/** 0.99.16's `unpoint` (src/ask.ts), as it was: it writes the rounds it changes into `messages`. */
-function oldUnpoint(messages: ModelMessage[], canPoint: boolean, asked: number, rawOwner: WeakMap<ModelToolRound, ModelAdapter>): void {
+/** 0.99.16's `unpoint` (src/ask.ts at 24e825d), as it was: it writes the rounds it changes into `messages`. */
+function oldUnpoint(messages: ModelMessage[], canPoint: boolean, asked: number, rawOwner: WeakMap<ModelToolRound, ModelAdapter>, units: Units): void {
   const pointerTo = oldPointerTo;
   // What the answers before the one looked at hold, as they are now, found once in one pass:
   // the calls whose result is shown in full, by key, and the reads shown in full, by document,
@@ -37,12 +40,12 @@ function oldUnpoint(messages: ModelMessage[], canPoint: boolean, asked: number, 
     const inRound = new Map<string, ToolAnswer>();
     const answers: ToolAnswer[] = [];
     for (const answer of message.answers) {
-      const key = toolCallKey(answer.call.name, answer.call.args);
+      const key = toolCallKey(answer.call.name, answer.call.args, units);
       let now = answer;
       if (answer.result.already_shown === true) {
         const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
           || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
+            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question, units) !== undefined)));
         if (!held) {
           touched = true;
           now = {
@@ -54,7 +57,7 @@ function oldUnpoint(messages: ModelMessage[], canPoint: boolean, asked: number, 
             },
           };
         }
-      } else if (key !== undefined && pointerTo(answer.call, answer) !== undefined) {
+      } else if (key !== undefined && pointerTo(answer.call, answer, false, units) !== undefined) {
         // A result in full: what a later pointer may point to.
         if (answer.call.name === TOOL_NAMES.read) {
           const reads = shownReads.get(answer.call.args.document_id) ?? [];
@@ -96,7 +99,9 @@ function answerOf(pick: () => number): ToolAnswer {
   const kind = Math.floor(pick() * 12);
   const start = [1, 5, 10, 150, 400][Math.floor(pick() * 5)]!;
   const end = start + [0, 9, 49, 199][Math.floor(pick() * 4)]!;
-  const read = (result: ToolResult): ToolAnswer => ({ call: { id: `c${Math.floor(pick() * 1e6)}`, name: "read_document", args: { document_id: doc, start_line: start, end_line: end } }, result });
+  // Some reads also name a sheet and rows (u2): with u2 off they are read, and keyed, as lines.
+  const rows = pick() < 0.2 ? { sheet: "Sheet1", start_row: start, end_row: end } : {};
+  const read = (result: ToolResult): ToolAnswer => ({ call: { id: `c${Math.floor(pick() * 1e6)}`, name: "read_document", args: { document_id: doc, start_line: start, end_line: end, ...rows } }, result });
   const search = (result: ToolResult): ToolAnswer => ({ call: { name: "search_document", args: { document_id: doc, query: pick() < 0.5 ? "ERROR" : "late fee", mode: "exact" } }, result });
   const overview = (result: ToolResult): ToolAnswer => ({ call: { name: "get_document_overview", args: { document_id: doc } }, result });
   switch (kind) {
@@ -142,8 +147,16 @@ function conversationOf(pick: () => number): ModelMessage[] {
   return messages;
 }
 
+/** The units of a run: every unit on, every unit off, or each unit on or off at random. */
+function unitsOf(pick: () => number): Units {
+  const kind = pick();
+  if (kind < 0.3) return ALL_UNITS_ON;
+  if (kind < 0.6) return ALL_UNITS_OFF;
+  return Object.fromEntries(UNIT_NAMES.map((name) => [name, pick() < 0.5])) as Units;
+}
+
 describe("the pointer rule moved to src/history.ts (0.99.17)", () => {
-  it("gives the messages the inline rule of 0.99.16 gave, on 2,000 conversations, with and without pointers allowed", { timeout: 30_000 }, () => {
+  it("gives the messages the reviewed inline rule of 0.99.16 gave, on 2,000 conversations, with and without pointers allowed, with any units", { timeout: 30_000 }, () => {
     const pick = random(17);
     let changed = 0;
     let kept = 0;
@@ -151,10 +164,13 @@ describe("the pointer rule moved to src/history.ts (0.99.17)", () => {
       const messages = conversationOf(pick);
       const canPoint = pick() < 0.8;
       const asked = Math.floor(pick() * (messages.length + 1));
+      const units = unitsOf(pick);
       const before = JSON.stringify(messages);
       const old = [...messages];
-      oldUnpoint(old, canPoint, asked, new WeakMap());
-      const now = unpointed(messages, canPoint, asked);
+      oldUnpoint(old, canPoint, asked, new WeakMap(), units);
+      const now = unpointed(messages, canPoint, asked, units);
+      // Every unit on is the default, as toolCallKey's.
+      if (units === ALL_UNITS_ON) expect(unpointed(messages, canPoint, asked)).toEqual(now);
       expect(now, `run ${run}`).toEqual(old);
       // Pure: the messages given are not changed, and a round that did not change is the same object.
       expect(JSON.stringify(messages)).toBe(before);
@@ -182,7 +198,8 @@ describe("the pointer rule moved to src/history.ts (0.99.17)", () => {
       const one = answerOf(pick);
       const other = answerOf(pick);
       const stored = pick() < 0.5;
-      expect(pointerTo(one.call, other, stored)).toEqual(oldPointerTo(one.call, other, stored));
+      const units = unitsOf(pick);
+      expect(pointerTo(one.call, other, stored, units)).toEqual(oldPointerTo(one.call, other, stored, units));
     }
   });
 

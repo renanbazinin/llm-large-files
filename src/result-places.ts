@@ -5,9 +5,9 @@
 // lists. Each is given only when it is certain, by the rules of src/locators.ts: never from the
 // line before, a nearby heading or a default. New in 0.99.16.
 import type { AggregateResult } from "./aggregate.js";
-import { KNOWN_TEXT_VERSIONS } from "./locators.js";
+import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS, pageLabelsKnownThrough } from "./locators.js";
 import { scanSource, type DocumentSource } from "./search.js";
-import { locationsOf } from "./search-sections.js";
+import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import type { DocumentMeta } from "./types.js";
 
 /** A workbook row line, as src/locators.ts reads it: "Row 7: |", "Row 7 (hidden): |", the start of a split row too. */
@@ -51,12 +51,17 @@ export function pageLabelOf(meta: DocumentMeta, page: number | undefined): strin
   return found && typeof found[1] === "string" ? found[1] : undefined;
 }
 
-/** The labels of the pages "4" or "3-5", where either end has one: "iv", "iii–v", "ii–3". Undefined when neither has one. */
+/**
+ * The labels of the pages "4" or "3-5", where either end has one: "iv", "iii–v", "ii–3". Undefined
+ * when neither has one, or when an end is past the pages whose labels were kept (`MAX_PAGE_LABELS`):
+ * its label is not known, and is never taken as its number.
+ */
 export function pageLabelsOf(meta: DocumentMeta, pages: string | undefined): string | undefined {
   const range = pages ? /^(\d+)(?:-(\d+))?$/.exec(pages) : null;
   if (!range) return undefined;
   const from = Number(range[1]);
   const to = range[2] === undefined ? from : Number(range[2]);
+  if (Math.max(from, to) > pageLabelsKnownThrough(meta.pageLabels)) return undefined;
   const first = pageLabelOf(meta, from);
   const last = pageLabelOf(meta, to);
   if (first === undefined && last === undefined) return undefined;
@@ -67,7 +72,8 @@ export function pageLabelsOf(meta: DocumentMeta, pages: string | undefined): str
  * The Excel row of each workbook line of `lines`, read from the stored text: a row line's own
  * "Row R:", a piece of a split row the row it continues. A line that is no row, or whose row is not
  * certain (a piece, when the pieces are not recorded; text of a newer extractor), has none.
- * `known` holds the text of lines already in hand (a hit's own), which are then not read again.
+ * `known` holds the text of lines already in hand (a hit's own), which are then not read again,
+ * unless that text does not start with the row (a hit in a long line shows the text around its match).
  */
 export async function workbookRowsOf(document: DocumentSource, lines: readonly number[], known: ReadonlyMap<number, string> = new Map()): Promise<Map<number, number>> {
   const rows = new Map<number, number>();
@@ -84,7 +90,9 @@ export async function workbookRowsOf(document: DocumentSource, lines: readonly n
       const [above] = await document.readLines(line - 1, line - 1);
       if (above !== undefined && ROW_LINE.test(above) && !above.trimEnd().endsWith("|")) continue;
     }
-    const text = known.get(start) ?? (await document.readLines(start, start))[0];
+    // A hit's own text is taken only when it shows the row: a long line's hit text is clipped around the match.
+    const held = known.get(start);
+    const text = held !== undefined && ROW_LINE.test(held) ? held : (await document.readLines(start, start))[0];
     const row = text === undefined ? null : ROW_LINE.exec(text);
     if (row) rows.set(line, Number(row[1]));
   }
@@ -94,7 +102,8 @@ export async function workbookRowsOf(document: DocumentSource, lines: readonly n
 /**
  * The row of each line of `lines` of a CSV file as a spreadsheet counts them (src/locators.ts's
  * rule): a line outside a quoted field starts a row, a blank line too; a quoted line break and the
- * piece of a split line do not. Read in one pass over the file. Empty when no row is certain: the
+ * piece of a split line do not. A quote opens a field only at its start (`csvQuoteAfter`): an inch
+ * mark inside a field opens nothing. Read in one pass over the file. Empty when no row is certain: the
  * file ends inside a quote, its split lines are not recorded, or a newer extractor wrote its text.
  */
 export async function csvRowsOf(document: DocumentSource, lines: readonly number[], signal?: AbortSignal): Promise<Map<number, number>> {
@@ -104,7 +113,8 @@ export async function csvRowsOf(document: DocumentSource, lines: readonly number
   if (meta.format !== "csv" || !knownText(meta) || !splits || lines.length === 0) return rows;
   const wanted = new Set(lines);
   const found = new Map<number, number>();
-  let open = false;
+  const separator = await csvSeparatorOf(document);
+  let state = CSV_LINE_START;
   let row = 0;
   await scanSource(document, (chunk) => {
     const count = chunk.lines.lineCount;
@@ -112,17 +122,16 @@ export async function csvRowsOf(document: DocumentSource, lines: readonly number
       const line = chunk.firstLine + local - 1;
       if (line > document.lineCount) return true;
       const text = chunk.lines.line(local);
-      if (!open && !splits.has(line)) row++;
+      const piece = splits.has(line);
+      if (!state.quoted && !piece) row++;
       // A line inside a record (a quoted line break, a piece) is in the row of the record.
       if (wanted.has(line)) found.set(line, row);
-      let quotes = 0;
-      for (let at = text.indexOf('"'); at !== -1; at = text.indexOf('"', at + 1)) quotes++;
-      if (quotes % 2 === 1) open = !open;
+      state = csvQuoteAfter(text, separator, state.quoted || piece ? state : CSV_LINE_START, splits.has(line + 1));
     }
     return false;
   }, signal);
   // A file that ends inside a quote was not read as a CSV parser reads it: no row is certain.
-  return open ? rows : found;
+  return state.quoted ? rows : found;
 }
 
 /** The fields a read or a keyword passage from line `from` gains: the section it starts in, and the header rows above it of the table it starts in. */

@@ -64,7 +64,7 @@ import {
 import type { AnswerRemark, Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, HistoryOptions, PageImageOptions, PreparedContext, RemarksMode, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
 import { unitsOf, withUnits, type Units } from "./units.js";
 import { needsStandIn, showsRows } from "./workbook-view.js";
-import { cardsRedactedOf, checkedCardHook } from "./card-hook.js";
+import { cardsRedactedOf, checkedCardHook, describedVerdict, oncePerCard } from "./card-hook.js";
 import { wholeReadCost } from "./whole-cost.js";
 import { atStandInSize, BATCH_FROM, BATCH_TO, roomLeft, shrinkOrder } from "./room.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
@@ -526,9 +526,10 @@ export type AskResult = {
  * it is fitted to the room in the request), the document it names, who asks, and a signal that
  * aborts when the question is stopped or fails. New in 0.10.0. Since 0.99.10 also `files`: the files
  * the call hands the model next to its result (the pages of `view_pages`, as a PDF or as images),
- * present when there is at least one.
+ * present when there is at least one. Since 0.99.16 `card: true` on the card of a searched file,
+ * which goes through the hook too (see `CardContext`); absent on a tool call's result.
  */
-export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal };
+export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
 
 /**
  * What `AskOptions.onToolResult` returns: `{ result }` sends that result in place of the tool's,
@@ -568,8 +569,8 @@ const missingFilesLine = (count: number) => (count === 1
   ? "1 of the attached files is no longer available; say so if the question needs it."
   : `${count} of the attached files are no longer available; say so if the question needs them.`);
 
-/** A value as an error quotes it. */
-const shownValue = (value: unknown) => (typeof value === "string" ? JSON.stringify(value) : value === null ? "null" : typeof value);
+/** A value of an option as an error quotes it: a string of up to 40 characters (since 0.99.16's review: whole). */
+const shownValue = (value: unknown) => (typeof value === "string" ? (value.length > 40 ? `${JSON.stringify(value.slice(0, 40)).slice(0, -1)}…"` : JSON.stringify(value)) : value === null ? "null" : typeof value);
 
 /** `onMissingDocuments` checked: a value it cannot be is an error before anything is planned. */
 function checkMissingPolicy(given: unknown): void {
@@ -772,7 +773,8 @@ function checkedVerdict(verdict: unknown): ToolResultVerdict | undefined {
       if (typeof reject === "string") return { reject };
     }
   }
-  throw new TypeError(`onToolResult returned ${shownValue(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+  // Never quoted: a verdict is often text of the document, and the error reaches run.error (principle 9).
+  throw new TypeError(`onToolResult returned ${describedVerdict(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
 }
 
 /** The documents of a question once `onMissingDocuments` had its say. */
@@ -1240,6 +1242,8 @@ type RunState = {
   streamCut?: boolean;
   /** The error the question failed with, and what it had done: for its own `run.error`. */
   failed?: { error: unknown; result: AskResult };
+  /** The verdicts of the card hook, by card: the hook runs once per card per question, also when it is planned again (`oncePerCard`). */
+  cardVerdicts?: Map<string, Promise<ToolResultVerdict | undefined>>;
 };
 
 /** Which model a chat request goes to, and why. */
@@ -1369,7 +1373,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   let stoppedByTime = false;
   // The hook the cards go through (CARD-HOOK, since 0.99.16): onCard, else onToolResult; null for none.
   const givenCardHook = checkedCardHook(options.onCard);
-  const cardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
+  const ownCardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
+  // Once per card per question: a document planned again (onMissingDocuments, a Replan) is not asked about twice.
+  const cardHook = ownCardHook ? oncePerCard(ownCardHook, state.cardVerdicts ??= new Map()) : undefined;
   // The prompt units of 0.99.16 (src/units.ts): an internal option, every unit on unless the evals
   // turn some off. Passed by hand to everything that builds what the model is sent.
   const units = unitsOf(options);
@@ -2228,7 +2234,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       if (pointer.result.already_shown !== true) continue;
       messages.slice(0, index).forEach((message, at) => {
         if (!isRound(message)) return;
-        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked)) used.add(answer.result);
+        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked, units)) used.add(answer.result);
       });
     }
     return used;
@@ -2240,7 +2246,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    * the old ones, with their provider.
    */
   function unpoint(): void {
-    unpointed(messages, canPoint, asked).forEach((message, index) => {
+    unpointed(messages, canPoint, asked, units).forEach((message, index) => {
       const before = messages[index]!;
       if (message === before) return;
       const owner = rawOwner.get(before as ModelToolRound);
@@ -2692,7 +2698,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!isRound(message)) continue;
         // The rounds before `asked` are those of earlier questions, which an older version may have written.
         for (const answer of message.answers) {
-          const pointer = pointerTo(call, answer, at < asked);
+          const pointer = pointerTo(call, answer, at < asked, units);
           if (pointer) return pointer;
         }
       }
@@ -2798,7 +2804,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         // A look at pages returns a file and a few words: the file has its own room, worked out when it runs.
         if (call.name === TOOL_NAMES.view) return { call, label };
         // A read that counts from the end is keyed by the lines it reads (since 0.99.17).
-        const key = toolCallKey(call.name, call.args, metaOf(call.args.document_id)?.lines);
+        const key = toolCallKey(call.name, call.args, units, metaOf(call.args.document_id)?.lines);
         if (key !== undefined && canPoint) {
           const twin = seen.get(key);
           if (twin !== undefined) return { call, label, twinOf: twin, pointer: { already_shown: true, note: `Not run: call ${twin + 1} of this turn is the same call, and its result is next to this one. Use it.` } };

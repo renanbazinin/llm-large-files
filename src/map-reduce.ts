@@ -449,10 +449,24 @@ async function rangesInWords(ranges: Array<[number, number]>, tablesOf: () => Pr
 /** The stored text a read reads again for the places of its parts: as the source tracker's limit. */
 const PLACE_TEXT_BYTES = 16 * 1024 * 1024;
 
+/** The longest place in words a part is named by: a longer one (a sheet's long name) gives none. */
+const PLACE_CHARACTERS = 160;
+
+/** Whether line `line`'s own text starts with a clause number, as `locatorsOfRange` reads a range's end. */
+function lastLineNumbered(tables: LocatorTables, line: number): boolean {
+  const own = locatorsOfRange(tables, line, line).locators[0];
+  return own?.kind === "section" && typeof own.numbering === "string" && own.numbering !== "";
+}
+
 /**
  * Lines `from`-`to` in words ("clauses 93–137", "סעיפים 93–137", "rows 2–40 of sheet Sales"), from
  * the document's locators. Undefined when no unit is certain, or the place would be lines.
  * (B1's places of not-shown ranges may take this over at the merge.)
+ *
+ * A heading is not a unit (review round 1, F25, F26): it is the document's own words, which the
+ * library's `note` and a merge header must not carry, and the parts of a headed file are all under
+ * its title, which tells none from another. A section counts by its clause number only. A place
+ * longer than `PLACE_CHARACTERS`, or with a line break or a quote mark (a sheet's name), gives none.
  */
 function placeInWords(tables: LocatorTables | undefined, from: number, to: number, language: "he" | "en"): string | undefined {
   if (!tables) return undefined;
@@ -461,11 +475,17 @@ function placeInWords(tables: LocatorTables | undefined, from: number, to: numbe
   const words: string[] = [];
   for (const locator of range.locators) {
     if (locator.kind === "document" || locator.kind === "line") return undefined;
+    if (locator.kind === "section" && !(typeof locator.numbering === "string" && locator.numbering)) continue;
+    // A clause number of the first line alone names one clause, not the many a part may hold up to
+    // a body line (review round 2 of 0.99.16, R2-wholeread-2): it counts when the last line has one too.
+    if (locator.kind === "section" && from !== to && !lastLineNumbered(tables, to)) continue;
     const one = locatorInWords(locator, language);
     if (!one) return undefined;
     words.push(one);
   }
-  return words.length ? words.join(", ") : undefined;
+  const place = words.join(", ");
+  if (!place || place.length > PLACE_CHARACTERS || /[\r\n"\u0085\u2028\u2029]/u.test(place)) return undefined;
+  return place;
 }
 
 /** The heading a part's lines are under is sent cut to this many characters. */
@@ -739,8 +759,10 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     return first === last ? `part ${first} of ${parts.length}` : `parts ${first}–${last} of ${parts.length}`;
   };
   type Covered = NoteScope["parts"];
+  /** A workbook or CSV file: a Hebrew "שורה" in its notes names a row of the sheet (F27, F28). */
+  const sheetRows = document.meta.format === "xlsx" || document.meta.format === "csv";
   const converted = async (text: string, covered: Covered): Promise<string> => {
-    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords });
+    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords, ...(sheetRows ? { sheetRows } : {}) });
     countInto(checked, result.checked);
     return result.text;
   };

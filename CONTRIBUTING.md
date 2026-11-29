@@ -283,7 +283,9 @@ recording writes and which wins, else its `unitsOff`; every unit off for a casse
 0.99.16, u8-u13 off for one of 0.99.16: edit `unitsOn` too when you edit `unitsOff` by hand), so
 `npm run eval:replay` checks each cassette against the bytes of its recorded units: while every
 cassette is a 0.99.15 recording, that every unit off sends 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
-changes.
+changes. A results file that holds several arms (runs with other `--units-off` or `--close-after`)
+is reported per arm: totals, gates and lost facts never pool them, and the phase-2 table pairs
+each arm with the control of the same model and closing.
 
 ```bash
 npm run eval:size                          # offline size replay: every unit off against the units on

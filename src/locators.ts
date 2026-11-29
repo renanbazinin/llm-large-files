@@ -10,6 +10,8 @@
 import type { Evidence } from "./evidence.js";
 import type { SourceBasis, SourceLocator } from "./sources.js";
 import type { DocumentFormat, DocumentMeta } from "./types.js";
+import { csvSeparator } from "./table-rows.js";
+import { MAX_PAGE_LABELS } from "./meta-fields.js";
 
 /**
  * The newest version of the extractors' text this file knows, per format (`DocumentMeta.textVersion`).
@@ -120,6 +122,73 @@ export function numberingOf(line: string | undefined): string | undefined {
   return match.slice(1).find((part) => part !== undefined);
 }
 
+/**
+ * The last page whose printed label a PDF's `pageLabels` gives for certain: every page (Infinity)
+ * when the list is shorter than `MAX_PAGE_LABELS`, where a page it leaves out prints its number; the
+ * last page it lists when it holds that many, as the labels past it were not kept. New in 0.99.16.
+ */
+export function pageLabelsKnownThrough(pageLabels: unknown): number {
+  if (!Array.isArray(pageLabels) || pageLabels.length < MAX_PAGE_LABELS) return Infinity;
+  const last = pageLabels.at(-1) as unknown;
+  return Array.isArray(last) && typeof last[0] === "number" ? last[0] : 0;
+}
+
+/**
+ * Where a CSV line leaves its record: inside a quoted field or not, and whether the field it ends in
+ * is blank so far. `pendingQuote`: the piece ended on a quote inside a quoted field, cut at 2,000
+ * characters before the character that tells whether it closes the field or is the first of an
+ * escaped `""`; the next piece settles it.
+ */
+export type CsvQuote = { readonly quoted: boolean; readonly blank: boolean; readonly pendingQuote?: true };
+/** The state at the start of a CSV line outside a quoted field. */
+export const CSV_LINE_START: CsvQuote = Object.freeze({ quoted: false, blank: true });
+
+/**
+ * The state after the CSV text `text`, from `before`, by the rule of the tables' own CSV reader
+ * (`splitCsvLine` in src/table-rows.ts) and of RFC 4180: a quote opens a quoted field only where
+ * the field is still blank; inside one, two quotes are one, and a single quote closes it. A quote
+ * anywhere else (an inch mark: `ruler 12"`) is a character of its field. A line that starts a new
+ * record starts from `CSV_LINE_START`; a quoted line break, or the piece of a line split at 2,000
+ * characters, goes on from the state the line above ended in. `nextIsPiece`: the next stored line
+ * is a piece of this one, so a quote at the very end of `text` inside a quoted field is held
+ * (`pendingQuote`) until that piece's first character says whether it closes the field. New in 0.99.16.
+ */
+export function csvQuoteAfter(text: string, separator: string, before: CsvQuote, nextIsPiece = false): CsvQuote {
+  let { quoted, blank } = before;
+  let at = 0;
+  if (before.pendingQuote) {
+    // The quote that ended the piece above: with this piece's first quote it is an escaped `""`.
+    if (text[0] === '"') {
+      blank = false;
+      at = 1;
+    } else quoted = false;
+  }
+  let pendingQuote = false;
+  for (; at < text.length; at++) {
+    const character = text[at]!;
+    if (quoted) {
+      if (character === '"') {
+        if (text[at + 1] === '"') {
+          blank = false;
+          at++;
+        } else if (at === text.length - 1 && nextIsPiece) pendingQuote = true;
+        else quoted = false;
+      } else if (blank && !/\s/.test(character)) blank = false;
+    } else if (character === '"' && blank) quoted = true;
+    else if (character === separator) blank = true;
+    else if (blank && !/\s/.test(character)) blank = false;
+  }
+  if (pendingQuote) return { quoted, blank, pendingQuote: true };
+  return quoted === before.quoted && blank === before.blank && !before.pendingQuote ? before : { quoted, blank };
+}
+
+/** The first `count` lines of `lines` that hold more than spaces, from which a CSV file's separator is found. */
+function firstFilledLines(lines: readonly string[], count: number): string[] {
+  const filled: string[] = [];
+  for (let i = 0; i < lines.length && filled.length < count; i++) if (lines[i]!.trim()) filled.push(lines[i]!);
+  return filled;
+}
+
 const TIME = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?/;
 /** A time written in the first 120 characters of the line itself. */
 export function timeOf(line: string | undefined): string | undefined {
@@ -153,6 +222,8 @@ export type LocatorTables = {
   pages: number[];
   /** A PDF's printed page labels that differ from the page's number (`DocumentMeta.pageLabels`), by page. */
   pageLabels: ReadonlyMap<number, string> | undefined;
+  /** The last page whose label `pageLabels` is known to give (`pageLabelsKnownThrough`); every page when absent. */
+  pageLabelsThrough?: number;
   records: Array<{ line: number; row: number }>;
   csvReliable: boolean;
   csvReason: string | undefined;
@@ -266,7 +337,10 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
     }
   } else if (format === "pdf") {
     // The labels printed on pages, where they differ from the page's number (decision 72).
-    if (Array.isArray(meta.pageLabels) && meta.pageLabels.length > 0) t.pageLabels = new Map(meta.pageLabels.filter((entry) => Array.isArray(entry) && typeof entry[1] === "string"));
+    if (Array.isArray(meta.pageLabels) && meta.pageLabels.length > 0) {
+      t.pageLabels = new Map(meta.pageLabels.filter((entry) => Array.isArray(entry) && typeof entry[1] === "string"));
+      t.pageLabelsThrough = pageLabelsKnownThrough(meta.pageLabels);
+    }
     if (pageStarts && pageStarts.length) {
       t.pages = Array.from(pageStarts);
       t.basis = "pages";
@@ -276,20 +350,21 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
   } else if (format === "csv") {
     if (lines && t.wrapsKnown) {
       // Excel's rows: one per record; a quoted field may hold line breaks; a blank line is a row.
-      let open = false;
+      // A quote opens a field only at its start: an inch mark inside a field is a character.
+      const separator = csvSeparator(firstFilledLines(lines, 20));
+      let state = CSV_LINE_START;
       let row = 0;
       for (let i = 0; i < lines.length && i < lineCount; i++) {
-        if (!open && !continuation?.has(i + 1)) {
+        const piece = continuation?.has(i + 1) === true;
+        if (!state.quoted && !piece) {
           row++;
           t.records.push({ line: i + 1, row });
         }
-        let quotes = 0;
-        for (const character of lines[i]!) if (character === '"') quotes++;
-        if (quotes % 2 === 1) open = !open;
+        state = csvQuoteAfter(lines[i]!, separator, state.quoted || piece ? state : CSV_LINE_START, continuation?.has(i + 2) === true);
       }
       // A file that ends inside a quote was not read as a CSV parser reads it: no row is certain.
-      t.csvReliable = !open;
-      t.csvReason = open ? "csv_quote_never_closed" : undefined;
+      t.csvReliable = !state.quoted;
+      t.csvReason = state.quoted ? "csv_quote_never_closed" : undefined;
     } else t.csvReason = lines ? "csv_lines_split" : "no_text";
   } else if (format === "docx" || format === "markdown" || format === "html") {
     const found: Array<{ line: number; level: number; title: string }> = [];
@@ -490,11 +565,13 @@ export function locatorsOfRange(t: LocatorTables, from: number, to: number): Ran
       if (first.locator.kind === "document") return { locators: [documentLocator()], reason: first.reason, basis: "none" };
       const a = first.locator as PageLocator;
       const b = last.locator as PageLocator;
+      // An end past the labels known (MAX_PAGE_LABELS) has none for certain: then neither end prints one.
+      const labelled = b.page <= (t.pageLabelsThrough ?? Infinity);
       const locator: PageLocator = {
         kind: "page",
         page: a.page,
-        ...(a.pageLabel !== undefined ? { pageLabel: a.pageLabel } : {}),
-        ...(b.page !== a.page ? { toPage: b.page, ...(b.pageLabel !== undefined ? { toPageLabel: b.pageLabel } : {}) } : {}),
+        ...(labelled && a.pageLabel !== undefined ? { pageLabel: a.pageLabel } : {}),
+        ...(b.page !== a.page ? { toPage: b.page, ...(labelled && b.pageLabel !== undefined ? { toPageLabel: b.pageLabel } : {}) } : {}),
       };
       return { locators: [locator], reason: locator.toPage ? "page_range" : "page_marker", basis: first.basis };
     }
@@ -653,6 +730,23 @@ export type CitationToResolve = {
    */
   sheet?: string;
 };
+
+/** A Hebrew letter: a form word with one is Hebrew ("שורה", "שורות"). */
+const HEBREW_LETTER = /[\u05d0-\u05ea]/u;
+
+/**
+ * The head of a list a citation is a later number of: the nearest citation before it in `group`
+ * written with a form word ("Rows 2" for the "3" of "Rows 2, 3"), or undefined.
+ */
+function listHeadOf(group: readonly CitationToResolve[], citation: CitationToResolve): CitationToResolve | undefined {
+  let index = group.indexOf(citation);
+  if (index < 0) index = group.findIndex((one) => one.from === citation.from && one.to === citation.to && one.written === citation.written);
+  for (let at = index - 1; at >= 0; at--) {
+    const written = group[at]!.written;
+    if (written !== undefined && !/^\s*\d/.test(written)) return group[at];
+  }
+  return undefined;
+}
 
 /** A sheet's name as `sheetIndexOf` compares it: no marks, one space, lower case. */
 const sheetKey = (name: string) => normalized(name).replace(/\s+/g, " ").trim().toLocaleLowerCase();
@@ -1019,8 +1113,10 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
   };
   if (citation.form === "row" && t.format === "xlsx") {
     // "Row N" is Excel's row N; so is a row named with its sheet in no words ("Sales!2", a list's
-    // later number after a sheet).
-    if (english || (writtenSheet !== undefined && citation.written === undefined)) {
+    // later number after a sheet: the "3" of "Costs, Rows 2, 3", F3 of 0.99.16's review). A later
+    // number after a Hebrew head ("Costs, שורות 2, 3") is read by the cells, as its head is.
+    const listed = citation.written !== undefined && /^\s*\d/.test(citation.written);
+    if (english || (writtenSheet !== undefined && (citation.written === undefined || (listed && !HEBREW_LETTER.test(listHeadOf(group, citation)?.written ?? ""))))) {
       const asRows = rowsInSheets(t, citation.from, citation.to).filter((one) => inWrittenSheet(one.locator));
       if (asRows.length === 1) return out({ locators: [asRows[0]!.locator], reason: writtenSheet !== undefined ? "row_in_written_sheet" : "english_row_is_excel_row", basis: "text" });
       if (asRows.length > 1) {

@@ -278,22 +278,60 @@ function firstNotShown(shown: NumberRange[] | "whole", from: number, to: number)
 /** A citation as `checkCitations` reads it, with the documents its name rule gives it. */
 type Attributed = Cited & { ids?: string[] };
 
+/** Before a number of a list: it does not start with "0" ("2024-03", "01/03"), which no line number does. */
+const NOT_ZERO = "(?!0)";
+/** After a number of a list: no part of a date or a time follows ("2024-03-01", "1.3.2024", "15:30"). */
+const NOT_DATE_AFTER = String.raw`(?![-–—־/.:]\d)`;
 /** A form word in the plural, before a list: "lines 96, 106", "Rows 7, 32", "שורות 96, 106, 116". */
 const PLURAL_HEAD = /^(?:[Ll]ines|[Rr]ows|[בלמוהכש]{0,2}שורות)\s/u;
-/** One more number of a list, right after a citation or an earlier number: ", 106", " ו-18", " and 120-122", ", 6 עד 8". A comma with no space after it ("L1,20") ends the list. */
-const LIST_ENTRY = new RegExp(String.raw`^(\s*(?:[,،;&]\s+(?:(?:and|or|ו|או)\s*)?|(?:and|or|או)\s+|ו)[-־]?\s*)${NUMBER}(?:${RANGE_END}${NUMBER})?${EDGE_AFTER}`, "iu");
+/**
+ * One more number of a list, right after a citation or an earlier number: ", 106", " ו-18", " and
+ * 120-122", ", 6 עד 8". A comma with no space after it ("L1,20") ends the list. Sticky (read at
+ * `lastIndex`), and its blanks bounded, so that a long run of blanks after a head is read in linear
+ * time (F43 of 0.99.16's review).
+ */
+const LIST_ENTRY = new RegExp(String.raw`(\s{0,8}(?:[,،;&]\s{1,8}(?:(?:and|or|ו|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו)[-־]?\s{0,8})${NOT_ZERO}${NUMBER}(?:${RANGE_END}${NOT_ZERO}${NUMBER})?${NOT_DATE_AFTER}${EDGE_AFTER}`, "iuy");
+/** What joins a sheet to the citation written before it: "Row 2 in Costs", "Row 2 of the sheet Costs", "שורה 2 בגיליון Costs", "שורה 2 ב-Costs". */
+const SHEET_JOINED = /^\s{0,8}(?:(?:in|of|on|at|from)\s{1,8}(?:the\s{1,8})?(?:(?:sheet|tab)\s{1,8})?|[במ]?(?:גיליון|גליון|לשונית)\s{1,8}|ב[-־]?\s{0,8})$/iu;
+/** "וכו׳", "וכו'" or "וכו" as a word of its own, as the hider reads it: not the start of "וכולל" or "וכולם" (round 3 of F4). */
+const HE_ETC = String.raw`וכו${EDGE_AFTER}`;
+/**
+ * The blanks after a list's entry, then what ends the list: a closing bracket, a sentence's "." and
+ * the bracket ("(x L1203, 1209.)", round 3 of F4), "…" or "...", or the end of the text.
+ */
+const LIST_CLOSE = /\s{0,8}(?:\.?\s{0,8}[)\]】）］]|…|\.{2,}|$)/uy;
+/**
+ * The blanks after a list's entry, then a separator and what follows it: another number, or "etc."
+ * ("וכו׳" too: its "ו" is not taken for "and"). The first group holds "," or ":", after which the
+ * hider takes an entry before any words; ";", "&" and the words for "and" go on to more citations only.
+ */
+const LIST_GOES_ON = new RegExp(String.raw`\s{0,8}(?:(?:([,،:])|[;&])\s{0,8}(?:(?:and|or|ו(?!כו${EDGE_AFTER})|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו(?!כו${EDGE_AFTER}))[-־]?\s{0,8}(?:(\d)|(etc\b|${HE_ETC}))?`, "iuy");
+/** The blanks after a list's entry, then "etc." or "וכו׳" with no separator before it: the list ends well. */
+const LIST_ETC = new RegExp(String.raw`\s{0,8}(?:etc\b|${HE_ETC})`, "iuy");
+/** Quotes, backticks and emphasis that may stand before a file name or a citation after a separator. */
+const LIST_MARKS = /[\x60"'״׳“”‘’*_]{0,4}/uy;
 
 /**
  * The later numbers of a list that starts with `head` ("שורות 96, 106, 116", "lines 96, 106 and
  * 120", "(L96, 106)"), each a citation of its own with the head's form: only after a form word in
- * the plural, or inside parentheses. A bare "L4, 9 people" in prose is no list. New in 0.99.16.
+ * the plural, or inside parentheses. A bare "L4, 9 people" in prose is no list. Without a plural
+ * head, an entry counts only when "," or ":", the closing bracket, "…", another number,
+ * "etc.", another citation or a file name (`startsHere`) follows it: "(x L1203, 3 times)" holds no
+ * list, "(x L1203, 1209, 2 times)" holds 1209, as the hider reads them. A part of a date or a time,
+ * or a number written with a leading zero, is no entry, after a plural head too: "(x L1203,
+ * 2024-03-01)", "(x lines 1203-1204, 2024-03-01)" and "(x L1203, 2024-03)" hold no list (F4, F9 of
+ * 0.99.16's review, and its round 2). New in 0.99.16.
  */
-function listAfter(read: string, head: Cited, inParentheses: boolean): Cited[] {
-  if (!inParentheses && !PLURAL_HEAD.test(head.written ?? "")) return [];
+function listAfter(read: string, head: Cited, inParentheses: boolean, startsHere: (at: number) => boolean = () => false): Cited[] {
+  const plural = PLURAL_HEAD.test(head.written ?? "");
+  if (!inParentheses && !plural) return [];
   const out: Cited[] = [];
+  // Without a plural head: the entries up to the last one after which the list ends well.
+  let good = 0;
   let at = head.end;
   for (let guard = 0; guard < 200; guard++) {
-    const match = LIST_ENTRY.exec(read.slice(at));
+    LIST_ENTRY.lastIndex = at;
+    const match = LIST_ENTRY.exec(read);
     if (!match) break;
     const first = numberOf(match[2]!);
     const second = match[3] === undefined ? first : numberOf(match[3]);
@@ -302,8 +340,36 @@ function listAfter(read: string, head: Cited, inParentheses: boolean): Cited[] {
     if (first < 1 || second < 1) break;
     out.push({ start, end, from: Math.min(first, second), to: Math.max(first, second), form: head.form, bare: head.bare, kind: head.kind, written: read.slice(start, end) });
     at = end;
+    if (plural) continue;
+    LIST_CLOSE.lastIndex = end;
+    if (LIST_CLOSE.test(read)) {
+      good = out.length;
+      continue;
+    }
+    LIST_ETC.lastIndex = end;
+    if (LIST_ETC.test(read)) {
+      good = out.length;
+      break;
+    }
+    LIST_GOES_ON.lastIndex = end;
+    const on = LIST_GOES_ON.exec(read);
+    // A word right after it ("3 times", "12 months"): no entry, and the list ends before it.
+    if (!on || on[0].length === 0) break;
+    // Before "," or ":" (", errors", ": errors", ", 2 times"), as the hider reads it, or before
+    // another number, it is an entry; before ";", "&" or a word for "and" ("1209 and more", "1209;
+    // see x"), only when "etc.", a citation or a file name follows (round 2 of F4).
+    if (on[1] !== undefined || on[2] !== undefined) {
+      good = out.length;
+      if (on[2] !== undefined) continue;
+      break;
+    }
+    const after = end + on[0].length;
+    LIST_MARKS.lastIndex = after;
+    const marks = LIST_MARKS.exec(read)?.[0].length ?? 0;
+    if (on[3] !== undefined || startsHere(after + marks)) good = out.length;
+    break;
   }
-  return out;
+  return plural ? out : out.slice(0, good);
 }
 
 /**
@@ -330,7 +396,12 @@ function attributed(read: string, nameById: Map<string, string>): Attributed[] {
     found.push(ids ? { ...one, ids } : one);
     // The later numbers of a list, up to the next citation, none in a file name (0.99.16).
     const next = all[index + 1]?.start ?? Infinity;
-    for (const entry of listAfter(read, one, around !== undefined)) {
+    const startsHere = (at: number) => {
+      if (at === next || named.some((name) => name.from === at || name.start === at)) return true;
+      FILE_NAME_AT.lastIndex = at;
+      return FILE_NAME_AT.test(read);
+    };
+    for (const entry of listAfter(read, one, around !== undefined, startsHere)) {
       if (entry.end > next) break;
       const inName = named[firstFrom(named, (name) => name.end, entry.start + 1)];
       if (inName && inName.start < entry.end) break;
@@ -447,6 +518,160 @@ export function checkCitations(text: string, evidence: Evidence[], names: Record
 const MOST_SHEET_NAMES = 1_000;
 /** "Sheet 2", "גיליון 2", "בגיליון 2": a sheet by its number. */
 const SHEET_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?:[בלמוהכש]{0,2}(גיליון|גליון)|(sheet))\s*(\d{1,5})${EDGE_AFTER}`, "giu");
+/** A letter, a digit or "_": what an edge of a word is not. */
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+/** Whether the character at `at` of `text` (a whole code point) is a letter, a digit or "_". */
+function wordCharAt(text: string, at: number): boolean {
+  const code = text.codePointAt(at);
+  return code !== undefined && WORD_CHAR.test(String.fromCodePoint(code));
+}
+/** Whether the character before `at` of `text` (a whole code point) is a letter, a digit or "_". */
+function wordCharBefore(text: string, at: number): boolean {
+  if (at <= 0) return false;
+  const low = text.charCodeAt(at - 1);
+  const start = at >= 2 && low >= 0xdc00 && low <= 0xdfff ? at - 2 : at - 1;
+  return wordCharAt(text, start);
+}
+
+/**
+ * The sheet names of a hider's workbooks, found in a text by the word each starts with (or its first
+ * character, for a name that starts with a sign: "€ costs", "💰 cash"), not by one pattern of every
+ * name: a pattern of hundreds of names, run over the held text several times for each character
+ * streamed, made the hider about ten times slower (F6 of 0.99.16's review). Names are compared in
+ * lower case, each at an edge of a word, the longest first, as the pattern did. Names may hold
+ * brackets, commas and signs ("Sales (2024)", "Sales, East"). New in 0.99.16.
+ */
+class SheetNameIndex {
+  /** By the key a name starts with: its lengths, longest first, each with the names of that length in lower case. */
+  private readonly byKey = new Map<string, Array<{ length: number; names: Set<string> }>>();
+  /** Every name in lower case (`toLocaleLowerCase`, as the hold compares), in order, for `hasPrefix`. */
+  private readonly sorted: string[];
+  /** The length of the longest name. */
+  readonly longest: number;
+  /** Whether a name holds a list separator (",", ";"): a hold must not take it for the end of an entry. */
+  readonly separators: boolean;
+
+  constructor(names: Iterable<string>) {
+    const all = [...names];
+    for (const name of all) {
+      const key = SheetNameIndex.keyAt(name, 0);
+      if (!key) continue;
+      const lengths = this.byKey.get(key) ?? [];
+      let entry = lengths.find((one) => one.length === name.length);
+      if (!entry) {
+        entry = { length: name.length, names: new Set() };
+        lengths.push(entry);
+        lengths.sort((left, right) => right.length - left.length);
+      }
+      entry.names.add(name.toLowerCase());
+      this.byKey.set(key, lengths);
+    }
+    this.sorted = all.map((name) => name.toLocaleLowerCase()).sort();
+    this.longest = all.reduce((most, name) => Math.max(most, name.length), 0);
+    this.separators = all.some((name) => /[,;]/.test(name));
+  }
+
+  /** The key of a name that starts at `at` of `text`: the word there in lower case, or the one character there when it is no letter, digit or "_". */
+  private static keyAt(text: string, at: number): string {
+    const code = text.codePointAt(at);
+    if (code === undefined) return "";
+    if (!WORD_CHAR.test(String.fromCodePoint(code))) return String.fromCodePoint(code).toLowerCase();
+    let end = at;
+    while (end < text.length && wordCharAt(text, end)) end += (text.codePointAt(end)! > 0xffff ? 2 : 1);
+    return text.slice(at, end).toLowerCase();
+  }
+
+  /** The lengths of the names written at `at` of `text` (no edge checked), longest first. */
+  namesAt(text: string, at: number): number[] {
+    const lengths = this.byKey.get(SheetNameIndex.keyAt(text, at));
+    if (!lengths) return [];
+    const found: number[] = [];
+    for (const { length, names } of lengths) if (at + length <= text.length && names.has(text.slice(at, at + length).toLowerCase())) found.push(length);
+    return found;
+  }
+
+  /** The names written in `text`, apart and in order, each at the edges of words, the longest first at each place. */
+  find(text: string): Array<{ start: number; end: number }> {
+    const found: Array<{ start: number; end: number }> = [];
+    for (let at = 0; at < text.length; at++) {
+      if (wordCharBefore(text, at)) continue;
+      const length = this.namesAt(text, at).find((one) => !wordCharAt(text, at + one));
+      if (length === undefined) continue;
+      found.push({ start: at, end: at + length });
+      at += length - 1;
+    }
+    return found;
+  }
+
+  /**
+   * A name with "!" and a row ("Sales!2", "'Sales'!2"), at the edges of words: its place, the name
+   * as written and the row. With `head`, a name and "!" with its row still to come ("Sales!",
+   * "'Sales'!", no edge after) count too, and the row may be empty.
+   */
+  findBang(text: string, head = false): Array<{ start: number; end: number; sheet: string; row: string }> {
+    const found: Array<{ start: number; end: number; sheet: string; row: string }> = [];
+    if (!text.includes("!")) return found;
+    for (let at = 0; at < text.length; at++) {
+      if (wordCharBefore(text, at)) continue;
+      const one = this.bangAt(text, at, head);
+      if (!one) continue;
+      found.push(one);
+      at = one.end - 1;
+    }
+    return found;
+  }
+
+  private bangAt(text: string, at: number, head: boolean): { start: number; end: number; sheet: string; row: string } | undefined {
+    const tries = text[at] === "'" ? [true, false] : [false];
+    for (const quoted of tries) {
+      const nameAt = quoted ? at + 1 : at;
+      for (const length of this.namesAt(text, nameAt)) {
+        let end = nameAt + length;
+        if (quoted) {
+          if (text[end] === "'") end++;
+          else if (!head) continue;
+        } else if (head && text[end] === "'") end++;
+        if (text[end] !== "!") continue;
+        end++;
+        let digits = end;
+        while (digits < text.length && text.charCodeAt(digits) >= 0x30 && text.charCodeAt(digits) <= 0x39) digits++;
+        const row = text.slice(end, digits);
+        if (!head && (row.length < 1 || row.length > 7 || wordCharAt(text, digits))) continue;
+        return { start: at, end: digits, sheet: text.slice(nameAt, nameAt + length), row };
+      }
+    }
+    return undefined;
+  }
+
+  /** Whether some name starts with `prefix`, a text in lower case (`toLocaleLowerCase`). */
+  hasPrefix(prefix: string): boolean {
+    let low = 0;
+    let high = this.sorted.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (this.sorted[middle]! < prefix) low = middle + 1;
+      else high = middle;
+    }
+    return low < this.sorted.length && this.sorted[low]!.startsWith(prefix);
+  }
+
+  /**
+   * Where the end of `lower` (a text in lower case, `toLocaleLowerCase`) may be the start of a name
+   * still being written: each place, in order, at the edge of a word and within the longest name of
+   * the end, from which the rest is the start of a name.
+   */
+  partialsFrom(lower: string): number[] {
+    const found: number[] = [];
+    for (let at = Math.max(0, lower.length - this.longest); at < lower.length; at++) {
+      if (wordCharBefore(lower, at) || /\s/u.test(lower[at]!)) continue;
+      if (this.hasPrefix(lower.slice(at))) found.push(at);
+    }
+    return found;
+  }
+}
+
+/** What a run of citations never holds: brackets, a line break, a table's bar. */
+const BREAKS_RUN = /[()[\]【】［］（）\n|]/u;
 /** The most characters of a parenthesis that the 0.99.12 rules hold back to see whether it is a citation. */
 const MOST_HELD = 200;
 /** The most characters a hold of the 0.99.14 rules keeps: a parenthesis, a tail or a lead-in sentence that may still be a run of citations. */
@@ -455,6 +680,8 @@ const MOST_HELD_RUN = 2_000;
 const PAGE = String.raw`(?:pp?\.|pages?|עמ['׳]|עמודים|עמוד)\s*\d+(?:${RANGE_END}\d+)?`;
 /** A file name with no space in it and a known extension, named in a citation but not one of the question's files. */
 const FILE_NAME = new RegExp(String.raw`${EDGE_BEFORE}[\p{L}\p{N}_][\p{L}\p{N}_.\-]*\.(?:pdf|docx?|xlsx?|csv|tsv|txt|md|log|json|html?|pptx?)${EDGE_AFTER}`, "giu");
+/** `FILE_NAME` read at `lastIndex` only: a file name that starts there. */
+const FILE_NAME_AT = new RegExp(FILE_NAME.source, "iuy");
 /** Separators, quotes, backticks and emphasis: what may stand between citations. */
 const FILLER_CHARS = String.raw`[\s,;:&/.\-–—־\x60"'״׳“”‘’*_]`;
 /** The words of 0.99.12 that may stand between citations: "and", "see", the words for a line or a row ("(שורות L1–L306)"). */
@@ -497,8 +724,12 @@ const FILE_WORDS = "file|sheet|log|document|spreadsheet|workbook|קובץ|גיל
 const NUMBER_WORDS = "מס['׳]?|מספר|no\\.?|nos\\.?";
 /** What may stand in a run of citations besides them, names and list numbers, by the 0.99.14 rules. */
 const RUN_FILLER = new RegExp(String.raw`^(?:${FILLER_CHARS}|[…]|${EDGE_BEFORE}(?:${FILLER_WORDS}|${LEAD_WORDS}|${RANGE_WORDS}|${NUMBER_WORDS})${EDGE_AFTER}|${EDGE_BEFORE}${HE_PREFIX}{0,2}(?:${LEAD_WORDS_HE}|${RANGE_WORDS_HE}|${FILE_WORDS})${EDGE_AFTER}|${EDGE_BEFORE}${HE_PREFIX}{1,2}(?=[-־"'“”״\x60])|${PAGE})*$`, "iu");
-/** A bare number that continues a list of citations: "שורות 12, 15 ו-18", "L4, 9, 12". */
-const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}${NUMBER}(?:\s*[-–—־]\s*${NUMBER})?${EDGE_AFTER}`, "gu");
+/**
+ * A bare number that continues a list of citations: "שורות 12, 15 ו-18", "L4, 9, 12". Not a part
+ * of a date ("2024-03-01", "01/03/2024", "1.3.2024") nor a year and month ("2024-03"), which are
+ * the answer's words (F9 of 0.99.16's review, and its round 2).
+ */
+const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?<!\d[-–—־/.])${NOT_ZERO}${NUMBER}(?:\s*[-–—־]\s*${NOT_ZERO}${NUMBER})?(?![-–—־/.]\d)${EDGE_AFTER}`, "gu");
 /** What may stand between two entries of a list: ", ", " ו-", " and ", " & ". */
 const LIST_SEP = /^\s*(?:[,،;&]\s*)?(?:(?:and|or|ו|או)\s*)?[-־]?\s*$/iu;
 /** The start of a lead-in sentence, removed whole with its run: "Data source: x L4.", "מקור: x שורה 4." */
@@ -727,7 +958,7 @@ type GroupContext = {
   placeNounBefore?: boolean;
 };
 /** What a hold that grows one character at a time knows of itself: up to where its head is clean, and whether that head holds a citation. */
-type Checkpoint = { cp?: number; cpCit?: boolean; cpKey?: string };
+type Checkpoint = { cp?: number; cpCit?: boolean; cpKey?: string; blankOk?: number };
 type Group = Checkpoint & { open: string; close: string; buf: Held; depth: number; start: number; ctx: GroupContext; hyphen: Held; sep: Held | undefined };
 type Tail = Checkpoint & { buf: Held; sepAt: number; sepIndex: number; prefixLetter: boolean };
 type Lead = Checkpoint & { buf: Held; start: number; dot: boolean };
@@ -784,12 +1015,10 @@ export class CitationHider {
   private readonly aliases: string[] = [];
   /** The sheet names of the workbooks of the question, by document ID (0.99.16). */
   private readonly sheets = new Map<string, string[]>();
-  /** The pattern of every sheet name, longest first, and of a name with "!" and a row ("Sales!2"). */
-  private sheetNames?: RegExp;
-  private sheetBang?: RegExp;
-  private sheetBangHead?: RegExp;
-  /** The sheet names in lower case, for the hold. */
-  private readonly sheetAliases: string[] = [];
+  /** Every sheet name of those workbooks, to find them in a text and for the hold (F6). */
+  private sheetIndex?: SheetNameIndex;
+  /** The length of the longest file name or alias, for the hold. */
+  private longestAlias = 0;
   private readonly record: Entry[] = [];
   private readonly drained = new Set<Entry>();
   private maxHeld = 0;
@@ -887,14 +1116,9 @@ export class CitationHider {
         this.sheets.set(id, names);
         for (const name of names.slice(0, MOST_SHEET_NAMES)) if (name) every.add(name);
       }
-      const ordered = [...every].sort((left, right) => right.length - left.length).map(escaped);
-      if (ordered.length) {
-        this.sheetNames = new RegExp(String.raw`${EDGE_BEFORE}(?:${ordered.join("|")})${EDGE_AFTER}`, "giu");
-        this.sheetBang = new RegExp(String.raw`${EDGE_BEFORE}(?:'(${ordered.join("|")})'|(${ordered.join("|")}))!(\d{1,7})${EDGE_AFTER}`, "giu");
-        this.sheetBangHead = new RegExp(String.raw`${EDGE_BEFORE}'?(?:${ordered.join("|")})'?!\d*`, "giu");
-      }
-      for (const name of every) this.sheetAliases.push(name.toLocaleLowerCase());
+      if (every.size) this.sheetIndex = new SheetNameIndex(every);
     }
+    this.longestAlias = this.aliases.reduce((most, alias) => Math.max(most, alias.length), 0);
   }
 
   /**
@@ -1074,6 +1298,43 @@ export class CitationHider {
     return found && ID_FILLER.test(units.join(""));
   }
 
+  /** A hider with no files, which only reads runs (`readsAsCitationGroup`). */
+  private static groupReader: CitationHider | undefined;
+
+  /**
+   * Whether the text inside a bracket is a citation group as a hider reads it: nothing but
+   * citations, list words, lead-in words and file names, and no form written in a file. The
+   * whole-read converter takes such a group out with its citations of other parts (review round 2
+   * of 0.99.16, R2-wholeread-1).
+   */
+  static readsAsCitationGroup(inside: string): boolean {
+    return CitationHider.citationGroupItems(inside) !== undefined;
+  }
+
+  /**
+   * The citations of a bracket the hider reads as a citation group (`readsAsCitationGroup`), in
+   * order, each where it is written in `inside`: what it names, and `listed` for a bare number that
+   * continues the list of the citation before it ("L120 and 250", "Row 5, 6"). Undefined when the
+   * bracket is no citation group. The whole-read converter checks each of them, and keeps those it
+   * does not read itself (review round 3 of 0.99.16, R3-wholeread-1, R3-wholeread-2).
+   */
+  static citationGroupItems(inside: string): Array<{ start: number; end: number; from: number; to: number; form: "line" | "row"; listed: boolean }> | undefined {
+    const run = (CitationHider.groupReader ??= new CitationHider()).parseRun(inside);
+    if (!run.pure || run.kept || run.items.length === 0) return undefined;
+    // The places in the text the hider read (without points and direction marks), in `inside`.
+    const at: number[] = [];
+    for (let index = 0; index < inside.length; index++) if (plain(inside[index]!) !== "") at.push(index);
+    return run.items.map((item) => ({
+      start: at[item.start] ?? inside.length,
+      end: item.end > 0 ? (at[item.end - 1] ?? inside.length - 1) + 1 : 0,
+      from: item.from,
+      to: item.to,
+      form: item.form,
+      // A citation is written with its form ("L12", "Row 5", "שורה 7"); a number of its list bare.
+      listed: /^\d/u.test(item.written ?? ""),
+    }));
+  }
+
   /**
    * Reads `inside` as a run of citations. `pure`: nothing but citations, names, list numbers and
    * filler (what 0.99.12 read with its rules). `kept`: pure, but a form written in the files with
@@ -1095,13 +1356,10 @@ export class CitationHider {
     // with no file named, of the question's one workbook ("Sheet N" only).
     const sheetDocs = this.legacy || this.sheets.size === 0 ? [] : this.sheetDocsOf(ids);
     const named = sheetDocs.length > 0 && ids.length > 0;
-    if (named && this.sheetBang) {
-      for (const match of read.matchAll(this.sheetBang)) {
-        const start = match.index;
-        const end = start + match[0].length;
-        const sheet = match[1] ?? match[2]!;
+    if (named && this.sheetIndex) {
+      for (const { start, end, sheet, row: digits } of this.sheetIndex.findBang(read)) {
         if (spans.some((span) => span.start < end && start < span.end) || !this.isSheetOf(sheetDocs, sheet)) continue;
-        const row = Number(match[3]);
+        const row = Number(digits);
         if (row < 1) continue;
         spans.push({ start, end });
         cited.push({ start, end, from: row, to: row, form: "row", bare: false, kind: 2, written: `Row ${row}`, sheet });
@@ -1123,12 +1381,47 @@ export class CitationHider {
         const sheetUnits = masked.split("");
         for (const { start, end } of segments) for (let index = start; index < end; index++) sheetUnits[index] = " ";
         masked = sheetUnits.join("");
-        // Each citation takes the sheet written before it, else the one after it.
+        // Each sheet goes with the citation just before it ("(x Row 2, Sales)") or the one just after
+        // it ("(x, Sales, Row 2)"), never across a file name. A sheet between two citations goes the
+        // way the run writes its sheets: after its citation when the run ends with a sheet and none
+        // stands before its first citation ("(x Row 2, Costs; Row 3, Sales)", "(x, שורה 2 בגיליון
+        // Costs, שורה 3 בגיליון Sales)"), before it when only a sheet before the first citation
+        // shows the way; else with the citation it is nearer to by its separators, ";" farther than
+        // ",", "," farther than a blank or a word ("(x Row 2, Costs; L9)": Row 2's; "(x L11, Sales
+        // Row 2)": Row 2's). A citation takes its own sheet, written before it first, else the sheet
+        // written before it that opened the citations after it ("(x, Costs, Row 2, Row 3)": both
+        // Costs), never the sheet of an earlier citation written after that one (F2 of 0.99.16's
+        // review, and its round 2).
+        const nameBetween = (start: number, end: number) => spans.slice(0, nameCount).some((span) => span.start >= start && span.end <= end);
+        const strength = (start: number, end: number) => {
+          const gap = read.slice(start, end);
+          return /[;]/u.test(gap) ? 2 : /[,،]/u.test(gap) ? 1 : 0;
+        };
+        const sides = segments.map((segment) => ({
+          prev: cited.filter((one) => one.end <= segment.start && !nameBetween(one.end, segment.start)).at(-1),
+          next: cited.find((one) => one.start >= segment.end && !nameBetween(segment.end, one.start)),
+        }));
+        const leading = sides.some((side) => side.next && !side.prev);
+        const trailing = sides.some((side) => side.prev && !side.next);
+        const owner = sides.map(({ prev, next }, index) => {
+          if (!prev || !next) return prev ?? next;
+          const segment = segments[index]!;
+          // A sheet joined to the citation before it by a word ("Row 2 in Costs", "Row 2 of the
+          // Costs sheet", "שורה 2 בגיליון Costs") is that citation's, whatever follows (round 3 of F2).
+          if (SHEET_JOINED.test(read.slice(prev.end, segment.start))) return prev;
+          if (trailing !== leading) return trailing ? prev : next;
+          return strength(prev.end, segment.start) < strength(segment.end, next.start) ? prev : next;
+        });
         for (const one of cited) {
           if (one.sheet !== undefined) continue;
-          const before = segments.filter((segment) => segment.end <= one.start).at(-1);
-          const after = segments.find((segment) => segment.start >= one.end);
-          const sheet = (before ?? after)?.sheet;
+          const own = segments.filter((_, index) => owner[index] === one);
+          const ownBefore = own.filter((segment) => segment.end <= one.start).at(-1);
+          const ownAfter = own.find((segment) => segment.start >= one.end);
+          // The sheet before it that opened a citation before it, carried on to it.
+          const lastIndex = segments.findLastIndex((segment) => segment.end <= one.start && !nameBetween(segment.end, one.start));
+          const opener = lastIndex >= 0 ? owner[lastIndex] : undefined;
+          const carried = opener && opener !== one && opener.start >= segments[lastIndex]!.end ? segments[lastIndex] : undefined;
+          const sheet = (ownBefore ?? ownAfter ?? carried)?.sheet;
           if (sheet !== undefined) one.sheet = sheet;
         }
         if (!named) ids = [...sheetDocs];
@@ -1195,11 +1488,9 @@ export class CitationHider {
       const sheet = match[0].slice(match[0].indexOf(match[1] ?? match[2]!));
       if (free(start, end) && this.isSheetOf(docs, sheet)) found.push({ start, end, sheet });
     }
-    if (named && this.sheetNames) {
-      for (const match of read.matchAll(this.sheetNames)) {
-        const start = match.index;
-        const end = start + match[0].length;
-        const sheet = match[0];
+    if (named && this.sheetIndex) {
+      for (const { start, end } of this.sheetIndex.find(read)) {
+        const sheet = read.slice(start, end);
         if (/^\d+$/.test(sheet) ? end > first : sheet.length < 2) continue;
         if (free(start, end) && this.isSheetOf(docs, sheet)) found.push({ start, end, sheet });
       }
@@ -1210,14 +1501,12 @@ export class CitationHider {
   /** `text` with every sheet written as a run may write it blank, for the hold: names, "Sales!2" (its row still to come), "Sheet 2". */
   private withoutSheets(text: string): string {
     if (this.sheets.size === 0) return text;
+    const spans: Array<{ start: number; end: number }> = [];
+    if (this.sheetIndex) spans.push(...this.sheetIndex.findBang(text, true), ...this.sheetIndex.find(text));
+    for (const match of text.matchAll(SHEET_NUMBER)) spans.push({ start: match.index, end: match.index + match[0].length });
+    if (!spans.length) return text;
     const units = text.split("");
-    const blank = (pattern: RegExp | undefined) => {
-      if (!pattern) return;
-      for (const match of text.matchAll(pattern)) for (let index = match.index; index < match.index + match[0].length; index++) units[index] = " ";
-    };
-    blank(this.sheetBangHead);
-    blank(this.sheetNames);
-    blank(SHEET_NUMBER);
+    for (const { start, end } of spans) for (let index = start; index < end; index++) units[index] = " ";
     return units.join("");
   }
 
@@ -1233,13 +1522,23 @@ export class CitationHider {
       holder.cp = 0;
       holder.cpCit = false;
       holder.cpKey = key;
+      holder.blankOk = undefined;
     }
     const cp = holder.cp ?? 0;
+    // One more space or tab after two: nothing the reading sees changes, and the hold was viable one
+    // character ago. Read again, a long run of blanks took the square of its length (F46 of 0.99.16's review).
+    if (holder.blankOk === inside.length - 1 && inside.length - cp >= 3 && /[ \t]{3}$/.test(inside)) {
+      holder.blankOk = inside.length;
+      return true;
+    }
     const window = inside.slice(cp);
     const head = holder.cpCit ? "L1" : "";
     if (!this.viable(head + window, firstWord && cp === 0)) return false;
+    holder.blankOk = inside.length;
     const last = window.at(-1);
-    if ((last === "," || last === ";") && window.length > 1) {
+    // A sheet name with a separator still being written ("Sales, East") is no end of an entry (F69).
+    const inSheetName = (last === "," || last === ";") && this.sheetIndex?.separators === true && this.sheetIndex.partialsFrom(plain(head + window).toLocaleLowerCase()).length > 0;
+    if ((last === "," || last === ";") && window.length > 1 && !inSheetName) {
       const prefix = plain(head + window.slice(0, -1));
       const fast = FAST_RUN.test(prefix);
       if (fast || this.clean(prefix)) {
@@ -1255,7 +1554,19 @@ export class CitationHider {
     if (inside.length > MOST_HELD_RUN) return false;
     if (FAST_RUN.test(inside)) return true;
     const read = plain(inside);
-    if (/[()[\]【】［］（）\n|]/u.test(read)) return false;
+    if (this.sheetIndex) {
+      // A sheet name may hold brackets, commas and signs ("Sales (2024)", "€ costs", F69 of
+      // 0.99.16's review): one still being written at the end, after a clean head, may still be
+      // part of a run; brackets of names written whole are no brackets.
+      const lower = read.toLocaleLowerCase();
+      if (lower.length === read.length) {
+        for (const from of this.sheetIndex.partialsFrom(lower)) {
+          const before = read.slice(0, from);
+          if (!BREAKS_RUN.test(this.withoutSheets(before)) && this.clean(before)) return true;
+        }
+      }
+      if (BREAKS_RUN.test(this.withoutSheets(read))) return false;
+    } else if (BREAKS_RUN.test(read)) return false;
     if (this.clean(read)) return true;
     // A page of a named file, its number still to come ("(report.pdf p. "). A page with no file name
     // is the answer's own words ("(p. 2, L8)" keeps "(p. 2)"), and is shown at once.
@@ -1275,12 +1586,15 @@ export class CitationHider {
       // The first word of a parenthesis may be a file name outside the question ("(other.pdf L4)").
       if (firstWord && !/[\p{L}\p{N}]/u.test(head) && FIRST_WORD.test(word)) return true;
     }
-    for (let k = 0; k < read.length; k++) {
+    // A name still being written: it is no longer than the longest name, with two prefix letters and a hyphen.
+    const longest = Math.max(this.longestAlias, this.sheetIndex?.longest ?? 0) + 3;
+    for (let k = Math.max(0, read.length - longest); k < read.length; k++) {
       if (k > 0 && /[\p{L}\p{N}_]/u.test(read[k - 1]!)) continue;
       if (!/[\p{L}\p{N}_]/u.test(read[k] ?? "")) continue;
       const restWhole = lower.slice(k);
       const rest = restWhole.replace(PREFIX_LETTERS_START, "");
-      const namePrefix = [...this.aliases, ...this.sheetAliases].some((alias) => alias.startsWith(restWhole) || (rest !== restWhole && alias.startsWith(rest)));
+      const starts = (alias: string) => alias.startsWith(restWhole) || (rest !== restWhole && alias.startsWith(rest));
+      const namePrefix = this.aliases.some(starts) || (this.sheetIndex !== undefined && (this.sheetIndex.hasPrefix(restWhole) || (rest !== restWhole && this.sheetIndex.hasPrefix(rest))));
       if (namePrefix && this.clean(read.slice(0, k))) return true;
     }
     return false;
@@ -1439,7 +1753,8 @@ export class CitationHider {
     this.recent = (this.recent + buf.s).slice(-160);
     const newline = buf.s.lastIndexOf("\n");
     this.lineText = newline >= 0 ? buf.s.slice(newline + 1) : this.lineText + buf.s;
-    const signal = buf.s.replace(/\s+$/u, "");
+    // Not `replace(/\s+$/u, "")`, which is quadratic on a long run of blanks (F46 of 0.99.16's review).
+    const signal = buf.s.trimEnd();
     if (signal) this.lastSig = signal.at(-1)!;
     let index = 0;
     for (const char of buf.s) {

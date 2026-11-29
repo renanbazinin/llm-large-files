@@ -63,7 +63,9 @@ export type SourceSeen = "shown" | "noted" | "part_failed" | "not_noted" | "past
 export type CitedSource = {
   /**
    * `${documentId}:${from}-${to}`, the same in every event and in the result; "?:from-to" when the
-   * citation names no file and the question has several.
+   * citation names no file and the question has several. A citation that names a sheet of a
+   * workbook ("(sales.xlsx, Costs, Row 2)") adds "@" and the sheet's name ("doc:2-2@Costs"), so that
+   * the same row number of two sheets is two sources (since 0.99.16).
    */
   key: string;
   /** The document. Absent when it could not be decided (no file named, or two files of the name). */
