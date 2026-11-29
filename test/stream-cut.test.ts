@@ -191,6 +191,30 @@ describe("a cut stream that is not sent again", () => {
     expect(notices(events, "answer_retried")).toEqual([]);
   });
 
+  it("not when nothing listens to the events (onText alone): the take-back could reach no one (G30)", async () => {
+    // The quick-start pattern: onText (and onActivity) only. A retry would print the cut text and the
+    // retried text joined while result.text holds only the second: the question fails as in 0.99.16.
+    const { files, log } = await library();
+    const model = fakeModel([calls([search("c1", log.id)]), cutter("There are 51 errors, mostly in worker-3 and"), says("There are 51 errors.")]);
+    const printed: string[] = [];
+    const activity: string[] = [];
+    const run = askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Summarize the errors" }], onText: (delta) => printed.push(delta), onActivity: (line) => activity.push(line), retry: { sleep: async () => {} } });
+    const error = await run.then(() => undefined, (failure: unknown) => failure);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/cut off/);
+    expect(model.requests).toHaveLength(2);
+    expect(partialResultOf(error)?.text).toBe(printed.join(""));
+    expect(activity.some((line) => /again/i.test(line))).toBe(false);
+  });
+
+  it("not when nothing listens to the events, under remarks \"hide\" either (G30)", async () => {
+    const { files, log } = await library();
+    const model = fakeModel([calls([search("c1", log.id)]), cutter(HALF), says("There are 51 errors.")]);
+    const run = askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Summarize the errors" }], remarks: "hide", onText: () => {}, retry: { sleep: async () => {} } });
+    await expect(run).rejects.toThrow(/cut off/);
+    expect(model.requests).toHaveLength(2);
+  });
+
   it("a cut before any text is retried as before, with no notice and not as a second try", async () => {
     const { run, events } = await ask((logId) => [calls([search("c1", logId)]), cutError(), cutter(HALF), says("51 errors.")]);
     const result = await run;

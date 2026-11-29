@@ -985,8 +985,9 @@ Three more cases run the call again:
   `remarks: "hide"` takes it out of the text.
 - **A reply cut off on its way after its text began** (since 0.99.17) is sent again once a
   question, the same request, for an error the retry rule would retry: a tool turn, a second try or
-  the answer's request alike. The text it showed is taken back first (an `answer_retried` notice
-  with `discardText` and `keepChars`). It is one of the question's two second tries, and is not made
+  the answer's request alike, when something listens to the events. The text it showed is taken
+  back first (an `answer_retried` notice with `discardText` and `keepChars`); with `onText` alone
+  nothing could take it back, so the question fails as before. It is one of the question's two second tries, and is not made
   past `limits.requests` or the ceiling of input tokens, with the cut attempt counted. A second cut
   fails the question, as a cut did before.
 

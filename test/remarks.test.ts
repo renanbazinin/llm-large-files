@@ -84,6 +84,48 @@ describe("remarks: show (the default)", () => {
   });
 });
 
+describe("remarks: whitespace is not a remark (G35)", () => {
+  it("a line break before a tool call gives no notice and no remarks key, for an app that set nothing", async () => {
+    const { result, events } = await probe({}, (logId) => [calls([search("c1", logId)], { text: "\n" }), says("Done.")]);
+    expect(notices(events, "remark")).toEqual([]);
+    expect(result).not.toHaveProperty("remarks");
+  });
+
+  it("nor under \"hide\": nothing is taken back", async () => {
+    const { result, events } = await probe({ remarks: "hide" }, (logId) => [calls([search("c1", logId)], { text: " \n" }), says("Done.")]);
+    expect(notices(events, "remark")).toEqual([]);
+    expect(result.remarks).toEqual([]);
+  });
+
+  it("nor a blank draft answer that is asked again", async () => {
+    const script = (logId: string): Scripted[] => [calls([search("c1", logId)]), says("\n", { finish: "malformed_call" }), says("There are 51 errors.")];
+    const { result, events } = await probe({ remarks: "show", limits: { toolTurns: 2 } }, script);
+    expect(events.filter((event) => event.type === "request.start").map((event) => (event as { purpose: string }).purpose)).toEqual(["turn", "closing", "answer_again"]);
+    expect(notices(events, "remark")).toEqual([]);
+    expect(result.remarks).toEqual([]);
+  });
+});
+
+describe("remarks: hide sends what show sends (G38)", () => {
+  const overflow = () => Object.assign(new Error("too long"), { status: 400, kind: "context_overflow" });
+  const run = async (mode: "show" | "hide", { files, log }: Awaited<ReturnType<typeof library>>) => {
+    const model = fakeModel([says("Let me search.", { finish: "malformed_call" }), overflow(), says("answer")]);
+    const outcome = await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Summarize" }], remarks: mode, onText: () => {}, onEvent: () => {}, retry: { sleep: async () => {} }, citationMarkers: "remove" })
+      .then((result) => `ok:${result.text}`, (error: unknown) => `error:${(error as Error).message}`);
+    return { outcome, requests: bodies(model), count: model.requests.length };
+  };
+
+  it("a hidden remark, then an overflow that cannot be made room for: no replan in either mode", async () => {
+    const shared = await library();
+    const show = await run("show", shared);
+    const hide = await run("hide", shared);
+    expect(show.outcome).toBe("error:too long");
+    expect(hide.count).toBe(show.count);
+    expect(hide.requests).toBe(show.requests);
+    expect(hide.outcome).toBe(show.outcome);
+  });
+});
+
 describe("remarks: hide", () => {
   it("takes the remark and its line break out of text and modelText, and rebases the answer's chips (47 → 15)", async () => {
     const { result, events } = await probe({ remarks: "hide" });
