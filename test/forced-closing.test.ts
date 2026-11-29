@@ -15,6 +15,9 @@ import { runCase } from "../evals/lib/runner.js";
 import { FINAL_ANSWER_REQUEST, FINAL_ANSWER_WITH_FILES } from "../src/ask.js";
 import { ALL_UNITS_OFF, ALL_UNITS_ON, withUnits, type Units } from "../src/units.js";
 
+const FINAL_ANSWER_REQUEST_0_99_15 = "Stop using tools now. Answer my question using only what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+const FINAL_ANSWER_WITH_FILES_0_99_15 = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+
 const roundsOf = (messages: ModelMessage[]) => messages.filter((message): message is ModelToolRound => message.role === "tools");
 const lastText = (messages: ModelMessage[]) => {
   const last = messages.at(-1)!;
@@ -55,13 +58,13 @@ describe("the forced closing (D33): its shape", () => {
       const withFiles = await ask([log.id, note.id]);
       expect(withFiles.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none"]);
       if (units === ALL_UNITS_OFF) {
-        // The bytes of 0.99.15.
+        // The bytes of 0.99.15 ("with line citations").
+        expect(lastText(closing.messages)).toBe(FINAL_ANSWER_REQUEST_0_99_15);
+        expect(lastText(withFiles.model.requests[1]!.messages)).toBe(FINAL_ANSWER_WITH_FILES_0_99_15);
+      } else {
+        // U1 words them (D12): "with citations".
         expect(lastText(closing.messages)).toBe(FINAL_ANSWER_REQUEST);
         expect(lastText(withFiles.model.requests[1]!.messages)).toBe(FINAL_ANSWER_WITH_FILES);
-      } else {
-        // U1 words them (D12); the shape is the same.
-        expect(lastText(closing.messages)).toMatch(/^Stop using tools now\. Answer my question using only what the tools returned above/);
-        expect(lastText(withFiles.model.requests[1]!.messages)).toMatch(/^Stop using tools now\. Answer my question using only the files shown in full and what the tools returned above/);
       }
     });
   }
