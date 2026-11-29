@@ -3,10 +3,11 @@ import { until } from "./http.js";
 import { modelErrorOf } from "./model.js";
 import { modelFailureReason } from "./model-failure.js";
 import { withRetry, type RetryOptions } from "./retry.js";
-import { isTimeUp, type Deadline } from "./deadline.js";
+import { TURN_TAKEN, waitsForTurn } from "./limiter.js";
+import { isTimeUp, TimeUpError, type Deadline } from "./deadline.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
-import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestStart } from "./types.js";
+import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestHandle, ToolRequestStart } from "./types.js";
 import { frameMark } from "./plan.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
 import { convertNoteCitations, countInto, noneChecked, noteCitations, type NoteScope, type NotesChecked } from "./note-citations.js";
@@ -357,24 +358,41 @@ async function ask(
   retry: RetryOptions | undefined,
   told?: Told,
   deadline?: Deadline,
+  unsent?: () => void,
 ): Promise<{ text: string; truncated: boolean }> {
   let truncated = false;
-  const handle = told?.onRequest(told.start);
+  // A part reader that waits for a turn of the library's model requests (`waitsForTurn`) tells
+  // when an attempt has one: the request is told of then, not while it waits, and one that gave up
+  // waiting was never sent (`unsent`). Any other part reader: told of at once, as before 0.99.17.
+  const waits = waitsForTurn(generate);
+  let handle: ToolRequestHandle | undefined;
+  let opened = false;
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    handle = told?.onRequest(told.start);
+  };
+  if (!waits) open();
+  const listening = waits ? told !== undefined : handle !== undefined;
   let usage: GenerateUsage | undefined;
-  const onUsage = handle && ((used: GenerateUsage) => {
+  const onUsage = listening ? ((used: GenerateUsage) => {
     usage = addUsage(usage, used);
-  });
+  }) : undefined;
   // A 401 sent again with a new token is told as a retry of its own, with no wait (0.99.13).
-  const onRefresh = handle && ((refused: unknown) => handle.retry({ error: refused, attempt: 1, delayMs: 0, reason: "auth_refresh" }));
+  const onRefresh = listening ? ((refused: unknown) => handle?.retry({ error: refused, attempt: 1, delayMs: 0, reason: "auth_refresh" })) : undefined;
   let text: string;
   try {
     text = await withRetry(() => {
       truncated = false;
       // Nothing is sent once the read was stopped: the signal may abort while a part's lines are read.
       signal?.throwIfAborted();
-      return until(generate({ ...request, ...(signal ? { signal } : {}), onTruncated: () => { truncated = true; }, ...(onUsage ? { onUsage } : {}), ...(onRefresh ? { onRefresh } : {}) }), signal);
-    }, { retry, signal, unknownErrors: "once", ...(handle ? { onRetry: (notice) => handle.retry(notice) } : {}), ...(deadline ? { cutoff: { at: deadline.cutoff, now: deadline.now } } : {}) });
+      return until(generate({ ...request, ...(signal ? { signal } : {}), onTruncated: () => { truncated = true; }, ...(onUsage ? { onUsage } : {}), ...(onRefresh ? { onRefresh } : {}), ...(waits ? { [TURN_TAKEN]: open } : {}) }), signal);
+    }, { retry, signal, unknownErrors: "once", ...(listening ? { onRetry: (notice) => handle?.retry(notice) } : {}), ...(deadline ? { cutoff: { at: deadline.cutoff, now: deadline.now } } : {}) });
   } catch (error) {
+    if (!opened) {
+      unsent?.();
+      throw error;
+    }
     handle?.end({ outcome: "error", ...(usage ? { usage } : {}), error });
     throw error;
   }
@@ -587,7 +605,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   let used = 0;
   const request = (body: { system: string; prompt: string; maxOutputTokens: number }, purpose: ToolRequestStart["purpose"], detail: string) => {
     used++;
-    return ask(generate, body, signal, retry, told(purpose, detail), deadline);
+    return ask(generate, body, signal, retry, told(purpose, detail), deadline, () => { used--; });
   };
   /** Parts not read because no time was left (E23), and whether the read stopped at the cut-off. */
   let skipped = 0;
@@ -809,6 +827,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       const batch = batches[index]!.map((at) => notesOf[at]!).join("\n\n");
       let text: string;
       try {
+        // No merge starts from the cut-off (E23), in a round that began before it either: its notes go on as they are.
+        if (deadline?.passed()) throw new TimeUpError();
         const reply = await request({
           system: MERGE_SYSTEM,
           prompt: ["<notes>", batch, "</notes>", `These are notes from ${name}.`, `Task: ${task}`, "Merge these notes into one set of notes for the task. Keep line citations."].join("\n"),
@@ -1347,7 +1367,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
         system: partSystem(mark),
         prompt: itemsPrompt(name, from, to, numberLines(lines, from), heading, where, task, labels, mark),
         maxOutputTokens: PART_OUTPUT_TOKENS,
-      }, signal, retry, told("part", detail), deadline);
+      }, signal, retry, told("part", detail), deadline, () => { used--; });
     } catch (error) {
       if (signal?.aborted) throw error;
       if (isTimeUp(error)) {

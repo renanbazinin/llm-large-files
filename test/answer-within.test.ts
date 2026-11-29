@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type AskResult, type GenerateText, type ModelAdapter } from "llm-large-files";
 import { calls, fakeModel, httpError, says, serviceLog, utf8 } from "./fake-model.js";
-import { CLOCK, reserveOf, type Clock } from "../src/deadline.js";
+import { CLOCK, deadlineOf, reserveOf, SYSTEM_CLOCK, type Clock } from "../src/deadline.js";
 
 /** A clock whose time moves only when every timer before the next one has run: what each test waits on. */
 function testClock() {
@@ -224,5 +224,109 @@ describe("limits.answerWithinMs", () => {
     const result = await drive(askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Errors?" }], limits: { answerWithinMs: 4_000 }, [CLOCK]: clock } as AskOptions));
     expect(result.toolTurns[0]!.calls![0]!.result.error).toBe("Not run: no time is left for a whole-file read of big.log: the answer is due soon. Answer from what you have.");
     expect(result.answered).toBe(true);
+  });
+});
+
+// Review round 1 of 0.99.17 (G39, G42, G43): merges after the cut-off, parts that gave up waiting
+// told as failed requests, and a far cut-off with the system clock.
+describe("limits.answerWithinMs: merges, queued parts and far cut-offs", () => {
+  it("starts no merge from the cut-off, in a round that began before it (G39)", async () => {
+    const { files, meta } = await bigLog();
+    const { clock, sleep, drive, now } = testClock();
+    const partsAt: number[] = [];
+    const mergesAt: number[] = [];
+    // Notes this large make a merge round of 15 batches: more than the 4 merges made at once.
+    const bigNotes = Array.from({ length: 400 }, (_, i) => `- (L12) ERROR worker-3 timeout number ${i}`).join("\n");
+    const generateText: GenerateText = async ({ prompt, signal }) => {
+      const merge = String(prompt).includes("<notes>");
+      (merge ? mergesAt : partsAt).push(now());
+      await sleep(1_000, signal);
+      return merge ? "- (L12) ERROR worker-3 timeout (merged)" : bigNotes;
+    };
+    const model = fakeModel([calls([{ id: "w", name: "analyze_whole_document", args: { document_id: meta.id, task: "Timeline of errors" } }]), says("Timeline.")], { generateText });
+    const cutoff = 13_500 - reserveOf(13_500);
+    const result = await drive(askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Timeline of errors" }], retry: { sleep }, limits: { answerWithinMs: 13_500 }, [CLOCK]: clock } as AskOptions));
+    expect(partsAt.every((at) => at < cutoff)).toBe(true);
+    expect(mergesAt.length).toBeGreaterThan(0);
+    expect(mergesAt.filter((at) => at >= cutoff)).toEqual([]);
+    expect(result.toolTurns[0]!.calls![0]!.result).toMatchObject({ notes_only: true });
+    expect(result.answered).toBe(true);
+  });
+
+  it("does not tell a part that gave up waiting for a turn as a reader request that failed (G42)", async () => {
+    const run = await timeline(3_000, { maxConcurrentModelRequests: 1 });
+    expect(run.parts).toBe(2);
+    const starts = run.events.filter((event) => event.type === "request.start" && event.role === "reader");
+    const errors = run.events.filter((event) => event.type === "request.end" && event.outcome === "error");
+    expect(starts).toHaveLength(run.parts);
+    expect(errors).toEqual([]);
+    // Each request.start has its request.end.
+    const ended = new Set(run.events.flatMap((event) => (event.type === "request.end" ? [event.requestId] : [])));
+    expect(starts.every((event) => event.type === "request.start" && ended.has(event.requestId))).toBe(true);
+  });
+
+  it("starts a chat request's events when it has its turn, not while it waits for one (G42)", async () => {
+    const { files, meta } = await bigLog({ maxConcurrentModelRequests: 1 });
+    const note = await files.ingest({ name: "note.txt", bytes: utf8("The meeting moved to Tuesday.\n") });
+    const { clock, sleep, drive } = testClock();
+    // The first question holds the one turn for 3 s; the second waits for it.
+    const slow = (text: string, ms: number): ModelAdapter => {
+      const inner = fakeModel([says(text)]);
+      return { ...inner, send: async (request, hooks) => { await sleep(ms); order.push(`${text} sent`); return inner.send(request, hooks); } };
+    };
+    const order: string[] = [];
+    const tell = (who: string) => (event: AskEvent) => { if (event.type === "request.start" || event.type === "request.end") order.push(`${who} ${event.type}`); };
+    const first = askWithFiles({ files, model: slow("Errors.", 3_000), documentIds: [meta.id], messages: [{ role: "user", text: "Errors?" }], onEvent: tell("first"), [CLOCK]: clock } as AskOptions);
+    const second = askWithFiles({ files, model: slow("Tuesday.", 1_000), documentIds: [note.id], messages: [{ role: "user", text: "When?" }], onEvent: tell("second"), [CLOCK]: clock } as AskOptions);
+    await drive(Promise.all([first, second]));
+    // The second request is told of once the first gave its turn back, not while it waited.
+    expect(order.indexOf("second request.start")).toBeGreaterThan(order.indexOf("Errors. sent"));
+    expect(order.indexOf("second request.start")).toBeLessThan(order.indexOf("Tuesday. sent"));
+    expect(order.filter((entry) => entry.endsWith("request.end"))).toHaveLength(2);
+  });
+
+  it("does not abort the deadline's signal while a far cut-off is still ahead (G43)", async () => {
+    const deadline = deadlineOf({}, Number.MAX_SAFE_INTEGER, SYSTEM_CLOCK)!;
+    const signal = deadline.signal;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(deadline.passed()).toBe(false);
+    expect(signal.aborted).toBe(false);
+  });
+
+  it("re-arms a cut-off past the longest timer until it comes (G43)", async () => {
+    let time = 0;
+    const set: number[] = [];
+    let pending: (() => void) | undefined;
+    const clock: Clock = { now: () => time, after(ms, run) { set.push(ms); pending = run; return () => { pending = undefined; }; } };
+    const longest = 2 ** 31 - 1;
+    const deadline = deadlineOf({}, longest * 3, clock)!;
+    const signal = deadline.signal;
+    expect(set).toEqual([longest]);
+    time += longest;
+    pending!();
+    expect(signal.aborted).toBe(false);
+    while (!signal.aborted) {
+      time += set[set.length - 1]!;
+      pending!();
+    }
+    expect(time).toBe(deadline.cutoff);
+    expect(set.every((ms) => ms <= longest)).toBe(true);
+  });
+
+  it("reads every part with maxConcurrentModelRequests and answerWithinMs: Number.MAX_SAFE_INTEGER (G43)", async () => {
+    const { files, meta } = await bigLog({ maxConcurrentModelRequests: 1 });
+    let parts = 0;
+    const generateText: GenerateText = async () => {
+      parts++;
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      return "- (L12) ERROR worker-3 timeout";
+    };
+    const model = fakeModel([calls([{ id: "w", name: "analyze_whole_document", args: { document_id: meta.id, task: "Timeline of errors" } }]), says("Timeline: worker-3 timed out.")], { generateText });
+    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Timeline of errors" }], limits: { answerWithinMs: Number.MAX_SAFE_INTEGER } });
+    const read = result.toolTurns[0]!.calls![0]!.result as Record<string, unknown>;
+    expect(read).not.toHaveProperty("parts_not_read");
+    expect(read).not.toHaveProperty("notes_only");
+    // 29 parts and the answer of the read.
+    expect(parts).toBe(30);
   });
 });
