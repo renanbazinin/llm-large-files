@@ -291,16 +291,23 @@ const PLURAL_HEAD = /^(?:[Ll]ines|[Rr]ows|[בלמוהכש]{0,2}שורות)\s/u;
  * time (F43 of 0.99.16's review).
  */
 const LIST_ENTRY = new RegExp(String.raw`(\s{0,8}(?:[,،;&]\s{1,8}(?:(?:and|or|ו|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו)[-־]?\s{0,8})${NOT_ZERO}${NUMBER}(?:${RANGE_END}${NOT_ZERO}${NUMBER})?${NOT_DATE_AFTER}${EDGE_AFTER}`, "iuy");
-/** The blanks after a list's entry, then what ends the list: a closing bracket, "…" or "...", or the end of the text. */
-const LIST_CLOSE = /\s{0,8}(?:[)\]】）］]|…|\.{2,}|$)/uy;
+/** What joins a sheet to the citation written before it: "Row 2 in Costs", "Row 2 of the sheet Costs", "שורה 2 בגיליון Costs", "שורה 2 ב-Costs". */
+const SHEET_JOINED = /^\s{0,8}(?:(?:in|of|on|at|from)\s{1,8}(?:the\s{1,8})?(?:(?:sheet|tab)\s{1,8})?|[במ]?(?:גיליון|גליון|לשונית)\s{1,8}|ב[-־]?\s{0,8})$/iu;
+/** "וכו׳", "וכו'" or "וכו" as a word of its own, as the hider reads it: not the start of "וכולל" or "וכולם" (round 3 of F4). */
+const HE_ETC = String.raw`וכו${EDGE_AFTER}`;
+/**
+ * The blanks after a list's entry, then what ends the list: a closing bracket, a sentence's "." and
+ * the bracket ("(x L1203, 1209.)", round 3 of F4), "…" or "...", or the end of the text.
+ */
+const LIST_CLOSE = /\s{0,8}(?:\.?\s{0,8}[)\]】）］]|…|\.{2,}|$)/uy;
 /**
  * The blanks after a list's entry, then a separator and what follows it: another number, or "etc."
  * ("וכו׳" too: its "ו" is not taken for "and"). The first group holds "," or ":", after which the
  * hider takes an entry before any words; ";", "&" and the words for "and" go on to more citations only.
  */
-const LIST_GOES_ON = /\s{0,8}(?:(?:([,،:])|[;&])\s{0,8}(?:(?:and|or|ו(?!כו)|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו(?!כו))[-־]?\s{0,8}(?:(\d)|(etc\b|וכו))?/iuy;
+const LIST_GOES_ON = new RegExp(String.raw`\s{0,8}(?:(?:([,،:])|[;&])\s{0,8}(?:(?:and|or|ו(?!כו${EDGE_AFTER})|או)\s{0,8})?|(?:and|or|או)\s{1,8}|ו(?!כו${EDGE_AFTER}))[-־]?\s{0,8}(?:(\d)|(etc\b|${HE_ETC}))?`, "iuy");
 /** The blanks after a list's entry, then "etc." or "וכו׳" with no separator before it: the list ends well. */
-const LIST_ETC = /\s{0,8}(?:etc\b|וכו)/iuy;
+const LIST_ETC = new RegExp(String.raw`\s{0,8}(?:etc\b|${HE_ETC})`, "iuy");
 /** Quotes, backticks and emphasis that may stand before a file name or a citation after a separator. */
 const LIST_MARKS = /[\x60"'״׳“”‘’*_]{0,4}/uy;
 
@@ -1375,8 +1382,11 @@ export class CitationHider {
         const trailing = sides.some((side) => side.prev && !side.next);
         const owner = sides.map(({ prev, next }, index) => {
           if (!prev || !next) return prev ?? next;
-          if (trailing !== leading) return trailing ? prev : next;
           const segment = segments[index]!;
+          // A sheet joined to the citation before it by a word ("Row 2 in Costs", "Row 2 of the
+          // Costs sheet", "שורה 2 בגיליון Costs") is that citation's, whatever follows (round 3 of F2).
+          if (SHEET_JOINED.test(read.slice(prev.end, segment.start))) return prev;
+          if (trailing !== leading) return trailing ? prev : next;
           return strength(prev.end, segment.start) < strength(segment.end, next.start) ? prev : next;
         });
         for (const one of cited) {
