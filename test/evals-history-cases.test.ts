@@ -1,0 +1,26 @@
+// The eval cases of 0.99.17's history cost (E30): a tight-window chat that passes half of the token
+// limit (room_left, u9, u10), and a five-question chat in two arms, every round full and history
+// { fullQuestions: 2, wholeReads: 2 } (decision 2's A/B). None is recorded yet: a replay skips them.
+import { describe, expect, it } from "vitest";
+import { evalCases } from "../evals/cases.js";
+import { buildFixtures, type EvalFacts } from "../evals/fixtures.js";
+
+describe("the history cost cases (E30)", () => {
+  it("are shaped for what they measure, and await their recording", async () => {
+    const { facts } = await buildFixtures();
+    const byId = new Map(evalCases(facts as EvalFacts).map((evalCase) => [evalCase.id, evalCase]));
+    const tight = byId.get("log-tight-window")!;
+    expect(tight.budget).toEqual({ inlineTokens: 2_000, contextTokens: 128_000 });
+    expect(tight.turns).toHaveLength(4);
+    expect(tight.history).toBeUndefined();
+    const control = byId.get("chat-five-questions")!;
+    const treated = byId.get("chat-five-questions-history")!;
+    expect(control.history).toBeUndefined();
+    expect(treated.history).toEqual({ fullQuestions: 2, wholeReads: 2 });
+    // The same questions in both arms, every file listed in every question.
+    expect(treated.turns).toEqual(control.turns);
+    expect(control.turns).toHaveLength(5);
+    for (const turn of control.turns) expect(turn.documentIds).toEqual(["diary-1", "log-1"]);
+    for (const evalCase of [tight, control, treated]) expect(evalCase.awaitsRecording).toContain("0.99.17");
+  });
+});

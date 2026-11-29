@@ -406,10 +406,12 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
         if (fixed + cardsTokens() <= room) break;
         for (const { id, card } of searched) blocks.set(id, renderCard(card.meta, card.parts, card.viewable, card.wholeRead, shape.units, caps));
       }
+      // Only the cards' doing: a request too large without them (stored rounds, a system text) is
+      // left to the question's own shortening, and to the provider, as before.
       const most = budget.contextTokens - Math.floor(budget.reservedTokens / 2);
-      if (fixed + cardsTokens() > most) {
+      if (fixed <= most && fixed + cardsTokens() > most) {
         const count = (value: number) => Math.round(value).toLocaleString("en-US");
-        throw new Error(`${searched.length.toLocaleString("en-US")} files' cards need about ${count(cardsTokens())} tokens even at their shortest, and the request has room for ${count(Math.max(0, most - fixed))}: ask about fewer files at once.`);
+        throw new Error(`${searched.length.toLocaleString("en-US")} files' cards need about ${count(cardsTokens())} tokens even at their shortest, and the request has room for ${count(most - fixed)}: ask about fewer files at once.`);
       }
       if (shape.native) {
         cards.tokens = cardsTokens();

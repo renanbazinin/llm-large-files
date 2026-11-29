@@ -39,8 +39,9 @@ describe("a follow-up asked with Gemini contents", () => {
     const viaTurns = await followUp(files, gemini().fetch, [meta.id], { messages: [{ role: "user", text: "errors?" }, ...q1.toolTurns, { role: "assistant", text: q1.text }, { role: "user", text: "again?" }] });
     const contents: GeminiContent[] = [{ role: "user", parts: [{ text: "errors?" }] }, ...geminiToolTurns(q1.toolTurns), { role: "model", parts: [{ text: q1.text }] }, { role: "user", parts: [{ text: "again?" }] }];
     const viaContents = await followUp(files, gemini().fetch, [meta.id], { contents });
-    // The search is pointed to. (The read was cut to the room of its turn, so it is run again.)
-    expect(viaTurns.outcomes).toEqual(["already_shown", "ok"]);
+    // The search is pointed to, and so is the read: since 0.99.17 (u8) its 400 lines fit whole, and
+    // a read shown whole is pointed to (before, it was cut to the room of its turn, and run again).
+    expect(viaTurns.outcomes).toEqual(["already_shown", "already_shown"]);
     expect(viaContents.outcomes).toEqual(viaTurns.outcomes);
     // Sized alike: the same rounds.
     expect(viaContents.estimated).toBe(viaTurns.estimated);

@@ -959,6 +959,7 @@ class RequestMeter {
   /** Everything that does not change during the question: the conversation as asked, the documents, the tool list. */
   fixed: Size = { tokens: 0, bytes: 0 };
   private readonly sizes = new WeakMap<ModelToolRound, Size>();
+  private readonly results = new WeakMap<ToolResult, Size>();
   /** How much larger the provider counted the last request than the estimate did. Never below 1. */
   private factor = 1;
   /** The least `factor` may be for the rest of the question: what a request refused as too large showed. */
@@ -979,9 +980,15 @@ class RequestMeter {
       if (round.raw === undefined) bytes += Buffer.byteLength(sent) + 64;
     }
     for (const answer of round.answers) {
-      const sent = JSON.stringify(answer.result);
-      tokens += estimateTokens(sent) + 8;
-      bytes += Buffer.byteLength(sent) + 96;
+      // A result's own size is kept: a round shortened one result at a time (u9) counts the others once.
+      let own = this.results.get(answer.result);
+      if (!own) {
+        const sent = JSON.stringify(answer.result);
+        own = { tokens: estimateTokens(sent) + 8, bytes: Buffer.byteLength(sent) + 96 };
+        this.results.set(answer.result, own);
+      }
+      tokens += own.tokens;
+      bytes += own.bytes;
       for (const file of answer.files ?? []) bytes += Math.ceil(file.bytes.length / 3) * 4 + 512;
       if (answer.files?.length) tokens += pagesShown(answer.result) * this.pageTokens;
     }
@@ -1964,12 +1971,15 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    * u9 (E5, since 0.99.17): makes room in an order, one result at a time, in place of `shrink`'s
    * rounds: the reads a later read covers, then the oldest results, until `fits`; then, while
    * `lastFits` is given and false, the whole reads the history policy keeps. `keepLast` leaves the
-   * last round as it is. True when anything was shortened.
+   * last round as it is, and the results its pointers point to. True when anything was shortened.
    */
   const shortenInOrder = (fits: () => boolean, lastFits?: () => boolean, keepLast = false): boolean => {
     const rounds = messages.flatMap((message, index) => (isRound(message) ? [index] : []));
     const before = keepLast ? rounds.at(-1) ?? 0 : messages.length;
-    const { free, guarded } = shrinkOrder(messages, before, kept());
+    const order = shrinkOrder(messages, before, kept());
+    const spared = keepLast ? pointedFrom(rounds.at(-1)) : new Set<ToolResult>();
+    const free = order.free.filter((spot) => !spared.has((messages[spot.message] as ModelToolRound).answers[spot.answer]!.result));
+    const { guarded } = order;
     let changed = false;
     const shorten = (spots: typeof free, until: () => boolean) => {
       for (const { message: index, answer: position } of spots) {
@@ -1989,6 +1999,20 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (lastFits) shorten(guarded, lastFits);
     if (changed) unpoint();
     return changed;
+  };
+  /** The earlier results the pointers of the round at `index` point to: a kept round still uses them. */
+  const pointedFrom = (index: number | undefined): Set<ToolResult> => {
+    const used = new Set<ToolResult>();
+    const round = index === undefined ? undefined : messages[index];
+    if (!round || !isRound(round)) return used;
+    for (const pointer of round.answers) {
+      if (pointer.result.already_shown !== true) continue;
+      messages.slice(0, index).forEach((message, at) => {
+        if (!isRound(message)) return;
+        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked)) used.add(answer.result);
+      });
+    }
+    return used;
   };
 
   /**
@@ -2027,8 +2051,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     }
     if (!canShrink) return false;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
-    // u9: down to 60% of the limit in one step, the kept whole reads only to fit.
-    if (units.u9) return shortenInOrder(() => meter.current(messages).tokens <= BATCH_TO * tokenLimit, fits);
+    // u9: down to 60% of the limit in one step, the kept whole reads only to fit; and something at
+    // least, as `shortenUntil` does: the provider refused what the estimate let through.
+    if (units.u9) {
+      const before = meter.current(messages).tokens;
+      const smaller = () => meter.current(messages).tokens < before;
+      return shortenInOrder(() => smaller() && meter.current(messages).tokens <= BATCH_TO * tokenLimit, () => smaller() && fits());
+    }
     return shortenUntil(fits);
   };
   /**

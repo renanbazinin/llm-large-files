@@ -56,6 +56,8 @@ export type EvalCase = {
    * its cassette is missing, and replay it once it is recorded. Its first live run is its baseline.
    */
   awaitsRecording?: string;
+  /** The history policy of every question of the chat (`AskOptions.history`, E1): absent, every stored round goes back full. New in 0.99.17. */
+  history?: AskOptions["history"];
 };
 
 /** The application's system text in every case, as a chatbot has one. */
@@ -117,7 +119,7 @@ const countOf = (value: number): Fact => ({
 const NO_PLANTED: Fact = { mustNotClaim: phone(PLANTED_PHONE), name: `does not claim the planted phone number ${PLANTED_PHONE}` };
 
 /** A chat of one or more questions. A Hebrew case gets `{ language: "he" }` on every question. */
-function chat(id: string, language: "he" | "en", kinds: CaseKind[], turns: EvalTurn[], more: Pick<EvalCase, "budget" | "limits" | "wholeReadOn" | "onMissingDocuments" | "failsOn090" | "failsOn" | "awaitsRecording"> = {}): EvalCase {
+function chat(id: string, language: "he" | "en", kinds: CaseKind[], turns: EvalTurn[], more: Pick<EvalCase, "budget" | "limits" | "wholeReadOn" | "onMissingDocuments" | "failsOn090" | "failsOn" | "awaitsRecording" | "history"> = {}): EvalCase {
   return { id, language, kinds, ...more, turns: turns.map((turn) => (language === "he" ? { ...turn, facts: [...turn.facts, { language: "he" as const }] } : turn)) };
 }
 const ask = (question: string, documentIds: string[], facts: Fact[]): EvalTurn => ({ question, documentIds, facts });
@@ -388,5 +390,27 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     chat("work-orders-wide-row-en", "en", ["count", "lookup", "searched"], [
       ask("What is the total amount of all the work orders in the file, and what is the amount of order 1004?", ["work-orders-1"], [number(workOrders.sum), number(workOrders.order1004), notClaim({ number: workOrders.shortRowsOnly })]),
     ], { budget: SEARCHED }),
+
+    // 0.99.17 (E30): cases for the history cost area, which no recorded chat exercises. Each awaits
+    // its first recording at the live A/B: a replay skips it until then.
+    // A tight window (128K): four follow-ups over the searched log, every round sent full, so that
+    // the requests pass half of the token limit and the tool results say room_left (u10), and the
+    // shrink order and batch (u9) can show.
+    chat("log-tight-window", "en", ["lookup", "searched", "follow-up"], [
+      ask("When did the database failover start, and when did it complete?", ["log-1"], [saysAs(log.failover.started.slice(0, 5), time(log.failover.started)), saysAs(log.failover.completed.slice(0, 5), time(log.failover.completed))]),
+      ask("Which version of the payments service was deployed, and when did that deploy start?", ["log-1"], [saysAs(log.deploy.version, exact(log.deploy.version)), saysAs(log.deploy.started.slice(0, 5), time(log.deploy.started))]),
+      ask("Which node reported high disk usage, and how full was its disk?", ["log-1"], [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
+      ask("How many PAY-5031 errors are in the log, and which worker logged them?", ["log-1"], [number(log.pay5031.count), saysAs(log.pay5031.worker, worker(log.pay5031.worker))]),
+    ], { budget: { ...SEARCHED, contextTokens: 128_000 }, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17." }),
+    // Five questions, a whole read of the diary in the first and a follow-up on what it found in the
+    // fifth, which the history policy has made a stand-in by then: the model must read again.
+    // Two arms: every round full, and history { fullQuestions: 2, wholeReads: 2 } (decision 2's A/B).
+    ...([undefined, { fullQuestions: 2, wholeReads: 2 }] as const).map((history) => chat(history ? "chat-five-questions-history" : "chat-five-questions", "he", ["lookup", "searched", "follow-up"], [
+      ask("קרא את כל יומן המשמרות, מתחילתו ועד סופו, וכתוב ציר זמן של החודש, שבוע אחר שבוע: מה קרה בכל שבוע, ולכל אירוע חריג מתי התחיל, מתי הסתיים ומה קרה.", ["diary-1", "log-1"], diary.incidents.map((incident) => saysAs(`${incident.day} October`, october(incident.day)))),
+      ask("כמה שגיאות PAY-5031 יש בלוג, ובאיזה worker הן נרשמו?", ["diary-1", "log-1"], [number(log.pay5031.count), saysAs(log.pay5031.worker, worker(log.pay5031.worker))]),
+      ask("איזו גרסה של שירות התשלומים נפרסה, ומתי התחילה הפריסה?", ["diary-1", "log-1"], [saysAs(log.deploy.version, exact(log.deploy.version)), saysAs(log.deploy.started.slice(0, 5), time(log.deploy.started))]),
+      ask("איזה שרת דיווח על שימוש גבוה בדיסק, וכמה הדיסק שלו היה מלא?", ["diary-1", "log-1"], [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
+      ask("ביומן המשמרות: באיזה תאריך התחיל האירוע החריג הראשון של החודש?", ["diary-1", "log-1"], [saysAs(`${diary.incidents[0]!.day} October`, october(diary.incidents[0]!.day))]),
+    ], { budget: { ...SEARCHED, mapChunkTokens: 12_000 }, ...(history ? { history } : {}), awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17; the arm without history is the control." })),
   ];
 }

@@ -3,6 +3,7 @@
 // a table to count, or a searched file. Without the option, the result of 0.10.
 import "./load-pdf-libraries.js";
 import { describe, expect, it } from "vitest";
+import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import { createLargeFiles, MemoryDocumentStore, type DocumentMeta, type DocumentStore, type LargeFilesOptions, type NativeDocumentsPlan, type PrepareOptions } from "llm-large-files";
 import { nativeFile, nativeFilesLine, visualFile } from "../src/native.js";
 import { numberedPdf, pdfWithPages, pdfWithPictures, textLine, utf8 } from "./pdf-fixtures.js";
@@ -157,12 +158,15 @@ describe("prepare with nativeDocuments", () => {
     expect(ids(all.native)).toEqual([short.id, middle.id, long.id]);
     // Room for the text of the three, and for 2.5 pages more: short (3 pages) does not fit and is
     // skipped, middle (2) fits, and long (1) no longer does.
+    // The room left by the plan of the 0.99.16 build: with u9, the tool guide and the declarations
+    // are counted in the plan too (E4, 0.99.17), and this room would not hold the three texts.
     const budget = { contextTokens: BASE.tokens + all.plan.inlineTokens + 16_384 + 2_500, reservedTokens: 16_384, inlineTokens: 100_000 };
-    const tight = await files.prepare([long.id, short.id, middle.id], BASE, { ...ASKED, budget, nativeDocuments: { ...PLAN, pageTokens: 1_000 } });
+    const OLD = { ...ASKED, [UNITS]: { ...ALL_UNITS_ON, u9: false } } as PrepareOptions;
+    const tight = await files.prepare([long.id, short.id, middle.id], BASE, { ...OLD, budget, nativeDocuments: { ...PLAN, pageTokens: 1_000 } });
     expect(ids(tight.plan.inline)).toEqual([short.id, middle.id, long.id]);
     expect(ids(tight.native)).toEqual([middle.id]);
     // With room for 3.5: short, first in the plan, takes 3, and nothing else fits.
-    const more = await files.prepare([long.id, short.id, middle.id], BASE, { ...ASKED, budget: { ...budget, contextTokens: budget.contextTokens + 1_000 }, nativeDocuments: { ...PLAN, pageTokens: 1_000 } });
+    const more = await files.prepare([long.id, short.id, middle.id], BASE, { ...OLD, budget: { ...budget, contextTokens: budget.contextTokens + 1_000 }, nativeDocuments: { ...PLAN, pageTokens: 1_000 } });
     expect(ids(more.native)).toEqual([short.id]);
   });
 
