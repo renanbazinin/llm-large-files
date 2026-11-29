@@ -1920,7 +1920,7 @@ when it has none. New in 0.99.17.
 - The citations in the text: one whose numbers a stored source resolves on a live file stays as
   written (one that names a sheet, by the source of that sheet); a workbook's line citation goes back in the current form, `(budget.xlsx, Budget, Row 32)`,
   inside a citation of two files too, `(budget.xlsx, Budget, Row 32; memo.txt L3)`, where each number
-  is looked up in the file written beside it; any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
+  is looked up in the file written beside it (before it, or right after it: `line 8 of budget.xlsx`); any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
   the words the user saw when the sentence needed the place. Never guessed. A record with no
   `sources` (an answer of `citationMarkers: "keep"`, the default, which gives none, or one stored
   before 0.99.14) goes as stored, less the citations that name removed files whose name is known

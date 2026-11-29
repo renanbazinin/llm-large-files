@@ -146,7 +146,8 @@ These changes in behavior may need a line in an application:
   that names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)`
   goes back as written, also when another sheet's Row 6 is cited too. A citation
   that names two files is kept when each of its numbers ties to a stored source on the live file
-  written beside it, with a workbook's part in the current form, `(budget.xlsx, Budget, Row 6;
+  written beside it (before it, or right after it: `line 8 of budget.xlsx`, `L8 budget.xlsx`,
+  `שורה 8 בקובץ budget.xlsx`), with a workbook's part in the current form, `(budget.xlsx, Budget, Row 6;
   memo.txt L3)`; one that names a removed file's name that a live file shares, or no file, is kept in
   `"keep"` with no sources; a number written in a second form (`שורה 1` after `L1`) still ties
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
