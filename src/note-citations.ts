@@ -4,6 +4,8 @@
 // read or past the end of the file is taken out and counted; a note that cites its own whole part
 // gets the part's words. Used on part notes, merge replies and the read's answer (u4).
 
+import { CitationHider } from "./citations.js";
+
 /** The lines notes may cite: the parts they cover, each with the heading line it was shown first. */
 export type NoteScope = {
   parts: ReadonlyArray<{ from: number; to: number; heading?: number }>;
@@ -244,11 +246,41 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
   };
 
   const runs = runsIn(text);
+  /** Whether a run in line words names no line of the file, and stays as written (F27, F28). */
+  const wordStays = (run: Run, lineStart: number): boolean => {
+    if (run.word === undefined) return false;
+    const after = text.slice(run.end, run.end + 80).split("\n", 1)[0]!;
+    const lineBefore = text.slice(Math.max(lineStart, run.start - 60), run.start);
+    if (NOT_A_FILE_LINE_AFTER.test(after) || FORM_BEFORE.test(lineBefore)) return true;
+    const hebrew = /\p{Script=Hebrew}/u.test(run.word);
+    return hebrew && scope.sheetRows === true && !(run.items.length === 1 && verdictOf(run.items[0]!) === "kept" && wholeParts(run.items[0]!) !== undefined);
+  };
+  /**
+   * The bracket opened at `openAt`, from the run `first` on, when the hider reads it as a citation
+   * group and a citation in it is taken out: its runs and where it closes. Undefined for a bracket
+   * not closed on its line, with a bracket inside it, with line words that stay, or with no
+   * citation taken out (R2-wholeread-1).
+   */
+  const groupAt = (first: number, openAt: number, lineStart: number): { runs: Run[]; close: number } | undefined => {
+    const lineEnd = text.indexOf("\n", openAt);
+    const limit = Math.min(lineEnd === -1 ? text.length : lineEnd, openAt + 2_000);
+    const closeAfter = text.slice(openAt + 1, limit).search(/[()[\]]/u);
+    if (closeAfter === -1) return undefined;
+    const close = openAt + 1 + closeAfter;
+    if (text[close] !== (text[openAt] === "(" ? ")" : "]")) return undefined;
+    const inGroup: Run[] = [];
+    for (let index = first; index < runs.length && runs[index]!.start < close; index++) {
+      if (runs[index]!.end > close || wordStays(runs[index]!, lineStart)) return undefined;
+      inGroup.push(runs[index]!);
+    }
+    if (!inGroup.some((one) => one.items.some((item) => verdictOf(item) !== "kept"))) return undefined;
+    return CitationHider.readsAsCitationGroup(text.slice(openAt + 1, close)) ? { runs: inGroup, close } : undefined;
+  };
+
   for (const [runIndex, run] of runs.entries()) {
     if (run.start < cursor) continue;
     const brackets = bracketsAt(run.start);
     const before = text.slice(Math.max(brackets.lineStart, run.start - 8), run.start);
-    const lineBefore = text.slice(Math.max(brackets.lineStart, run.start - 60), run.start);
     const after = text.slice(run.end, run.end + 80).split("\n", 1)[0]!;
     const label = before.endsWith("**") ? LABEL_TAIL.exec(after) : null;
     const opening = /[([][ \t]*$/u.exec(before);
@@ -261,10 +293,44 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     // Line words that name no line of the file stay as written, and are not counted (F27, F28): a
     // row of a sheet, a line of something else, a form's line; in a workbook, a Hebrew "שורה N"
     // unless it names the part's own lines.
-    if (run.word !== undefined) {
-      const hebrew = /\p{Script=Hebrew}/u.test(run.word);
-      if (NOT_A_FILE_LINE_AFTER.test(after) || FORM_BEFORE.test(lineBefore)) continue;
-      if (hebrew && scope.sheetRows && !(run.items.length === 1 && verdictOf(run.items[0]!) === "kept" && wholeParts(run.items[0]!))) continue;
+    if (wordStays(run, brackets.lineStart)) continue;
+
+    // A bracket the hider reads as a citation group, with a citation of another part in it (review
+    // round 2 of 0.99.16, R2-wholeread-1): "(L120 and L250)" → "(L120)", "(L250 or L260)" goes whole.
+    // Read once, at the group's first run; a bracket of the answer's own words is read run by run below.
+    if (!label && !enclosed && brackets.depth === 1 && openAt >= cursor && !(runIndex > 0 && runs[runIndex - 1]!.start > openAt)) {
+      const group = groupAt(runIndex, openAt, brackets.lineStart);
+      if (group) {
+        const kept: Item[] = [];
+        for (const one of group.runs) {
+          for (const item of one.items) {
+            const verdict = verdictOf(item);
+            if (verdict === "kept") {
+              checked.kept++;
+              kept.push(item);
+            } else checked.dropped[verdict]++;
+          }
+        }
+        const nextAfter = runs[runIndex + group.runs.length]?.start;
+        if (kept.length === 0) {
+          // A Hebrew prefix letter on the bracket goes with it ("ו(L250 או L260)").
+          out.push(text.slice(cursor, openAt).replace(/(?<![\p{L}\p{N}_])[בלמוהכש]{1,2}-?$/u, ""));
+          cursor = spaceAround(group.close + 1, nextAfter);
+          continue;
+        }
+        const self = kept.length === 1 ? wholeParts(kept[0]!) : undefined;
+        checked.converted += self !== undefined ? 1 : kept.filter((item) => !item.letter).length;
+        let list: string;
+        if (self) {
+          const word = group.runs.find((one) => one.items.includes(kept[0]!))!.word;
+          const language = word !== undefined && /\p{Script=Hebrew}/u.test(word) ? "he" : (textLanguage ??= languageOf(text));
+          list = await scope.words(self[0], self[1], language);
+        } else list = kept.map((item) => (item.from === item.to ? `L${item.from}` : `L${item.from}–${item.to}`)).join(", ");
+        // The words before the first citation ("(see ") and after the last (" etc.)") stay.
+        out.push(text.slice(cursor, group.runs[0]!.start), list, text.slice(group.runs.at(-1)!.end, group.close + 1));
+        cursor = group.close + 1;
+        continue;
+      }
     }
 
     const verdicts = run.items.map(verdictOf);

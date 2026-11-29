@@ -399,6 +399,12 @@ const PLACE_TEXT_BYTES = 16 * 1024 * 1024;
 /** The longest place in words a part is named by: a longer one (a sheet's long name) gives none. */
 const PLACE_CHARACTERS = 160;
 
+/** Whether line `line`'s own text starts with a clause number, as `locatorsOfRange` reads a range's end. */
+function lastLineNumbered(tables: LocatorTables, line: number): boolean {
+  const own = locatorsOfRange(tables, line, line).locators[0];
+  return own?.kind === "section" && typeof own.numbering === "string" && own.numbering !== "";
+}
+
 /**
  * Lines `from`-`to` in words ("clauses 93–137", "סעיפים 93–137", "rows 2–40 of sheet Sales"), from
  * the document's locators. Undefined when no unit is certain, or the place would be lines.
@@ -417,6 +423,9 @@ function placeInWords(tables: LocatorTables | undefined, from: number, to: numbe
   for (const locator of range.locators) {
     if (locator.kind === "document" || locator.kind === "line") return undefined;
     if (locator.kind === "section" && !(typeof locator.numbering === "string" && locator.numbering)) continue;
+    // A clause number of the first line alone names one clause, not the many a part may hold up to
+    // a body line (review round 2 of 0.99.16, R2-wholeread-2): it counts when the last line has one too.
+    if (locator.kind === "section" && from !== to && !lastLineNumbered(tables, to)) continue;
     const one = locatorInWords(locator, language);
     if (!one) return undefined;
     words.push(one);

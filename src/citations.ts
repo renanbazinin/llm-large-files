@@ -1291,6 +1291,20 @@ export class CitationHider {
     return found && ID_FILLER.test(units.join(""));
   }
 
+  /** A hider with no files, which only reads runs (`readsAsCitationGroup`). */
+  private static groupReader: CitationHider | undefined;
+
+  /**
+   * Whether the text inside a bracket is a citation group as a hider reads it: nothing but
+   * citations, list words, lead-in words and file names, and no form written in a file. The
+   * whole-read converter takes such a group out with its citations of other parts (review round 2
+   * of 0.99.16, R2-wholeread-1).
+   */
+  static readsAsCitationGroup(inside: string): boolean {
+    const run = (CitationHider.groupReader ??= new CitationHider()).parseRun(inside);
+    return run.pure && !run.kept && run.items.length > 0;
+  }
+
   /**
    * Reads `inside` as a run of citations. `pure`: nothing but citations, names, list numbers and
    * filler (what 0.99.12 read with its rules). `kept`: pure, but a form written in the files with
