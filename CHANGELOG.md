@@ -52,8 +52,8 @@ Code written for 0.99.16 compiles, with two exceptions:
 - **Some types have more optional keys:** `AskOptions` has `history`, `remarks` and
   `wholeReadConcurrency`; `AskLimits` has `answerWithinMs`; `ChatTurn` has `attachments` and
   `usedDocumentIds`; `AskResult` has `usedDocumentIds` and `remarks`; `Evidence` has
-  `skippedParts`; `CitedSource` has `removed`; `RetryOptions` has `rateLimitRetries` and
-  `rateLimitBaseDelayMs`; `ToolOptions` has `wholeReadConcurrency`; the library options have
+  `skippedParts`; `CitedSource` has `removed`; `ToolOptions` has `wholeReadConcurrency`; the
+  library options have
   `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars` and
   `requestId`; a `text` event has `purpose`. A
   `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
@@ -94,7 +94,7 @@ These changes in behavior may need a line in an application:
   decision 111), when `retries` is not given (it was 3 times from 500 ms, 1.75 to 3.5 s). A test
   that throws such a 429 with no `retry.sleep` of its own now waits up to 30 s. **What to do:**
   pass `retry: { retries: 0 }` or a `sleep` that records the waits. `retries: 0` still sends nothing
-  again; `retries` given alone applies to such a 429 as before.
+  again; `retries`, when given, applies to such a 429 as before.
 - **A negative `start_line` counts from the end** (OQ-2, decision 115): -50 reads the last 50
   lines, where it read from line 1. A negative `end_line`, `start_row` and `end_row` do the same.
 - **`files.stats()` has a `modelRequests` key** (zeros without the limit): a `toEqual` on the whole
@@ -168,7 +168,6 @@ These changes in behavior may need a line in an application:
   left", `parts_not_read`, `Evidence.skippedParts`, never failed), each merge checked as it
   starts; the answer's request runs, bounded by `signal`. A cut-off more than 24.8 days away
   works too ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
-- **`RetryOptions.rateLimitRetries`, `rateLimitBaseDelayMs`** (decision 111).
 - **`read_document` reads from the end:** a negative `start_line`/`end_line` (decisions 115, 117),
   and `start_row`/`end_row` per sheet in Excel row numbers. The call key, the twin check and the
   pointer resolve them, the next question's pointer rule too. The steps say "the last 50 lines",

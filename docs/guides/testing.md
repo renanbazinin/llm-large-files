@@ -478,7 +478,7 @@ Gemini error's `details`), unless you pass `kind`:
 
 | Kind | A fake throws | The loop sends it again |
 | --- | --- | --- |
-| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes: with no named wait, 4 times from 2 s (`retry.rateLimitRetries`, since 0.99.17), or `retry.retries` times when you give it; with a named wait, `retry.retries` times (3) |
+| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes: with no named wait, 4 times from 2 s (since 0.99.17), or `retry.retries` times when you give it; with a named wait, `retry.retries` times (3) |
 | `quota` | `new ModelRequestError("You exceeded your current quota.", 429, { code: "insufficient_quota" })` | No |
 | `server` | `new ModelRequestError("The model is overloaded.", 503)` | Yes |
 | `timeout` | `new ModelRequestError("The model sent nothing for 600 s.", 0, { kind: "timeout" })` | Once |

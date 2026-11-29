@@ -15,7 +15,6 @@ import {
   type LargeFilesStats,
   type NoticeCode,
   type RemarksMode,
-  type RetryOptions,
   type ToolOptions,
 } from "llm-large-files";
 
@@ -40,13 +39,12 @@ describe("the fields of 0.99.17, declared once", () => {
     const text: Pick<Required<Text>, "purpose"> = { purpose: "closing" };
     const library: Pick<Required<LargeFilesOptions>, "maxConcurrentModelRequests"> = { maxConcurrentModelRequests: 6 };
     const stats: Pick<Required<LargeFilesStats>, "modelRequests"> = { modelRequests: { active: 6, waiting: 2, waitedMs: 1_500 } };
-    const retryOptions: Pick<Required<RetryOptions>, "rateLimitRetries" | "rateLimitBaseDelayMs"> = { rateLimitRetries: 4, rateLimitBaseDelayMs: 2_000 };
     const modes: RemarksMode[] = ["show", "hide"];
     const unplanned: Array<NonNullable<HistoryOptions["unplanned"]>> = ["forget", "keep", "send"];
     // @ts-expect-error a mode that is not one
     const wrong: HistoryOptions["unplanned"] = "drop";
     // @ts-expect-error remarks are shown or hidden
     const hidden: RemarksMode = "off";
-    expect([ask, optional, limits, tools, user, assistant, result, evidence, codes, notice, text, library, stats, retryOptions, modes, unplanned, wrong, hidden]).toHaveLength(18);
+    expect([ask, optional, limits, tools, user, assistant, result, evidence, codes, notice, text, library, stats, modes, unplanned, wrong, hidden]).toHaveLength(17);
   });
 });

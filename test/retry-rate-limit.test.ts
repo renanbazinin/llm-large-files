@@ -48,22 +48,10 @@ describe("a 429 that names no wait", () => {
     const own = await schedule(busy(5), { retries: 2, random: () => 0 });
     expect(own.attempts).toBe(3);
     expect(own.waits).toEqual([250, 500]);
-    // Unless it names the 429 schedule itself.
-    const both = await schedule(busy(9), { retries: 2, rateLimitRetries: 5, random: () => 0 });
-    expect(both.attempts).toBe(6);
-    expect(both.waits).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
-    const base = await schedule(busy(9), { retries: 1, rateLimitBaseDelayMs: 100, random: () => 0 });
-    expect(base.waits).toEqual([50]);
-    // With retries given alone, one count for every error, as before: a 503 and a 429 take both.
+    // With retries given, one count for every error, as before: a 503 and a 429 take both.
     const shared = await schedule([httpError(503), ...busy(9)], { retries: 2, random: () => 0 });
     expect(shared.attempts).toBe(3);
     expect(shared.waits).toEqual([250, 500]);
-    expect((await schedule(busy(9), { rateLimitRetries: 1, rateLimitBaseDelayMs: 300, random: () => 1 })).waits).toEqual([300]);
-  });
-
-  it("takes rateLimitRetries and rateLimitBaseDelayMs that are not finite numbers as not set", async () => {
-    const odd = await schedule(busy(9), { rateLimitRetries: Number.NaN, rateLimitBaseDelayMs: Number.POSITIVE_INFINITY, random: () => 0 });
-    expect(odd.waits).toEqual([1_000, 2_000, 4_000, 8_000]);
   });
 
   it("waits no longer than maxDelayMs", async () => {

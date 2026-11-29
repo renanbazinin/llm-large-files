@@ -1400,7 +1400,7 @@ question, whatever the model:
   model whose conversation may only grow, as Claude's).
 - **Requests sent again:** a request that failed is retried (`retry.retries`, 3 by default), and
   since 0.99.17 a 429 that names no wait has up to 4 retries of its own on top of those
-  (`retry.rateLimitRetries`, when `retries` is not given): 8 tries of one request at most. One
+  (when `retries` is not given): 8 tries of one request at most. One
   the provider refuses as too large is sent again smaller, at most twice a question (never for a
   model whose conversation may only grow, as Claude's), and a question whose first request is too
   large, before any tool ran, is planned again once. None of these takes a tool turn. A retried

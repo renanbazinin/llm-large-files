@@ -963,7 +963,8 @@ A request larger than the tokens a minute allows also comes as HTTP 429, and is
 let it through.
 
 **Fix.** For `rate_limit` under load, wait longer (since 0.99.17 a 429 that names no wait already
-waits 15 to 30 s over 4 retries; more with `retry: { rateLimitRetries: 6 }`), hold this server's
+waits 15 to 30 s over 4 retries; `retry: { retries: 5, baseDelayMs: 2_000 }` sets a schedule of
+your own, for every error), hold this server's
 requests to its share of the quota (`maxConcurrentModelRequests`,
 [Deployment](./guides/deployment.md#model-requests-at-once)), raise the quota, or move the
 searching to an explorer on another model or project. Tell the user to

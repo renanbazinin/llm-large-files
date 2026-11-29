@@ -120,7 +120,7 @@ describe("G49: the retry bounds the docs give", () => {
     expect(flat("docs/guides/errors-and-reliability.md")).toMatch(/tried up to 8 times/);
     const security = flat("docs/security.md");
     expect(security).not.toContain("a request that failed is retried (`retry.retries`, 3 by default). One");
-    expect(security).toMatch(/rateLimitRetries`[^.]*8 tries of one request at most/);
+    expect(security).toMatch(/a 429 that names no wait has up to 4 retries of its own[^.]*8 tries of one request at most/);
   });
 });
 

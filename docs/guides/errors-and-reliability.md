@@ -160,8 +160,7 @@ empty) or "The model sent nothing for too long. Trying again…". Show it as a p
 
 Set the rule with `retry`, an option of `askWithFiles` and `askGemini` that also applies to part
 reads: `retries` (3; 0 turns retries off, the one after a silent model and a 429 too),
-`baseDelayMs` (500), `maxDelayMs` (60,000), and since 0.99.17 `rateLimitRetries` and
-`rateLimitBaseDelayMs` for a 429 that names no wait. Every field:
+`baseDelayMs` (500) and `maxDelayMs` (60,000). Every field:
 [`RetryOptions`](../reference/errors-and-retries.md#retryoptions).
 
 ```ts
@@ -194,8 +193,7 @@ probe (two questions with two whole reads each, a provider that takes 6 at once,
 library) it lost no part, where the old schedule lost 22 to 24 of 60.
 
 - **Only when you gave no `retries`.** `retries: 0` still sends nothing again, a 429 included, and
-  `retries: 2` gives a 429 2 more tries at `baseDelayMs`, as before. Give `rateLimitRetries` (and
-  `rateLimitBaseDelayMs`) to set this schedule yourself next to `retries`.
+  `retries: 2` gives a 429 2 more tries at `baseDelayMs`, as before.
 - **Not for a 429 that names its wait** (it keeps `retries`), a 5xx, 408 or status 0 (3 from
   500 ms), nor a `quota` error (never sent again).
 - **`maxDelayMs` (60 s) is the only cap** on a wait; at the defaults the longest is 16 s.
@@ -206,20 +204,6 @@ library) it lost no part, where the old schedule lost 22 to 24 of 60.
 - **A limit in the library is the better cure** when the 429s are your own servers' doing:
   `maxConcurrentModelRequests` ([Deployment](./deployment.md#model-requests-at-once)). The longer
   schedule is the fallback across servers, which no limit in one process can see.
-
-```ts
-import { askGemini } from "llm-large-files/gemini";
-
-const result = await askGemini({
-  files,
-  endpoint,
-  documentIds,
-  messages,
-  owner,
-  // A 429 with no named wait: 6 more tries from 1 s (31.5 to 63 s), the others as by default.
-  retry: { rateLimitRetries: 6, rateLimitBaseDelayMs: 1_000 },
-});
-```
 
 ### Your own calls with `withRetry`
 
