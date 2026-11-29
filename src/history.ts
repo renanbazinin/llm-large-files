@@ -388,10 +388,13 @@ type GroupNumber = { ids: string[]; end: number; run: number };
 /**
  * The documents each number of a citation that names two files goes with ("(memo.txt L3; salary.txt
  * L1)": L3 memo.txt's, L1 salary.txt's): the files named after the number before it (or the start)
- * and before it, or, with none there, the file of the number before it ("budget.xlsx L8, L12").
+ * and before it, or, with none there, the file of the number before it ("budget.xlsx L8, L12"). A
+ * name written after the number that the hider's name rule gives it ("line 8 of budget.xlsx", "L8
+ * budget.xlsx", "שורה 8 בקובץ budget.xlsx"), with no comma, semicolon or sentence end between
+ * them, is its file, its run from the number to that name.
  * `run`: where the name that starts its run is written, in the citation's text. Undefined for a
- * number not found in the text, and for every number when the first has no name before it ("(L3
- * memo.txt; …)"): it is then looked up by every file the citation names.
+ * number not found in the text, and for every number when the first has no name before it and none
+ * after it that the name rule gives it: it is then looked up by every file the citation names.
  */
 function groupNumbers(entry: HiderEntry, ids: readonly string[], names: ReadonlyMap<string, string>): Array<GroupNumber | undefined> {
   const text = entry.text;
@@ -405,14 +408,32 @@ function groupNumbers(entry: HiderEntry, ids: readonly string[], names: Readonly
   const owned: Array<GroupNumber | undefined> = [];
   let previous: GroupNumber | undefined;
   let after = 0;
+  const same = (one: readonly string[], other: readonly string[]) => one.length === other.length && one.every((id) => other.includes(id));
   for (const token of tokens) {
     const before = named.filter((one) => one.start >= after && one.end <= token.start);
+    const beforeIds = [...new Set(before.flatMap((one) => one.ids))];
+    // The documents the hider's name rule gives it: a name after it introduced as its own ("line 8
+    // of x", "שורה 8 בקובץ x"), or nearer than the one before ("L8 x"), is its name (R3-1-1).
+    const given = (token.ids ?? []).filter((one) => ids.includes(one));
+    // Only one nothing parts from it: past a comma, semicolon or sentence end the name is the next
+    // part's ("(budget.xlsx L8, L9; memo.txt L3)": L9 is budget.xlsx's, as its stored source says).
+    const candidate = given.length > 0 && !(before.length > 0 && same(beforeIds, given)) && !(before.length === 0 && previous !== undefined && same(previous.ids, given))
+      ? named.find((one) => one.start >= token.end && one.ids.some((of) => given.includes(of)))
+      : undefined;
+    const nameAfter = candidate !== undefined && !/[,;:.!?\n]/.test(text.slice(token.end, candidate.start)) ? candidate : undefined;
+    if (nameAfter !== undefined) {
+      // Its run is from the number to the name after it: "L8 budget.xlsx" in "(memo.txt L3; L8 budget.xlsx)".
+      previous = { ids: [...new Set(given)], end: nameAfter.end, run: token.start };
+      owned.push(previous);
+      after = nameAfter.end;
+      continue;
+    }
     if (before.length === 0 && previous === undefined) return entry.numbers.map(() => undefined);
     previous = before.length > 0
-      ? { ids: [...new Set(before.flatMap((one) => one.ids))], end: token.end, run: Math.min(...before.map((one) => one.start)) }
-      : { ...previous!, end: token.end };
+      ? { ids: beforeIds, end: token.end, run: Math.min(...before.map((one) => one.start)) }
+      : { ...previous!, end: Math.max(previous!.end, token.end) };
     owned.push(previous);
-    after = token.end;
+    after = Math.max(after, token.end);
   }
   // The k-th number of these lines is the k-th citation of them written.
   const used = new Set<number>();

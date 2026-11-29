@@ -77,3 +77,51 @@ describe("I2-2: a workbook L citation inside a two-file group (decision 102)", (
     expect(assistantTurnOf(result, live, "keep", withUnits({ ...ALL_UNITS_ON, u1: false, u2: false }))!.text).toBe("Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).");
   });
 });
+
+// Round 3 (R3-1-1): a number whose file's name is written after it ("line 8 of budget.xlsx", "L8
+// budget.xlsx", "שורה 8 בקובץ budget.xlsx") goes with that file, as the hider attributes it, not
+// with the file of the number before it.
+describe("R3-1-1: a two-file group whose name comes after the number", () => {
+  for (const answer of [
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; line 8 of budget.xlsx).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; L8 budget.xlsx).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; L8 in budget.xlsx).",
+    "משימה 3 ביום 12, מחלקה 4 103 (memo.txt שורה 3; שורה 8 בקובץ budget.xlsx).",
+  ]) it(`keeps the resolved group: ${answer}`, async () => {
+    const { result, live } = await ask(answer);
+    const text = assistantTurnOf(result, live, "keep")!.text;
+    expect(text).toContain("memo.txt");
+    expect(text).toContain("budget.xlsx");
+    expect(text).not.toContain("Row 3");
+  });
+  for (const answer of [
+    "Dept 1 spent 100 (budget.xlsx L3). Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; line 3 of memo.txt).",
+    "Dept 1 spent 100 (budget.xlsx L3). Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; L3 memo.txt).",
+  ]) it(`keeps memo.txt in the group: ${answer}`, async () => {
+    const { result, live } = await ask(answer);
+    const text = assistantTurnOf(result, live, "keep")!.text;
+    expect(text).not.toContain("Row 6, Row 3");
+    expect(text.split("task 3 is due day 12")[1]).toContain("memo.txt");
+  });
+  it("a number with its name after it, then one more of that file, goes in the Row form as one run", async () => {
+    const { result, live } = await ask("Task 3 is due day 12 and depts 4 and 5 spent 103 and 104 (memo.txt L3; L8 budget.xlsx, L9).");
+    const text = assistantTurnOf(result, live, "keep")!.text;
+    expect(text).toContain("memo.txt");
+    expect(text).toContain("budget.xlsx");
+    expect(text).not.toMatch(/budget\.xlsx.*budget\.xlsx/);
+  });
+});
+
+// Round 3 review: a name after a number counts as its own only when nothing parts them (no comma,
+// semicolon or sentence end): in "(budget.xlsx L8, L9; memo.txt L3)" L9 is budget.xlsx's, as its
+// stored source says, though the hider's nearer-name rule reads memo.txt for it.
+describe("R3-review: a name after a separator is not the number's own", () => {
+  for (const [answer, expected] of [
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9; memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7; memo.txt L3)."],
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8 and L9; memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7; memo.txt L3)."],
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9, memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7, memo.txt L3)."],
+  ]) it(`keeps the group: ${answer}`, async () => {
+    const { result, live } = await ask(answer!);
+    expect(assistantTurnOf(result, live, "keep")!.text).toBe(expected);
+  });
+});
