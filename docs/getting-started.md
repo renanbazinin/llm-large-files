@@ -340,6 +340,10 @@ export async function ask(session: Session, question: string, send: (event: stri
     onText: (delta) => send("text", delta),       // the answer, as it streams
     onActivity: (text) => send("activity", text), // short-lived: "Search app.log (keywords) for “timeout”…"
     onStep: (text) => send("step", text),         // done: "Search app.log (exact) for “timeout” — 12 matching lines"
+    // A reply cut off on its way is sent again (0.99.17): the page keeps the first keepChars of the text.
+    onEvent: (event) => {
+      if (event.type === "notice" && event.discardText) send("discard", { keepChars: event.keepChars ?? 0 });
+    },
   });
 
   if (!result.answered) {
@@ -349,7 +353,7 @@ export async function ask(session: Session, question: string, send: (event: stri
   // Keep what the question read with its answer: the next question starts from it. modelText
   // (0.99.13) is the answer as the model wrote it, citations included: send it back, show text.
   session.turns.push({ question, toolTurns: result.toolTurns, answer: result.modelText });
-  send("done", {});
+  send("done", { text: result.text }); // the answer as it stands: show it in place of the pieces
 }
 ```
 
@@ -358,6 +362,10 @@ export async function ask(session: Session, question: string, send: (event: stri
   treated as missing.
 - `send` stands for your transport: in a web app, a Server-Sent Event. The answer streams when
   `onText` is set and the endpoint has a stream URL, as `vertexAi()` and `geminiApi()` do.
+- A reply cut off on its way after its text began is sent again once (since 0.99.17), and its text
+  comes to `onText` again. `onText` cannot take text back: the `discard` message says how much of
+  the text to keep, and `done` carries the answer as it stands
+  ([Taking text back](./guides/errors-and-reliability.md#taking-text-back-discardtext)).
 - Show the steps and activity lines as plain text, never as markdown or HTML: they quote what the
   model sent, which a file can steer ([Security](./security.md#what-the-library-logs)).
 - Abort `signal` when the client goes away, so the question stops.

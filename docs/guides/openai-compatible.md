@@ -248,7 +248,8 @@ const deepseek = openAiCompatible({
 - **`insufficient_system_resource`**: DeepSeek stops a reply when its servers run short. The
   adapter takes that for the server's failure, HTTP 503, and the loop sends the request again. A
   reply that is not streamed is checked before any of it is shown, so it can always be sent again;
-  a streamed one only when none of its text was shown yet.
+  a streamed one whose text was shown, once a question, after that text is taken back (since
+  0.99.17; until then never).
 - **Blank lines while a request waits** count as pieces of the reply, so a slow reply that is not
   streamed does not run out the [waits](#waits).
 - **Cached input**: `prompt_cache_hit_tokens` is counted as `usage.cachedInputTokens`.

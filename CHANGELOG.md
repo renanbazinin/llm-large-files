@@ -47,20 +47,39 @@ sent again once, and a library can share the provider's quota fairly between que
 
 ### Upgrading: what you need to change
 
-Code written for 0.99.16 compiles, with one exception:
+Code written for 0.99.16 compiles, with two exceptions:
 
 - **Some types have more optional keys:** `AskOptions` has `history`, `remarks` and
   `wholeReadConcurrency`; `AskLimits` has `answerWithinMs`; `ChatTurn` has `attachments` and
   `usedDocumentIds`; `AskResult` has `usedDocumentIds` and `remarks`; `Evidence` has
   `skippedParts`; `CitedSource` has `removed`; `RetryOptions` has `rateLimitRetries` and
   `rateLimitBaseDelayMs`; `ToolOptions` has `wholeReadConcurrency`; the library options have
-  `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars`; a
-  `retry` event's `reason` can be `"stream_cut"`; a `text` event has `purpose`. A
+  `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars` and
+  `requestId`; a `retry` event's `reason` can be `"stream_cut"`; a `text` event has `purpose`. A
   `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
   built by hand needs none of them: they are optional. `askWithFiles` always sets
   `usedDocumentIds`, so a test that compares a result whole must expect it.
+- **`NoticeCode` has two more members, `"remark"` and `"answer_retried"`.** A switch over every
+  code that ends in a `never` check fails with TS2322, and a `Record<NoticeCode, …>` fails with
+  TS2739. A switch over a `retry` event's `reason` that ends in a `never` check fails the same way
+  on `"stream_cut"`. **What to do:** add the cases; a `remark` notice has `display: "none"`, and
+  both may carry `discardText`
+  ([`NoticeCode`](docs/reference/events.md#noticecode-and-noticedisplay)).
 
 These changes in behavior may need a line in an application:
+
+- **`AskResult.remarks` and a `remark` notice come whenever the model wrote a remark**, with
+  `remarks` unset (LOOP-2, decision 105): text written in a request that goes on to call tools
+  ("Let me check.") is listed in `result.remarks` (`[{ requestId: "req_1", text: "Let me check." }]`),
+  in `run.finish` and in what `sseMessageOf` sends, and named by a `remark` notice
+  (`display: "none"`). `text` and `modelText` keep it, as before, unless `remarks: "hide"`. **What
+  to do:** a test that compares a result, a `run.finish` payload or the list of events whole must
+  expect them.
+- **A turn field of another shape is a `TypeError`:** `ChatTurn.attachments` and
+  `ChatTurn.usedDocumentIds`, where a turn carries them, must be arrays of document IDs, or the
+  question throws "messages[3].attachments must be an array of document IDs." before any request.
+  **Who:** an app that already put keys of these names on its stored turns for its own use.
+  **What to do:** rename them.
 
 - **Breaking: the stored tool rounds of a document a question does not plan go as a stand-in**
   (LOOP-4, decisions 3 and 100). A document left out of `documentIds`, or found missing with
@@ -134,8 +153,8 @@ These changes in behavior may need a line in an application:
   (LOOP-8, decisions 107-109): every model request of every question of a library waits for a turn
   (chat requests and whole-file part reads), questions served in turn; a request waiting out a
   retry holds none. Two questions with two whole-file reads each against a provider that takes 6 at
-  once: 64 requests, none refused, every part read (0.99.16: about 150 sent, 106-111 refused, 22-24
-  of 60 parts lost) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
+  once: 64 requests, none refused, every part read (0.99.15: about 150 sent, 106-111 refused, 22-24
+  of 60 parts lost; 0.99.16 reads parts the same way) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
 - **`AskOptions.wholeReadConcurrency`, `ToolOptions.wholeReadConcurrency`** (S7, decision 110):
   parts of a whole-file read at once, 4 by default.
 - **`limits.answerWithinMs`** (LOOP-7, decision 112): a soft deadline. At the deadline less a
@@ -177,8 +196,10 @@ These changes in behavior may need a line in an application:
 The prompt units behind the changes to the request bytes (read sizing, planning and shrinking,
 `room_left`, removed files, history citations, the attachments line: an internal switch used by
 the evals to compare each with 0.99.16's bytes) are not part of the API, and are taken out after
-the live A/B. `history`, `remarks`, `answerWithinMs`, `wholeReadConcurrency`,
-`maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing unless set.
+the live A/B. `history`, `answerWithinMs`, `wholeReadConcurrency`, `maxConcurrentModelRequests`
+and `ChatTurn.attachments` change nothing unless set. The `remarks` option changes `text` and
+`modelText` only when `"hide"`, and puts `purpose` on `text` events when given; `AskResult.remarks`
+and the `remark` notice come without it (Upgrading, above).
 
 ### Fixed
 
@@ -189,7 +210,8 @@ the live A/B. `history`, `remarks`, `answerWithinMs`, `wholeReadConcurrency`,
     with `ChatTurn.usedDocumentIds` passed to `askWithFiles`, it is in none (decision 3).
   - A workbook citation in an earlier answer ("(budget.xlsx L34)") went back in the line form the
     model is no longer asked for; `assistantTurnOf` rewrites it as the row
-    ("(budget.xlsx, תקציב, Row 32)").
+    ("(budget.xlsx, תקציב, Row 32)") for an answer stored with its `sources` (`citationMarkers`
+    `"remove"` or `"token"`); one of `"keep"`, the default, has none and goes as stored.
   - On a 128K window, a contract sent whole became a card from the fourth question of a chat, and
     stayed one.
   - 60 searched logs on a 128K window sent a request the provider refused, twice, and then threw;
@@ -199,7 +221,7 @@ the live A/B. `history`, `remarks`, `answerWithinMs`, `wholeReadConcurrency`,
     provider that takes 6 at once, and lost 22-24 of 60 parts as "0 relevant, incomplete";
     `maxConcurrentModelRequests` sends 64, none refused.
   - A 429 with no wait reached the user after 1.75-3.5 s.
-  - An app's `AbortSignal.timeout(4000)` on a 30-part read paid for 16 part requests and ended
+  - An app's `AbortSignal.timeout(4000)` on a 29-part read paid for 16 part requests and ended
     with no text; `answerWithinMs` answers from the parts read.
   - A reply cut off after its text began failed the question (and its paid input).
 - **Tools**

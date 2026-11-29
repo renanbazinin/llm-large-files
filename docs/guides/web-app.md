@@ -1401,6 +1401,8 @@ export async function askQuestion(sessionId: string, question: string, show: (te
         // Only a run that starts here sends the whole text: a request that joined one missed its start.
         if (event.type === "run.start") streaming = true;
         if (event.type === "text" && streaming) show((text += event.delta));
+        // Text taken back (a reply cut off and sent again, since 0.99.17): keep the first keepChars.
+        if (event.type === "notice" && event.discardText && streaming) show((text = text.slice(0, event.keepChars ?? 0)));
         if (event.type === "run.finish") show(event.result.text);
         if (event.type === "run.finish" || event.type === "run.error") last = event;
       });
@@ -1567,6 +1569,12 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
         case "notice":
           if (event.display === "activity") statusView.textContent = event.message;
           if (event.display === "step") listItem(`· ${event.message}`);
+          if (event.discardText) {
+            // Text taken back: a reply cut off on its way is sent again (0.99.17), and the text it
+            // showed goes. Keep the first keepChars characters (UTF-16 units), or none.
+            answer = answer.slice(0, event.keepChars ?? 0);
+            answerView.textContent = answer;
+          }
           break;
         case "retry":
           statusView.textContent = event.message;
@@ -1580,7 +1588,8 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
           ended = true;
           statusView.textContent = "";
           summaryView.textContent = summaryOf(event.result);
-          if (!event.result.answered) answerView.textContent = "";
+          answer = event.result.text; // the answer as it stands, less any text taken back
+          answerView.textContent = event.result.answered ? answer : "";
           break;
         case "run.error":
           ended = true;
@@ -1614,6 +1623,10 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
 - **`answered: false`** means the text is no answer: a blocked prompt, a reply cut off before its
   first word, or an answer that had no text even when it was asked for once more. Show your own
   message in its place, as above, and do not store it as the assistant's turn (the route does not).
+- **`discardText`** on a notice takes text back: a reply cut off on its way after its text began
+  is sent again once a question (since 0.99.17), and the text it showed would show twice. Keep the
+  first `keepChars` characters, none without it, and show `result.text` at `run.finish`
+  ([Taking text back](./errors-and-reliability.md#taking-text-back-discardtext)).
 - **`run.error` after some text** leaves the text that arrived. Keep it, mark it as cut off, and let
   the user ask again.
 - **Ask is enabled again only when the stream has closed**, not at `run.finish`: the route keeps the
@@ -1630,8 +1643,10 @@ Whether the model is asked for the answer as it is written is `streamText`. It d
 the model is asked. When the text does not stream, each reply reaches `onText` and the `text`
 events once it is in: in one piece with `streamText` off, and with it on but an endpoint that
 cannot stream, in one piece too, or from Gemini, one piece for each text part. When it does,
-a reply that fails after its first piece of text is not sent again: the question throws, and
-`partialResultOf(error).text` holds what was shown.
+a reply that fails after its first piece of text is sent again once a question (since 0.99.17;
+until then never), after a notice with `discardText` that takes that text back; when it fails
+again, or cannot be sent again, the question throws, and `partialResultOf(error).text` holds what
+was shown ([A stream cut off](./errors-and-reliability.md#a-stream-cut-off)).
 
 With `streamText` on, whether the provider streams:
 
@@ -1709,7 +1724,10 @@ page, use [the event stream](#the-event-stream), which says the same and more, a
 | `onActivity(text)` | What the question is doing now. | A status line that the next one replaces. |
 | `onStep(text)` | A step that is done. | A list that grows. The same lines are in `result.steps`. |
 
-**`onText`.** The pieces add up to `result.text`. They hold:
+**`onText`.** The pieces add up to `result.text`, unless text was taken back: a reply cut off on its
+way after its text began is sent again once a question (since 0.99.17), and its text then comes
+again, which `onText` cannot take back; only the events can (`discardText`). Show `result.text`
+once the question ends. They hold:
 
 - the answer;
 - without an explorer model, also any remark the model writes before it calls a tool ("I'll search
@@ -1718,8 +1736,9 @@ page, use [the event stream](#the-event-stream), which says the same and more, a
 - with an [explorer model](./explorer-model.md), only the text of the model that answers: nothing
   the explorer writes is shown.
 
-Thoughts are never passed on. Once text of a reply was shown, that reply is not sent again if it
-fails: the question throws, and `partialResultOf(error).text` holds what was shown.
+Thoughts are never passed on. A reply whose text was shown and that fails is sent again once a
+question (since 0.99.17), as above; when it fails again, the question throws, and
+`partialResultOf(error).text` holds what was shown.
 
 **`onActivity`.** One line, ending in "…":
 

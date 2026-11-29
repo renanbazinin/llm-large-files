@@ -174,14 +174,14 @@ reading of the reply follow the options, not `body`.
   wrong and not run, and Claude can send them again.
 - **Waits on silence.** A chat request that gets nothing for `firstByteTimeoutMs` (600 s) before the
   first piece of its reply, or for `idleTimeoutMs` (300 s) between two pieces, is aborted and sent
-  again, once, unless text of it was already shown. Headers do not count as a piece; any bytes of
+  again, once (when text of it was shown, once a question at most, since 0.99.17). Headers do not count as a piece; any bytes of
   the stream do, Claude's pings included. The error is an `AnthropicRequestError` that names the
   wait that ran out ("Claude sent nothing for 600 s.", or 300 s between pieces), with `status` 0
   and `kind: "timeout"`. 0 waits without end. With `stream: false` the reply comes whole at the
   end, so `firstByteTimeoutMs` must cover all of it.
 - **A stream cut short is not a reply.** A stream that ends before the `message_delta` event that
   gives `stop_reason` (a gateway that closed it early) throws "Claude's reply ended before it was
-  complete." with `status` 0. It is sent again when none of it was shown, and `onActivity` says
+  complete." with `status` 0. It is sent again (when some of it was shown, once a question, since 0.99.17), and `onActivity` says
   "The model's reply was cut off on its way. Trying again…".
 - **A stream that ended is a reply.** After `message_stop`, the body is read for one more second at
   most, then cancelled: a gateway that leaves the connection open does not hold the request until
@@ -464,7 +464,7 @@ What else the adapter reads from a reply:
   `rate_limit_error` 429, `api_error` 500, `timeout_error` 408, `invalid_request_error` 400,
   `authentication_error` 401, `billing_error` 402, `permission_error` 403, `not_found_error` 404,
   `request_too_large` 413. A type the adapter does not know is the server's failure, 500, and is
-  sent again when none of the reply was shown.
+  sent again by the retry rule (when text of the reply was shown, once a question, since 0.99.17).
 
 The API refuses a request that holds half of a character outside the basic plane, such as half of
 an emoji (HTTP 400). Since 0.6.0 the library sends none: a file name, a log template or a search

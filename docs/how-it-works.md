@@ -886,17 +886,24 @@ provider has answered, by the provider's own count ([Token estimates](#token-est
   `toolResultCharacters` and 40,000 characters, and never below 600). An answer that does not fit
   is cut at its end, and says so in `answer_shortened`; the other fields stay.
 - **Making room.** When the room is less than the calls of the turn could return together, older
-  results are replaced by [stand-ins](#stand-ins): those of all but the last three tool rounds, then
-  all but the last two, then all but the last one, as far as needed. `steps` then holds "Older tool
-  results were shortened to make room in the request". When any model of the question, the
+  results are replaced by [stand-ins](#stand-ins), one at a time, as far as needed (since 0.99.17):
+  first the reads whose lines a later read of the same document shows in full, then the oldest
+  results; the last round, and the whole-file reads `history` keeps whole, go last. (0.99.16
+  replaced those of all but the last three tool rounds, then all but the last two, then all but the
+  last one.) `steps` then holds "Older tool results were shortened to make room in the request". When any model of the question, the
   answering model or the explorer, may only grow its conversation (`capabilities.appendOnly`:
   Claude), nothing is replaced during the question, for either model.
-- **Before the first request** (new in 0.9.0), when the stored rounds of earlier questions make it
-  larger than the room it has in tokens, their results are replaced the same way, as far as
-  needed, before it is sent. Only the estimate of its tokens is checked, as after a refused
-  request: a request is not shortened for its bytes alone. Nothing of the question was sent yet, and a stored round has no thinking in it, so
-  this is done for an append-only model too. The request is what an overflow would have had sent
-  again ([below](#a-request-too-large-for-the-model)), without the refused request before it.
+- **Before each request** (since 0.99.17), one past 80% of the token limit, by what the provider
+  counted last, is shortened to 60% of it in one step, in the same order, so the requests after it
+  have room and are not shortened one by one: the first request too, when the stored rounds of
+  earlier questions take it past 80%, though it fits. A request larger than its room is shortened
+  until it fits, and to 60% where the stored rounds allow (new in 0.9.0; before 0.99.17, only when
+  it was larger than its room). Only the estimate of its tokens is checked, as after a refused
+  request: a request is not shortened for its bytes alone. Before the first request nothing of the
+  question was sent yet, and a stored round has no thinking in it, so this is done for an
+  append-only model too; before a later one, only when no model of the question is append-only.
+  The first request is what an overflow would have had sent again
+  ([below](#a-request-too-large-for-the-model)), without the refused request before it.
 - **No room left.** Calls that still cannot each get 1,500 characters (or their cap, when it is
   smaller) are answered "Not run: there is no room left in this conversation for another tool
   result. Answer now, from what the tools returned so far.", the last calls of the turn first, and
@@ -1048,16 +1055,18 @@ were planned again to fit it".
   limits, a Gemini quota per day); an error of kind `context_overflow`, whatever its status, which
   only a smaller request can pass; one that Claude's API marks `x-should-retry: false`; a reply of
   HTTP 200 that is not JSON, such as a gateway's sign-in page (kind `invalid`); a request whose
-  reply already showed text; a request after you stopped the question; and, in a chat request, an
+  reply already showed text, once the question sent one such request again ([a stream cut off](./guides/errors-and-reliability.md#a-stream-cut-off)); a request after you stopped the question; and, in a chat request, an
   error with no status.
 - **Silence.** Each adapter watches a chat request. One that gets nothing for `firstByteTimeoutMs`
   (600 s) before the first piece of its reply, or for `idleTimeoutMs` (300 s) between two pieces, is
-  aborted (kind `timeout`, status 0) and sent again once, unless text of it was shown. Headers do
+  aborted (kind `timeout`, status 0) and sent again once; when text of it was shown, once a
+  question at most, after that text is taken back (since 0.99.17). Headers do
   not count as a piece: a model that thinks sends nothing until it has thought. Keep-alives do. A
   reply that keeps arriving has no limit. 0 turns a wait off.
 - **A stream that closes without saying why it ended** was cut off on its way, by a proxy or a
   dropped connection. It is not taken for a whole reply: it is sent again when none of it was shown,
-  and is an error otherwise. So is a reply of HTTP 200 whose body is empty. `onActivity` then says
+  and when some was, once a question at most, after an `answer_retried` notice takes that text back
+  (since 0.99.17; until then it was an error). So is a reply of HTTP 200 whose body is empty. `onActivity` then says
   "The model's reply was cut off on its way. Trying again…".
 - **A stream that said it is whole** (`[DONE]`, Claude's `message_stop`) returns its reply, though
   the server then leaves the connection open, or the connection breaks: its body is read for at
@@ -1271,7 +1280,8 @@ The adapters also handle what their providers do differently:
   is marked `is_error`. An error inside a stream gets the status of its type
   (`invalid_request_error` 400, `authentication_error` 401, `billing_error` 402,
   `permission_error` 403, `not_found_error` 404, `request_too_large` 413), and a type it does not
-  know is 500, sent again when none of the reply was shown. With `clear_tool_uses` or compaction in
+  know is 500, sent again by the retry rule (when text of the reply was shown, once a question at
+  most, since 0.99.17). With `clear_tool_uses` or compaction in
   `body.context_management`, the adapter declares `clearsToolResults`
   ([Pointers to repeated calls](#pointers-to-repeated-calls)). [Claude](./guides/anthropic.md).
 

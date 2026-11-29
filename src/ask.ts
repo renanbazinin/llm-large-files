@@ -312,12 +312,18 @@ export type AskOptions = {
    * `TypeError` before any request. Defaults to "on". New in 0.99.14.
    */
   sources?: SourcesMode;
-  /** Answer text as it arrives. The adapter streams when this is set and it can (see `streamText`). */
+  /**
+   * Answer text as it arrives. The adapter streams when this is set and it can (see `streamText`).
+   * Never taken back: text a reply cut off and sent again showed comes again (since 0.99.17), and
+   * only the events say what to take back (a notice with `discardText`).
+   */
   onText?: (delta: string) => void;
   /**
    * Whether to ask the model for the answer as it is written (the adapter's streaming request).
    * Defaults to true when `onText` is given, false otherwise; `askStream` defaults it to true. With
-   * it, a reply that fails after its first piece of text is not sent again. New in 0.7.0.
+   * it, a reply that fails after its first piece of text is sent again once a question at most,
+   * after an "answer_retried" notice with `discardText` takes that text back (since 0.99.17; until
+   * then never). New in 0.7.0.
    */
   streamText?: boolean;
   /** Short-lived status, such as "Searching app.log for “timeout”…". */
@@ -1832,7 +1838,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /**
    * One model request of the chat. Text is passed on as it arrives when it is `shown`: an
    * explorer's words are not, because the answer comes from the other model. A request that
-   * failed is sent again by the rule of `retry`, unless text of it was already shown.
+   * failed is sent again by the rule of `retry`; one whose text was shown, once a question at most
+   * (`mayResend`), after that text is taken back.
    */
   /** Chat requests of the question that were answered, those of a first try included: each took a tool turn. */
   let answeredRequests = carried?.answered ?? 0;

@@ -400,7 +400,12 @@ export async function attach(userId: string, sessionId: string, file: { name: st
   return toDocumentSummary(meta);
 }
 
-/** The documents a question of this chat may use: all of the chat's, or those the user picked. */
+/**
+ * The documents a question of this chat may use: all of the chat's, or those the user picked.
+ * Since 0.99.17 the history of a file left out goes as a "removed" stand-in (history.unplanned,
+ * "forget" by default): ask with history: { unplanned: "keep" } when the user picks files per
+ * question, so that earlier answers about the others still go back.
+ */
 export async function documentsFor(userId: string, sessionId: string, picked?: string[]): Promise<string[]> {
   const session = await sessions.findOne({ _id: sessionId, userId });
   if (!session) throw new Error("No such chat.");

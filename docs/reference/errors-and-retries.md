@@ -594,7 +594,7 @@ is: build the request inside it.
 |---|---|---|---|
 | `retry` | [`RetryOptions`](#retryoptions) | the `RetryOptions` defaults: 3 retries, a base wait of 500 ms before the jitter, at most 60,000 ms | How many times, and how long the waits are. |
 | `signal` | `AbortSignal` | none | Once it has aborted, a failure is thrown as it is. A wait that is under way ends with the signal's reason. |
-| `canRetry` | `() => boolean` | always true | Asked after each failure. `false` throws the error as it is: return `false` once the attempt did something that must not happen twice. `askWithFiles` returns `false` once text of the reply was shown: passed to `onText` and the `text` events as it streamed (see [retries in events](#retries-in-events)). |
+| `canRetry` | `() => boolean` | always true | Asked after each failure. `false` throws the error as it is: return `false` once the attempt did something that must not happen twice. `askWithFiles` returns `false` once text of the reply was shown (passed to `onText` and the `text` events as it streamed, see [retries in events](#retries-in-events)), except for one such request a question, since 0.99.17, whose text it takes back first. |
 | `onRetry` | `(notice: RetryNotice) => void` | none | Called before each wait with a [`RetryNotice`](#retrynotice): the error, `attempt` (the number of the retry to come, counting every retry made so far, the one of `unknownErrors` included: 1 for the first) and `delayMs` (the wait). Not called for the retry of an error without a status, which has no wait. `askWithFiles` turns it into an `onActivity` line such as "The model did not answer (HTTP 503). Trying again in 2 s…", "The model could not be reached. Trying again…", or, for a reply that began and was cut off on its way, "The model's reply was cut off on its way. Trying again…", and into a `retry` event. |
 | `unknownErrors` | `"once" \| "never"` | `"never"` | An error without a numeric `status` (a bug in `run`, the abort error of a time limit of your own): `"once"` runs it once more at once, without a wait; any other value throws it. The part reads of a whole-file read use `"once"`; the chat requests of the loop do not. |
 
@@ -879,7 +879,8 @@ exported so that you can keep the pair in one setting; the watch itself is inter
 - When a wait runs out, the adapter aborts the request and throws its error with `status` 0 and
   `kind` `"timeout"`: "Gemini sent nothing for 600 s.", "The model sent nothing for 600 s."
   (OpenAI-compatible) or "Claude sent nothing for 600 s.". The loop sends it again once, by the
-  rule of [`withRetry`](#withretryrun-options), unless text of it was already shown. The error
+  rule of [`withRetry`](#withretryrun-options); when text of it was shown, once a question at most
+  (since 0.99.17). The error
   comes when the wait runs out, also with a `fetch` whose body never settles its `cancel()`.
 - The waits are new in 0.6.0: 0.5.0 waited on a silent model without end.
 - A reply that keeps arriving has no time limit.

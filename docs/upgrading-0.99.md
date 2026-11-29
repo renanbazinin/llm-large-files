@@ -5,8 +5,8 @@ This page takes an application from 0.10.x to 0.99.9. Read [Requirements](#requi
 [Owner checks are on by default](#owner-checks-are-on-by-default) first: most applications change
 one line, or none. Every change is in the [changelog](../CHANGELOG.md). Later 0.99 versions are at
 the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913),
-[From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915)
-and [From 0.99.15 to 0.99.16](#from-09915-to-09916).
+[From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915),
+[From 0.99.15 to 0.99.16](#from-09915-to-09916) and [From 0.99.16 to 0.99.17](#from-09916-to-09917).
 For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
@@ -30,6 +30,7 @@ kept for one version in 0.10.0 are removed. Everything else is new and optional.
 - [From 0.99.13 to 0.99.14](#from-09913-to-09914)
 - [From 0.99.14 to 0.99.15](#from-09914-to-09915)
 - [From 0.99.15 to 0.99.16](#from-09915-to-09916)
+- [From 0.99.16 to 0.99.17](#from-09916-to-09917)
 
 ## Requirements
 
@@ -324,6 +325,13 @@ and apps whose database gives `version` back as text.
   0.99.16 server re-renders a round stored by 0.99.15 (OLD-ROUNDS). Documents stored by 0.99.16
   read on 0.99.15 as they are (it ignores `hasTable` and `pageLabels`). Finish the rollout before
   long chats over workbooks resume.
+- **`room_left` and removed files** (0.99.17). A question past half of its token limit stores
+  `room_left` in its tool results, and `ToolTurn` keeps `version: 1`, so an older server accepts
+  the round. 0.99.17 leaves `room_left` out when it sends a stored round again; a 0.99.16 or
+  0.99.15 server sends it as stored, so a follow-up it serves tells the model of the room an
+  earlier question had left ("room_left: 12000"), which may make it answer early. Stored rounds of
+  a removed file go as stand-ins only on 0.99.17 (`history.unplanned`): on an older server they go
+  as stored, the file's text with them. Finish the rollout before long chats resume.
 
 ## New and optional
 
@@ -702,3 +710,48 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   ([`Evidence`](./reference/ask.md#evidence)).
 - **`CitationHiderOptions.sheets`** for a loop of your own that hides citations
   ([Citations the user does not see](./reference/ask.md#citations-the-user-does-not-see)).
+
+## From 0.99.16 to 0.99.17
+
+0.99.17 bounds what a chat costs and takes removed files out of its history. What is stored keeps
+`metaVersion: 1` and `ToolTurn` keeps `version: 1`. Every change, with what to do, is in the
+[changelog](../CHANGELOG.md); the ones most applications meet are these.
+
+### Types that changed
+
+| Code of yours | The error | What to write |
+|---|---|---|
+| A `switch` over `NoticeCode` that ends in a `never` check | TS2322: `"remark" \| "answer_retried"` is not assignable to `never` | Add both cases |
+| A `Record<NoticeCode, …>` | TS2739: `remark` and `answer_retried` are missing | Add the keys |
+| A `Record<keyof AskResult, …>` | TS2740 or TS2741: `usedDocumentIds` and `remarks` are missing | Add the keys. An `AskResult` built by hand needs neither |
+
+### Behavior to check in 0.99.17
+
+- **A document left out of `documentIds` takes its history with it** (`history.unplanned`,
+  `"forget"` by default): its stored calls go as "removed" stand-ins, and an assistant turn whose
+  `usedDocumentIds` name it is withheld. Pass every document of the chat, or `history: { unplanned:
+  "keep" }` or `"send"` ([Conversations](./guides/conversations.md)).
+- **A reply cut off after its text began is sent again** once a question, after a notice with
+  `discardText` and `keepChars` (UTF-16 code units): a page that only appends `text` deltas shows
+  the cut text twice. Handle `discardText`, and show `result.text` at `run.finish`
+  ([Taking text back](./guides/errors-and-reliability.md#taking-text-back-discardtext)).
+- **`AskResult.remarks` and a `remark` notice come whenever the model wrote a remark**, with
+  `remarks` unset: a test that compares a result or the events whole must expect them.
+- **A 429 that names no wait is sent again 4 times from 2 s** when `retries` is not given: a test
+  that throws one with no `retry.sleep` of its own waits up to 30 s.
+- **Older results are shortened in an order**, and a request past 80% of the token limit is
+  shortened to 60% before it is sent; stored rounds are planned at their stand-ins' size.
+- **The request bytes change** where a window runs tight, a read is cut by `toolResultCharacters`,
+  or a chat holds a removed file or an attachment. Record again the request bodies your tests pin.
+- **Rolling deploys:** a round stored by 0.99.17 may hold `room_left`, which an older server sends
+  back ([Rolling deploys](#rolling-deploys)).
+
+### New and optional in 0.99.17
+
+- **`AskOptions.history`** and **`boundHistory`**; **`pruneToolTurns`**, **`pruneSources`** and
+  **`assistantTurnOf`** for a history you keep yourself
+  ([`HistoryOptions`](./reference/ask.md#historyoptions)).
+- **`AskOptions.remarks`**, **`limits.answerWithinMs`**, **`wholeReadConcurrency`**, and the
+  library's **`maxConcurrentModelRequests`**
+  ([Model requests at once](./guides/deployment.md#model-requests-at-once)).
+- **`ChatTurn.attachments`** and **`ChatTurn.usedDocumentIds`**.
