@@ -742,7 +742,12 @@ repeats cheaper ([below](#prompt-caching)).
   needs tool turns to read what is searched: a question that one request answers from a document
   sent whole can take several when the document is searched.
 - Name in `documentIds` only the documents a question is about. Each one named is planned: sent
-  whole, or given a card.
+  whole, or given a card. In a chat, since 0.99.17, a document left out has its stored tool rounds
+  sent as "removed" stand-ins and the answers that used it withheld (`history.unplanned`,
+  `"forget"` by default): a follow-up can no longer use what an earlier question read in it. To
+  narrow a chat's questions, set `history: { unplanned: "keep" }` (the answers go, the rounds as
+  stand-ins) or `"send"` (both as stored, as before 0.99.17), or name every file of the chat
+  ([Conversations](./conversations.md)).
 - Since 0.10.0 their lines are numbered, so that the answer can cite them: about 8% to 16% more
   tokens for each file sent whole (15.5% for a CSV of short rows, 9.4% for a service log, 8.4% for
   Hebrew prose). A file at the edge of `inlineTokens` may become a card for it.

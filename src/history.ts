@@ -269,8 +269,9 @@ export function withoutUnplanned(messages: readonly ModelMessage[], options: { g
 /**
  * What `assistantTurnOf` reads of a stored question: the answer as the model wrote it (`modelText`)
  * and as the page showed it (`text`), the documents it used (`AskResult.usedDocumentIds`), and its
- * sources and anchors, as `AskResult` gives them. Every field is optional: a record stored before
- * 0.99.14 has no sources, one before 0.99.13 no `modelText` (its `text` is then sent). New in 0.99.17.
+ * sources and anchors, as `AskResult` gives them. Every field is optional: an answer of
+ * citationMarkers "keep" (the default) has no sources, and neither has a record stored before
+ * 0.99.14; one before 0.99.13 has no `modelText` (its `text` is then sent). New in 0.99.17.
  */
 export type AssistantTurnRecord = {
   modelText?: string;
@@ -303,8 +304,9 @@ export type AssistantTurnOptions = {
  * of which a stored source resolved, on a file still there, stays as written; a workbook row is
  * written in the current form, "(sales.xlsx, Sales, Row 8)"; any other is taken out with its
  * separator, as the page took it out, or put in the words the page showed when the answer needed
- * the place. A record with no sources is sent as stored, but citations of removed files whose names
- * are known (`options.names`) are taken out. Pure. New in 0.99.17.
+ * the place. A record with no sources (citationMarkers "keep", the default, or stored before
+ * 0.99.14) is sent as stored, but citations of removed files whose names are known
+ * (`options.names`) are taken out. Pure. New in 0.99.17.
  */
 export function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<string>, mode: "forget" | "keep" = "forget", options: AssistantTurnOptions = {}): ChatTurn | undefined {
   if (mode !== "forget" && mode !== "keep") throw new TypeError(`assistantTurnOf's mode must be "forget" or "keep", and is ${typeof mode === "string" ? JSON.stringify(mode) : typeof mode}.`);

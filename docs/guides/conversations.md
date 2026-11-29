@@ -284,16 +284,20 @@ its own in some ways, and not in others.
 ### What the loop does on its own
 
 - **It plans the documents for the room the history leaves.** The text turns and the stored rounds
-  are counted before any document goes in whole. As the history grows, a document that went in
-  whole may be searched instead. `result.plan.searchable` lists the documents that did not go in
+  are counted before any document goes in whole: since 0.99.17 the stored rounds at their
+  stand-ins' size (the whole-file reads `history` keeps whole, whole), since they are shortened
+  before a request that needs the room. So a document sent whole in the first question of a chat
+  stays whole as the chat grows (until 0.99.16, it could be searched instead). `result.plan.searchable` lists the documents that did not go in
   whole, which the model reaches only through the tools.
-- **It shortens old tool results.** When the results of a new turn do not fit, the results of all
-  but the last three tool rounds are replaced by short stand-ins, then all but the last two, then
-  all but the last one. Stored rounds of earlier questions are the oldest, so they go first.
-  Since 0.9.0 this is done before the first request too, when the stored rounds make it larger
-  than its room in tokens (the loop's estimate, which the recovery from a refused request uses
-  too; a request is not shortened for its bytes alone): the first request goes out shortened,
-  instead of being refused by the provider and sent again. A
+- **It shortens old tool results.** When the results of a new turn do not fit, results are
+  replaced by short stand-ins, one at a time (since 0.99.17): first the reads a later read of the
+  same document covers, then the oldest; the last round and the whole-file reads `history` keeps
+  whole go last. Stored rounds of earlier questions are the oldest, so they go first. (0.99.16
+  replaced the results of all but the last three tool rounds, then two, then one.) Before each
+  request, one past 80% of the token limit is shortened to 60% in one step, the first request
+  included, though it fits; one larger than its room is shortened before it is sent (since 0.9.0;
+  by the loop's estimate, which the recovery from a refused request uses too; a request is not
+  shortened for its bytes alone), instead of being refused by the provider and sent again. A
   stand-in keeps the document and the lines or pages that were shown, and tells the model to read
   them again if it needs them:
 

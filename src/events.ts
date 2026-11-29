@@ -274,7 +274,10 @@ export type AskEvent =
       error: EventError;
       message: string;
     })
-  /** Answer text as it arrives: what `onText` gets. Joined, the deltas of a run are `AskResult.text`. */
+  /**
+   * Answer text as it arrives: what `onText` gets. Joined, the deltas of a run are `AskResult.text`
+   * once each notice with `discardText` has taken its text back (`keepChars`).
+   */
   | (EventBase & {
       type: "text";
       requestId: string;
@@ -377,7 +380,8 @@ export type AskEvent =
       discardText?: true;
       /**
        * With `discardText`: how many characters of the text sent so far to keep (the length of the
-       * text before the request it takes back). Absent: take it all away. New in 0.99.17.
+       * text before the request it takes back), in UTF-16 code units, as `String.length` counts.
+       * Absent: take it all away. New in 0.99.17.
        */
       keepChars?: number;
       /** The request the notice is about ("remark", "answer_retried"). New in 0.99.17. */

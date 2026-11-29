@@ -26,7 +26,8 @@ sees them:
   [A request too large for the model](#a-request-too-large-for-the-model).
 - A first reply with nothing in it, a tool call that cannot be read, and an answer that comes back
   without text are asked for once more. See [Empty or broken turns](#empty-or-broken-turns).
-- A streamed reply that stops before its end is sent again, when none of it was shown. See
+- A streamed reply that stops before its end is sent again; when some of it was shown, once a
+  question, after that text is taken back (since 0.99.17). See
   [A stream cut off](#a-stream-cut-off).
 - A tool that fails (a pattern that does not compile, a store that did not answer, a whole-file
   read whose parts all failed) returns its error to the model, which tries another way. Nothing is
@@ -106,8 +107,9 @@ error (Gemini's `error.status` and `details`, OpenAI's `error.code`, Claude's `e
 | `auth` | HTTP 401 or 403, or a Gemini API key that is not valid (`API_KEY_INVALID`, which comes as HTTP 400). Since 0.99.13 also status 0: a key, token or headers function that threw for another reason than a connection that failed ([below](#a-key-or-token-function-that-fails)). | Never. | A general error. It is your configuration: an expired token, a wrong key, a missing role, a revoked grant. Log it. |
 | `invalid` | Any other HTTP 4xx, or an error a Gemini reply reported after HTTP 200 without a status of its own (see [A stream cut off](#a-stream-cut-off)): the provider refused the request as it was. Also a reply of HTTP 200 that is not JSON (a gateway's page), and a streamed event longer than 64,000,000 characters, both with status 200. | Never, except HTTP 409, which is sent again like a 5xx. | A general error. Log it, with the model and its options. |
 
-Nothing is sent again once text of the reply was shown to the user, or after your `signal`
-aborted.
+Nothing is sent again after your `signal` aborted. A request whose reply had begun to show text is
+sent again once a question at most, after a notice that takes that text back (since 0.99.17; until
+then never): see [a stream cut off](#a-stream-cut-off).
 
 The kind depends on the provider's wording. The wording of Gemini, Vertex AI, OpenAI, Claude, vLLM,
 Mistral and llama.cpp for a request too large is known, and so is that of Text Generation Inference
@@ -325,8 +327,9 @@ or from a gateway that answers without a stream. A reply that keeps arriving has
 
 When a wait runs out, the adapter aborts the request and throws its error, with status 0 and kind
 `timeout`: "Gemini sent nothing for 600 s.", "The model sent nothing for 600 s." (OpenAI-compatible)
-or "Claude sent nothing for 600 s.". The loop sends it again once, unless text of it was shown or
-`retries` is 0, and then throws it.
+or "Claude sent nothing for 600 s.". The loop sends it again once, unless `retries` is 0 (when text of
+it was shown, once a question at most, after that text is taken back: since 0.99.17), and then
+throws it.
 
 ```ts
 import { askGemini, gemini } from "llm-large-files/gemini";
@@ -406,7 +409,7 @@ call. Near it the question stops looking and answers from what it found:
   `signal` only: the deadline is there to save the answer, not to fail it. A chat request already
   sent also keeps its retries.
 
-Measured on 0.99.15 with a 30-part read (4 parts at once, 1 s a part): `AbortSignal.timeout(4000)`
+Measured on 0.99.15 with a 29-part read (30 requests with its answer; 4 parts at once, 1 s a part): `AbortSignal.timeout(4000)`
 paid for 16 part requests, then threw with no text and no tool turn kept. With
 `answerWithinMs: 4000` the question reads 8 parts in its first 2 s and answers by 4 s from them,
 saying the 21 others were not read; with 12,000 it reads 28 of 29.
@@ -435,7 +438,10 @@ A question has no time limit of its own unless `limits.answerWithinMs` gives it 
 ([above](#a-deadline-for-the-answer)). It makes up to `limits.toolTurns` (12) answered chat
 requests, plus up to three that the provider refused as too large and the loop recovered from (see
 [A request too large for the model](#a-request-too-large-for-the-model)). Each may wait
-`firstByteTimeoutMs` twice and be tried up to 4 times (5 for a 429 that names no wait), and a whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
+`firstByteTimeoutMs` twice and, with the default `retry`, be tried up to 8 times: 3 retries for
+errors of any kind and, counted apart since 0.99.17, up to 4 more for 429s that name no wait (with
+waits of up to 30 s in all); a reply cut off after its text began is one of them, once a question,
+and its text is taken back. A whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
 joined with one that aborts when the user leaves:
 
 ```ts
@@ -488,9 +494,11 @@ without a `kind` of its own that has a model's status (an adapter of your own, `
 has the kind `classifyModelError` gives its status, message and `code`.
 
 1. It takes the provider's count and window for the rest of the question, replaces tool results
-   with stand-ins (those of all but the last three tool rounds, then all but the last two, then all
-   but the last one, then all of them, as far as needed), and sends the request again, at most
-   twice in a question. The step says "The request was larger than the model takes: older tool
+   with stand-ins, one at a time, down to 60% of the token limit (since 0.99.17: the reads a later
+   read covers, then the oldest; the whole-file reads `history` keeps only as far as it must fit.
+   0.99.16 replaced those of all but the last three tool rounds, then all but the last two, then
+   all but the last one, then all of them), and sends the request again, at most twice in a
+   question. The step says "The request was larger than the model takes: older tool
    results were shortened, and it was sent again", or for an allowance, "The request was larger
    than the provider allows in a minute: older tool results were shortened, and it was sent again".
 2. When shortening does not help (nothing is left to shorten, a model of the question may only grow
@@ -804,7 +812,9 @@ back. Three notices can say it:
 | `remark` | Under `remarks: "hide"`: a request that went on to call tools wrote text first, a remark such as "יש 51 שגיאות… אבדוק שוב." (since 0.99.17). | The first `keepChars` characters. |
 | `answer_retried` | A request was cut off while its text came, and is sent again once (since 0.99.17, [a stream cut off](#a-stream-cut-off)). | The first `keepChars` characters. |
 
-`keepChars` is the length of the text the page was sent before the request taken back. With it,
+`keepChars` is the length of the text the page was sent before the request taken back, in UTF-16
+code units (JavaScript's `length`, so `slice` keeps the right text; count so in another language,
+not in code points or bytes). With it,
 the chips of that request (`citation` events with the notice's `requestId`) go too; the chips of
 earlier requests stay, and every chip that stays is at or before the kept text's end. A page that
 ignores `keepChars` and clears everything is still safe: it shows less, never wrong text. After the

@@ -129,7 +129,8 @@ export type AnthropicOptions = {
   /**
    * The longest wait, in milliseconds, between two pieces of a chat reply once it has started to
    * arrive (keep-alives count). A request that gets nothing for that long is aborted and sent
-   * again, once, unless text of it was shown. Defaults to 300,000. 0 waits without end.
+   * again, once (when text of it was shown, once a question at most, since 0.99.17). Defaults to
+   * 300,000. 0 waits without end.
    */
   idleTimeoutMs?: number | undefined;
   /** Names the model in usage totals. Defaults to `model`. */

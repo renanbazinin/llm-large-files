@@ -1436,7 +1436,7 @@ that number is (since 0.10.0; before, a number of 2 or more let it try again).
 | Field | Type | Meaning |
 |---|---|---|
 | `document` | string | The file name. |
-| `parts_read` | number | The parts the file was read in, those that could not be read included; a part read as two halves counts as two. |
+| `parts_read` | number | The parts the file was read in, those that could not be read and those not read for time (`parts_not_read`) included; a part read as two halves counts as two. |
 | `parts_with_relevant_content` | number | The parts that were read and held something for the task. |
 | `parts_that_failed` | number, optional | Parts that could not be read, after their retries. The notes name each one: "[This part could not be read: reason]". Since 0.99.13 the read is then incomplete: see [a read that lost parts](#a-read-that-lost-parts). |
 | `parts_not_read` | number, optional | Parts not read because the question's cut-off came (`limits.answerWithinMs`): the read answers from the notes it has (`notes_only`, "This read ran out of time before its last step, …"), and its note adds "Incomplete: N of the M parts were not read: no time left (their places, when certain), so this answer misses what they hold. Tell the user it is incomplete." Never in `parts_that_failed`. New in 0.99.17. |
@@ -1567,10 +1567,11 @@ counts them. No model merges them, and there is no answer of the read: one reque
 | `items` | array | The first 50 items, in the order of the file, each `{ line, label?, value?, quote }`. The value and the quote are as the model wrote them, up to 200 and 300 characters. |
 | `more_items` | number, optional | The items not shown: past the first 50, or past those kept when the result was cut to its room. |
 | `unverified_items` | number | Items a part listed that are not counted: a quote on no line of the part and not near the line the item names, or on several lines but not on that one. A quote near its line (15 characters or more, at most one letter in five wrong, every number a number of the line) counts there, so it is not among them. |
-| `parts_read` | number | The parts the file was read in, those that could not be read included; a halved part counts as its halves. |
+| `parts_read` | number | The parts the file was read in, those that could not be read and those not read for time (`parts_not_read`) included; a halved part counts as its halves. |
 | `parts_failed` | number, optional | Parts that could not be read: their items are missing. |
 | `parts_cut_short` | number, optional | Parts whose list was still cut at the output limit. |
-| `note` | string, optional | What to tell the user, from these: "No part of NAME listed an item for: TASK." (a stop is added to a task that has none); "No item was found on its line for: TASK." when items were listed and none is counted; "The first 50 items are shown; total_items counts them all.", or "The first K items are shown, to stay within the size limit; total_items counts them all." when the result was cut to its room; "N listed items are not counted: their quote is not on the line they name, nor on just one other line of the part." (an item whose quote is near its line counts, so it is not among them); "N parts could not be read (REASON), so items may be missing: tell the user the count may be incomplete."; "N parts listed more items than fit the model's output limit, even read in smaller pieces, so items may be missing: tell the user the count may be incomplete." |
+| `parts_not_read` | number, optional | Parts not read because the question's cut-off came (`limits.answerWithinMs`): their items are missing. Never counted as failed. New in 0.99.17. |
+| `note` | string, optional | What to tell the user, from these: "No part of NAME listed an item for: TASK." (a stop is added to a task that has none); "No item was found on its line for: TASK." when items were listed and none is counted; "The first 50 items are shown; total_items counts them all.", or "The first K items are shown, to stay within the size limit; total_items counts them all." when the result was cut to its room; "N listed items are not counted: their quote is not on the line they name, nor on just one other line of the part." (an item whose quote is near its line counts, so it is not among them); "N parts could not be read (REASON), so items may be missing: tell the user the count may be incomplete."; "N parts listed more items than fit the model's output limit, even read in smaller pieces, so items may be missing: tell the user the count may be incomplete."; "N parts were not read: no time left, so items may be missing: tell the user the count may be incomplete." (since 0.99.17) |
 
 ```json
 {
@@ -1959,7 +1960,7 @@ throws.
 | `total_matching_lines` (exact, regex) | ` — 1,203 matching lines` (numbers in en-US form), ` — 1 matching line` for one. With `total_groups` (`group_by`): ` — 214 matching lines in 3 groups`, ` in 1 group` for one |
 | `passages` (keywords) | ` — 5 passages`, ` — 1 passage` for one |
 | `rows_matched` (aggregate) | ` — 1,250 rows`, ` — 1 row` for one, then `, 5 groups` with `total_groups` |
-| `total_items` and `parts_read` (a whole-file read that lists items, since 0.10.0) | ` — 37 items in 5 parts` (` — 1 item in 1 part` for one), then `, 2 not counted` with `unverified_items`, and `, incomplete` with `parts_failed` or `parts_cut_short` |
+| `total_items` and `parts_read` (a whole-file read that lists items, since 0.10.0) | ` — 37 items in 5 parts` (` — 1 item in 1 part` for one), then `, 2 not counted` with `unverified_items`, and `, incomplete` with `parts_failed`, `parts_cut_short` or (since 0.99.17) `parts_not_read` |
 | `parts_read` (whole-file read) | ` — 9 parts, 3 relevant` (` — 1 part, 1 relevant` for one), then `, notes only` with `notes_only`, or `, incomplete` with `parts_that_failed` (since 0.99.13), `notes_cut_short`, `notes_left_out` (since 0.10.0) or `answer_cut_short` |
 | `lines` and `total_lines` (read) | ` — got 1200-1342` when the label does not end with the lines shown, else `""` |
 | `pages` and `total_pages` (view_pages) | ` — got page 2` or ` — got pages 2-3` when the label does not end with the pages shown, else `""` |

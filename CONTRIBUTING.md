@@ -278,9 +278,11 @@ whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` onl
 0.99.17: u8 read sizing, u9 planning and shrinking, u10 `room_left`, u11 removed files, u12 history
 citations, u13 the attachments line).
 `--units-off=<list>` (or `EVAL_UNITS_OFF`: `all`, `none`, or names such as `u2,u6`) turns some off in
-any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOff`; every unit off for
-a cassette recorded before 0.99.16, u8-u13 off for one of 0.99.16), so `npm run eval:replay` checks
-that every unit off sends 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
+any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOn`, which a 0.99.17
+recording writes and which wins, else its `unitsOff`; every unit off for a cassette recorded before
+0.99.16, u8-u13 off for one of 0.99.16: edit `unitsOn` too when you edit `unitsOff` by hand), so
+`npm run eval:replay` checks each cassette against the bytes of its recorded units: while every
+cassette is a 0.99.15 recording, that every unit off sends 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
 changes.
 
 ```bash

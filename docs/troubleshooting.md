@@ -983,7 +983,7 @@ Or `Gemini sent nothing for 300 s.`, `The model sent nothing for 600 s.` (OpenAI
 
 **Cause.** Each adapter aborts a chat request that gets nothing for `firstByteTimeoutMs` (600 s)
 before its reply starts, or for `idleTimeoutMs` (300 s) between two pieces of it. The loop sends it
-again once, unless text of it was shown, so by the time you see the error the user may have waited
+again once (when text of it was shown, once a question at most, since 0.99.17), so by the time you see the error the user may have waited
 twice that long. What makes a model silent that long:
 
 - a model that thinks long on a large request sends nothing while it thinks;
@@ -1024,8 +1024,8 @@ while the reply arrived, a stream that closed before its end (an empty one too, 
 ["Gemini's reply ended before it was complete."](#geminis-reply-ended-before-it-was-complete)),
 and a reply of HTTP 200 whose body was empty and not of type `text/event-stream`
 (`Gemini could not be reached (the reply was empty).`, `The model could not be reached (the reply was empty).`,
-`Claude could not be reached (the reply was empty).`). These are sent again too, unless text of
-the reply was shown, and `onActivity` says
+`Claude could not be reached (the reply was empty).`). These are sent again too (when text of
+the reply was shown, once a question at most, since 0.99.17), and `onActivity` says
 `The model's reply was cut off on its way. Trying again…`.
 
 **Fix.** Log `error.cause`: it is the error of `fetch`, whose own `cause` usually names the system
@@ -1556,10 +1556,10 @@ Or `The model's reply ended before it was complete.` and `Claude's reply ended b
 Status 0, kind `unreachable`.
 
 **Cause.** A streamed reply closed without the event that says why it ended: a proxy or gateway
-between your server and the provider cut it. The request is sent again when none of its text was
-shown, and `onActivity` says `The model's reply was cut off on its way. Trying again…`. When some
-text was shown, it cannot be taken back, and the error reaches you after the user saw part of an
-answer.
+between your server and the provider cut it. The request is sent again, and `onActivity` says `The model's reply was cut off on
+its way. Trying again…`. When some text was shown, it is sent again once a question, after an
+`answer_retried` notice with `discardText` takes that text back (since 0.99.17); a second cut
+reaches you as the error, after the user saw part of an answer.
 
 Two kinds of reply are not cut off, and are read whole. A Gemini stream URL that a gateway answers
 in one piece (a JSON array of chunks, as Gemini sends without `?alt=sse`) is read as one reply;

@@ -102,9 +102,10 @@ console.log({ active, waiting, waitedMs });
   Create the library once per process, as above, so the limit holds for the whole process.
 
 `wholeReadConcurrency` (`AskOptions` and `ToolOptions`, default 4, new in 0.99.17) sets how many
-parts of one whole-file read run at once. It keeps one question from taking many turns at once, but
-does not replace the limit: with only a cap of 4 per question, the two questions above still met 73
-to 76 refusals and lost 16 or 17 parts.
+parts of one whole-file read run at once. It is per read, not per question: a question with two
+whole reads runs twice that many, and its default 4 is what 0.99.16 did, so the measurement above
+(106 to 111 refusals) is its default. A lower value slows each read; it does not replace the limit
+across questions.
 
 ## A shared store
 

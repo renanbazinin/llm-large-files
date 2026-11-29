@@ -289,10 +289,15 @@ ask.onclick = async () => {
     }
     if (name === "notice" && data.display === "activity") activity.textContent = data.message;
     if (name === "notice" && data.display === "step") line("· " + data.message);
+    // Text taken back (a reply cut off on its way and sent again, a hidden remark): keep the first
+    // keepChars of it (UTF-16 units, as JavaScript counts), or none.
+    if (name === "notice" && data.discardText) { answer = answer.slice(0, data.keepChars || 0); log.textContent = answer; }
     if (name === "retry") activity.textContent = data.message;
     if (name === "text") { answer += data.delta; log.textContent = answer; activity.textContent = ""; }
     if (name === "run.finish") {
       const result = data.result;
+      // The answer as it stands: what the page was sent, less what was taken back.
+      answer = result.text; log.textContent = answer;
       activity.textContent = result.answered
         ? result.usage.requests + " model requests · " + result.usage.inputTokens.toLocaleString() + " input tokens"
         : "No answer this time. Ask again, or ask more precisely.";
