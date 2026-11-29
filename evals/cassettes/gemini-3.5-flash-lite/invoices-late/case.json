@@ -59,8 +59,8 @@
    "ms": 3142,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -69,6 +69,22 @@
       "documentId": "invoices-1",
       "from": 4,
       "to": 4,
+      "form": "row",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 12,
+      "to": 12,
       "form": "row",
       "status": "supported"
      }

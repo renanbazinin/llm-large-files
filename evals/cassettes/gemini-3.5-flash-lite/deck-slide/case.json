@@ -67,8 +67,8 @@
    "ms": 1230,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -85,6 +85,14 @@
       "documentId": "deck-1",
       "from": 6,
       "to": 6,
+      "form": "row",
+      "status": "supported"
+     },
+     {
+      "document": "סקירה רבעונית.pptx",
+      "documentId": "deck-1",
+      "from": 9,
+      "to": 9,
       "form": "row",
       "status": "supported"
      }

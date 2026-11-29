@@ -68,8 +68,8 @@
    "ms": 1152,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -78,6 +78,14 @@
       "documentId": "log-1",
       "from": 17280,
       "to": 17280,
+      "form": "row",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 25680,
+      "to": 25680,
       "form": "row",
       "status": "supported"
      }

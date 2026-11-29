@@ -78,7 +78,7 @@
    "citations": {
     "checked": 7,
     "supported": 7,
-    "unchecked": 1,
+    "unchecked": 3,
     "unsupported": [],
     "cited": [
      {
@@ -86,6 +86,22 @@
       "documentId": "expenses-1",
       "from": 2,
       "to": 4,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 6,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 10,
+      "to": 10,
       "form": "row",
       "status": "unchecked"
      },

@@ -42,14 +42,14 @@
    ],
    "modelPassed": false,
    "score": {
-    "written": 3,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 1,
      "ambiguous": 1,
      "unresolved": 0,
-     "leftInText": 1,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -137,7 +137,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הכותרת של גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (עמודה A) [].",
+   "answer": "הכותרת של גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (עמודה A).",
    "modelText": "הכותרת של גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (כפי שמופיע בשורה 3, עמודה A) [(budget-1 L3)](budget-1).",
    "calls": [
     {
@@ -159,7 +159,7 @@
      ]
     },
     {
-     "at": 97,
+     "at": 95,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -211,7 +211,7 @@
     },
     "held": {
      "characters": 26,
-     "times": 5
+     "times": 3
     },
     "ambiguous": {
      "count": 1

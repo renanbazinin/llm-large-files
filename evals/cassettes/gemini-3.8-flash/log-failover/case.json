@@ -317,8 +317,8 @@
    "ms": 6769,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
+    "checked": 5,
+    "supported": 5,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -343,6 +343,14 @@
       "documentId": "log-1",
       "from": 22776,
       "to": 22776,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 22789,
+      "to": 22789,
       "form": "line",
       "status": "supported"
      },

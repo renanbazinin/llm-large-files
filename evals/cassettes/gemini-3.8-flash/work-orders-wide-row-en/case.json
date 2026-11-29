@@ -42,23 +42,23 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 3,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 2,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
     "validChip": true,
-    "harmful": true,
+    "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 3,
-     "withChip": 1
+     "withChip": 2
     }
    },
    "requests": 2,
@@ -142,7 +142,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the file **הזמנות עבודה.xlsx**:\n\n* **Total amount of all work orders:** **751,250.75** (Sheet 1 L4)\n* **Amount of order 1004 (עיריית חיפה):** **250,000.25** (Sheet 1 L8)\n\n---\n\n### Breakdown of all orders:\n* **Order 1001** (אלקטרה בע\"מ): 1,200.50\n* **Order 1002** (שופרסל): 100,000.00\n* **Order 1003** (בזק): 400,000.00\n* **Order 1004** (עיריית חיפה): 250,000.25\n* **Order 1005** (פלאפון): 50.00",
+   "answer": "Based on the file **הזמנות עבודה.xlsx**:\n\n* **Total amount of all work orders:** **751,250.75**\n* **Amount of order 1004 (עיריית חיפה):** **250,000.25**\n\n---\n\n### Breakdown of all orders:\n* **Order 1001** (אלקטרה בע\"מ): 1,200.50\n* **Order 1002** (שופרסל): 100,000.00\n* **Order 1003** (בזק): 400,000.00\n* **Order 1004** (עיריית חיפה): 250,000.25\n* **Order 1005** (פלאפון): 50.00",
    "modelText": "Based on the file **הזמנות עבודה.xlsx**:\n\n* **Total amount of all work orders:** **751,250.75** (Sheet 1 L4–L12)\n* **Amount of order 1004 (עיריית חיפה):** **250,000.25** (Sheet 1 L8)\n\n---\n\n### Breakdown of all orders:\n* **Order 1001** (אלקטרה בע\"מ): 1,200.50\n* **Order 1002** (שופרסל): 100,000.00\n* **Order 1003** (בזק): 400,000.00\n* **Order 1004** (עיריית חיפה): 250,000.25\n* **Order 1005** (פלאפון): 50.00",
    "calls": [
     {
@@ -160,19 +160,27 @@
    ],
    "anchors": [
     {
-     "at": 107,
+     "at": 95,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "work-orders-1:12-12"
+      "work-orders-1:4-12"
+     ]
+    },
+    {
+     "at": 152,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "work-orders-1:8-8"
      ]
     }
    ],
    "sources": [
     {
-     "key": "work-orders-1:12-12",
+     "key": "work-orders-1:4-12",
      "documentId": "work-orders-1",
-     "from": 12,
+     "from": 4,
      "to": 12,
      "form": "line",
      "locators": [
@@ -180,7 +188,25 @@
        "kind": "row",
        "sheetIndex": 1,
        "sheet": "הזמנות",
-       "row": 6
+       "row": 2,
+       "toRow": 6
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "row_range"
+    },
+    {
+     "key": "work-orders-1:8-8",
+     "documentId": "work-orders-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הזמנות",
+       "row": 5
       }
      ],
      "seen": "shown",
@@ -188,11 +214,11 @@
     }
    ],
    "lineTalk": {
-    "verdict": "harmful",
+    "verdict": "none",
     "left": {
-     "mentions": 2,
-     "numbers": 2,
-     "harmfulMentions": 2,
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
       "excelRow": 0,
@@ -200,23 +226,20 @@
      },
      "harmful": {
       "wrongWorkbookRow": 0,
-      "workbookTextLine": 2,
+      "workbookTextLine": 0,
       "documentLine": 0,
       "csvShifted": 0,
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": [
-      "0ae1b5f4f667ce49",
-      "97f5914fc9bcd906"
-     ]
+     "hashes": []
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 8,
-     "times": 10
+     "characters": 15,
+     "times": 9
     },
     "ambiguous": {
      "count": 0
