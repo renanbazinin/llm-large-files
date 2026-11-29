@@ -5,9 +5,9 @@
 // lists. Each is given only when it is certain, by the rules of src/locators.ts: never from the
 // line before, a nearby heading or a default. New in 0.99.16.
 import type { AggregateResult } from "./aggregate.js";
-import { KNOWN_TEXT_VERSIONS } from "./locators.js";
+import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS } from "./locators.js";
 import { scanSource, type DocumentSource } from "./search.js";
-import { locationsOf } from "./search-sections.js";
+import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import type { DocumentMeta } from "./types.js";
 
 /** A workbook row line, as src/locators.ts reads it: "Row 7: |", "Row 7 (hidden): |", the start of a split row too. */
@@ -97,7 +97,8 @@ export async function workbookRowsOf(document: DocumentSource, lines: readonly n
 /**
  * The row of each line of `lines` of a CSV file as a spreadsheet counts them (src/locators.ts's
  * rule): a line outside a quoted field starts a row, a blank line too; a quoted line break and the
- * piece of a split line do not. Read in one pass over the file. Empty when no row is certain: the
+ * piece of a split line do not. A quote opens a field only at its start (`csvQuoteAfter`): an inch
+ * mark inside a field opens nothing. Read in one pass over the file. Empty when no row is certain: the
  * file ends inside a quote, its split lines are not recorded, or a newer extractor wrote its text.
  */
 export async function csvRowsOf(document: DocumentSource, lines: readonly number[], signal?: AbortSignal): Promise<Map<number, number>> {
@@ -107,7 +108,8 @@ export async function csvRowsOf(document: DocumentSource, lines: readonly number
   if (meta.format !== "csv" || !knownText(meta) || !splits || lines.length === 0) return rows;
   const wanted = new Set(lines);
   const found = new Map<number, number>();
-  let open = false;
+  const separator = await csvSeparatorOf(document);
+  let state = CSV_LINE_START;
   let row = 0;
   await scanSource(document, (chunk) => {
     const count = chunk.lines.lineCount;
@@ -115,17 +117,16 @@ export async function csvRowsOf(document: DocumentSource, lines: readonly number
       const line = chunk.firstLine + local - 1;
       if (line > document.lineCount) return true;
       const text = chunk.lines.line(local);
-      if (!open && !splits.has(line)) row++;
+      const piece = splits.has(line);
+      if (!state.quoted && !piece) row++;
       // A line inside a record (a quoted line break, a piece) is in the row of the record.
       if (wanted.has(line)) found.set(line, row);
-      let quotes = 0;
-      for (let at = text.indexOf('"'); at !== -1; at = text.indexOf('"', at + 1)) quotes++;
-      if (quotes % 2 === 1) open = !open;
+      state = csvQuoteAfter(text, separator, state.quoted || piece ? state : CSV_LINE_START);
     }
     return false;
   }, signal);
   // A file that ends inside a quote was not read as a CSV parser reads it: no row is certain.
-  return open ? rows : found;
+  return state.quoted ? rows : found;
 }
 
 /** The fields a read or a keyword passage from line `from` gains: the section it starts in, and the header rows above it of the table it starts in. */
