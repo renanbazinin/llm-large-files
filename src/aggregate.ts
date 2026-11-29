@@ -307,9 +307,12 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         return;
       }
       // The header is known once a row of data is seen, or enough rows are held to say there is none.
-      // A title row is told by the row after it, so at least two rows of a CSV file are held.
-      if ((kind !== "csv" && hasNumber(row, pending.length === 1)) || kind === "csv" || pending.length >= 20) {
-        if (pending.length < 2 && kind === "csv") return;
+      // A title row is told by the row after it, so at least two rows of a CSV file are held, and a
+      // first row with one value is held until the next row, also when that value is a number. The
+      // row below a title is the first row of the header, where a year is a name (`decideHeader`).
+      const belowTitle = pending.length === 2 && filledCells(pending[0]!.cells) === 1 && filledCells(row) > 1;
+      if ((kind !== "csv" && hasNumber(row, pending.length === 1 || belowTitle)) || kind === "csv" || pending.length >= 20) {
+        if (pending.length < 2 && (kind === "csv" || filledCells(row) === 1)) return;
         decideHeader();
       }
       return;

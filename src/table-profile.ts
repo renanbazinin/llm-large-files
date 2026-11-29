@@ -45,7 +45,7 @@ const MAX_OVERVIEW_TABLES = 50;
 const MAX_OVERVIEW_HEADER = 300;
 
 /** A table met while the text is read: where it is, its first rows (for its header), and its rows. */
-type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKey?: string; leftOut?: number };
+type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKeys?: Set<string>; leftOut?: number };
 
 /**
  * Reads the tables of a document's stored text, line by line, as src/table-rows.ts reads them: a CSV
@@ -111,8 +111,8 @@ class TableWalker {
   private decide(table: WalkedTable): void {
     const { header, dataFrom } = headerSplit(table.held, this.kind);
     table.header = header;
-    const last = header.at(-1);
-    if (last) table.headerKey = last.cells.map(valueKey).join("\u0000");
+    // Every row of the header: a header of two rows or three is repeated in order, and none of them is a row.
+    if (header.length > 0) table.headerKeys = new Set(header.map((row) => row.cells.map(valueKey).join("\u0000")));
     for (const row of table.held.slice(dataFrom)) this.data(table, row.cells, row.line);
     table.held = [];
   }
@@ -137,7 +137,7 @@ class TableWalker {
 
   private data(table: WalkedTable, cells: string[], line: number): void {
     // A header repeated inside the table (on each page of a PDF) is not a row, as aggregate_table reads it.
-    if (table.headerKey !== undefined && cells.map(valueKey).join("\u0000") === table.headerKey) return;
+    if (table.headerKeys?.has(cells.map(valueKey).join("\u0000"))) return;
     if (this.onRow && !this.onRow(table, cells, line)) {
       table.leftOut = (table.leftOut ?? 0) + 1;
       return;
@@ -148,7 +148,8 @@ class TableWalker {
   private sheetLine(text: string, line: number): void {
     const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
     if (sheet) {
-      this.start(`Sheet ${sheet[1]}: ${sheet[2]}`, line);
+      // A hidden sheet keeps its mark in its title, as in aggregate_table's result.
+      this.start(`Sheet ${sheet[1]}: ${sheet[2]}${sheet[3] ?? ""}`, line);
       return;
     }
     const row = text.startsWith("Row ") ? sheetRowOf(text) : undefined;
