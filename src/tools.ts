@@ -26,7 +26,7 @@ import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
-import { presentedLines, showsRows } from "./workbook-view.js";
+import { presentedAround, presentedLines, showsRows } from "./workbook-view.js";
 import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
@@ -1051,12 +1051,17 @@ export function createDocumentTools(options: {
           ...(separator !== undefined ? { csvSeparator: separator } : {}),
         });
       };
-      const result = await (regex ? inRegexTurn(grep) : grep());
-      const shownMatches = [...(result.first ? [result.first] : []), ...result.matches, ...(result.last ? [result.last] : [])];
+      const grepped = await (regex ? inRegexTurn(grep) : grep());
+      const shownMatches = [...(grepped.first ? [grepped.first] : []), ...grepped.matches, ...(grepped.last ? [grepped.last] : [])];
       const where = await locationsOf(document, shownMatches, signal);
       // U3: a workbook hit's row, and where a piece of a split line starts (HL2).
-      const located = [...shownMatches, ...(result.running ? [result.running.first] : [])];
+      const located = [...shownMatches, ...(grepped.running ? [grepped.running.first] : [])];
       const hitRows = units.u3 ? await workbookRowsOf(document, located.map((match) => match.line), new Map(located.map((match) => [match.line, match.text]))) : undefined;
+      // A workbook with u2 on: the lines around a match as the reads show them, without "N|" (review F11 of 0.99.16).
+      const around = async (match: LineMatch): Promise<LineMatch> => (match.before?.length || match.after?.length ? { ...match, ...(await presentedAround(document, match, hitRows?.get(match.line))) } : match);
+      const result = rows && grepped.matches.some((match) => match.before !== undefined)
+        ? { ...grepped, matches: await Promise.all(grepped.matches.map(around)), ...(grepped.last ? { last: await around(grepped.last) } : {}) }
+        : grepped;
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
         const label = units.u3 ? pageLabelOf(document.meta, page) : undefined;
