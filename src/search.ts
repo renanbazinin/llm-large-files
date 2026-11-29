@@ -1606,6 +1606,33 @@ function holdsWord(finders: ReadonlyArray<{ variant: string; finder: Finder }>, 
   return false;
 }
 
+/** A column name the table profile makes up for an empty header cell ("Column 3"). */
+const SYNTHESISED_NAME = /^Column \d+$/;
+/** A column name the profile makes up for a sheet with no header: its letter ("A", "AB"). */
+const SHEET_LETTER_NAME = /^[A-Z]{1,3}$/;
+/** Whether `names` are a headerless sheet's letters, in the order of its columns ("A", "C", "AA"). */
+function isSheetLetters(names: readonly string[]): boolean {
+  const order = (name: string) => [...name].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
+  return names.every((name, index) => SHEET_LETTER_NAME.test(name) && (index === 0 || order(name) > order(names[index - 1]!)));
+}
+/** The length the table profile cuts a column name to (`MAX_PROFILE_TEXT` of src/table-profile.ts). */
+const PROFILE_NAME_LENGTH = 32;
+
+/**
+ * Whether the folded line `lower` holds the folded column name `name` as a name: not with a letter
+ * or digit right before it, nor right after it unless the profile may have cut it there.
+ */
+function holdsName(lower: string, name: string): boolean {
+  const first = IN_WORD.test(name.charAt(0));
+  const last = name.length < PROFILE_NAME_LENGTH && IN_WORD.test(name.charAt(name.length - 1));
+  for (let at = lower.indexOf(name); at !== -1; at = lower.indexOf(name, at + 1)) {
+    if (first && at > 0 && IN_WORD.test(lower.charAt(at - 1))) continue;
+    if (last && IN_WORD.test(lower.charAt(at + name.length))) continue;
+    return true;
+  }
+  return false;
+}
+
 /**
  * The lines of a passage that hold what a keyword search of `query` looks for (U6, decision 81):
  * those that hold its whole phrase first, then those that hold every word of it, each in the
@@ -1633,9 +1660,18 @@ export function linesWithTerms(query: string, lines: readonly string[], firstLin
   const hebrew = HAS_HEBREW_LETTER.test(phraseText);
   const bare = hebrew ? phraseText.replace(HEBREW_POINTS, "") : phraseText;
   const phrase = terms.length > 1 && bare.length <= 200 ? new Finder(bare, hebrew ? pointedPattern(bare) : undefined) : undefined;
-  // The header of a table: a line that holds every column name of it.
   const tables = columns.map((names) => names.map((name) => foldCase(composed(String(name).trim()))).filter((name) => name !== "")).filter((names) => names.length > 0);
-  const isHeader = (lower: string) => tables.some((names) => (names.length === 1 ? lower.trim() === names[0] : names.every((name) => lower.includes(name))));
+  // The header of a table: a line that holds every name its header gives, each as a name (not
+  // inside a word). The names the profile makes up for a column with no name are left out: a
+  // headerless sheet's letters ("A", "B") and "Column N" (an empty header cell, a pandas index),
+  // so a sheet with no header has none (since 0.99.16's review round 2).
+  const headers = columns.flatMap((given) => {
+    const names = given.map((name) => String(name).trim()).filter((name) => name !== "");
+    if (names.length === 0 || isSheetLetters(names)) return [];
+    const real = names.filter((name) => !SYNTHESISED_NAME.test(name)).map((name) => foldCase(composed(name)));
+    return real.length > 0 ? [{ real, single: names.length === 1 }] : [];
+  });
+  const isHeader = (lower: string) => headers.some(({ real, single }) => (single ? lower.trim() === real[0] : real.every((name) => holdsName(lower, name))));
   const rows: Array<{ line: number; lower: string }> = [];
   lines.forEach((line, index) => {
     const lower = foldCase(line);

@@ -168,3 +168,60 @@ describe("rows_with_terms on a question (F30, F31, F66)", () => {
     expect(found?.some((entry) => entry.row === 1200) ?? false).toBe(false);
   });
 });
+
+// Review round 2 of 0.99.16: the F30 header rule matched the profile's column names as substrings,
+// so a headerless sheet's letter names ("A", "B", "C") made every row holding those letters its
+// header, and a synthesised "Column 1" (an empty header cell, a pandas index) kept the real header
+// a candidate row.
+describe("rows_with_terms and a table's header (R2-tools-hooks-1, R2-tools-hooks-2)", () => {
+  it("unit: a data row holding the letters a, b, c of a headerless sheet is still marked", () => {
+    expect(linesWithTerms("late refund", ["Row 8: | 40007 | Cobalt Labs | late refund |"], 1, [["A", "B", "C"]])).toEqual([1]);
+    // Short real names are names, not substrings: "id" in "Idaho", "name" in "renamed".
+    expect(linesWithTerms("late refund", ["7,Idaho renamed,late refund"], 1, [["id", "name"]])).toEqual([1]);
+  });
+
+  it("e2e: every row with 'late refund' on a headerless sheet is marked", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const customers = ["Acme Bakery", "Globex", "Initech", "Cobalt Labs"];
+    const cell = (row: number, values: string[]) => `<row r="${row}">${values.map((value, at) => `<c r="${String.fromCharCode(65 + at)}${row}" t="inlineStr"><is><t>${value}</t></is></c>`).join("")}</row>`;
+    const rows = Array.from({ length: 300 }, (_, i) => [String(40_000 + i), customers[i % 4]!, i % 5 === 2 ? "late refund" : "paid"]);
+    const sheet = `<worksheet ${S}><sheetData>${rows.map((v, i) => cell(i + 1, v)).join("")}</sheetData></worksheet>`;
+    const bytes = await zip({
+      "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": `<Relationships ${RELS}><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+      "xl/worksheets/sheet1.xml": sheet,
+    });
+    const meta = await files.ingest({ name: "sales.xlsx", bytes });
+    const result = await files.tools([meta]).execute("search_document", { document_id: meta.id, query: "late refund", mode: "keywords", max_results: 1 }) as { passages: Passage[] };
+    const passage = result.passages[0]!;
+    const expected = passage.text.split("\n").flatMap((line) => { const m = /Row (\d+):.*late refund/.exec(line); return m ? [{ sheet: "Sales", row: Number(m[1]) }] : []; });
+    expect(expected.length).toBeGreaterThan(2);
+    expect(passage.rows_with_terms).toEqual(expected);
+  });
+
+  it("does not mark the header row for D25's question when the header has an empty cell (pandas index column)", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const lines = Array.from({ length: 400 }, (_, index) => `${index},${40_000 + index},${index % 7 === 3 ? "refund" : "paid"},${(index * 37) % 500}.00,cust${index}`);
+    const meta = await files.ingest({ name: "orders.csv", bytes: utf8([",order_id,status,amount,customer", ...lines].join("\n")) });
+    for (const query of ["what is the amount of order 40130?", "order 40130"]) {
+      const result = await files.tools([meta]).execute("search_document", { document_id: meta.id, query, mode: "keywords", max_results: 10 }) as { passages: Passage[] };
+      const holding = result.passages.find((passage) => /^\d+\| 130,40130,/m.test(passage.text));
+      expect(holding, query).toBeDefined();
+      expect(holding!.rows_with_terms, query).toEqual([132]);
+      for (const passage of result.passages) expect((passage.rows_with_terms as number[] | undefined) ?? [], query).not.toContain(1);
+    }
+  });
+
+  it("unit: a synthesised 'Column 1' name does not keep the header a candidate row", () => {
+    const lines = [",order_id,status,amount,customer", "0,40000,paid,0.00,cust0", "1,40001,refund,37.00,cust1"];
+    expect(linesWithTerms("what is the amount of order 40130?", lines, 1, [["Column 1", "order_id", "status", "amount", "customer"]])).not.toContain(1);
+    expect(linesWithTerms("what is the amount of order 40130?", lines, 1, [["order_id", "status", "amount", "customer"]])).toEqual([]);
+  });
+
+  it("unit: a header name the profile cut at 32 characters still names the header", () => {
+    const long = "total amount invoiced to customer in euros";
+    const lines = [`order_id,${long},status`, "40000,12.00,paid", "40001,37.00,refund"];
+    expect(linesWithTerms("refund 40001", lines, 1, [["order_id", long.slice(0, 32), "status"]])).toEqual([3]);
+    expect(linesWithTerms("order status", lines, 1, [["order_id", long.slice(0, 32), "status"]])).toEqual([]);
+  });
+});
