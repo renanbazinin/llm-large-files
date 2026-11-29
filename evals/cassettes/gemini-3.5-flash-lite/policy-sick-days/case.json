@@ -71,9 +71,9 @@
    "requests": 1,
    "inputTokens": 7531,
    "cachedInputTokens": 0,
-   "outputTokens": 69,
+   "outputTokens": 70,
    "thoughtTokens": 0,
-   "ms": 763,
+   "ms": 1025,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -102,12 +102,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10019,
-     "ms": 759,
+     "ms": 1016,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7531,
       "cachedInputTokens": 0,
-      "outputTokens": 69,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -115,12 +115,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד תקרה של **90 ימים**.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד תקרה של **90 ימים** (מדיניות משאבי אנוש 2026.docx L33).",
+   "answer": "לפי מדיניות משאבי אנוש 2026, עובד צובר 1.5 ימי מחלה בכל חודש עבודה מלא, ותקרת הצבירה היא 90 ימים.",
+   "modelText": "לפי מדיניות משאבי אנוש 2026, עובד צובר 1.5 ימי מחלה בכל חודש עבודה מלא, ותקרת הצבירה היא 90 ימים (מדיניות משאבי אנוש 2026.docx L33).",
    "calls": [],
    "anchors": [
     {
-     "at": 100,
+     "at": 96,
      "status": "resolved",
      "kind": "removed",
      "sources": [

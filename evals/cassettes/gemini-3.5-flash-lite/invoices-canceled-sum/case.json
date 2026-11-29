@@ -52,11 +52,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 245190,
+   "inputTokens": 245207,
    "cachedInputTokens": 118726,
    "outputTokens": 106,
    "thoughtTokens": 0,
-   "ms": 3040,
+   "ms": 3508,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -78,7 +78,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 134478,
-     "ms": 1918,
+     "ms": 2211,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122491,
@@ -96,11 +96,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134661,
-     "ms": 1016,
+     "estimatedInputTokens": 134678,
+     "ms": 1098,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122699,
+      "inputTokens": 122716,
       "cachedInputTokens": 118726,
       "outputTokens": 51,
       "thoughtTokens": 0
@@ -115,17 +115,17 @@
     {
      "tool": "aggregate_table",
      "args": {
+      "document_id": "invoices-1",
       "metrics": [
        "sum:סכום"
       ],
       "filters": [
        {
-        "op": "=",
         "column": "סטטוס",
+        "op": "=",
         "value": "בוטל"
        }
-      ],
-      "document_id": "invoices-1"
+      ]
      },
      "outcome": "ok"
     }

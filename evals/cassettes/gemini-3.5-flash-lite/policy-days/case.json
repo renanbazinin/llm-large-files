@@ -79,9 +79,9 @@
    "requests": 1,
    "inputTokens": 7546,
    "cachedInputTokens": 0,
-   "outputTokens": 130,
+   "outputTokens": 140,
    "thoughtTokens": 0,
-   "ms": 1293,
+   "ms": 1637,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -118,12 +118,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10037,
-     "ms": 1267,
+     "ms": 1575,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7546,
       "cachedInputTokens": 0,
-      "outputTokens": 130,
+      "outputTokens": 140,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -131,8 +131,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית.\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** יש להגיש את הבקשה במערכת לפחות **21 ימים** לפני תחילת החופשה.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (policy-1 L17).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** יש להגיש את הבקשה במערכת לפחות **21 ימים** לפני תחילת החופשה (policy-1 L19).",
+   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית.\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (policy-1 L17).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה (policy-1 L19).",
    "calls": [],
    "anchors": [
     {
@@ -144,7 +144,7 @@
      ]
     },
     {
-     "at": 244,
+     "at": 272,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -251,14 +251,14 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 0,
+     "leftInText": 1,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -271,11 +271,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7696,
+   "inputTokens": 7706,
    "cachedInputTokens": 4065,
-   "outputTokens": 59,
+   "outputTokens": 43,
    "thoughtTokens": 0,
-   "ms": 913,
+   "ms": 853,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -303,13 +303,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10199,
-     "ms": 910,
+     "estimatedInputTokens": 10212,
+     "ms": 846,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7696,
+      "inputTokens": 7706,
       "cachedInputTokens": 4065,
-      "outputTokens": 59,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -317,12 +317,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, אם המנהל הישיר נעדר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק**.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, אם המנהל הישיר נעדר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק** (policy-1 L21).",
+   "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ().",
+   "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ((policy-1 L21)).",
    "calls": [],
    "anchors": [
     {
-     "at": 103,
+     "at": 73,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -373,7 +373,7 @@
     },
     "held": {
      "characters": 13,
-     "times": 1
+     "times": 2
     },
     "ambiguous": {
      "count": 0

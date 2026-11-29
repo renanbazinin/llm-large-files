@@ -52,11 +52,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 140805,
+   "inputTokens": 140823,
    "cachedInputTokens": 67527,
-   "outputTokens": 97,
+   "outputTokens": 96,
    "thoughtTokens": 0,
-   "ms": 2197,
+   "ms": 2612,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -103,7 +103,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 80420,
-     "ms": 1192,
+     "ms": 1508,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70302,
@@ -121,13 +121,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80597,
-     "ms": 948,
+     "estimatedInputTokens": 80615,
+     "ms": 962,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70503,
+      "inputTokens": 70521,
       "cachedInputTokens": 67527,
-      "outputTokens": 43,
+      "outputTokens": 42,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -136,22 +136,22 @@
     }
    ],
    "answer": "There are **500** refunded orders, and their total amount is **$127,550.00**.",
-   "modelText": "There are **500** refunded orders, and their total amount is **$127,550.00** (orders.csv L7, L13, L19).",
+   "modelText": "There are **500** refunded orders (orders.csv L7, L13, L19), and their total amount is **$127,550.00**.",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
       "document_id": "orders-1",
+      "filters": [
+       {
+        "value": "refunded",
+        "op": "=",
+        "column": "Status"
+       }
+      ],
       "metrics": [
        "count",
        "sum:Amount"
-      ],
-      "filters": [
-       {
-        "op": "=",
-        "value": "refunded",
-        "column": "Status"
-       }
       ]
      },
      "outcome": "ok"
@@ -159,7 +159,7 @@
    ],
    "anchors": [
     {
-     "at": 76,
+     "at": 33,
      "status": "resolved",
      "kind": "removed",
      "sources": [

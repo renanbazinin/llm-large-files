@@ -41,14 +41,14 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 1,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -63,9 +63,9 @@
    "requests": 1,
    "inputTokens": 7530,
    "cachedInputTokens": 0,
-   "outputTokens": 71,
+   "outputTokens": 70,
    "thoughtTokens": 0,
-   "ms": 1203,
+   "ms": 1349,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -94,12 +94,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10018,
-     "ms": 1178,
+     "ms": 1302,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7530,
       "cachedInputTokens": 0,
-      "outputTokens": 71,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -107,12 +107,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (הכוללים יום בחירה אחד) ().",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (הכוללים יום בחירה אחד) ((מדיניות משאבי אנוש 2026.docx L30)).",
+   "answer": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד).",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד) (מדיניות משאבי אנוש 2026.docx L30).",
    "calls": [],
    "anchors": [
     {
-     "at": 102,
+     "at": 97,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -162,7 +162,7 @@
     },
     "held": {
      "characters": 33,
-     "times": 4
+     "times": 3
     },
     "ambiguous": {
      "count": 0

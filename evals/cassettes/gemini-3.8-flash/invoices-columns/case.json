@@ -85,10 +85,10 @@
    },
    "requests": 1,
    "inputTokens": 122485,
-   "cachedInputTokens": 120430,
-   "outputTokens": 166,
-   "thoughtTokens": 105,
-   "ms": 3788,
+   "cachedInputTokens": 0,
+   "outputTokens": 187,
+   "thoughtTokens": 123,
+   "ms": 4550,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -117,25 +117,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 134473,
-     "ms": 3767,
+     "ms": 4515,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122485,
-      "cachedInputTokens": 120430,
-      "outputTokens": 166,
-      "thoughtTokens": 105
+      "cachedInputTokens": 0,
+      "outputTokens": 187,
+      "thoughtTokens": 123
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ החשבוניות ישנן 5 עמודות:\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
-   "modelText": "בקובץ החשבוניות ישנן 5 עמודות (חשבוניות.csv L1):\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
+   "answer": "בקובץ \"חשבוניות.csv\" ישנן 5 עמודות:\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
+   "modelText": "בקובץ \"חשבוניות.csv\" ישנן 5 עמודות (חשבוניות.csv L1):\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
    "calls": [],
    "anchors": [
     {
-     "at": 29,
+     "at": 34,
      "status": "resolved",
      "kind": "removed",
      "sources": [

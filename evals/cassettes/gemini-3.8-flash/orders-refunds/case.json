@@ -52,15 +52,15 @@
     }
    },
    "requests": 2,
-   "inputTokens": 140870,
+   "inputTokens": 140889,
    "cachedInputTokens": 68238,
-   "outputTokens": 279,
-   "thoughtTokens": 162,
-   "ms": 7579,
+   "outputTokens": 453,
+   "thoughtTokens": 345,
+   "ms": 7958,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -87,14 +87,6 @@
       "to": 19,
       "form": "line",
       "status": "supported"
-     },
-     {
-      "document": "orders.csv",
-      "documentId": "orders-1",
-      "from": 25,
-      "to": 25,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -111,13 +103,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 80420,
-     "ms": 4438,
+     "ms": 3225,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70302,
       "cachedInputTokens": 0,
-      "outputTokens": 119,
-      "thoughtTokens": 65
+      "outputTokens": 120,
+      "thoughtTokens": 66
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -129,36 +121,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 80597,
-     "ms": 3058,
+     "estimatedInputTokens": 80615,
+     "ms": 4659,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70568,
+      "inputTokens": 70587,
       "cachedInputTokens": 68238,
-      "outputTokens": 160,
-      "thoughtTokens": 97
+      "outputTokens": 333,
+      "thoughtTokens": 279
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500\n* **Total amount refunded:** $127,550.00",
-   "modelText": "Based on the data in `orders.csv`:\n\n* **Number of refunded orders:** 500 (e.g., orders.csv L7, L13, L19, L25)\n* **Total amount refunded:** $127,550.00",
+   "answer": "Based on the data in `orders.csv`:\n\n* **Refunded orders count:** 500\n* **Total amount:** $127,550.00",
+   "modelText": "Based on the data in `orders.csv`:\n\n* **Refunded orders count:** 500\n* **Total amount:** $127,550.00 (orders.csv L7, L13, L19)",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "orders-1",
       "metrics": [
        "count",
        "sum:Amount"
       ],
+      "document_id": "orders-1",
       "filters": [
        {
         "column": "Status",
-        "op": "=",
-        "value": "refunded"
+        "value": "refunded",
+        "op": "="
        }
       ]
      },
@@ -167,14 +159,13 @@
    ],
    "anchors": [
     {
-     "at": 72,
+     "at": 100,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "orders-1:7-7",
       "orders-1:13-13",
-      "orders-1:19-19",
-      "orders-1:25-25"
+      "orders-1:19-19"
      ]
     }
    ],
@@ -223,21 +214,6 @@
      ],
      "seen": "shown",
      "reason": "csv_record"
-    },
-    {
-     "key": "orders-1:25-25",
-     "documentId": "orders-1",
-     "from": 25,
-     "to": 25,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 25
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record"
     }
    ],
    "lineTalk": {
@@ -265,8 +241,8 @@
      "count": 0
     },
     "held": {
-     "characters": 35,
-     "times": 1
+     "characters": 24,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

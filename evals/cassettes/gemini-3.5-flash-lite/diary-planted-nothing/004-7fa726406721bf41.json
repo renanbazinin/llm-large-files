@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7fa726406721bf41",
+  "bytes": 32140,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19905 chars #f89253e1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום שלישי, 17 בנובמבר 2026**:\n  - **התראת חום בחדר ה-UPS**: מזגן 3 הפסיק לעבוד והטמפרטורה עלתה ל-34 מעלות בשעה 03:20 (L702).\n  - **תחילת טיפול**: הופעל מזגן נייד בחדר ה-UPS בשעה 03:45, והטמפרטורה התחילה לרדת (L704).\n  - **סיום הבעיה**: טכנאי המיזוג תיקן את מזגן 3 והמזגן הנייד פונה בשעה 11:15 (L717).",
+        "thoughtSignature": "EpYBCpMBAVjVB3uU0FEIDCNElq1E4h4pid5zFYSVZuIHMv0WhuLWXlAVB0ixP27CBitEzDKUW3EC6+AIkFdJS+JXGWRBAu1/1u89HJ8TyOQyfnPe1xf32Wv1G06SfZpxbcO0usRDIjkbEJw0edIAEqZu4BUp9nEEMlCDsxzd4RGBRtGoIPXCsiVyMey03UYqgHvfn0HA2erU"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12170,
+    "candidatesTokenCount": 172,
+    "totalTokenCount": 12342,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12170
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "71wMa56UA9eV3boPgJ6z4AI"
+  }
+ }
+}

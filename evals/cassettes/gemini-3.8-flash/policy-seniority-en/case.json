@@ -53,11 +53,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 9772,
-   "cachedInputTokens": 3431,
-   "outputTokens": 428,
-   "thoughtTokens": 340,
-   "ms": 7943,
+   "inputTokens": 9545,
+   "cachedInputTokens": 1355,
+   "outputTokens": 593,
+   "thoughtTokens": 493,
+   "ms": 9219,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -68,7 +68,7 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 27,
+      "from": 31,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -87,14 +87,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6158,
-     "ms": 2372,
+     "estimatedInputTokens": 6183,
+     "ms": 2702,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4101,
-      "cachedInputTokens": 2074,
-      "outputTokens": 113,
-      "thoughtTokens": 79
+      "inputTokens": 4124,
+      "cachedInputTokens": 0,
+      "outputTokens": 126,
+      "thoughtTokens": 92
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -106,48 +106,48 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7784,
-     "ms": 5566,
+     "estimatedInputTokens": 7512,
+     "ms": 6511,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5671,
-      "cachedInputTokens": 1357,
-      "outputTokens": 315,
-      "thoughtTokens": 261
+      "inputTokens": 5421,
+      "cachedInputTokens": 1355,
+      "outputTokens": 467,
+      "thoughtTokens": 401
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "According to the company's HR policy (Section 3.5), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה).",
-   "modelText": "According to the company's HR policy (Section 3.5, lines 27–31), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה).",
+   "answer": "According to the HR policy document (section 3.5), an employee with 8 years of seniority (under the category \"8 ומעלה\" / 8 and above) is entitled to **24 vacation days** per year (which includes one optional choice day / יום בחירה).",
+   "modelText": "According to the HR policy document (section 3.5, line 31), an employee with 8 years of seniority (under the category \"8 ומעלה\" / 8 and above) is entitled to **24 vacation days** per year (which includes one optional choice day / יום בחירה).",
    "calls": [
     {
      "tool": "read_document",
      "args": {
-      "document_id": "policy-1",
       "start_line": 25,
-      "end_line": 60
+      "document_id": "policy-1",
+      "end_line": 50
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 49,
+     "at": 48,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:27-31"
+      "policy-1:31-31"
      ]
     }
    ],
    "sources": [
     {
-     "key": "policy-1:27-31",
+     "key": "policy-1:31-31",
      "documentId": "policy-1",
-     "from": 27,
+     "from": 31,
      "to": 31,
      "form": "line",
      "locators": [
@@ -156,7 +156,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "no_common_heading_no_number"
+     "reason": "no_heading_no_number"
     }
    ],
    "lineTalk": {
@@ -184,8 +184,8 @@
      "count": 0
     },
     "held": {
-     "characters": 13,
-     "times": 4
+     "characters": 9,
+     "times": 6
     },
     "ambiguous": {
      "count": 0

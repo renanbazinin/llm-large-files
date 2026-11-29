@@ -53,15 +53,15 @@
     }
    },
    "requests": 1,
-   "inputTokens": 2344,
+   "inputTokens": 2387,
    "cachedInputTokens": 0,
-   "outputTokens": 254,
-   "thoughtTokens": 214,
-   "ms": 3435,
+   "outputTokens": 243,
+   "thoughtTokens": 210,
+   "ms": 3631,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 1,
     "unsupported": [],
     "cited": [
@@ -72,14 +72,6 @@
       "to": 2,
       "form": "row",
       "status": "unchecked"
-     },
-     {
-      "document": "sales-report-2026.xlsx",
-      "documentId": "sales-sheets-1",
-      "from": 9,
-      "to": 9,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -93,37 +85,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4173,
-     "ms": 3429,
+     "estimatedInputTokens": 4298,
+     "ms": 3624,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2344,
+      "inputTokens": 2387,
       "cachedInputTokens": 0,
-      "outputTokens": 254,
-      "thoughtTokens": 214
+      "outputTokens": 243,
+      "thoughtTokens": 210
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "On the **Sales** sheet (Sheet 2), the total amount is **100**.",
-   "modelText": "On the **Sales** sheet (Sheet 2), the total amount is **100** (Row 2, `sales-report-2026.xlsx` L9).",
+   "answer": "The total amount on the **Sales** sheet is **100**.",
+   "modelText": "The total amount on the **Sales** sheet is **100** (sales-report-2026.xlsx, Sales, Row 2).",
    "calls": [],
    "anchors": [
     {
-     "at": 61,
+     "at": 50,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "sales-sheets-1:2-2",
-      "sales-sheets-1:9-9"
+      "sales-sheets-1:2-2@Sales"
      ]
     }
    ],
    "sources": [
     {
-     "key": "sales-sheets-1:2-2",
+     "key": "sales-sheets-1:2-2@Sales",
      "documentId": "sales-sheets-1",
      "from": 2,
      "to": 2,
@@ -137,24 +128,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "english_row_sheet_by_cells"
-    },
-    {
-     "key": "sales-sheets-1:9-9",
-     "documentId": "sales-sheets-1",
-     "from": 9,
-     "to": 9,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 2,
-       "sheet": "Sales",
-       "row": 2
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -182,8 +156,8 @@
      "count": 0
     },
     "held": {
-     "characters": 35,
-     "times": 2
+     "characters": 37,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

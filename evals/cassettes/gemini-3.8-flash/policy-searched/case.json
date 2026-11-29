@@ -66,15 +66,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 1
+     "withChip": 0
     }
    },
    "requests": 2,
-   "inputTokens": 8918,
-   "cachedInputTokens": 2751,
-   "outputTokens": 289,
-   "thoughtTokens": 178,
-   "ms": 7158,
+   "inputTokens": 9002,
+   "cachedInputTokens": 2752,
+   "outputTokens": 304,
+   "thoughtTokens": 208,
+   "ms": 6297,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -104,14 +104,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6163,
-     "ms": 4567,
+     "estimatedInputTokens": 6188,
+     "ms": 3463,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4107,
+      "inputTokens": 4130,
       "cachedInputTokens": 0,
-      "outputTokens": 155,
-      "thoughtTokens": 121
+      "outputTokens": 193,
+      "thoughtTokens": 159
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -123,22 +123,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6793,
-     "ms": 2566,
+     "estimatedInputTokens": 6818,
+     "ms": 2826,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4811,
-      "cachedInputTokens": 2751,
-      "outputTokens": 134,
-      "thoughtTokens": 57
+      "inputTokens": 4872,
+      "cachedInputTokens": 2752,
+      "outputTokens": 111,
+      "thoughtTokens": 49
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו (ימים מעבר לכך אינם נצברים ואינם נפדים).",
-   "modelText": "לפי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו (ימים מעבר לכך אינם נצברים ואינם נפדים) (מדיניות משאבי אנוש 2026.docx, שורה 23).",
+   "answer": "לפי נוהל החברה, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (סעיף 3.4).",
+   "modelText": "לפי נוהל החברה, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (סעיף 3.4, שורה 23).",
    "calls": [
     {
      "tool": "read_document",
@@ -152,7 +152,7 @@
    ],
    "anchors": [
     {
-     "at": 110,
+     "at": 115,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -202,8 +202,8 @@
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 5
+     "characters": 9,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -244,47 +244,38 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 0,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 0,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": true,
+    "validChip": false,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 1
+     "withChip": 0
     }
    },
    "requests": 2,
-   "inputTokens": 11187,
-   "cachedInputTokens": 5874,
-   "outputTokens": 128,
+   "inputTokens": 11191,
+   "cachedInputTokens": 2100,
+   "outputTokens": 84,
    "thoughtTokens": 0,
-   "ms": 7622,
+   "ms": 5126,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "מדיניות משאבי אנוש 2026.docx",
-      "documentId": "policy-1",
-      "from": 47,
-      "to": 47,
-      "form": "row",
-      "status": "supported"
-     }
-    ]
+    "cited": []
    },
    "tools": [
     "search_document"
@@ -298,13 +289,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6882,
-     "ms": 4961,
+     "estimatedInputTokens": 6892,
+     "ms": 2788,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4779,
-      "cachedInputTokens": 2078,
-      "outputTokens": 48,
+      "inputTokens": 4787,
+      "cachedInputTokens": 2100,
+      "outputTokens": 29,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -318,12 +309,12 @@
      "model": "gemini-3.8-flash",
      "turn": 2,
      "estimatedInputTokens": 8658,
-     "ms": 2646,
+     "ms": 2315,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6408,
-      "cachedInputTokens": 3796,
-      "outputTokens": 80,
+      "inputTokens": 6404,
+      "cachedInputTokens": 0,
+      "outputTokens": 55,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -331,46 +322,19 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, בהתאם לדיווח חודשי במערכת.",
-   "modelText": "לפי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, בהתאם לדיווח חודשי במערכת (מדיניות משאבי אנוש 2026.docx, שורה 47).",
+   "answer": "לפי סעיף 6.1 בנוהל, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "mode": "keywords",
-      "query": "החזר הוצאות נסיעה קילומטר רכב פרטי",
+      "query": "רכב פרטי",
       "document_id": "policy-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [
-    {
-     "at": 107,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "policy-1:47-47"
-     ]
-    }
-   ],
-   "sources": [
-    {
-     "key": "policy-1:47-47",
-     "documentId": "policy-1",
-     "from": 47,
-     "to": 47,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "section",
-       "numbering": "6.1"
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_form_read_as_line+clause_prefix"
-    }
-   ],
+   "anchors": [],
+   "sources": [],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -396,8 +360,8 @@
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 1
+     "characters": 0,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

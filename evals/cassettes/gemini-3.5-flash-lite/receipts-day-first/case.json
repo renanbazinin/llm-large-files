@@ -69,11 +69,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 4506,
+   "inputTokens": 4520,
    "cachedInputTokens": 0,
    "outputTokens": 132,
    "thoughtTokens": 0,
-   "ms": 1117,
+   "ms": 1406,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -112,7 +112,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 3890,
-     "ms": 528,
+     "ms": 665,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2087,
@@ -130,11 +130,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4176,
-     "ms": 563,
+     "estimatedInputTokens": 4190,
+     "ms": 722,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2419,
+      "inputTokens": 2433,
       "cachedInputTokens": 0,
       "outputTokens": 65,
       "thoughtTokens": 0
@@ -152,9 +152,9 @@
      "args": {
       "filters": [
        {
+        "op": ">=",
         "value": "01/03/2026",
-        "column": "תאריך",
-        "op": ">="
+        "column": "תאריך"
        }
       ],
       "metrics": [

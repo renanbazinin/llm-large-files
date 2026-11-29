@@ -57,50 +57,46 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 3,
+     "sentences": 2,
      "withChip": 2
     }
    },
    "requests": 2,
-   "inputTokens": 9074,
-   "cachedInputTokens": 2746,
-   "outputTokens": 532,
-   "thoughtTokens": 265,
-   "ms": 6754,
+   "inputTokens": 14592,
+   "cachedInputTokens": 4365,
+   "outputTokens": 571,
+   "thoughtTokens": 354,
+   "ms": 8111,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 1,
-    "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "הזמנות עבודה.xlsx",
-      "line": 7
-     }
-    ],
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
+    "unsupported": [],
     "cited": [
      {
       "document": "הזמנות עבודה.xlsx",
       "documentId": "work-orders-1",
-      "from": 4,
-      "to": 12,
-      "form": "line",
-      "status": "unsupported"
+      "from": 2,
+      "to": 6,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "הזמנות עבודה.xlsx",
       "documentId": "work-orders-1",
-      "from": 8,
-      "to": 8,
-      "form": "line",
-      "status": "supported"
+      "from": 5,
+      "to": 5,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
    "tools": [
-    "aggregate_table"
+    "aggregate_table",
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -109,18 +105,18 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6071,
-     "ms": 2277,
+     "estimatedInputTokens": 6220,
+     "ms": 3114,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4179,
+      "inputTokens": 4340,
       "cachedInputTokens": 0,
-      "outputTokens": 100,
-      "thoughtTokens": 57
+      "outputTokens": 166,
+      "thoughtTokens": 84
      },
      "finish": "complete",
      "finishReason": "STOP",
-     "toolCalls": 1
+     "toolCalls": 2
     },
     {
      "requestId": "req_2",
@@ -128,31 +124,40 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6641,
-     "ms": 4454,
+     "estimatedInputTokens": 11907,
+     "ms": 4981,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4895,
-      "cachedInputTokens": 2746,
-      "outputTokens": 432,
-      "thoughtTokens": 208
+      "inputTokens": 10252,
+      "cachedInputTokens": 4365,
+      "outputTokens": 405,
+      "thoughtTokens": 270
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the file **הזמנות עבודה.xlsx**:\n\n* **Total amount of all work orders:** **751,250.75**\n* **Amount of order 1004 (עיריית חיפה):** **250,000.25**\n\n---\n\n### Breakdown of all orders:\n* **Order 1001** (אלקטרה בע\"מ): 1,200.50\n* **Order 1002** (שופרסל): 100,000.00\n* **Order 1003** (בזק): 400,000.00\n* **Order 1004** (עיריית חיפה): 250,000.25\n* **Order 1005** (פלאפון): 50.00",
-   "modelText": "Based on the file **הזמנות עבודה.xlsx**:\n\n* **Total amount of all work orders:** **751,250.75** (Sheet 1 L4–L12)\n* **Amount of order 1004 (עיריית חיפה):** **250,000.25** (Sheet 1 L8)\n\n---\n\n### Breakdown of all orders:\n* **Order 1001** (אלקטרה בע\"מ): 1,200.50\n* **Order 1002** (שופרסל): 100,000.00\n* **Order 1003** (בזק): 400,000.00\n* **Order 1004** (עיריית חיפה): 250,000.25\n* **Order 1005** (פלאפון): 50.00",
+   "answer": "על פי הנתונים בקובץ (\"הזמנות עבודה.xlsx\", גיליון **הזמנות**):\n\n* **הסכום הכולל של כל הזמנות העבודה בקובץ:** **751,250.75**.\n* **סכום הזמנה 1004 (עיריית חיפה):** **250,000.25**.",
+   "modelText": "על פי הנתונים בקובץ (\"הזמנות עבודה.xlsx\", גיליון **הזמנות**):\n\n* **הסכום הכולל של כל הזמנות העבודה בקובץ:** **751,250.75** (הזמנות עבודה.xlsx, הזמנות, שורות 2–6).\n* **סכום הזמנה 1004 (עיריית חיפה):** **250,000.25** (הזמנות עבודה.xlsx, הזמנות, Row 5).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "show_rows": 10,
+      "document_id": "work-orders-1",
       "metrics": [
        "sum:סכום",
        "count"
       ],
+      "table": "הזמנות"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "sheet": "הזמנות",
+      "start_row": 1,
       "document_id": "work-orders-1"
      },
      "outcome": "ok"
@@ -160,29 +165,29 @@
    ],
    "anchors": [
     {
-     "at": 95,
+     "at": 122,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "work-orders-1:4-12@הזמנות"
+      "work-orders-1:2-6@הזמנות"
      ]
     },
     {
-     "at": 152,
+     "at": 175,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "work-orders-1:8-8@הזמנות"
+      "work-orders-1:5-5@הזמנות"
      ]
     }
    ],
    "sources": [
     {
-     "key": "work-orders-1:4-12@הזמנות",
+     "key": "work-orders-1:2-6@הזמנות",
      "documentId": "work-orders-1",
-     "from": 4,
-     "to": 12,
-     "form": "line",
+     "from": 2,
+     "to": 6,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -192,15 +197,15 @@
        "toRow": 6
       }
      ],
-     "seen": "not_shown",
-     "reason": "row_range"
+     "seen": "shown",
+     "reason": "hebrew_row_cells_match_excel_row"
     },
     {
-     "key": "work-orders-1:8-8@הזמנות",
+     "key": "work-orders-1:5-5@הזמנות",
      "documentId": "work-orders-1",
-     "from": 8,
-     "to": 8,
-     "form": "line",
+     "from": 5,
+     "to": 5,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -210,7 +215,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -238,8 +243,8 @@
      "count": 0
     },
     "held": {
-     "characters": 15,
-     "times": 9
+     "characters": 39,
+     "times": 7
     },
     "ambiguous": {
      "count": 0

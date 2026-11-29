@@ -1,0 +1,218 @@
+{
+ "case": "orders-row-searched",
+ "model": "gemini-3.5-flash-lite",
+ "language": "en",
+ "kinds": [
+  "lookup",
+  "searched"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 208",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 208",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
+   "requests": 3,
+   "inputTokens": 11096,
+   "cachedInputTokens": 0,
+   "outputTokens": 100,
+   "thoughtTokens": 0,
+   "ms": 1855,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 133,
+      "to": 133,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "read_document"
+   ],
+   "reads": 1,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 5475,
+     "ms": 552,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3538,
+      "cachedInputTokens": 0,
+      "outputTokens": 36,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 5593,
+     "ms": 657,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3665,
+      "cachedInputTokens": 0,
+      "outputTokens": 36,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 5826,
+     "ms": 627,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3893,
+      "cachedInputTokens": 0,
+      "outputTokens": 28,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "The amount of order 40130 is **208.00**.",
+   "modelText": "The amount of order 40130 is **208.00** (orders.csv L133).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "orders-1",
+      "mode": "exact",
+      "query": "40130"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 131,
+      "document_id": "orders-1",
+      "end_line": 135
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 39,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "orders-1:133-133"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "orders-1:133-133",
+     "documentId": "orders-1",
+     "from": 133,
+     "to": 133,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 133
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 16,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  }
+ ],
+ "passed": true
+}

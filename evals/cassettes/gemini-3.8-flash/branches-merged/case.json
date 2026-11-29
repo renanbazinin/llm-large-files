@@ -65,11 +65,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 5,
+    "written": 4,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 5,
+     "resolved": 4,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -80,46 +80,38 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 2,
-     "withChip": 2
+     "sentences": 3,
+     "withChip": 3
     }
    },
    "requests": 1,
-   "inputTokens": 2425,
+   "inputTokens": 2486,
    "cachedInputTokens": 0,
-   "outputTokens": 610,
-   "thoughtTokens": 457,
-   "ms": 5961,
+   "outputTokens": 668,
+   "thoughtTokens": 499,
+   "ms": 7277,
    "ceilingReached": false,
    "citations": {
-    "checked": 5,
-    "supported": 5,
-    "unchecked": 1,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 4,
     "unsupported": [],
     "cited": [
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 1,
-      "to": 11,
-      "form": "line",
-      "status": "supported"
+      "from": 5,
+      "to": 5,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 7,
-      "to": 7,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "מכירות לפי סניפים.xlsx",
-      "documentId": "branches-1",
-      "from": 10,
-      "to": 10,
-      "form": "line",
-      "status": "supported"
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "מכירות לפי סניפים.xlsx",
@@ -132,18 +124,10 @@
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 11,
-      "to": 11,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "מכירות לפי סניפים.xlsx",
-      "documentId": "branches-1",
-      "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -157,91 +141,64 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4251,
-     "ms": 5952,
+     "estimatedInputTokens": 4376,
+     "ms": 7262,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2425,
+      "inputTokens": 2486,
       "cachedInputTokens": 0,
-      "outputTokens": 610,
-      "thoughtTokens": 457
+      "outputTokens": 668,
+      "thoughtTokens": 499
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון \"מכירות\" בקובץ:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175\n  * **אזור דרום:** 100\n  *(סה\"כ כללי: 275)*\n\n* **סניף נהריה:**\n  * שייך לאזור **צפון**.",
-   "modelText": "על פי גיליון \"מכירות\" בקובץ (מכירות לפי סניפים.xlsx L1–L11):\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175 (מכירות לפי סניפים.xlsx L7)\n  * **אזור דרום:** 100 (מכירות לפי סניפים.xlsx L10)\n  *(סה\"כ כללי: 275, שורה 9 / L11)*\n\n* **סניף נהריה:**\n  * שייך לאזור **צפון** (מכירות לפי סניפים.xlsx L6).",
+   "answer": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175\n  * **אזור דרום:** 100\n  *(סה\"כ כללי: 275)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון**.",
+   "modelText": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175 (`מכירות לפי סניפים.xlsx`, מכירות, Row 5)\n  * **אזור דרום:** 100 (`מכירות לפי סניפים.xlsx`, מכירות, Row 8)\n  *(סה\"כ כללי: 275, Row 9)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון** (`מכירות לפי סניפים.xlsx`, מכירות, Row 4).",
    "calls": [],
    "anchors": [
     {
-     "at": 27,
+     "at": 110,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "branches-1:1-11"
+      "branches-1:5-5@מכירות"
      ]
     },
     {
-     "at": 79,
+     "at": 133,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "branches-1:7-7"
+      "branches-1:8-8@מכירות"
      ]
     },
     {
-     "at": 102,
+     "at": 152,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "branches-1:10-10"
+      "branches-1:9-9"
      ]
     },
     {
-     "at": 121,
+     "at": 217,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "branches-1:9-9",
-      "branches-1:11-11"
-     ]
-    },
-    {
-     "at": 166,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "branches-1:6-6"
+      "branches-1:4-4@מכירות"
      ]
     }
    ],
    "sources": [
     {
-     "key": "branches-1:1-11",
+     "key": "branches-1:5-5@מכירות",
      "documentId": "branches-1",
-     "from": 1,
-     "to": 11,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "מכירות",
-       "row": 1,
-       "toRow": 9
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_range"
-    },
-    {
-     "key": "branches-1:7-7",
-     "documentId": "branches-1",
-     "from": 7,
-     "to": 7,
-     "form": "line",
+     "from": 5,
+     "to": 5,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -251,14 +208,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "branches-1:10-10",
+     "key": "branches-1:8-8@מכירות",
      "documentId": "branches-1",
-     "from": 10,
-     "to": 10,
-     "form": "line",
+     "from": 8,
+     "to": 8,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -268,7 +225,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     },
     {
      "key": "branches-1:9-9",
@@ -285,31 +242,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "english_row_is_excel_row"
     },
     {
-     "key": "branches-1:11-11",
+     "key": "branches-1:4-4@מכירות",
      "documentId": "branches-1",
-     "from": 11,
-     "to": 11,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "מכירות",
-       "row": 9
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_prefix"
-    },
-    {
-     "key": "branches-1:6-6",
-     "documentId": "branches-1",
-     "from": 6,
-     "to": 6,
-     "form": "line",
+     "from": 4,
+     "to": 4,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -319,7 +259,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -347,7 +287,7 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
+     "characters": 40,
      "times": 7
     },
     "ambiguous": {

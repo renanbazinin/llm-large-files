@@ -52,49 +52,49 @@
     }
    },
    "requests": 2,
-   "inputTokens": 308447,
-   "cachedInputTokens": 154234,
-   "outputTokens": 386,
-   "thoughtTokens": 279,
-   "ms": 8979,
+   "inputTokens": 280911,
+   "cachedInputTokens": 138244,
+   "outputTokens": 235,
+   "thoughtTokens": 102,
+   "ms": 8009,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
-    "unchecked": 0,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 4,
     "unsupported": [],
     "cited": [
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 10,
-      "to": 10,
-      "form": "line",
-      "status": "supported"
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 14,
-      "to": 14,
-      "form": "line",
-      "status": "supported"
+      "from": 12,
+      "to": 12,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 3002,
-      "to": 3002,
-      "form": "line",
-      "status": "supported"
+      "from": 3000,
+      "to": 3000,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -110,14 +110,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 165364,
-     "ms": 4710,
+     "estimatedInputTokens": 165489,
+     "ms": 4057,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154089,
-      "cachedInputTokens": 1927,
-      "outputTokens": 116,
-      "thoughtTokens": 61
+      "inputTokens": 140309,
+      "cachedInputTokens": 0,
+      "outputTokens": 104,
+      "thoughtTokens": 41
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -129,32 +129,33 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 165547,
-     "ms": 4156,
+     "estimatedInputTokens": 165713,
+     "ms": 3754,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154358,
-      "cachedInputTokens": 152307,
-      "outputTokens": 270,
-      "thoughtTokens": 218
+      "inputTokens": 140602,
+      "cachedInputTokens": 138244,
+      "outputTokens": 131,
+      "thoughtTokens": 61
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס \"באיחור\".",
-   "modelText": "בגיליון ישנן **750** חשבוניות בסטטוס \"באיחור\" (חשבוניות 2026.xlsx L6, L10, L14, L3002).",
+   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"**.",
+   "modelText": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"** (לדוגמה: \"חשבוניות 2026.xlsx\", חשבוניות, Row 4, Row 8, Row 12, ועד Row 3000).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "table": "חשבוניות",
       "document_id": "invoices-xlsx-1",
       "filters": [
        {
+        "column": "סטטוס",
         "value": "באיחור",
-        "op": "=",
-        "column": "סטטוס"
+        "op": "="
        }
       ],
       "metrics": [
@@ -166,24 +167,24 @@
    ],
    "anchors": [
     {
-     "at": 45,
+     "at": 49,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "invoices-xlsx-1:6-6",
-      "invoices-xlsx-1:10-10",
-      "invoices-xlsx-1:14-14",
-      "invoices-xlsx-1:3002-3002"
+      "invoices-xlsx-1:4-4@חשבוניות",
+      "invoices-xlsx-1:8-8@חשבוניות",
+      "invoices-xlsx-1:12-12@חשבוניות",
+      "invoices-xlsx-1:3000-3000@חשבוניות"
      ]
     }
    ],
    "sources": [
     {
-     "key": "invoices-xlsx-1:6-6",
+     "key": "invoices-xlsx-1:4-4@חשבוניות",
      "documentId": "invoices-xlsx-1",
-     "from": 6,
-     "to": 6,
-     "form": "line",
+     "from": 4,
+     "to": 4,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -193,14 +194,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "invoices-xlsx-1:10-10",
+     "key": "invoices-xlsx-1:8-8@חשבוניות",
      "documentId": "invoices-xlsx-1",
-     "from": 10,
-     "to": 10,
-     "form": "line",
+     "from": 8,
+     "to": 8,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -210,14 +211,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "invoices-xlsx-1:14-14",
+     "key": "invoices-xlsx-1:12-12@חשבוניות",
      "documentId": "invoices-xlsx-1",
-     "from": 14,
-     "to": 14,
-     "form": "line",
+     "from": 12,
+     "to": 12,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -227,14 +228,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "invoices-xlsx-1:3002-3002",
+     "key": "invoices-xlsx-1:3000-3000@חשבוניות",
      "documentId": "invoices-xlsx-1",
-     "from": 3002,
-     "to": 3002,
-     "form": "line",
+     "from": 3000,
+     "to": 3000,
+     "form": "row",
      "locators": [
       {
        "kind": "row",
@@ -244,7 +245,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -272,7 +273,7 @@
      "count": 0
     },
     "held": {
-     "characters": 39,
+     "characters": 75,
      "times": 1
     },
     "ambiguous": {

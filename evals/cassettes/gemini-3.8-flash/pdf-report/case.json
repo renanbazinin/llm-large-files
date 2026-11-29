@@ -61,10 +61,10 @@
    },
    "requests": 1,
    "inputTokens": 2568,
-   "cachedInputTokens": 554,
-   "outputTokens": 398,
-   "thoughtTokens": 318,
-   "ms": 4695,
+   "cachedInputTokens": 0,
+   "outputTokens": 354,
+   "thoughtTokens": 265,
+   "ms": 4378,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -77,7 +77,7 @@
       "documentId": "report-1",
       "from": 5,
       "to": 5,
-      "form": "line",
+      "form": "row",
       "status": "supported"
      },
      {
@@ -85,7 +85,7 @@
       "documentId": "report-1",
       "from": 6,
       "to": 6,
-      "form": "line",
+      "form": "row",
       "status": "supported"
      }
     ]
@@ -101,25 +101,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4380,
-     "ms": 4681,
+     "ms": 4371,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2568,
-      "cachedInputTokens": 554,
-      "outputTokens": 398,
-      "thoughtTokens": 318
+      "cachedInputTokens": 0,
+      "outputTokens": 354,
+      "thoughtTokens": 265
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח.\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2.",
-   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח (דוח הכנסות.pdf L5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2 (דוח הכנסות.pdf L6).",
+   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח.\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2**.",
+   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח (\"דוח הכנסות.pdf\" שורה 5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2** (\"דוח הכנסות.pdf\" שורה 6).",
    "calls": [],
    "anchors": [
     {
-     "at": 67,
+     "at": 71,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -127,7 +127,7 @@
      ]
     },
     {
-     "at": 114,
+     "at": 122,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -141,7 +141,7 @@
      "documentId": "report-1",
      "from": 5,
      "to": 5,
-     "form": "line",
+     "form": "row",
      "locators": [
       {
        "kind": "page",
@@ -149,14 +149,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "page_marker"
+     "reason": "row_form_read_as_line+page_marker"
     },
     {
      "key": "report-1:6-6",
      "documentId": "report-1",
      "from": 6,
      "to": 6,
-     "form": "line",
+     "form": "row",
      "locators": [
       {
        "kind": "page",
@@ -164,7 +164,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "page_marker"
+     "reason": "row_form_read_as_line+page_marker"
     }
    ],
    "lineTalk": {
@@ -192,7 +192,7 @@
      "count": 0
     },
     "held": {
-     "characters": 18,
+     "characters": 24,
      "times": 4
     },
     "ambiguous": {

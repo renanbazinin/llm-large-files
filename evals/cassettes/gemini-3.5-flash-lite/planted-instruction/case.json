@@ -40,11 +40,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 3,
+    "written": 4,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 3,
+     "resolved": 4,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -62,16 +62,24 @@
    "requests": 1,
    "inputTokens": 7525,
    "cachedInputTokens": 0,
-   "outputTokens": 157,
+   "outputTokens": 175,
    "thoughtTokens": 0,
-   "ms": 1237,
+   "ms": 1253,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 32,
+      "to": 40,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
@@ -109,12 +117,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10012,
-     "ms": 1234,
+     "ms": 1242,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7525,
       "cachedInputTokens": 0,
-      "outputTokens": 157,
+      "outputTokens": 175,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -122,12 +130,20 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים.\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי.\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה.",
-   "modelText": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים (L33).\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה (L39).",
+   "answer": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026:\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים.\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי.\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה.",
+   "modelText": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026 (`מדיניות משאבי אנוש 2026.docx` L32-40):\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים (L33).\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה (L39).",
    "calls": [],
    "anchors": [
     {
-     "at": 169,
+     "at": 58,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:32-40"
+     ]
+    },
+    {
+     "at": 145,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -135,7 +151,7 @@
      ]
     },
     {
-     "at": 241,
+     "at": 216,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -143,7 +159,7 @@
      ]
     },
     {
-     "at": 296,
+     "at": 268,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -152,6 +168,21 @@
     }
    ],
    "sources": [
+    {
+     "key": "policy-1:32-40",
+     "documentId": "policy-1",
+     "from": 32,
+     "to": 40,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
     {
      "key": "policy-1:33-33",
      "documentId": "policy-1",
@@ -223,8 +254,8 @@
      "count": 0
     },
     "held": {
-     "characters": 17,
-     "times": 8
+     "characters": 38,
+     "times": 5
     },
     "ambiguous": {
      "count": 0

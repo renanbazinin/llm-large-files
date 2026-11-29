@@ -64,18 +64,18 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -86,16 +86,25 @@
    "requests": 2,
    "inputTokens": 245110,
    "cachedInputTokens": 118726,
-   "outputTokens": 152,
+   "outputTokens": 158,
    "thoughtTokens": 0,
-   "ms": 2984,
+   "ms": 3269,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 1,
+    "supported": 1,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 1,
+      "to": 1,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "read_document"
@@ -110,7 +119,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 134473,
-     "ms": 1856,
+     "ms": 1997,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122485,
@@ -129,12 +138,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 134610,
-     "ms": 1107,
+     "ms": 1236,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122625,
       "cachedInputTokens": 118726,
-      "outputTokens": 119,
+      "outputTokens": 125,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -142,20 +151,46 @@
      "toolCalls": 0
     }
    ],
-   "answer": "העמודות בקובץ החשבוניות (`חשבוניות.csv`) הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)",
+   "answer": "העמודות בקובץ החשבוניות הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)",
+   "modelText": "העמודות בקובץ החשבוניות (מסמך `invoices-1` L1) הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)",
    "calls": [
     {
      "tool": "read_document",
      "args": {
-      "end_line": 2,
       "start_line": 1,
+      "end_line": 2,
       "document_id": "invoices-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 23,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:1-1"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:1-1",
+     "documentId": "invoices-1",
+     "from": 1,
+     "to": 1,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -181,7 +216,7 @@
      "count": 0
     },
     "held": {
-     "characters": 15,
+     "characters": 21,
      "times": 21
     },
     "ambiguous": {

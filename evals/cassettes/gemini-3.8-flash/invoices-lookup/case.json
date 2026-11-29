@@ -59,12 +59,12 @@
      "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 245303,
-   "cachedInputTokens": 122615,
-   "outputTokens": 409,
-   "thoughtTokens": 313,
-   "ms": 8107,
+   "requests": 1,
+   "inputTokens": 122491,
+   "cachedInputTokens": 0,
+   "outputTokens": 510,
+   "thoughtTokens": 456,
+   "ms": 6741,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -82,9 +82,7 @@
      }
     ]
    },
-   "tools": [
-    "search_document"
-   ],
+   "tools": [],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -95,55 +93,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 134478,
-     "ms": 4665,
+     "ms": 6709,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122491,
-      "cachedInputTokens": 1927,
-      "outputTokens": 200,
-      "thoughtTokens": 157
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_2",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 2,
-     "estimatedInputTokens": 134632,
-     "ms": 3421,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 122812,
-      "cachedInputTokens": 120688,
-      "outputTokens": 209,
-      "thoughtTokens": 156
+      "cachedInputTokens": 0,
+      "outputTokens": 510,
+      "thoughtTokens": 456
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "עבור חשבונית מספר **1234**:\n\n* **סטטוס:** בוטל\n* **סכום:** 22,046.34 \n\n",
-   "modelText": "עבור חשבונית מספר **1234**:\n\n* **סטטוס:** בוטל\n* **סכום:** 22,046.34 \n\n(חשבוניות.csv L1235)",
-   "calls": [
-    {
-     "tool": "search_document",
-     "args": {
-      "document_id": "invoices-1",
-      "mode": "exact",
-      "query": "1234,",
-      "case_sensitive": true
-     },
-     "outcome": "ok"
-    }
-   ],
+   "answer": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n",
+   "modelText": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n(מתוך חשבוניות.csv L1235)",
+   "calls": [],
    "anchors": [
     {
-     "at": 68,
+     "at": 64,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -193,7 +161,7 @@
      "count": 0
     },
     "held": {
-     "characters": 19,
+     "characters": 24,
      "times": 1
     },
     "ambiguous": {

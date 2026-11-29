@@ -1,0 +1,970 @@
+{
+ "case": "log-tight-window",
+ "model": "gemini-3.8-flash",
+ "language": "en",
+ "kinds": [
+  "lookup",
+  "searched",
+  "follow-up"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says 09:31",
+     "status": "pass"
+    },
+    {
+     "fact": "says 09:34",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 09:31",
+     "status": "pass"
+    },
+    {
+     "fact": "says 09:34",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 4,
+     "withChip": 2
+    }
+   },
+   "requests": 4,
+   "inputTokens": 16804,
+   "cachedInputTokens": 5172,
+   "outputTokens": 571,
+   "thoughtTokens": 246,
+   "ms": 19085,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 2,
+    "supported": 2,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 21880,
+      "to": 21880,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 22768,
+      "to": 22768,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "read_document",
+    "read_document"
+   ],
+   "reads": 2,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 5504,
+     "ms": 2200,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3367,
+      "cachedInputTokens": 0,
+      "outputTokens": 71,
+      "thoughtTokens": 38
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 5744,
+     "ms": 10363,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3645,
+      "cachedInputTokens": 1352,
+      "outputTokens": 75,
+      "thoughtTokens": 35
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 6619,
+     "ms": 2214,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4485,
+      "cachedInputTokens": 1353,
+      "outputTokens": 59,
+      "thoughtTokens": 19
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 7493,
+     "ms": 4291,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 5307,
+      "cachedInputTokens": 2467,
+      "outputTokens": 366,
+      "thoughtTokens": 154
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "Based on the logs, the database failover events occurred at the following times:\n\n* **Started:** **2026-11-12T09:31:10.000Z**\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable`\n\n* **Completed:** **2026-11-12T09:34:52.000Z**\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary`\n\n*(Total failover duration: 3 minutes and 42 seconds)*",
+   "modelText": "Based on the logs, the database failover events occurred at the following times:\n\n* **Started:** **2026-11-12T09:31:10.000Z**\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable` (payments-service.log L21880)\n\n* **Completed:** **2026-11-12T09:34:52.000Z**\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary` (payments-service.log L22768)\n\n*(Total failover duration: 3 minutes and 42 seconds)*",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "failover",
+      "document_id": "log-1",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "log-1",
+      "start_line": 21875,
+      "end_line": 21885
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "log-1",
+      "start_line": 22765,
+      "end_line": 22775
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 226,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:21880-21880"
+     ]
+    },
+    {
+     "at": 371,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22768-22768"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:21880-21880",
+     "documentId": "log-1",
+     "from": 21880,
+     "to": 21880,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 21880,
+       "time": "2026-11-12T09:31:10.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22768-22768",
+     "documentId": "log-1",
+     "from": 22768,
+     "to": 22768,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22768,
+       "time": "2026-11-12T09:34:52.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 28,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 2,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says 4.18.2",
+     "status": "pass"
+    },
+    {
+     "fact": "says 10:05",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 4.18.2",
+     "status": "pass"
+    },
+    {
+     "fact": "says 10:05",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
+   "requests": 3,
+   "inputTokens": 17342,
+   "cachedInputTokens": 10312,
+   "outputTokens": 344,
+   "thoughtTokens": 114,
+   "ms": 8185,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 2,
+    "supported": 2,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 30000,
+      "to": 30000,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 30600,
+      "to": 30600,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "read_document"
+   ],
+   "reads": 1,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 7728,
+     "ms": 2356,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 5420,
+      "cachedInputTokens": 3290,
+      "outputTokens": 73,
+      "thoughtTokens": 41
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 7915,
+     "ms": 2188,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 5649,
+      "cachedInputTokens": 3393,
+      "outputTokens": 69,
+      "thoughtTokens": 29
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 8556,
+     "ms": 3616,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6273,
+      "cachedInputTokens": 3629,
+      "outputTokens": 202,
+      "thoughtTokens": 44
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "Based on the logs:\n\n* **Version deployed:** **`4.18.2`**\n* **Deploy start time:** **`2026-11-12T10:05:00.000Z`**\n\n> `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started`\n\n*(The deployment finished at `2026-11-12T10:07:30.000Z` per line 30600)*.",
+   "modelText": "Based on the logs:\n\n* **Version deployed:** **`4.18.2`**\n* **Deploy start time:** **`2026-11-12T10:05:00.000Z`**\n\n> `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started` (payments-service.log L30000)\n\n*(The deployment finished at `2026-11-12T10:07:30.000Z` per line 30600)*.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "deploy",
+      "document_id": "log-1",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 30005,
+      "start_line": 29998,
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 208,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:30000-30000"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:30000-30000",
+     "documentId": "log-1",
+     "from": 30000,
+     "to": 30000,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 30000,
+       "time": "2026-11-12T10:05:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 1,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "2991a7bec301430d"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 28,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 3,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
+   "requests": 3,
+   "inputTokens": 20166,
+   "cachedInputTokens": 13074,
+   "outputTokens": 176,
+   "thoughtTokens": 0,
+   "ms": 7643,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 11340,
+      "to": 11340,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "read_document"
+   ],
+   "reads": 1,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 8733,
+     "ms": 2560,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6360,
+      "cachedInputTokens": 4254,
+      "outputTokens": 32,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 8866,
+     "ms": 2499,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6498,
+      "cachedInputTokens": 4337,
+      "outputTokens": 40,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 9743,
+     "ms": 2525,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 7308,
+      "cachedInputTokens": 4483,
+      "outputTokens": 104,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "Based on the log:\n\n* **Node:** **`db-2`** (mount: `/var/lib/postgres`)\n* **Disk usage:** **95%** full\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`",
+   "modelText": "Based on the log:\n\n* **Node:** **`db-2`** (mount: `/var/lib/postgres`)\n* **Disk usage:** **95%** full\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)` (payments-service.log L11340)",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "document_id": "log-1",
+      "query": "disk"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 11335,
+      "document_id": "log-1",
+      "end_line": 11345
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 199,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:11340-11340"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:11340-11340",
+     "documentId": "log-1",
+     "from": 11340,
+     "to": 11340,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 11340,
+       "time": "2026-11-12T08:47:15.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 28,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 4,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "says worker-3",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    },
+    {
+     "fact": "says worker-3",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
+   "requests": 3,
+   "inputTokens": 24056,
+   "cachedInputTokens": 16909,
+   "outputTokens": 156,
+   "thoughtTokens": 0,
+   "ms": 6718,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 2,
+    "supported": 2,
+    "unchecked": 0,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 25680,
+      "to": 25680,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "search_document"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 9862,
+     "ms": 2019,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 7417,
+      "cachedInputTokens": 5283,
+      "outputTokens": 37,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 10738,
+     "ms": 2417,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8248,
+      "cachedInputTokens": 5402,
+      "outputTokens": 52,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 10868,
+     "ms": 2125,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8391,
+      "cachedInputTokens": 6224,
+      "outputTokens": 67,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "Based on the log:\n\n* **Count:** There are **37** `PAY-5031` errors in the log.\n* **Worker:** All 37 errors were logged by **`worker-3`**.",
+   "modelText": "Based on the log:\n\n* **Count:** There are **37** `PAY-5031` errors in the log.\n* **Worker:** All 37 errors were logged by **`worker-3`** (from line 17280 through line 25680).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "mode": "exact",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "query": "\\[(worker-\\d+)\\] PAY-5031",
+      "document_id": "log-1",
+      "group_by": "capture"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 136,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280",
+      "log-1:25680-25680"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:25680-25680",
+     "documentId": "log-1",
+     "from": 25680,
+     "to": 25680,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 25680,
+       "time": "2026-11-12T09:47:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  }
+ ],
+ "passed": true
+}

@@ -61,9 +61,9 @@
    "requests": 1,
    "inputTokens": 8602,
    "cachedInputTokens": 0,
-   "outputTokens": 536,
-   "thoughtTokens": 464,
-   "ms": 5589,
+   "outputTokens": 348,
+   "thoughtTokens": 277,
+   "ms": 4304,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -92,25 +92,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10871,
-     "ms": 5566,
+     "ms": 4296,
      "outcome": "ok",
      "usage": {
       "inputTokens": 8602,
       "cachedInputTokens": 0,
-      "outputTokens": 536,
-      "thoughtTokens": 464
+      "outputTokens": 348,
+      "thoughtTokens": 277
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "הקנס בגין איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** של החוזה.",
-   "modelText": "הקנס בגין איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** של החוזה (חוזה שירותי תחזוקה.docx L65).",
+   "answer": "הקנס בגין איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** בחוזה.",
+   "modelText": "הקנס בגין איחור באספקה של חלקי חילוף הוא **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 63** בחוזה (חוזה שירותי תחזוקה.docx L65).",
    "calls": [],
    "anchors": [
     {
-     "at": 108,
+     "at": 105,
      "status": "resolved",
      "kind": "removed",
      "sources": [

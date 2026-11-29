@@ -51,12 +51,12 @@
      "withChip": 0
     }
    },
-   "requests": 10,
-   "inputTokens": 81962,
-   "cachedInputTokens": 54756,
-   "outputTokens": 1572,
-   "thoughtTokens": 1051,
-   "ms": 29367,
+   "requests": 7,
+   "inputTokens": 36938,
+   "cachedInputTokens": 19409,
+   "outputTokens": 1628,
+   "thoughtTokens": 1174,
+   "ms": 23869,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -70,10 +70,7 @@
     "search_document",
     "search_document",
     "search_document",
-    "search_document",
-    "search_document",
     "read_document",
-    "search_document",
     "search_document"
    ],
    "reads": 1,
@@ -85,14 +82,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5783,
-     "ms": 2587,
+     "estimatedInputTokens": 4898,
+     "ms": 2557,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3880,
+      "inputTokens": 2916,
       "cachedInputTokens": 0,
-      "outputTokens": 115,
-      "thoughtTokens": 82
+      "outputTokens": 117,
+      "thoughtTokens": 78
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -104,13 +101,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7172,
-     "ms": 2169,
+     "estimatedInputTokens": 6301,
+     "ms": 2595,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5457,
-      "cachedInputTokens": 2751,
-      "outputTokens": 96,
+      "inputTokens": 4504,
+      "cachedInputTokens": 1766,
+      "outputTokens": 102,
       "thoughtTokens": 62
      },
      "finish": "complete",
@@ -123,14 +120,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7248,
-     "ms": 2615,
+     "estimatedInputTokens": 6383,
+     "ms": 1951,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5602,
-      "cachedInputTokens": 3426,
-      "outputTokens": 105,
-      "thoughtTokens": 64
+      "inputTokens": 4655,
+      "cachedInputTokens": 2478,
+      "outputTokens": 54,
+      "thoughtTokens": 14
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -142,14 +139,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 8403,
-     "ms": 2358,
+     "estimatedInputTokens": 6465,
+     "ms": 2341,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6887,
-      "cachedInputTokens": 3583,
-      "outputTokens": 92,
-      "thoughtTokens": 56
+      "inputTokens": 4758,
+      "cachedInputTokens": 2632,
+      "outputTokens": 100,
+      "thoughtTokens": 53
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -161,14 +158,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 5,
-     "estimatedInputTokens": 9793,
-     "ms": 2183,
+     "estimatedInputTokens": 7626,
+     "ms": 5177,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8440,
-      "cachedInputTokens": 5724,
-      "outputTokens": 67,
-      "thoughtTokens": 33
+      "inputTokens": 6038,
+      "cachedInputTokens": 2748,
+      "outputTokens": 494,
+      "thoughtTokens": 458
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -180,14 +177,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 6,
-     "estimatedInputTokens": 9869,
-     "ms": 2053,
+     "estimatedInputTokens": 8065,
+     "ms": 2665,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8556,
-      "cachedInputTokens": 6406,
-      "outputTokens": 58,
-      "thoughtTokens": 24
+      "inputTokens": 6936,
+      "cachedInputTokens": 4874,
+      "outputTokens": 146,
+      "thoughtTokens": 105
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -199,102 +196,27 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 7,
-     "estimatedInputTokens": 11257,
-     "ms": 2488,
+     "estimatedInputTokens": 8147,
+     "ms": 6552,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10075,
-      "cachedInputTokens": 6537,
-      "outputTokens": 101,
-      "thoughtTokens": 65
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_8",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 8,
-     "estimatedInputTokens": 11914,
-     "ms": 2819,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 10792,
-      "cachedInputTokens": 8625,
-      "outputTokens": 134,
-      "thoughtTokens": 100
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_9",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 9,
-     "estimatedInputTokens": 11989,
-     "ms": 2616,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 10975,
-      "cachedInputTokens": 8759,
-      "outputTokens": 95,
-      "thoughtTokens": 62
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_10",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 10,
-     "estimatedInputTokens": 12241,
-     "ms": 7454,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 11298,
-      "cachedInputTokens": 8945,
-      "outputTokens": 709,
-      "thoughtTokens": 503
+      "inputTokens": 7131,
+      "cachedInputTokens": 4911,
+      "outputTokens": 615,
+      "thoughtTokens": 404
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה ישנם **37 סעיפי קנס** (מתוך 200 סעיפים סך הכל).\n\nסעיפי הקנס בחוזה הם:\n5, 10, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 69, 74, 79, 85, 90, 95, 100, 106, 111, 116, 122, 127, 132, 138, 143, 148, 153, 159, 164, 169, 175, 180, 185, 191 ו-196.",
+   "answer": "בחוזה ישנם **37 סעיפי קנס** (מתוך 200 סעיפים בסך הכול).\n\nפירוט מספרי הסעיפים בהם נקבע קנס:\n5, 10, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 69, 74, 79, 85, 90, 95, 100, 106, 111, 116, 122, 127, 132, 138, 143, 148, 153, 159, 164, 169, 175, 180, 185, 191, 196.",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "קנס",
       "mode": "exact",
-      "document_id": "contract-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "mode": "exact",
-      "document_id": "contract-1",
-      "query": "פיצוי"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "mode": "exact",
-      "from_line": 109,
+      "case_sensitive": false,
       "document_id": "contract-1",
       "query": "קנס"
      },
@@ -303,16 +225,8 @@
     {
      "tool": "search_document",
      "args": {
-      "query": "קנס\\w*",
-      "mode": "regex",
-      "document_id": "contract-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "סנקצי",
+      "case_sensitive": false,
+      "query": "פיצוי",
       "document_id": "contract-1",
       "mode": "exact"
      },
@@ -321,8 +235,20 @@
     {
      "tool": "search_document",
      "args": {
-      "query": "בגין",
+      "query": "סנקצי",
+      "case_sensitive": false,
       "document_id": "contract-1",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "query": "קנס",
+      "from_line": 109,
+      "case_sensitive": false,
       "mode": "exact"
      },
      "outcome": "ok"
@@ -331,7 +257,7 @@
      "tool": "read_document",
      "args": {
       "document_id": "contract-1",
-      "start_line": 190,
+      "start_line": 195,
       "end_line": 202
      },
      "outcome": "ok"
@@ -339,18 +265,10 @@
     {
      "tool": "search_document",
      "args": {
-      "query": "הפרה",
+      "case_sensitive": false,
       "document_id": "contract-1",
+      "query": "מוסכמ",
       "mode": "exact"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "הפר",
-      "mode": "exact",
-      "document_id": "contract-1"
      },
      "outcome": "ok"
     }
@@ -383,7 +301,7 @@
     },
     "held": {
      "characters": 7,
-     "times": 2
+     "times": 3
     },
     "ambiguous": {
      "count": 0

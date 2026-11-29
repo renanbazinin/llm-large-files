@@ -1,0 +1,114 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "718ce95477b752b5",
+  "bytes": 104726,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "93545 chars #32c22d3c"
+      },
+      {
+       "text": "61 chars #b91061e8"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #5de96cc3",
+        "id": "25 chars #f76dd65c"
+       },
+       "thoughtSignature": "204 chars #6991bdb8"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #f76dd65c",
+        "response": "{11 keys} #a302880b"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"There are\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 70521,\"candidatesTokenCount\": 2,\"totalTokenCount\": 70523,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 70521}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"4VwMa7i1NLab3boP0Mr0yQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **500** refunded orders (orders.csv L7, L13, L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 70521,\"candidatesTokenCount\": 21,\"totalTokenCount\": 70542,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 70521}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"4VwMa7i1NLab3boP0Mr0yQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"19), and their total amount is **$127,550.00**.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 70521,\"candidatesTokenCount\": 42,\"totalTokenCount\": 70563,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 70521}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"4VwMa7i1NLab3boP0Mr0yQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3skSrRC0M3AjZrpKO8VrbFWz3ePWRZNUXYiQ9hUM/jR20cNdA63jtwa/bzcNVlAGvUScj6ghITyQqBsujic6Qh1gUj5H9GlT2pkCU8dMJUKtUTD3fLXembIVbXu55hW53sm0d9Hx3N7mCY3L1OOZALOmPzL1FdwwaRnahJiovxxotywScqFGm+Y/uH1zku0\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 70521,\"candidatesTokenCount\": 42,\"totalTokenCount\": 70563,\"cachedContentTokenCount\": 67527,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 70521}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 67527}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"4VwMa7i1NLab3boP0Mr0yQI\"}\r\n\r\n"
+  ]
+ }
+}

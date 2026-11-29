@@ -47,16 +47,16 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 2,
-     "withChip": 0
+     "sentences": 1,
+     "withChip": 1
     }
    },
    "requests": 2,
    "inputTokens": 140736,
    "cachedInputTokens": 67527,
-   "outputTokens": 75,
+   "outputTokens": 71,
    "thoughtTokens": 0,
-   "ms": 2313,
+   "ms": 2472,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -87,7 +87,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 80422,
-     "ms": 1206,
+     "ms": 1475,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70305,
@@ -106,12 +106,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 80540,
-     "ms": 1096,
+     "ms": 962,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70431,
       "cachedInputTokens": 67527,
-      "outputTokens": 39,
+      "outputTokens": 35,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -119,8 +119,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "For order 41877:\n\n* **Status:** pending\n* **Amount:** 93.70",
-   "modelText": "For order 41877 (found on line 1880 of orders.csv):\n\n* **Status:** pending\n* **Amount:** 93.70",
+   "answer": "The status of order 41877 is **pending** and the amount is **93.70**.",
+   "modelText": "The status of order 41877 is **pending** and the amount is **93.70** (orders.csv L1880).",
    "calls": [
     {
      "tool": "search_document",
@@ -134,7 +134,7 @@
    ],
    "anchors": [
     {
-     "at": 15,
+     "at": 68,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -184,8 +184,8 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
-     "times": 2
+     "characters": 17,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

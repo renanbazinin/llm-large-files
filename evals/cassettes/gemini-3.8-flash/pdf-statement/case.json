@@ -62,9 +62,9 @@
    "requests": 1,
    "inputTokens": 2601,
    "cachedInputTokens": 0,
-   "outputTokens": 431,
-   "thoughtTokens": 329,
-   "ms": 5004,
+   "outputTokens": 451,
+   "thoughtTokens": 351,
+   "ms": 5402,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -75,7 +75,7 @@
      {
       "document": "דף חשבון ינואר.pdf",
       "documentId": "statement-1",
-      "from": 7,
+      "from": 8,
       "to": 8,
       "form": "line",
       "status": "supported"
@@ -101,21 +101,21 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4397,
-     "ms": 4989,
+     "ms": 5394,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2601,
       "cachedInputTokens": 0,
-      "outputTokens": 431,
-      "thoughtTokens": 329
+      "outputTokens": 451,
+      "thoughtTokens": 351
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח.\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מיום 05/01).",
-   "modelText": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח (דף חשבון ינואר.pdf L7-L8).\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מיום 05/01) (דף חשבון ינואר.pdf L6).",
+   "answer": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח.\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מתאריך 05/01).",
+   "modelText": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח (דף חשבון ינואר.pdf L8).\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מתאריך 05/01) (דף חשבון ינואר.pdf L6).",
    "calls": [],
    "anchors": [
     {
@@ -123,11 +123,11 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "statement-1:7-8"
+      "statement-1:8-8"
      ]
     },
     {
-     "at": 116,
+     "at": 118,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -137,9 +137,9 @@
    ],
    "sources": [
     {
-     "key": "statement-1:7-8",
+     "key": "statement-1:8-8",
      "documentId": "statement-1",
-     "from": 7,
+     "from": 8,
      "to": 8,
      "form": "line",
      "locators": [
@@ -192,7 +192,7 @@
      "count": 0
     },
     "held": {
-     "characters": 25,
+     "characters": 22,
      "times": 5
     },
     "ambiguous": {

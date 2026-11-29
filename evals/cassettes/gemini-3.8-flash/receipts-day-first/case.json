@@ -49,11 +49,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 3,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 2,
+     "resolved": 3,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -65,22 +65,38 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 4619,
+   "inputTokens": 4835,
    "cachedInputTokens": 0,
-   "outputTokens": 465,
-   "thoughtTokens": 276,
-   "ms": 6651,
+   "outputTokens": 555,
+   "thoughtTokens": 334,
+   "ms": 7038,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "תקבולים 2026.csv",
+      "documentId": "receipts-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקבולים 2026.csv",
+      "documentId": "receipts-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "תקבולים 2026.csv",
       "documentId": "receipts-1",
@@ -112,13 +128,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 3890,
-     "ms": 3398,
+     "ms": 3935,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2087,
       "cachedInputTokens": 0,
-      "outputTokens": 247,
-      "thoughtTokens": 170
+      "outputTokens": 342,
+      "thoughtTokens": 258
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -130,46 +146,56 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 4129,
-     "ms": 3233,
+     "estimatedInputTokens": 4241,
+     "ms": 3084,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2532,
+      "inputTokens": 2748,
       "cachedInputTokens": 0,
-      "outputTokens": 218,
-      "thoughtTokens": 106
+      "outputTokens": 213,
+      "thoughtTokens": 76
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "מ-1 במרץ 2026 ואילך התקבלו **2 תקבולים**, והסכום הכולל שלהם הוא **500**:\n\n* **14/03/2026** (לקוח ב'): 200\n* **02/04/2026** (לקוח ג'): 300",
-   "modelText": "מ-1 במרץ 2026 ואילך התקבלו **2 תקבולים**, והסכום הכולל שלהם הוא **500**:\n\n* **14/03/2026** (לקוח ב'): 200 (תקבולים 2026.csv L3)\n* **02/04/2026** (לקוח ג'): 300 (תקבולים 2026.csv L4)",
+   "answer": "מ-1 במרץ 2026 ואילך התקבלו **2 תקבולים**, והסכום הכולל שלהם הוא **500**.\n\nפירוט התקבולים:\n* **14/03/2026** (לקוח ב'): 200\n* **02/04/2026** (לקוח ג'): 300",
+   "modelText": "מ-1 במרץ 2026 ואילך התקבלו **2 תקבולים**, והסכום הכולל שלהם הוא **500** (תקבולים 2026.csv L3, L4).\n\nפירוט התקבולים:\n* **14/03/2026** (לקוח ב'): 200 (תקבולים 2026.csv L3)\n* **02/04/2026** (לקוח ג'): 300 (תקבולים 2026.csv L4)",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "filters": [
-       {
-        "column": "תאריך",
-        "value": "2026-03-01",
-        "op": ">="
-       }
-      ],
       "metrics": [
        "count",
        "sum:סכום"
       ],
       "date_order": "day-first",
-      "document_id": "receipts-1"
+      "show_rows": 10,
+      "document_id": "receipts-1",
+      "filters": [
+       {
+        "op": ">=",
+        "value": "2026-03-01",
+        "column": "תאריך"
+       }
+      ]
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 105,
+     "at": 71,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "receipts-1:3-3",
+      "receipts-1:4-4"
+     ]
+    },
+    {
+     "at": 121,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -177,7 +203,7 @@
      ]
     },
     {
-     "at": 137,
+     "at": 153,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -242,8 +268,8 @@
      "count": 0
     },
     "held": {
-     "characters": 20,
-     "times": 6
+     "characters": 24,
+     "times": 7
     },
     "ambiguous": {
      "count": 0

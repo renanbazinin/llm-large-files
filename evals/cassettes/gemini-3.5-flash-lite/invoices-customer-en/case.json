@@ -44,11 +44,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 245160,
+   "inputTokens": 245187,
    "cachedInputTokens": 118726,
-   "outputTokens": 156,
+   "outputTokens": 161,
    "thoughtTokens": 0,
-   "ms": 3508,
+   "ms": 4943,
    "ceilingReached": false,
    "citations": {
     "checked": 15,
@@ -191,12 +191,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 134472,
-     "ms": 2274,
+     "ms": 3207,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122485,
       "cachedInputTokens": 0,
-      "outputTokens": 47,
+      "outputTokens": 53,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -209,13 +209,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134640,
-     "ms": 1136,
+     "estimatedInputTokens": 134666,
+     "ms": 1557,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122675,
+      "inputTokens": 122702,
       "cachedInputTokens": 118726,
-      "outputTokens": 109,
+      "outputTokens": 108,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -223,18 +223,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **15** invoices that belong to the customer 'לקוח 17'.",
-   "modelText": "There are **15** invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
+   "answer": "There are 15 invoices that belong to the customer 'לקוח 17'.",
+   "modelText": "There are 15 invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "metrics": [
+       "count"
+      ],
       "document_id": "invoices-1",
       "filters": [
        {
-        "column": "לקוח",
+        "value": "לקוח 17",
         "op": "=",
-        "value": "לקוח 17"
+        "column": "לקוח"
        }
       ]
      },
@@ -243,7 +246,7 @@
    ],
    "anchors": [
     {
-     "at": 63,
+     "at": 59,
      "status": "resolved",
      "kind": "removed",
      "sources": [

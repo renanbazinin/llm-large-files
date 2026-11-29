@@ -62,10 +62,10 @@
    },
    "requests": 1,
    "inputTokens": 7540,
-   "cachedInputTokens": 5498,
-   "outputTokens": 366,
-   "thoughtTokens": 281,
-   "ms": 3763,
+   "cachedInputTokens": 0,
+   "outputTokens": 428,
+   "thoughtTokens": 333,
+   "ms": 5338,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -94,25 +94,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10028,
-     "ms": 3721,
+     "ms": 5317,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7540,
-      "cachedInputTokens": 5498,
-      "outputTokens": 366,
-      "thoughtTokens": 281
+      "cachedInputTokens": 0,
+      "outputTokens": 428,
+      "thoughtTokens": 333
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי הטבלה בסעיף 6.2 במסמך:\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** לא נדרש.",
-   "modelText": "לפי הטבלה בסעיף 6.2 במסמך (מדיניות משאבי אנוש 2026.docx L51-L53):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** לא נדרש.",
+   "answer": "לפי טבלת תקרות ההחזר החודשיות (סעיף 6.2):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** **לא נדרש**.",
+   "modelText": "לפי טבלת תקרות ההחזר החודשיות (סעיף 6.2):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** **לא נדרש** (מדיניות משאבי אנוש 2026.docx L51–L53).",
    "calls": [],
    "anchors": [
     {
-     "at": 25,
+     "at": 126,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -162,7 +162,7 @@
     },
     "held": {
      "characters": 37,
-     "times": 2
+     "times": 3
     },
     "ambiguous": {
      "count": 0

@@ -48,15 +48,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 0
     }
    },
    "requests": 1,
    "inputTokens": 70305,
-   "cachedInputTokens": 68251,
-   "outputTokens": 285,
-   "thoughtTokens": 243,
-   "ms": 4091,
+   "cachedInputTokens": 0,
+   "outputTokens": 317,
+   "thoughtTokens": 276,
+   "ms": 4839,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -85,25 +85,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 80422,
-     "ms": 4080,
+     "ms": 4821,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70305,
-      "cachedInputTokens": 68251,
-      "outputTokens": 285,
-      "thoughtTokens": 243
+      "cachedInputTokens": 0,
+      "outputTokens": 317,
+      "thoughtTokens": 276
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "For order **41877**, the details are as follows:\n\n* **Status:** pending\n* **Amount:** $93.70",
-   "modelText": "For order **41877**, the details are as follows:\n\n* **Status:** pending\n* **Amount:** $93.70 (orders.csv L1880)",
+   "answer": "For order **41877**, the details are as follows:\n\n* **Status:** pending\n* **Amount:** 93.70",
+   "modelText": "For order **41877**, the details are as follows (orders.csv L1880):\n\n* **Status:** pending\n* **Amount:** 93.70",
    "calls": [],
    "anchors": [
     {
-     "at": 92,
+     "at": 47,
      "status": "resolved",
      "kind": "removed",
      "sources": [

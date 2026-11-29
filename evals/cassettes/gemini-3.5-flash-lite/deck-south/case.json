@@ -52,11 +52,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 5019,
+   "inputTokens": 5042,
    "cachedInputTokens": 0,
    "outputTokens": 63,
    "thoughtTokens": 0,
-   "ms": 1023,
+   "ms": 1009,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -87,7 +87,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4136,
-     "ms": 488,
+     "ms": 497,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2304,
@@ -105,11 +105,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4552,
-     "ms": 521,
+     "estimatedInputTokens": 4573,
+     "ms": 493,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2715,
+      "inputTokens": 2738,
       "cachedInputTokens": 0,
       "outputTokens": 36,
       "thoughtTokens": 0
@@ -125,8 +125,8 @@
     {
      "tool": "search_document",
      "args": {
-      "query": "דרום",
-      "document_id": "deck-1"
+      "document_id": "deck-1",
+      "query": "דרום"
      },
      "outcome": "ok"
     }

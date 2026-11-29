@@ -54,9 +54,9 @@
    "requests": 1,
    "inputTokens": 2591,
    "cachedInputTokens": 0,
-   "outputTokens": 52,
+   "outputTokens": 40,
    "thoughtTokens": 0,
-   "ms": 555,
+   "ms": 614,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -85,12 +85,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4389,
-     "ms": 546,
+     "ms": 606,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2591,
       "cachedInputTokens": 0,
-      "outputTokens": 52,
+      "outputTokens": 40,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -98,12 +98,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the account statement (\"דף חשבון ינואר.pdf\"), the salary credited to the account was **2,400.00 ש\"ח** on **03/01**.",
-   "modelText": "Based on the account statement (\"דף חשבון ינואר.pdf\"), the salary credited to the account was **2,400.00 ש\"ח** on **03/01** (statement-1 L5).",
+   "answer": "Based on the account statement, the salary credited to the account was **2,400.00 ש\"ח** on **03/01**.",
+   "modelText": "Based on the account statement (statement-1 L5), the salary credited to the account was **2,400.00 ש\"ח** on **03/01**.",
    "calls": [],
    "anchors": [
     {
-     "at": 123,
+     "at": 30,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -153,8 +153,8 @@
      "count": 0
     },
     "held": {
-     "characters": 21,
-     "times": 2
+     "characters": 15,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

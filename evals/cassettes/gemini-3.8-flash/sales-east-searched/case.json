@@ -41,9 +41,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
-     "right": 0,
+     "right": 1,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -52,7 +52,7 @@
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -61,24 +61,49 @@
     }
    },
    "requests": 3,
-   "inputTokens": 12104,
-   "cachedInputTokens": 4233,
-   "outputTokens": 279,
-   "thoughtTokens": 138,
-   "ms": 7012,
+   "inputTokens": 11961,
+   "cachedInputTokens": 3564,
+   "outputTokens": 486,
+   "thoughtTokens": 314,
+   "ms": 9201,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 3,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 53,
+      "to": 53,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 106,
+      "to": 106,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 159,
+      "to": 159,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "aggregate_table",
-    "search_document"
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -87,14 +112,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5440,
-     "ms": 2487,
+     "estimatedInputTokens": 5544,
+     "ms": 2650,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3520,
+      "inputTokens": 3638,
       "cachedInputTokens": 0,
-      "outputTokens": 106,
-      "thoughtTokens": 47
+      "outputTokens": 151,
+      "thoughtTokens": 92
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -106,14 +131,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 5586,
-     "ms": 2234,
+     "estimatedInputTokens": 5761,
+     "ms": 3214,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3733,
-      "cachedInputTokens": 1495,
-      "outputTokens": 87,
-      "thoughtTokens": 55
+      "inputTokens": 3970,
+      "cachedInputTokens": 1612,
+      "outputTokens": 198,
+      "thoughtTokens": 158
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,62 +150,109 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 6538,
-     "ms": 2252,
+     "estimatedInputTokens": 5976,
+     "ms": 3292,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4851,
-      "cachedInputTokens": 2738,
-      "outputTokens": 86,
-      "thoughtTokens": 36
+      "inputTokens": 4353,
+      "cachedInputTokens": 1952,
+      "outputTokens": 137,
+      "thoughtTokens": 64
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in **sales-2026.xlsx** (`Sheet 1: Sales`):\n\n* **Number of East rows:** 22\n* **Total revenue for East region:** 32,133",
+   "answer": "For the **East** region in `sales-2026.xlsx` (`Sales` sheet):\n\n- **Number of rows:** 22\n- **Total revenue:** 32,133\n\n*(e.g., see rows such as Row 53)*",
+   "modelText": "For the **East** region in `sales-2026.xlsx` (`Sales` sheet):\n\n- **Number of rows:** 22\n- **Total revenue:** 32,133\n\n*(e.g., see rows such as Row 53, Row 106, and Row 159)*",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
       "filters": [
        {
+        "column": "Region",
         "op": "=",
-        "value": "East",
-        "column": "Region"
+        "value": "East"
        }
       ],
+      "table": "Sales",
       "document_id": "sales-1",
       "metrics": [
        "count",
        "sum:Revenue"
-      ],
-      "table": "Sales"
+      ]
      },
      "outcome": "ok"
     },
     {
-     "tool": "search_document",
+     "tool": "read_document",
      "args": {
-      "mode": "exact",
-      "query": "East",
-      "document_id": "sales-1"
+      "document_id": "sales-1",
+      "sheet": "Sales",
+      "end_row": 55,
+      "start_row": 52
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 148,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:106-106",
+      "sales-1:159-159"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-1:106-106",
+     "documentId": "sales-1",
+     "from": 106,
+     "to": 106,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 106
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "sales-1:159-159",
+     "documentId": "sales-1",
+     "from": 159,
+     "to": 159,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 159
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    }
+   ],
    "lineTalk": {
-    "verdict": "none",
+    "verdict": "harmless",
     "left": {
-     "mentions": 0,
-     "numbers": 0,
+     "mentions": 1,
+     "numbers": 1,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 0,
+      "excelRow": 1,
       "csvRow": 0
      },
      "harmful": {
@@ -191,14 +263,16 @@
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": []
+     "hashes": [
+      "1618860ce91196d5"
+     ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 17,
-     "times": 1
+     "characters": 22,
+     "times": 4
     },
     "ambiguous": {
      "count": 0

@@ -1,0 +1,209 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "90607e66f5f7414c",
+  "bytes": 22935,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3554 chars #5a475613"
+      },
+      {
+       "text": "70 chars #30959126"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #b260f7ca",
+        "id": "25 chars #0b3dc5b5"
+       },
+       "thoughtSignature": "204 chars #39908240"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #0b3dc5b5",
+        "response": "{4 keys} #fbd86f7f"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #85bcd8da",
+        "id": "call_4790715745647527381"
+       },
+       "thoughtSignature": "204 chars #60849d95"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_4790715745647527381",
+        "response": "{7 keys} #c6372652"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #e6b1c39b",
+        "id": "25 chars #b7cab426"
+       },
+       "thoughtSignature": "204 chars #90edae97"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #b7cab426",
+        "response": "{7 keys} #1f324e11"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{6 keys} #89e1bf89",
+        "id": "25 chars #7c734299"
+       },
+       "thoughtSignature": "204 chars #74fc594c"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #7c734299",
+        "response": "{8 keys} #213d76eb"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1766 chars #aad135b9"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"There are\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 2,\"totalTokenCount\": 10258,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **37** occurrences of the `PAY-5031` error in the\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 20,\"totalTokenCount\": 10276,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" log file (payments-service.log L17280–L25680). \\n\\nEvery\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 45,\"totalTokenCount\": 10301,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" single one of them was logged by **`worker-3`** (for example: `ERROR [worker-3] PAY\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 71,\"totalTokenCount\": 10327,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-5031 card processor timeout after 30000ms order=...`).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 91,\"totalTokenCount\": 10347,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sb5YUpsufdXlfPlYOPBm4Un5IkKg9E/oR1xFTB7tzwqBUPuq09uk483oBpJLOS1L8UNFJpVHq/d5AT86w8cEBkCD0DUC2krc9MGuaHy3r569TEUn8HWKCp8y+SzSjmq+9NFs9z30dzSfM0IsDVaPLmG7GpH/q9A0NzRGlI+HZdPbC1igOgYU9cT/nn1qoT\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10256,\"candidatesTokenCount\": 91,\"totalTokenCount\": 10347,\"cachedContentTokenCount\": 8118,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10256}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8118}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"5FwMa8r6Ip-YkdUP3Z7SAQ\"}\r\n\r\n"
+  ]
+ }
+}

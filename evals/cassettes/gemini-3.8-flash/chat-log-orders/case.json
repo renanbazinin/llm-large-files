@@ -24,18 +24,18 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -44,15 +44,15 @@
     }
    },
    "requests": 3,
-   "inputTokens": 21395,
-   "cachedInputTokens": 11832,
-   "outputTokens": 392,
-   "thoughtTokens": 243,
-   "ms": 8366,
+   "inputTokens": 21668,
+   "cachedInputTokens": 9208,
+   "outputTokens": 615,
+   "thoughtTokens": 403,
+   "ms": 10535,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -71,6 +71,14 @@
       "to": 25680,
       "form": "line",
       "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
      }
     ]
    },
@@ -87,14 +95,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 7589,
-     "ms": 2344,
+     "estimatedInputTokens": 7668,
+     "ms": 2739,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5494,
-      "cachedInputTokens": 2763,
-      "outputTokens": 99,
-      "thoughtTokens": 62
+      "inputTokens": 5569,
+      "cachedInputTokens": 0,
+      "outputTokens": 88,
+      "thoughtTokens": 51
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -106,14 +114,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 9253,
-     "ms": 2999,
+     "estimatedInputTokens": 9332,
+     "ms": 3865,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7119,
-      "cachedInputTokens": 3463,
-      "outputTokens": 138,
-      "thoughtTokens": 99
+      "inputTokens": 7183,
+      "cachedInputTokens": 3537,
+      "outputTokens": 208,
+      "thoughtTokens": 163
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,51 +133,79 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 10919,
-     "ms": 2989,
+     "estimatedInputTokens": 11004,
+     "ms": 3884,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8782,
-      "cachedInputTokens": 5606,
-      "outputTokens": 155,
-      "thoughtTokens": 82
+      "inputTokens": 8916,
+      "cachedInputTokens": 5671,
+      "outputTokens": 319,
+      "thoughtTokens": 189
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** PAY-5031 errors in `payments-service.log` (spanning line 17280 to line 25680), each reporting:\n`ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=<order_id>`",
+   "answer": "There are **37** PAY-5031 errors in `payments-service.log` (occurring between lines 17280 and 25680). \n\nEach of these entries logs a card processor timeout from `worker-3`, for example:\n> `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960`",
+   "modelText": "There are **37** PAY-5031 errors in `payments-service.log` (occurring between lines 17280 and 25680). \n\nEach of these entries logs a card processor timeout from `worker-3`, for example:\n> `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` (payments-service.log L17280)",
    "calls": [
     {
      "tool": "search_document",
      "args": {
+      "document_id": "log-1",
       "query": "PAY-5031",
-      "mode": "exact",
-      "document_id": "log-1"
+      "mode": "exact"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
-      "query": "ERROR.*PAY-5031",
+      "mode": "regex",
       "document_id": "log-1",
-      "mode": "regex"
+      "case_sensitive": false,
+      "query": "ERROR.*PAY-5031"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 289,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 2,
+     "mentions": 1,
      "numbers": 2,
      "harmfulMentions": 0,
      "harmless": {
-      "logLine": 2,
+      "logLine": 1,
       "excelRow": 0,
       "csvRow": 0
      },
@@ -182,16 +218,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "790a5eeb8a0cb99b",
-      "60cc277932ef550b"
+      "098b3db942d0ce19"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 10,
-     "times": 1
+     "characters": 28,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -215,38 +250,63 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 17535,
-   "cachedInputTokens": 9421,
-   "outputTokens": 67,
-   "thoughtTokens": 0,
-   "ms": 3965,
+   "inputTokens": 17894,
+   "cachedInputTokens": 9595,
+   "outputTokens": 118,
+   "thoughtTokens": 37,
+   "ms": 5693,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "orders.csv",
+      "documentId": "orders-1",
+      "from": 20,
+      "to": 20,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -260,14 +320,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10995,
-     "ms": 2146,
+     "estimatedInputTokens": 11147,
+     "ms": 3623,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8690,
+      "inputTokens": 8828,
       "cachedInputTokens": 2767,
-      "outputTokens": 47,
-      "thoughtTokens": 0
+      "outputTokens": 84,
+      "thoughtTokens": 37
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -279,13 +339,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 11128,
-     "ms": 1750,
+     "estimatedInputTokens": 11326,
+     "ms": 1964,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8845,
-      "cachedInputTokens": 6654,
-      "outputTokens": 20,
+      "inputTokens": 9066,
+      "cachedInputTokens": 6828,
+      "outputTokens": 34,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -293,28 +353,86 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** orders with the status `pending` in `orders.csv`.",
+   "answer": "There are **500** pending orders in `orders.csv`.",
+   "modelText": "There are **500** pending orders in `orders.csv` (e.g., orders.csv L8, L14, L20).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "filters": [
+       {
+        "column": "Status",
+        "value": "pending",
+        "op": "="
+       }
+      ],
       "metrics": [
        "count"
       ],
-      "document_id": "orders-1",
-      "filters": [
-       {
-        "op": "=",
-        "column": "Status",
-        "value": "pending"
-       }
-      ]
+      "document_id": "orders-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 48,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "orders-1:8-8",
+      "orders-1:14-14",
+      "orders-1:20-20"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "orders-1:8-8",
+     "documentId": "orders-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:14-14",
+     "documentId": "orders-1",
+     "from": 14,
+     "to": 14,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 14
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:20-20",
+     "documentId": "orders-1",
+     "from": 20,
+     "to": 20,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 20
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -340,8 +458,8 @@
      "count": 0
     },
     "held": {
-     "characters": 0,
-     "times": 0
+     "characters": 30,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

@@ -55,16 +55,16 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
-     "withChip": 1
+     "sentences": 2,
+     "withChip": 0
     }
    },
    "requests": 2,
    "inputTokens": 245140,
    "cachedInputTokens": 118726,
-   "outputTokens": 89,
+   "outputTokens": 119,
    "thoughtTokens": 0,
-   "ms": 3120,
+   "ms": 3437,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -95,7 +95,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 134478,
-     "ms": 2122,
+     "ms": 1996,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122491,
@@ -114,12 +114,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 134626,
-     "ms": 985,
+     "ms": 1364,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122649,
       "cachedInputTokens": 118726,
-      "outputTokens": 52,
+      "outputTokens": 82,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -127,22 +127,22 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הסטטוס של חשבונית מספר 1234 הוא **בוטל** והסכום הוא **22046.34**.",
-   "modelText": "הסטטוס של חשבונית מספר 1234 הוא **בוטל** והסכום הוא **22046.34** (שורה 1235 בקובץ \"חשבוניות.csv\").",
+   "answer": "הסטטוס והסכום של חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n* **תאריך:** 2026-11-03",
+   "modelText": "הסטטוס והסכום של חשבונית מספר 1234 (שורה 1235 בקובץ `חשבוניות.csv`):\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n* **תאריך:** 2026-11-03",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "mode": "exact",
       "document_id": "invoices-1",
-      "query": "1234,"
+      "query": "1234,",
+      "mode": "exact"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 64,
+     "at": 34,
      "status": "resolved",
      "kind": "removed",
      "sources": [

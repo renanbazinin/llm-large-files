@@ -70,11 +70,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 11357,
+   "inputTokens": 11412,
    "cachedInputTokens": 2004,
-   "outputTokens": 98,
+   "outputTokens": 102,
    "thoughtTokens": 0,
-   "ms": 1780,
+   "ms": 1771,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -104,11 +104,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6163,
-     "ms": 661,
+     "estimatedInputTokens": 6188,
+     "ms": 569,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4107,
+      "inputTokens": 4130,
       "cachedInputTokens": 0,
       "outputTokens": 32,
       "thoughtTokens": 0
@@ -123,13 +123,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 9618,
-     "ms": 1096,
+     "estimatedInputTokens": 9653,
+     "ms": 1146,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7250,
+      "inputTokens": 7282,
       "cachedInputTokens": 2004,
-      "outputTokens": 66,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -137,21 +137,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סעיף 3.4 בנוהל משאבי אנוש, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
-   "modelText": "על פי סעיף 3.4 בנוהל משאבי אנוש (policy-1 L23), ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "answer": "על פי סעיף 3.4 בנוهל משאבי אנוש 2026, ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "על פי סעיף 3.4 בנוهל משאבי אנוש 2026 (policy-1 L23), ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "להעביר לשנה הבאה",
-      "document_id": "policy-1"
+      "document_id": "policy-1",
+      "query": "להעביר לשנה הבאה"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 31,
+     "at": 36,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -262,18 +262,23 @@
      "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 16264,
-   "cachedInputTokens": 10034,
-   "outputTokens": 94,
+   "requests": 1,
+   "inputTokens": 7364,
+   "cachedInputTokens": 4007,
+   "outputTokens": 70,
    "thoughtTokens": 0,
-   "ms": 1784,
+   "ms": 1060,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
-    "supported": 1,
+    "supported": 0,
     "unchecked": 0,
-    "unsupported": [],
+    "unsupported": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "line": 47
+     }
+    ],
     "cited": [
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
@@ -281,13 +286,11 @@
       "from": 47,
       "to": 47,
       "form": "line",
-      "status": "supported"
+      "status": "unsupported"
      }
     ]
    },
-   "tools": [
-    "search_document"
-   ],
+   "tools": [],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -297,32 +300,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 9698,
-     "ms": 819,
+     "estimatedInputTokens": 9737,
+     "ms": 1045,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7328,
+      "inputTokens": 7364,
       "cachedInputTokens": 4007,
-      "outputTokens": 29,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_2",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 2,
-     "estimatedInputTokens": 11455,
-     "ms": 959,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 8936,
-      "cachedInputTokens": 6027,
-      "outputTokens": 65,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -330,21 +314,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סעיף 6.1 בנוהל משאבי אנוש, החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
-   "modelText": "על פי סעיף 6.1 בנוהל משאבי אנוש (policy-1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
-   "calls": [
-    {
-     "tool": "search_document",
-     "args": {
-      "document_id": "policy-1",
-      "query": "רכב פרטי"
-     },
-     "outcome": "ok"
-    }
-   ],
+   "answer": "על פי סעיף 6.1 בנוהל משאבי אנוש 2026, החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "modelText": "על פי סעיף 6.1 בנוהל משאבי אנוש 2026 (policy-1 L47), החזר הוצאות הנסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "calls": [],
    "anchors": [
     {
-     "at": 31,
+     "at": 36,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -365,7 +340,7 @@
        "numbering": "6.1"
       }
      ],
-     "seen": "shown",
+     "seen": "not_shown",
      "reason": "clause_prefix"
     }
    ],

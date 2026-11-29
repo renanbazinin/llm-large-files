@@ -52,11 +52,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 245172,
+   "inputTokens": 245189,
    "cachedInputTokens": 118726,
    "outputTokens": 95,
    "thoughtTokens": 0,
-   "ms": 3142,
+   "ms": 3572,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -103,7 +103,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 134477,
-     "ms": 2045,
+     "ms": 2032,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122491,
@@ -121,11 +121,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134641,
-     "ms": 985,
+     "estimatedInputTokens": 134658,
+     "ms": 1261,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122681,
+      "inputTokens": 122698,
       "cachedInputTokens": 118726,
       "outputTokens": 42,
       "thoughtTokens": 0
@@ -135,8 +135,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בקבצים ישנם **750** חשבוניות בסטטוס 'באיחור'.",
-   "modelText": "בקבצים ישנם **750** חשבוניות בסטטוס 'באיחור' (לדוגמה, שורות 4, 8, 12).",
+   "answer": "יש בקובץ 750 חשבוניות בסטטוס 'באיחור'.",
+   "modelText": "יש בקובץ 750 חשבוניות בסטטוס 'באיחור' (לדוגמה, שורות 4, 8, 12 ועוד).",
    "calls": [
     {
      "tool": "aggregate_table",
@@ -144,21 +144,21 @@
       "metrics": [
        "count"
       ],
-      "document_id": "invoices-1",
       "filters": [
        {
-        "value": "באיחור",
+        "column": "סטטוס",
         "op": "=",
-        "column": "סטטוס"
+        "value": "באיחור"
        }
-      ]
+      ],
+      "document_id": "invoices-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 44,
+     "at": 37,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -240,7 +240,7 @@
      "count": 0
     },
     "held": {
-     "characters": 23,
+     "characters": 28,
      "times": 1
     },
     "ambiguous": {

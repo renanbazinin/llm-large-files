@@ -54,9 +54,9 @@
    "requests": 1,
    "inputTokens": 7522,
    "cachedInputTokens": 0,
-   "outputTokens": 75,
+   "outputTokens": 76,
    "thoughtTokens": 0,
-   "ms": 837,
+   "ms": 1256,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -85,12 +85,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10013,
-     "ms": 835,
+     "ms": 1184,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7522,
       "cachedInputTokens": 0,
-      "outputTokens": 75,
+      "outputTokens": 76,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -98,12 +98,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת (מדיניות משאבי אנוש 2026.docx L47).",
+   "answer": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא 2.35 ש\"ח לכל קילומטר, לפי דיווח חודשי במערכת.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא 2.35 ש\"ח לכל קילומטר, לפי דיווח חודשי במערכת (`מדיניות משאבי אנוש 2026.docx` L47).",
    "calls": [],
    "anchors": [
     {
-     "at": 111,
+     "at": 107,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -153,7 +153,7 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
+     "characters": 35,
      "times": 1
     },
     "ambiguous": {

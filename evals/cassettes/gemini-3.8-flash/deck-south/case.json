@@ -54,9 +54,9 @@
    "requests": 1,
    "inputTokens": 2304,
    "cachedInputTokens": 0,
-   "outputTokens": 195,
-   "thoughtTokens": 130,
-   "ms": 3355,
+   "outputTokens": 166,
+   "thoughtTokens": 129,
+   "ms": 7747,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -85,25 +85,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4136,
-     "ms": 3347,
+     "ms": 7740,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2304,
       "cachedInputTokens": 0,
-      "outputTokens": 195,
-      "thoughtTokens": 130
+      "outputTokens": 166,
+      "thoughtTokens": 129
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "ברבעון 3, אחוז העמידה ביעד באזור הדרום היה **87%** (ביצוע של 783 אלפי ש\"ח מתוך יעד של 900 אלפי ש\"ח).",
-   "modelText": "ברבעון 3, אחוז העמידה ביעד באזור הדרום היה **87%** (ביצוע של 783 אלפי ש\"ח מתוך יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11).",
+   "answer": "ברבעון 3, אחוז העמידה ביעד באזור הדרום היה **87%**.",
+   "modelText": "ברבעון 3, אחוז העמידה ביעד באזור הדרום היה **87%** (סקירה רבעונית.pptx L11).",
    "calls": [],
    "anchors": [
     {
-     "at": 99,
+     "at": 50,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -154,7 +154,7 @@
     },
     "held": {
      "characters": 23,
-     "times": 7
+     "times": 1
     },
     "ambiguous": {
      "count": 0

@@ -52,12 +52,12 @@
      "withChip": 1
     }
    },
-   "requests": 3,
-   "inputTokens": 14322,
-   "cachedInputTokens": 4038,
-   "outputTokens": 118,
+   "requests": 2,
+   "inputTokens": 9110,
+   "cachedInputTokens": 2020,
+   "outputTokens": 98,
    "thoughtTokens": 0,
-   "ms": 1617,
+   "ms": 1208,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -76,10 +76,9 @@
     ]
    },
    "tools": [
-    "search_document",
-    "read_document"
+    "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -88,11 +87,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6158,
-     "ms": 489,
+     "estimatedInputTokens": 6183,
+     "ms": 491,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4101,
+      "inputTokens": 4124,
       "cachedInputTokens": 0,
       "outputTokens": 28,
       "thoughtTokens": 0
@@ -107,32 +106,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7082,
-     "ms": 549,
+     "estimatedInputTokens": 7119,
+     "ms": 704,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4951,
+      "inputTokens": 4986,
       "cachedInputTokens": 2020,
-      "outputTokens": 34,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 7413,
-     "ms": 571,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 5270,
-      "cachedInputTokens": 2018,
-      "outputTokens": 56,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -140,30 +120,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the 2026 Human Resources Policy, an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day).",
-   "modelText": "According to the 2026 Human Resources Policy (מדיניות משאבי אנוש 2026, L31), an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day).",
+   "answer": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש.",
+   "modelText": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש (policy-1 L31).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "וותק",
-      "document_id": "policy-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "end_line": 32,
       "document_id": "policy-1",
-      "start_line": 25
+      "query": "וותק"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 44,
+     "at": 118,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -212,8 +183,8 @@
      "count": 0
     },
     "held": {
-     "characters": 29,
-     "times": 2
+     "characters": 13,
+     "times": 3
     },
     "ambiguous": {
      "count": 0

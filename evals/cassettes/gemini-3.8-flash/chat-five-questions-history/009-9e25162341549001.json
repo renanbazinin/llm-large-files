@@ -1,0 +1,75 @@
+{
+ "n": 9,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "9e25162341549001",
+  "bytes": 7949,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "5226 chars #14b451e2"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "142 chars #7ff2d63c"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 32768
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "להלן סיכום מלא וממצה של חוזה שירותי תחזוקה מס' 2026/114, בהתבסס על הנתונים המופיעים בחוזה:\n\n---\n\n### 1. פרטי החוזה והצדדים\n* **שם ומספר החוזה:** חוזה שירותי תחזוקה מס' 2026/114 (L1).\n* **הצדדים לחוזה:** \"המזמין\" – אורן מערכות בע\"מ; \"הספק\" – קור-טק שירותים בע\"מ (L2).\n\n---\n\n### 2. התחייבויות הספק\nעל פי סעיפי החוזה, הספק מחויב לפעולות הבאות:\n1. **מלאי חלקי חילוף:** החזקת מלאי זמין של חלקי חילוף לשירות המפעל בקריית גת (L4, L14, L24, L54, L64, L74, L84, L94, L104, L114, L144, L154, L164, L174, L184, L194).\n2. **זמני הגעת טכנאי:** התייצבות במחסן באשדוד בתוך 4 שעות מרגע קבלת קריאה דחופה, ובתוך יומיים מקבלת קריאה רגילה (L6, L16, L26, L36, L46, L56, L66, L86, L96, L106, L116, L126, L136, L146, L156, L176, L186, L196).\n3. **תיאום השבתה:** תיאום מראש מול מנהל האתר לגבי כל עבודה במפעל בקריית גת הדורשת השבתה (L9, L19, L29, L59, L69, L79, L89, L99, L109, L119, L139, L149, L159, L169, L179, L189, L199).\n4. **מינוי מנהל לקוח:** מינוי מנהל לקוח יחיד אשר ירכז את כלל הקשר השוטף מול המזמין (L11, L21, L31, L41, L51, L61, L91, L101, L111, L121, L131, L141, L151, L181, L191, L201).\n5. **ביטוחים:** ביטוח עובדי הספק בפוליסות ביטוח חבות מעבידים וביטוח אחריות כלפי צד שלישי (L17, L27, L37, L47, L57, L67, L77, L107, L117, L127, L137, L147, L157, L167, L197).\n6. **תחזוקה חודשית ודיווח:** ביצוע ביקור תחזוקה מדי חודש במרכז הלוגיסטיקה בחולון והגשת דוח מסכם אודות הביקור (L22, L32, L42, L52, L62, L72, L82, L112, L122, L132, L142, L152, L162, L172, L192, L202).\n7. **שמירת סודיות (התחייבות הדדית):** שמירה בסוד של כל מידע שהגיע לידיעת הספק במסגרת ההתקשרות (L8, L38, L48, L58, L68, L78, L88, L98, L128, L138, L148, L158, L168, L178, L188).\n8. **שינויים בהיקף השירות (התחייבות הדדית):** כל שינוי בשירות מותנה בהסכמה בכתב ובחתימת שני הצדדים (L5, L15, L25, L35, L45, L75, L85, L95, L105, L115, L125, L135, L165, L175, L185, L195).\n\n---\n\n### 3. התחייבויות וזכויות המזמין\n* **התחייבות לתשלום:** המזמין מתחייב לשלם לספק את התמורה הכספית בתוך 45 ימים ממועד קבלת חשבונית מס כדין (L3, L13, L33, L43, L53, L63, L73, L83, L93, L103, L123, L133, L143, L153, L163, L173, L183).\n* **זכות ביקורת ופיקוח:** המזמין רשאי לערוך ביקורת על רמת ואיכות השירות בכל עת, בכפוף לתיאום מראש (L10, L20, L30, L40, L50, L70, L80, L90, L100, L110, L120, L130, L160, L170, L180, L190, L200).\n* **סודיות ושינוי תנאים (הדדי):** שמירת סודיות על כל מידע שהגיע לידיו (L8 ואילך), ואיסור שינוי היקף השירות ללא מסמך כתוב וחתום בידי שני הצדדים (L5 ואילך).\n\n---\n\n### 4. פירוט סעיפי הקנסות המוטלים על הספק\nלהלן כלל סעיפי הקנסות, עילותיהם, האתרים הרלוונטיים והסכומים הקבועים:\n\n1. **איחור בתגובה לקריאת שירות דחופה:**\n   * מרכז הלוגיסטיקה בחולון: 1,000 ש\"ח לכל מקרה (סעיף 5, L7).\n   * המפעל בקריית גת: 22,000 ש\"ח לכל מקרה (סעיף 69, L71).\n   * המחסן באשדוד: 19,000 ש\"ח לכל מקרה (סעיף 132, L134).\n   * המשרדים בתל אביב: 16,000 ש\"ח לכל מקרה (סעיף 196, L198).\n\n2. **אי עמידה בזמני התיקון שנקבעו בנספח השירות:**\n   * המשרדים בתל אביב: 2,750 ש\"ח לכל מקרה (סעיף 10, L12).\n   * הסניף בחיפה: 23,750 ש\"ח לכל מקרה (סעיף 74, L76).\n   * מרכז הלוגיסטיקה בחולון: 20,750 ש\"ח לכל מקרה (סעיף 138, L140).\n\n3. **השבתת מערכת הקירור מעבר לארבע שעות:**\n   * המפעל בקריית גת: 4,500 ש\"ח לכל מקרה (סעיף 16, L18).\n   * המחסן באשדוד: 1,500 ש\"ח לכל מקרה (סעיף 79, L81).\n   * המשרדים בתל אביב: 22,500 ש\"ח לכל מקרה (סעיף 143, L145).\n\n4. **אי הגשת דוח תחזוקה חודשי במועד:**\n   * הסניף בחיפה: 6,250 ש\"ח לכל מקרה (סעיף 21, L23).\n   * מרכז הלוגיסטיקה בחולון: 3,250 ש\"ח לכל מקרה (סעיף 85, L87).\n\n5. **החלפת טכנאי ללא הודעה מוקדמת:**\n   * המחסן באשדוד: 8,000 ש\"ח לכל מקרה (סעיף 26, L28).\n   * המשרדים בתל אביב: 5,000 ש\"ח לכל מקרה (סעיף 90, L92).\n   * הסניף בחיפה: 2,000 ש\"ח לכל מקרה (סעיף 153, L155).\n\n6. **שימוש בחלקי חילוף שאינם מקוריים:**\n   * מרכז הלוגיסטיקה בחולון: 9,750 ש\"ח לכל מקרה (סעיף 32, L34).\n   * המפעל בקריית גת: 6,750 ש\"ח לכל מקרה (סעיף 95, L97).\n   * המחסן באשדוד: 3,750 ש\"ח לכל מקרה (סעיף 159, L161).\n\n7. **הפרת הוראות הבטיחות באתר:**\n   * המשרדים בתל אביב: 11,500 ש\"ח לכל מקרה (סעיף 37, L39).\n   * הסניף בחיפה: 8,500 ש\"ח לכל מקרה (סעיף 100, L102).\n   * מרכז הלוגיסטיקה בחולון: 5,500 ש\"ח לכל מקרה (סעיף 164, L166).\n\n8. **אובדן ציוד של המזמין:**\n   * המפעל בקריית גת: 13,250 ש\"ח לכל מקרה (סעיף 42, L44).\n   * המחסן באשדוד: 10,250 ש\"ח לכל מקרה (סעיף 106, L108).\n   * המשרדים בתל אביב: 7,250 ש\"ח לכל מקרה (סעיף 169, L171).\n\n9. **אי ביצוע תחזוקה מונעת במועד:**\n   * הסניף בחיפה: 15,000 ש\"ח לכל מקרה (סעיף 47, L49).\n   * מרכז הלוגיסטיקה בחולון: 12,000 ש\"ח לכל מקרה (סעיף 111, L113).\n   * המפעל בקריית גת: 9,000 ש\"ח לכל מקרה (סעיף 175, L177).\n\n10. **עבודה ללא אישור כניסה בתוקף:**\n    * המחסן באשדוד: 16,750 ש\"ח לכל מקרה (סעיף 53, L55).\n    * המשרדים בתל אביב: 13,750 ש\"ח לכל מקרה (סעיף 116, L118).\n    * הסניף בחיפה: 10,750 ש\"ח לכל מקרה (סעיף 180, L182).\n\n11. **אי תיעוד של קריאת שירות במערכת:**\n    * מרכז הלוגיסטיקה בחולון: 18,500 ש\"ח לכל מקרה (סעיף 58, L60).\n    * המפעל בקריית גת: 15,500 ש\"ח לכל מקרה (סעיף 122, L124).\n    * המחסן באשדוד: 12,500 ש\"ח לכל מקרה (סעיף 185, L187).\n\n12. **איחור באספקה של חלקי חילוף:**\n    * קנס בשיעור של 5% מערך ההזמנה לכל שבוע של איחור (סעיף 63, L65).\n\n13. **השארת פסולת באתר לאחר העבודה:**\n    * הסניף בחיפה: 17,250 ש\"ח לכל מקרה (סעיף 127, L129).\n    * מרכז הלוגיסטיקה בחולון: 14,250 ש\"ח לכל מקרה (סעיף 191, L193).\n\n14. **דליפת מידע של לקוחות המזמין באחריות הספק:**\n    * קנס בסך 48,000 ש\"ח, וזאת בנוסף לכל סעד אחר העומד למזמין (סעיף 148, L150).\n\n---\n\n### 5. פערים וחוסר אחידות במסמך (Gaps and Inconsistencies)\n* **תחולה גיאוגרפית מוגבלת של התחייבויות שירות:** בהתחייבויות הספק הכלליות, חלק מהחובות הוגדרו רק עבור אתרים ספציפיים (כגון: מלאי חלקי חילוף רק למפעל בקריית גת [L4]; זמני הגעת טכנאי רק למחסן באשדוד [L6]; ביקור תחזוקה חודשי רק במרכז הלוגיסטיקה בחולון [L22]), בעוד שסעיפי הקנסות חלים ומפורטים עבור אתרים מרובים (תל אביב, חיפה, חולון, אשדוד, קריית גת).\n* **פערי קנסות בין אתרים שונים:** עבור אותה הפרה קיימים פערים כספיים ניכרים בין האתרים השונים (למשל: איחור בתגובה לקריאה דחופה נע בין 1,000 ש\"ח בחולון ל-22,000 ש\"ח בקריית גת [L7, L71]; השבתת קירור נעה בין 1,500 ש\"ח באשדוד ל-22,500 ש\"ח בתל אביב [L81, L145]). כמו כן, חלק מהקנסות מוגדרים עבור 2–4 אתרים בלבד ולא עבור כל 5 האתרים המוזכרים בחוזה (למשל, השארת פסולת הוגדרה רק בחיפה ובחולון [L129, L193]; אי הגשת דוח תחזוקה רק בחיפה ובחולון [L23, L87]).",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 3148,
+    "candidatesTokenCount": 3658,
+    "totalTokenCount": 7287,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 3148
+     }
+    ],
+    "thoughtsTokenCount": 481,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "ZmEMa8XCA4zr7M8PkvvYoAI"
+  }
+ }
+}

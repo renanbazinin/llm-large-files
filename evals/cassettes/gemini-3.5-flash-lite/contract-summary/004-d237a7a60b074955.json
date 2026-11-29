@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "d237a7a60b074955",
+  "bytes": 7187,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4122 chars #d13b74b7"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "להלן הסיכום של החלק הרלוונטי מתוך המסמך (שורות 48–94), בהתאם למשימה:\n\n**התחייבויות הספק:**\n* לשמור בסוד כל מידע שהגיע אליו במסגרת ההתקשרות (L48, L58, L68, L78, L88).\n* למנות מנהל לקוח אחד שירכז את הקשר עם המזמין (L51, L61, L91).\n* לבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, ולמסור דוח על הביקור (L52, L62, L72, L82).\n* להחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת (L54, L64, L74, L84, L94).\n* טכנאי הספק יגיע למחסן באשדוד בתוך ארבע שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה (L56, L66, L86).\n* לבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי (L57, L67, L77).\n* לתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה (L59, L69, L79, L89).\n* כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים (L75, L85).\n\n**התחייבויות המזמין:**\n* המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש (L50, L70, L80, L90).\n* המזמין ישלם את התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין (L53, L63, L73, L83, L93).\n\n**קנסות שהספק משלם (מקרים וסכומים):**\n* בגין אי ביצוע תחזוקה מונעת במועד בסניף בחיפה – 15,000 ש\"ח לכל מקרה (L49).\n* בגין עבודה ללא אישור כניסה בתוקף במחסן באשדוד – 16,750 ש\"ח לכל מקרה (L55).\n* בגין אי תיעוד של קריאת שירות במערכת במרכז הלוגיסטיקה בחולון – 18,500 ש\"ח לכל מקרה (L60).\n* בגין איחור באספקה של חלקי חילוף – 5% מערך ההזמנה לכל שבוע איחור (L65).\n* בגין איחור בתגובה לקריאת שירות דחופה במפעל בקריית גת – 22,000 ש\"ח לכל מקרה (L71).\n* בגין אי עמידה בזמני התיקון שנקבעו בנספח השירות בסניף בחיפה – 23,750 ש\"ח לכל מקרה (L76).\n* בגין השבתת מערכת הקירור מעבר לארבע שעות במחסן באשדוד – 1,500 ש\"ח לכל מקרה (L81).\n* בגין אי הגשת דוח תחזוקה חודשי במועד במרכז הלוגיסטיקה בחולון – 3,250 ש\"ח לכל מקרה (L87).\n* בגין החלפת טכנאי ללא הודעה מוקדמת במשרדים בתל אביב – 5,000 ש\"ח לכל מקרה (L92).",
+        "thoughtSignature": "EpYBCpMBAVjVB3sr0dMbf9sC4d8Ir+ZZZvnLS8EU/E5PvPGuQMSC0bJp+PkGGl+oO/yR/2yFrcl0BDWjtfYUWN9APNM8x5MFyHZXP0BJpmh3JkC1wSZY/FVnqmP3S1kDwxi4ryK3S1Nfa3g8KbyYg+awycNH4LJ6jNS563KgpJvRRX69tcyN5KgYNNBItt7Q1x1NUtTvxlC/"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2171,
+    "candidatesTokenCount": 940,
+    "totalTokenCount": 3111,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2171
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "6lwMa6ODIcTPvdIPw7uJiQ8"
+  }
+ }
+}

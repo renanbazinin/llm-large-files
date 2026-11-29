@@ -44,11 +44,11 @@
     }
    },
    "requests": 3,
-   "inputTokens": 368756,
-   "cachedInputTokens": 241089,
-   "outputTokens": 309,
-   "thoughtTokens": 108,
-   "ms": 9754,
+   "inputTokens": 368798,
+   "cachedInputTokens": 241110,
+   "outputTokens": 308,
+   "thoughtTokens": 106,
+   "ms": 12266,
    "ceilingReached": false,
    "citations": {
     "checked": 15,
@@ -192,7 +192,7 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 134472,
-     "ms": 3734,
+     "ms": 4012,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122485,
@@ -210,11 +210,11 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 134644,
-     "ms": 2634,
+     "estimatedInputTokens": 134666,
+     "ms": 2383,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122727,
+      "inputTokens": 122748,
       "cachedInputTokens": 120421,
       "outputTokens": 71,
       "thoughtTokens": 32
@@ -229,37 +229,37 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 135418,
-     "ms": 3285,
+     "estimatedInputTokens": 135440,
+     "ms": 5763,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 123544,
-      "cachedInputTokens": 120668,
-      "outputTokens": 139,
-      "thoughtTokens": 30
+      "inputTokens": 123565,
+      "cachedInputTokens": 120689,
+      "outputTokens": 138,
+      "thoughtTokens": 28
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "There are **15** invoices that belong to the customer 'לקוח 17'.",
-   "modelText": "There are **15** invoices that belong to the customer 'לקוח 17' (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
+   "answer": "There are **15** invoices belonging to the customer **\"לקוח 17\"**.",
+   "modelText": "There are **15** invoices belonging to the customer **\"לקוח 17\"** (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "metrics": [
-       "count"
-      ],
+      "document_id": "invoices-1",
       "filters": [
        {
+        "op": "=",
         "value": "לקוח 17",
-        "column": "לקוח",
-        "op": "="
+        "column": "לקוח"
        }
       ],
-      "document_id": "invoices-1"
+      "metrics": [
+       "count"
+      ]
      },
      "outcome": "ok"
     },
@@ -275,7 +275,7 @@
    ],
    "anchors": [
     {
-     "at": 63,
+     "at": 65,
      "status": "resolved",
      "kind": "removed",
      "sources": [

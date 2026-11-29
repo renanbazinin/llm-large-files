@@ -56,22 +56,27 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
+     "sentences": 2,
      "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 9055,
-   "cachedInputTokens": 0,
-   "outputTokens": 122,
+   "requests": 5,
+   "inputTokens": 42106,
+   "cachedInputTokens": 18274,
+   "outputTokens": 270,
    "thoughtTokens": 0,
-   "ms": 1152,
+   "ms": 3253,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
+    "checked": 3,
     "supported": 2,
     "unchecked": 0,
-    "unsupported": [],
+    "unsupported": [
+     {
+      "document": "payments-service.log",
+      "line": 17280
+     }
+    ],
     "cited": [
      {
       "document": "payments-service.log",
@@ -79,19 +84,30 @@
       "from": 17280,
       "to": 17280,
       "form": "row",
+      "status": "unsupported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 20080,
+      "to": 20080,
+      "form": "row",
       "status": "supported"
      },
      {
       "document": "payments-service.log",
       "documentId": "log-1",
-      "from": 25680,
-      "to": 25680,
+      "from": 20313,
+      "to": 20313,
       "form": "row",
       "status": "supported"
      }
     ]
    },
    "tools": [
+    "search_document",
+    "search_document",
+    "search_document",
     "search_document"
    ],
    "reads": 0,
@@ -103,13 +119,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5874,
-     "ms": 491,
+     "estimatedInputTokens": 5911,
+     "ms": 495,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3746,
+      "inputTokens": 3781,
       "cachedInputTokens": 0,
-      "outputTokens": 37,
+      "outputTokens": 31,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -122,13 +138,70 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7538,
-     "ms": 647,
+     "estimatedInputTokens": 12040,
+     "ms": 698,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5309,
+      "inputTokens": 9398,
       "cachedInputTokens": 0,
-      "outputTokens": 85,
+      "outputTokens": 38,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 12115,
+     "ms": 537,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9479,
+      "cachedInputTokens": 6097,
+      "outputTokens": 44,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 4,
+     "estimatedInputTokens": 12277,
+     "ms": 548,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9652,
+      "cachedInputTokens": 6091,
+      "outputTokens": 53,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 5,
+     "estimatedInputTokens": 12410,
+     "ms": 905,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9796,
+      "cachedInputTokens": 6086,
+      "outputTokens": 104,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -136,27 +209,57 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג נמצאו **37** שגיאות מסוג `PAY-5031` (המופיעות תחת ההודעה `card processor timeout after 30000ms`), וכולן נרשמו ב-**`worker-3`**.",
-   "modelText": "בלוג נמצאו **37** שגיאות מסוג `PAY-5031` (המופיעות תחת ההודעה `card processor timeout after 30000ms`), וכולן נרשמו ב-**`worker-3`** (לדוגמה, שורות 17280, 25680 ועוד).",
+   "answer": "בלוג יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות `PAY-5031 card processor timeout after 30000ms order=<n>`).\n\nכל 37 השגיאות הללו נרשמו ב־**`worker-3`**.",
+   "modelText": "בלוג יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות `PAY-5031 card processor timeout after 30000ms order=<n>`).\n\nכל 37 השגיאות הללו נרשמו ב־**`worker-3`** (לדוגמה, שורות 17280, 20080, 20313 ועוד).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "log-1",
       "query": "PAY-5031",
-      "mode": "exact"
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "(PAY-\\d+)",
+      "document_id": "log-1",
+      "group_by": "capture"
+     },
+     "outcome": "error",
+     "error": "group_by counts the lines of an exact or regex search: use mode \"exact\" or \"regex\"."
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "document_id": "log-1",
+      "group_by": "capture",
+      "query": "(PAY-\\d+)"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "ERROR \\[(worker-\\d+)\\] PAY-5031",
+      "group_by": "capture",
+      "document_id": "log-1",
+      "mode": "regex"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 131,
+     "at": 154,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "log-1:17280-17280",
-      "log-1:25680-25680"
+      "log-1:20080-20080",
+      "log-1:20313-20313"
      ]
     }
    ],
@@ -174,20 +277,36 @@
        "time": "2026-11-12T09:12:00.000Z"
       }
      ],
-     "seen": "shown",
+     "seen": "not_shown",
      "reason": "row_form_read_as_line+line_and_time"
     },
     {
-     "key": "log-1:25680-25680",
+     "key": "log-1:20080-20080",
      "documentId": "log-1",
-     "from": 25680,
-     "to": 25680,
+     "from": 20080,
+     "to": 20080,
      "form": "row",
      "locators": [
       {
        "kind": "line",
-       "line": 25680,
-       "time": "2026-11-12T09:47:00.000Z"
+       "line": 20080,
+       "time": "2026-11-12T09:23:40.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_form_read_as_line+line_and_time"
+    },
+    {
+     "key": "log-1:20313-20313",
+     "documentId": "log-1",
+     "from": 20313,
+     "to": 20313,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 20313,
+       "time": "2026-11-12T09:24:38.250Z"
       }
      ],
      "seen": "shown",
@@ -219,8 +338,8 @@
      "count": 0
     },
     "held": {
-     "characters": 32,
-     "times": 3
+     "characters": 39,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -271,23 +390,18 @@
      "withChip": 1
     }
    },
-   "requests": 1,
-   "inputTokens": 5398,
-   "cachedInputTokens": 2022,
-   "outputTokens": 64,
+   "requests": 2,
+   "inputTokens": 21323,
+   "cachedInputTokens": 10154,
+   "outputTokens": 110,
    "thoughtTokens": 0,
-   "ms": 581,
+   "ms": 1541,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
-    "supported": 0,
+    "supported": 1,
     "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "payments-service.log",
-      "line": 17280
-     }
-    ],
+    "unsupported": [],
     "cited": [
      {
       "document": "payments-service.log",
@@ -295,11 +409,13 @@
       "from": 17280,
       "to": 17280,
       "form": "row",
-      "status": "unsupported"
+      "status": "supported"
      }
     ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -309,13 +425,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 7625,
-     "ms": 578,
+     "estimatedInputTokens": 12496,
+     "ms": 615,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5398,
-      "cachedInputTokens": 2022,
-      "outputTokens": 64,
+      "inputTokens": 9880,
+      "cachedInputTokens": 2030,
+      "outputTokens": 37,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 14160,
+     "ms": 912,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 11443,
+      "cachedInputTokens": 8124,
+      "outputTokens": 73,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -323,12 +458,22 @@
      "toolCalls": 0
     }
    ],
-   "answer": "השגיאה הראשונה מסוג `PAY-5031` נרשמה בתאריך ובשעה **2026-11-12T09:12:00.000Z**.",
-   "modelText": "השגיאה הראשונה מסוג `PAY-5031` נרשמה בתאריך ובשעה **2026-11-12T09:12:00.000Z** (שורה 17280 בלוג).",
-   "calls": [],
+   "answer": "השגיאה הראשונה מסוג `PAY-5031` נרשמה ב־**worker-3** בתאריך ובשעה:\n\n**2026-11-12T09:12:00.000Z**.",
+   "modelText": "השגיאה הראשונה מסוג `PAY-5031` נרשמה ב־**worker-3** בתאריך ובשעה:\n\n**2026-11-12T09:12:00.000Z** (שורה 17280 בלוג).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "query": "PAY-5031",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    }
+   ],
    "anchors": [
     {
-     "at": 78,
+     "at": 95,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -350,7 +495,7 @@
        "time": "2026-11-12T09:12:00.000Z"
       }
      ],
-     "seen": "not_shown",
+     "seen": "shown",
      "reason": "row_form_read_as_line+line_and_time"
     }
    ],

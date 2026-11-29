@@ -41,9 +41,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
-     "right": 0,
+     "right": 1,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -52,27 +52,52 @@
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 7200,
+   "inputTokens": 7516,
    "cachedInputTokens": 0,
-   "outputTokens": 97,
+   "outputTokens": 116,
    "thoughtTokens": 0,
-   "ms": 1072,
+   "ms": 1388,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 3,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 53,
+      "to": 53,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 106,
+      "to": 106,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 159,
+      "to": 159,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -86,13 +111,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5440,
-     "ms": 480,
+     "estimatedInputTokens": 5544,
+     "ms": 592,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3520,
+      "inputTokens": 3638,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
+      "outputTokens": 59,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -105,13 +130,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5582,
-     "ms": 563,
+     "estimatedInputTokens": 5761,
+     "ms": 753,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3680,
+      "inputTokens": 3878,
       "cachedInputTokens": 0,
-      "outputTokens": 44,
+      "outputTokens": 57,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -119,29 +144,94 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the sales data (`sales-2026.xlsx`), there are **22** rows for the East region, and the total revenue for the East region is **32,133**.",
+   "answer": "The total revenue for the East region is **32,133**, and there are **22** rows for the East region.",
+   "modelText": "The total revenue for the East region is **32,133**, and there are **22** rows for the East region (sales-2026.xlsx, Sales, Row 53, Row 106, Row 159).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "document_id": "sales-1",
+      "filters": [
+       {
+        "column": "Region",
+        "value": "East",
+        "op": "="
+       }
+      ],
+      "table": "Sales",
       "metrics": [
        "sum:Revenue",
        "count"
-      ],
-      "filters": [
-       {
-        "op": "=",
-        "column": "Region",
-        "value": "East"
-       }
-      ],
-      "document_id": "sales-1"
+      ]
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 98,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:53-53@Sales",
+      "sales-1:106-106@Sales",
+      "sales-1:159-159@Sales"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-1:53-53@Sales",
+     "documentId": "sales-1",
+     "from": 53,
+     "to": 53,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 53
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "sales-1:106-106@Sales",
+     "documentId": "sales-1",
+     "from": 106,
+     "to": 106,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 106
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "sales-1:159-159@Sales",
+     "documentId": "sales-1",
+     "from": 159,
+     "to": 159,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 159
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -167,7 +257,7 @@
      "count": 0
     },
     "held": {
-     "characters": 18,
+     "characters": 49,
      "times": 1
     },
     "ambiguous": {

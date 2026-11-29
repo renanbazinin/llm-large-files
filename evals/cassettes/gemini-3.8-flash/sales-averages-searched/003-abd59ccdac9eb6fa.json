@@ -1,0 +1,172 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "abd59ccdac9eb6fa",
+  "bytes": 16492,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "1657 chars #506a7ddb"
+      },
+      {
+       "text": "58 chars #af3d1e6c"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{4 keys} #877268af",
+        "id": "25 chars #9bdf0e8c"
+       },
+       "thoughtSignature": "556 chars #56c04ede"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #9bdf0e8c",
+        "response": "{12 keys} #742b9cb9"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{4 keys} #d5794dec",
+        "id": "25 chars #6622fcd2"
+       },
+       "thoughtSignature": "516 chars #b889bc2b"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #6622fcd2",
+        "response": "{12 keys} #4b38b2bb"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2054 chars #0f719951"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Based on the data in **sales-2026.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 13,\"totalTokenCount\": 4902,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"xlsx** (Sheet: *Sales*), here is the average revenue per region:\\n\\n| Region | Average Revenue | Total\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 38,\"totalTokenCount\": 4927,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" Revenue | Number of Transactions | Sample Rows |\\n| :--- | :--- | :--- | :--- | :--- |\\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 65,\"totalTokenCount\": 4954,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"| **East** | **$1,460.59** | $32,133 |\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 90,\"totalTokenCount\": 4979,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 22 | *(sales-2026.xlsx, Sales, Row 53, Row 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 114,\"totalTokenCount\": 5003,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"06)* |\\n| **South** | **$1,447.91** | $424,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 141,\"totalTokenCount\": 5030,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"237 | 293 | *(sales-2026.xlsx, Sales, Row 5\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 165,\"totalTokenCount\": 5054,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", Row 9)* |\\n| **West** | **$1,447.31** | $425,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 194,\"totalTokenCount\": 5083,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"508 | 294 | *(sales-2026.xlsx, Sales, Row 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 218,\"totalTokenCount\": 5107,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", Row 6)* |\\n| **Center** | **$1,446.93** |\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 242,\"totalTokenCount\": 5131,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" $426,845 | 295 | *(sales-2026.xlsx,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 266,\"totalTokenCount\": 5155,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" Sales, Row 3, Row 7)* |\\n| **North** | **$1,445\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 290,\"totalTokenCount\": 5179,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".22** | $426,340 | 295 | *(sales-20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 314,\"totalTokenCount\": 5203,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.xlsx, Sales, Row 4, Row 8)* |\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4554,\"candidatesTokenCount\": 330,\"totalTokenCount\": 5219,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4554}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EtwHCtkHAVjVB3u9T590eL5mV6cxZVkBx+hCqWuIIFnlsga2vrU4uf2JNdFXD6c6GKotr2Qyc/uaEN73l0ZgNUFuWG+S0YMrdELvuZR1fjK2xzHIygxfC4X8S0tW9NffAZHtAae1vCeZBa7I2cH7/TIFy7h9hscQ1K0vrHgFq3+TBJ8CR8Qll6HDoSxz8sFW1UJGzayhP0WESwp7ShQIxa0rGAQIMHQj8PKYc+AQ7zr7YFKL6UN9GrN8nSv/TMtAcjkUkZ6CZbPBpS+eR0PscGqvwKOjmOxEo/P+1VcFnx719ZdhpgDwP9IWcJk3FhXb9zx2PEmwc5g2inIe72cNCRTT1y3rPRM9PmS0HWHu4hx8YgIH2xmK0XNmbwBu5fBzxjQbjlQZYMg2DG/+YPjhka+o00uiRaC9CYIjYNcXwaRilukK7lhXc9o1ZR0R0t0vBareNzNopqBP9CqZgpUJuhU5Sqq8lKCtpxfKvCxb2BThdos27jkx+NMEmBBytela4tajVzLBiZ7HT4WLb7HoQain8xUu2ZrkeejGDsXJbx/snvwp0M2Dwlex1+3LUXJi+8LWhdeYpuu0I8auaUcPEkhO6IGXfrejCPRWf1IpfQKyzWEC7Do1s5nlRctkGLCiG/7lZoySYjcOCfexfqShOEzjYYPhVzs2Glbg0UW/JMjrCOhe5nzhwi5wX0jWIBLSWrJL5F6wTAnZnD4gFN4vfzi7bPoTXi0laHhmy40RnZbLhR89NjSQs8kcFsA0F7/8xSqWwrVZK1w+kyLYd5i4CkVGWOED4upKP/Nurp5ZqrGSFzvCYSzxrD3eaTgR+6Te682Gt27GR0Ni1vKpubzQu7f5Y+mTSRacY2o29obEopsXJGWOg36DHmFXofDsb7IBa871PYO20MP6yawjS2wd7JTTV//+Jxal96jwySY3awuTUrAezipEfX0ll1KSQt9xHbxApadQaNepjER/WlIeaiowLbO6am38o38mi4VEn52sVL6O0aDl+APIS9Gr3uZGAaxxvQ6aB18O+CSnLaHOTi9l4GYvY13/agBHX4H2BlOYs20wjBOUBu7riSO49ZHNLOzRUHZqj2wvoyfuteLtltVsPc5+PKNgsHcEOGeQvxoh6nI1vh0nwUqk840qjfiCmCEkr+XxIyamOJJ1ibsWvstD6MhetnoSPVsqGisbwKXJJllFaXpgTxvBA6RMJCSiEIetd9NLqeMJ5YzLG/CWtGH4KyMvQPPwFbc5o2gijkcCL85GD+a25Lb7+E+px0SlJQ3Nm7lFJ4sjYsh",
+   "YmGIidaF3xuHaAf0fCm5e6LKsEg==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4657,\"candidatesTokenCount\": 330,\"totalTokenCount\": 5322,\"cachedContentTokenCount\": 2109,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4657}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2109}],\"thoughtsTokenCount\": 335,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Yl0Ma66fOsL6xs0PmL-0sA4\"}\r\n\r\n"
+  ]
+ }
+}

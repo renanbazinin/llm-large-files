@@ -69,11 +69,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 7202,
+   "inputTokens": 7518,
    "cachedInputTokens": 0,
-   "outputTokens": 83,
+   "outputTokens": 88,
    "thoughtTokens": 0,
-   "ms": 969,
+   "ms": 1326,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -94,13 +94,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5440,
-     "ms": 478,
+     "estimatedInputTokens": 5544,
+     "ms": 553,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3521,
+      "inputTokens": 3639,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
+      "outputTokens": 59,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -113,13 +113,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5582,
-     "ms": 469,
+     "estimatedInputTokens": 5761,
+     "ms": 725,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3681,
+      "inputTokens": 3879,
       "cachedInputTokens": 0,
-      "outputTokens": 30,
+      "outputTokens": 29,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -127,23 +127,24 @@
      "toolCalls": 0
     }
    ],
-   "answer": "סך ההכנסות של אזור **East** הוא **32,133**, ויש בו **22 שורות**.",
+   "answer": "סך ההכנסות של אזור East הוא **32,133**, ויש בו **22** שורות.",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "sales-1",
       "filters": [
        {
+        "op": "=",
         "column": "Region",
-        "value": "East",
-        "op": "="
+        "value": "East"
        }
       ],
       "metrics": [
        "sum:Revenue",
        "count"
-      ]
+      ],
+      "table": "Sales",
+      "document_id": "sales-1"
      },
      "outcome": "ok"
     }

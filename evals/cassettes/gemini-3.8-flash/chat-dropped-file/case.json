@@ -70,10 +70,10 @@
    },
    "requests": 1,
    "inputTokens": 7546,
-   "cachedInputTokens": 4069,
-   "outputTokens": 558,
-   "thoughtTokens": 369,
-   "ms": 6382,
+   "cachedInputTokens": 0,
+   "outputTokens": 621,
+   "thoughtTokens": 396,
+   "ms": 6523,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -92,7 +92,7 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 25,
+      "from": 27,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -110,25 +110,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10036,
-     "ms": 6379,
+     "ms": 6512,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7546,
-      "cachedInputTokens": 4069,
-      "outputTokens": 558,
-      "thoughtTokens": 369
+      "cachedInputTokens": 0,
+      "outputTokens": 621,
+      "thoughtTokens": 396
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בשנה קלנדרית כבסיס.\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה:\n* **שנים 1–4:** 18 ימים\n* **שנה 5:** 19 ימים\n* **שנים 6–7:** 21 ימים (כולל יום בחירה אחד)\n* **שנה 8 ומעלה:** 24 ימים (כולל יום בחירה אחד)",
-   "modelText": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בשנה קלנדרית כבסיס (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה (מדיניות משאבי אנוש 2026.docx L25–31):\n* **שנים 1–4:** 18 ימים\n* **שנה 5:** 19 ימים\n* **שנים 6–7:** 21 ימים (כולל יום בחירה אחד)\n* **שנה 8 ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "answer": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית.\n\nמספר ימי החופשה עולה עם הוותק בחברה בהתאם לטבלה הבאה:\n* **ותק של 1–4 שנים:** 18 ימים (לפי חוק חופשה שנתית).\n* **ותק של 5 שנים:** 19 ימים (לפי חוק חופשה שנתית).\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).",
+   "modelText": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה עם הוותק בחברה בהתאם לטבלה הבאה (מדיניות משאבי אנוש 2026.docx L27–31):\n* **ותק של 1–4 שנים:** 18 ימים (לפי חוק חופשה שנתית).\n* **ותק של 5 שנים:** 19 ימים (לפי חוק חופשה שנתית).\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).",
    "calls": [],
    "anchors": [
     {
-     "at": 83,
+     "at": 92,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -136,11 +136,11 @@
      ]
     },
     {
-     "at": 133,
+     "at": 147,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:25-31"
+      "policy-1:27-31"
      ]
     }
    ],
@@ -161,19 +161,18 @@
      "reason": "clause_prefix"
     },
     {
-     "key": "policy-1:25-31",
+     "key": "policy-1:27-31",
      "documentId": "policy-1",
-     "from": 25,
+     "from": 27,
      "to": 31,
      "form": "line",
      "locators": [
       {
-       "kind": "section",
-       "numbering": "3.5"
+       "kind": "document"
       }
      ],
      "seen": "shown",
-     "reason": "clause_prefix"
+     "reason": "no_common_heading_no_number"
     }
    ],
    "lineTalk": {
@@ -202,7 +201,7 @@
     },
     "held": {
      "characters": 36,
-     "times": 7
+     "times": 11
     },
     "ambiguous": {
      "count": 0
@@ -263,11 +262,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7751,
-   "cachedInputTokens": 3728,
-   "outputTokens": 309,
-   "thoughtTokens": 239,
-   "ms": 4803,
+   "inputTokens": 7787,
+   "cachedInputTokens": 5499,
+   "outputTokens": 252,
+   "thoughtTokens": 192,
+   "ms": 3742,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -295,26 +294,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10244,
-     "ms": 4801,
+     "estimatedInputTokens": 10285,
+     "ms": 3735,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7751,
-      "cachedInputTokens": 3728,
-      "outputTokens": 309,
-      "thoughtTokens": 239
+      "inputTokens": 7787,
+      "cachedInputTokens": 5499,
+      "outputTokens": 252,
+      "thoughtTokens": 192
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3.4, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
-   "modelText": "לפי סעיף 3.4, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (מדיניות משאבי אנוש 2026.docx L23).",
+   "answer": "ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (מדיניות משאבי אנוש 2026.docx L23).",
    "calls": [],
    "anchors": [
     {
-     "at": 103,
+     "at": 89,
      "status": "resolved",
      "kind": "removed",
      "sources": [

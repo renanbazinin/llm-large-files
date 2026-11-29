@@ -41,11 +41,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 5,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 5,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -56,20 +56,20 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
-     "withChip": 1
+     "sentences": 2,
+     "withChip": 2
     }
    },
    "requests": 1,
    "inputTokens": 7527,
    "cachedInputTokens": 0,
-   "outputTokens": 78,
+   "outputTokens": 265,
    "thoughtTokens": 0,
-   "ms": 717,
+   "ms": 1320,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 6,
+    "supported": 6,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -78,6 +78,46 @@
       "documentId": "policy-1",
       "from": 17,
       "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 29,
+      "to": 29,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 31,
+      "to": 31,
       "form": "line",
       "status": "supported"
      }
@@ -94,12 +134,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10015,
-     "ms": 707,
+     "ms": 1313,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7527,
       "cachedInputTokens": 0,
-      "outputTokens": 78,
+      "outputTokens": 265,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -107,16 +147,49 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (ולימים נוספים בהתאם לוותק).",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (ולימים נוספים בהתאם לוותק) (`מדיניות משאבי אנוש 2026.docx` L17).",
+   "answer": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (שכיר בעל ותק של 1–4 שנים). מספר ימי החופשה עולה בהתאם לוותק:\n* ותק 1–4 שנים: 18 ימים\n* ותק 5 שנים: 19 ימים\n* ותק 6–7 שנים: 21 ימים (כולל יום בחירה אחד)\n* ותק 8 שנים ומעלה: 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (שכיר בעל ותק של 1–4 שנים) (`מדיניות משאבי אנוש 2026.docx` L17, L28). מספר ימי החופשה עולה בהתאם לוותק:\n* ותק 1–4 שנים: 18 ימים (`מדיניות משאבי אנוש 2026.docx` L28)\n* ותק 5 שנים: 19 ימים (`מדיניות משאבי אנוש 2026.docx` L29)\n* ותק 6–7 שנים: 21 ימים (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L30)\n* ותק 8 שנים ומעלה: 24 ימים (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L31)",
    "calls": [],
    "anchors": [
     {
-     "at": 117,
+     "at": 114,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:17-17"
+      "policy-1:17-17",
+      "policy-1:28-28"
+     ]
+    },
+    {
+     "at": 173,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:28-28"
+     ]
+    },
+    {
+     "at": 195,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:29-29"
+     ]
+    },
+    {
+     "at": 240,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:30-30"
+     ]
+    },
+    {
+     "at": 289,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:31-31"
      ]
     }
    ],
@@ -135,6 +208,62 @@
      ],
      "seen": "shown",
      "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:28-28",
+     "documentId": "policy-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:29-29",
+     "documentId": "policy-1",
+     "from": 29,
+     "to": 29,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:30-30",
+     "documentId": "policy-1",
+     "from": 30,
+     "to": 30,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:31-31",
+     "documentId": "policy-1",
+     "from": 31,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
     }
    ],
    "lineTalk": {
@@ -162,8 +291,8 @@
      "count": 0
     },
     "held": {
-     "characters": 35,
-     "times": 4
+     "characters": 40,
+     "times": 16
     },
     "ambiguous": {
      "count": 0
@@ -224,11 +353,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 8027,
+   "inputTokens": 8214,
    "cachedInputTokens": 0,
-   "outputTokens": 79,
+   "outputTokens": 86,
    "thoughtTokens": 0,
-   "ms": 766,
+   "ms": 1027,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -256,13 +385,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10482,
-     "ms": 750,
+     "estimatedInputTokens": 10675,
+     "ms": 1018,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8027,
+      "inputTokens": 8214,
       "cachedInputTokens": 0,
-      "outputTokens": 79,
+      "outputTokens": 86,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -270,12 +399,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד באזור הדרום עמד על **87%** (יעד של 900 אלף ש\"ח לעומת ביצוע של 783 אלף ש\"ח).",
-   "modelText": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד באזור הדרום עמד על **87%** (יעד של 900 אלף ש\"ח לעומת ביצוע של 783 אלף ש\"ח) (`סקירה רבעונית.pptx` L11).",
+   "answer": "לפי המצגת \"סקירה רבעונית.pptx\", אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (עם יעד של 900 אלף ש\"ח וביצוע של 783 אלף ש\"ח).",
+   "modelText": "לפי המצגת \"סקירה רבעונית.pptx\", אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (עם יעד של 900 אלף ש\"ח וביצוע של 783 אלף ש\"ח) (`סקירה רבעונית.pptx` L11).",
    "calls": [],
    "anchors": [
     {
-     "at": 117,
+     "at": 132,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -326,7 +455,7 @@
     },
     "held": {
      "characters": 25,
-     "times": 8
+     "times": 7
     },
     "ambiguous": {
      "count": 0
@@ -386,28 +515,31 @@
      "withChip": 0
     }
    },
-   "requests": 2,
-   "inputTokens": 23447,
-   "cachedInputTokens": 10172,
-   "outputTokens": 109,
+   "requests": 3,
+   "inputTokens": 46309,
+   "cachedInputTokens": 28524,
+   "outputTokens": 144,
    "thoughtTokens": 0,
-   "ms": 1379,
+   "ms": 2021,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
-    "unchecked": 1,
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 0,
     "unsupported": [],
     "cited": [
      {
+      "document": "payments-service.log",
+      "documentId": "log-1",
       "from": 17280,
       "to": 17280,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      }
     ]
    },
    "tools": [
+    "search_document",
     "search_document"
    ],
    "reads": 0,
@@ -419,13 +551,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 13579,
-     "ms": 674,
+     "estimatedInputTokens": 13816,
+     "ms": 531,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10942,
-      "cachedInputTokens": 0,
-      "outputTokens": 37,
+      "inputTokens": 11171,
+      "cachedInputTokens": 2034,
+      "outputTokens": 31,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -438,13 +570,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 15243,
-     "ms": 682,
+     "estimatedInputTokens": 19945,
+     "ms": 637,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12505,
-      "cachedInputTokens": 10172,
-      "outputTokens": 72,
+      "inputTokens": 16788,
+      "cachedInputTokens": 10189,
+      "outputTokens": 37,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 21608,
+     "ms": 801,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 18350,
+      "cachedInputTokens": 16301,
+      "outputTokens": 76,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -452,13 +603,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג שירות התשלומים (`payments-service.log`) יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות timeout של מעבד כרטיסי האשראי, המופיעות כולן בשורות כגון L17280 ואילך).",
+   "answer": "בלוג העסקאות (`payments-service.log`) יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות timeout במעבד כרטיסי האשראי, המופיעות תחת `worker-3`) (`payments-service.log` L17280 ואילך).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "log-1",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
       "query": "PAY-5031",
+      "document_id": "log-1",
       "mode": "exact"
      },
      "outcome": "ok"
@@ -486,15 +645,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "e3d47efba4562d0a"
+      "0744f064d604d278"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 23,
-     "times": 12
+     "characters": 34,
+     "times": 9
     },
     "ambiguous": {
      "count": 0

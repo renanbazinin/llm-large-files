@@ -57,9 +57,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 1,
     "destinations": {
-     "right": 2,
+     "right": 1,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -77,15 +77,15 @@
     }
    },
    "requests": 1,
-   "inputTokens": 4158,
+   "inputTokens": 4139,
    "cachedInputTokens": 0,
-   "outputTokens": 507,
-   "thoughtTokens": 407,
-   "ms": 6705,
+   "outputTokens": 516,
+   "thoughtTokens": 415,
+   "ms": 5718,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 2,
     "unsupported": [],
     "cited": [
@@ -104,14 +104,6 @@
       "to": 32,
       "form": "row",
       "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 34,
-      "to": 34,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -125,22 +117,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6017,
-     "ms": 6688,
+     "estimatedInputTokens": 6142,
+     "ms": 5705,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4158,
+      "inputTokens": 4139,
       "cachedInputTokens": 0,
-      "outputTokens": 507,
-      "thoughtTokens": 407
+      "outputTokens": 516,
+      "thoughtTokens": 415
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב-**Row 32**.\n\nנתוני הביצוע שלה ברבעון 2 (עמודה E): **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
-   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב-**Row 32** (שורה 32 בגיליון) (תקציב מחלקות 2026.xlsx L34).\n\nנתוני הביצוע שלה ברבעון 2 (עמודה E): **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32**.\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
+   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** (`תקציב מחלקות 2026.xlsx`, תקציב, Row 32).\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
    "calls": [],
    "anchors": [
     {
@@ -148,21 +140,13 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:32-32"
-     ]
-    },
-    {
-     "at": 50,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "budget-1:34-34"
+      "budget-1:32-32@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:32-32",
+     "key": "budget-1:32-32@תקציב",
      "documentId": "budget-1",
      "from": 32,
      "to": 32,
@@ -176,24 +160,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
-    },
-    {
-     "key": "budget-1:34-34",
-     "documentId": "budget-1",
-     "from": 34,
-     "to": 34,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "תקציב",
-       "row": 32
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_prefix"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -216,15 +183,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "0ecc65aee9e1e320"
+      "735696d3c608a73b"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 27,
-     "times": 10
+     "characters": 40,
+     "times": 8
     },
     "ambiguous": {
      "count": 0

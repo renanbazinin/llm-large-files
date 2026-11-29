@@ -52,26 +52,18 @@
     }
    },
    "requests": 1,
-   "inputTokens": 4142,
-   "cachedInputTokens": 1905,
-   "outputTokens": 417,
-   "thoughtTokens": 350,
-   "ms": 4098,
+   "inputTokens": 4123,
+   "cachedInputTokens": 0,
+   "outputTokens": 75,
+   "thoughtTokens": 0,
+   "ms": 2302,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 1,
     "unsupported": [],
     "cited": [
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 9,
-      "to": 9,
-      "form": "row",
-      "status": "unchecked"
-     },
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
@@ -92,54 +84,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5998,
-     "ms": 4093,
+     "estimatedInputTokens": 6123,
+     "ms": 2297,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4142,
-      "cachedInputTokens": 1905,
-      "outputTokens": 417,
-      "thoughtTokens": 350
+      "inputTokens": 4123,
+      "cachedInputTokens": 0,
+      "outputTokens": 75,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח).",
-   "modelText": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", שורה 9, Row 7).",
+   "answer": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח).",
+   "modelText": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", גיליון תקציב, Row 7).",
    "calls": [],
    "anchors": [
     {
-     "at": 70,
+     "at": 82,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:9-9",
-      "budget-1:7-7"
+      "budget-1:7-7@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:9-9",
-     "documentId": "budget-1",
-     "from": 9,
-     "to": 9,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "תקציב",
-       "row": 7
-      }
-     ],
-     "seen": "shown",
-     "reason": "hebrew_row_cells_match_text_line+row_prefix"
-    },
-    {
-     "key": "budget-1:7-7",
+     "key": "budget-1:7-7@תקציב",
      "documentId": "budget-1",
      "from": 7,
      "to": 7,
@@ -153,7 +127,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "english_row_is_excel_row"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -181,7 +155,7 @@
      "count": 0
     },
     "held": {
-     "characters": 40,
+     "characters": 46,
      "times": 5
     },
     "ambiguous": {

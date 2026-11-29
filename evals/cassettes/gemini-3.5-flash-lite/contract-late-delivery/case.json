@@ -63,7 +63,7 @@
    "cachedInputTokens": 0,
    "outputTokens": 63,
    "thoughtTokens": 0,
-   "ms": 667,
+   "ms": 794,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -92,7 +92,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10871,
-     "ms": 656,
+     "ms": 785,
      "outcome": "ok",
      "usage": {
       "inputTokens": 8602,
