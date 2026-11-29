@@ -678,8 +678,8 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   ```
 
   ([Cards: `onCard`](./security.md#cards-oncard)).
-- **A workbook's text in `onToolResult` has no "N|"**: reads, passages and overviews hold
-  `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
+- **A workbook's text in `onToolResult` has no "N|"**: reads, passages, overviews and a search's
+  context lines hold `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
 - **The closing request says "with citations"** (`FINAL_ANSWER_REQUEST`), and the citation sentence
   of the system text follows the formats of the question's files.
 - **Stored rounds** of a workbook from before 0.99.16 are sent without "N|"; a result of a shape the

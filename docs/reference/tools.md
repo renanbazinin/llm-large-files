@@ -341,7 +341,7 @@ Results of `exact` and `regex`:
 | `matches[].row` | number, optional | A workbook: the hit's Excel row, after `section`. New in 0.99.16. |
 | `matches[].continues_line` | number, optional | The hit is a piece of a line longer than 2,000 characters: the line it continues. Not for a workbook. New in 0.99.16. |
 | `matches[].text` | string | The line. A line longer than 400 characters is cut to 400 around the match, with `…` where it was cut. |
-| `matches[].before`, `matches[].after` | string[], optional | With `context_lines` above 0: the lines around the match, as `"1202\| text"`, each cut to 400 characters. |
+| `matches[].before`, `matches[].after` | string[], optional | With `context_lines` above 0: the lines around the match, as `"1202\| text"`, each cut to 400 characters. A workbook's, since 0.99.16, as its rows with no number (`"Row 4: \| East \| 1200 \|"`, a piece of a split row `"Row 4 (continued): …"`). |
 
 A search with `max_results: 1` and `context_lines: 1`:
 
@@ -1291,6 +1291,7 @@ Gemini 3.5 Flash-Lite and 3.8 Flash read a contract they were asked to summarize
 | `text_cut` | `true`, optional | The one line shown was cut: its end is missing. |
 | `next_start_line` | number, optional | The first line not shown, when the file goes on. |
 | `next_start_row` | number, optional | A read by rows: the first row not shown, when its sheet goes on (`note: "End of the sheet."` when it does not). New in 0.99.16. |
+| `row_note` | string, optional | A read by rows whose first row is split at 2,000 characters and longer than one read: "Row 7 goes on past what is shown, as it is longer than one read: read the rest of it with start_line 12." New in 0.99.16. |
 | `note` | `"End of file."`, optional | Instead of `next_start_line`, when the last line shown is the file's last. For a workbook read in part (since 0.99.15): "End of the text kept, not of the file. This file was read in part, …" ([A file read in part](#a-file-read-in-part)). |
 | `older_version_note` | string, optional | The file was read by an older version of the library: uploading it again reads it as this version does ([Files read by an older version](#files-read-by-an-older-version)). After `note` and `next_start_line`. New in 0.99.15. |
 | `whole_file` | string, optional | "Only N lines fit here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document." ("Only 1 line fits here" for one; "Not even one line fits here: the text of the first line asked for is cut." when `text_cut` is `true`), on a read cut short of its range by the size limit when the file can be read whole (see above). Until 0.99.16 it counted the file's lines: "To read all M lines for a task that needs all of them, …", and "the text of line N is cut". New in 0.10.0. |
@@ -1327,7 +1328,7 @@ recorded read of the evals went past the end (0 of 20).
 
 New in 0.99.16 (CIT-11, decisions 57-60). A workbook's text goes to the model as Excel's rows,
 `Row 8: | East | 1200 |`, with no line number, in files sent whole, cards, `read_document`,
-keyword passages and `get_document_overview`. Headings, `Columns:` lines and notes go as stored; a
+keyword passages, the context lines of an exact or regex search and `get_document_overview`. Headings, `Columns:` lines and notes go as stored; a
 piece of a row split at 2,000 characters reads `Row 8 (continued): …`. `lines` still says which
 lines a result holds. Whole-file read parts and previews keep `12| text`. CSV is unchanged.
 
@@ -1343,7 +1344,12 @@ When a workbook is in the question, `read_document` is declared with three more 
 Any of them makes a read by rows: `start_line` and `end_line` are then not used, and the result says
 so in `arguments_note`. A read by rows never goes past its sheet: it ends with `note: "End of the
 sheet."` when it reaches the sheet's end before the end of the file, and gives `next_start_row`
-when the sheet goes on. Errors: `start_row` without `sheet` on a workbook of several sheets ("start_row
+when the sheet goes on. It never stops inside a row split at 2,000 characters: when the size limit
+falls in one, it stops before that row (`next_start_row` is that row); a row that starts the read
+and does not fit alone gives `row_note` with the `start_line` of its rest. On a workbook read in
+part, a `start_row` past the last row read says "start_row 900 is past the last row read of sheet
+"Big", whose rows read are 1–602", a sheet not read says "Sheet "Summary" was not read", each with
+what was read; events get these words without the sheet's name or the rows read. Errors: `start_row` without `sheet` on a workbook of several sheets ("start_row
 needs sheet: this workbook has 3 sheets: 1: Sales, 2: East, 3: 2. Give sheet, by its name or
 number."; events get only the count), a `start_row` past the last row of the sheet, a sheet with no
 rows, `end_row` before `start_row`, a row that is not a number, and these arguments on a file that is

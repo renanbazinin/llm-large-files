@@ -279,7 +279,9 @@ whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` onl
 any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOff`; every unit off for
 a cassette recorded before 0.99.16), so `npm run eval:replay` checks that every unit off sends
 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
-changes.
+changes. A results file that holds several arms (runs with other `--units-off` or `--close-after`)
+is reported per arm: totals, gates and lost facts never pool them, and the phase-2 table pairs
+each arm with the control of the same model and closing.
 
 ```bash
 npm run eval:size                          # offline size replay: every unit off against the units on
