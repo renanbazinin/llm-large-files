@@ -6,7 +6,10 @@ import { withRetry, type RetryOptions } from "./retry.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
 import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestStart } from "./types.js";
-import type { Units } from "./units.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
+import { convertNoteCitations, countInto, noneChecked, noteCitations, type NoteScope, type NotesChecked } from "./note-citations.js";
+import { deriveLocatorTables, locatorsOfRange, type LocatorTables } from "./locators.js";
+import { locatorInWords } from "./describe-locator.js";
 
 // Moved to a module of its own in 0.99.14, so that the browser entry (`llm-large-files/client`) can
 // take `errorInfoOf` without this module's Node-only imports. Still exported from here.
@@ -91,29 +94,27 @@ export type WholeDocumentResult = {
   requests: number;
   /** What each part's notes cite inside that part, and the parts that could not be read (CIT-9). Never sent to the model. New in 0.99.14. */
   lineNotes?: WholeReadLines;
+  /**
+   * The places of the parts that could not be read, in words, one per part, for the result's note
+   * (D21). Only with u4, and only when every failed part has a certain place. New in 0.99.16.
+   */
+  failedPlaces?: string[];
 };
 
 /**
  * The lines a whole-file read's notes cite, each kept only when it is inside the part whose notes
  * cite it, and the line ranges of the parts that could not be read (CIT-9). Kept beside the result,
- * never sent to the model. New in 0.99.14.
+ * never sent to the model. New in 0.99.14. Since 0.99.16, `checked` counts what became of the
+ * citations of the notes (u4: `Evidence.notesChecked`).
  */
-export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]> };
+export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]>; checked?: NotesChecked };
 
-/** "L12", "L12-14", "L12-L14", "line 12", "שורה 12", "שורות 12-14": the lines a note cites. */
-const NOTE_CITATION = /(?<![\p{L}\p{N}_])(?:[Ll] ?|lines? |[בלמוהכש]{0,2}שור(?:ה|ות) )(\d{1,9})(?:\s*[-–—־]\s*(?:[Ll] ?)?(\d{1,9}))?(?![\p{L}\p{N}_])/gu;
-
-/** The lines the notes of part `from`-`to` cite, inside it. */
+/**
+ * The lines the notes of part `from`-`to` cite, inside it: "L12", "L12-14", "line 12", "שורה 12",
+ * "שורות 12-14", and since 0.99.16 every number of a list ("שורות 96, 106, 116"), not only its first.
+ */
 export function citedInPart(text: string, from: number, to: number): Array<[number, number]> {
-  const found: Array<[number, number]> = [];
-  for (const match of text.matchAll(NOTE_CITATION)) {
-    const first = Number(match[1]);
-    const last = match[2] === undefined ? first : Number(match[2]);
-    const start = Math.min(first, last);
-    const end = Math.max(first, last);
-    if (start >= from && end <= to) found.push([start, end]);
-  }
-  return found;
+  return noteCitations(text).filter(([start, end]) => start >= from && end <= to);
 }
 
 /** An item a read with `output: "items"` found, checked against its line. New in 0.10.0 (M9). */
@@ -374,9 +375,31 @@ type WholeReadOptions = {
    * this is refused before any request (`TooManyPartsError`): each part is one request.
    */
   maxRequests?: number;
-  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16; not read yet (u4: the notes, u6: the part marks). */
+  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16 (u4: the notes; u6: the part marks, not read yet). */
   units?: Units;
 };
+
+/** The stored text a read reads again for the places of its parts: as the source tracker's limit. */
+const PLACE_TEXT_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Lines `from`-`to` in words ("clauses 93–137", "סעיפים 93–137", "rows 2–40 of sheet Sales"), from
+ * the document's locators. Undefined when no unit is certain, or the place would be lines.
+ * (B1's places of not-shown ranges may take this over at the merge.)
+ */
+function placeInWords(tables: LocatorTables | undefined, from: number, to: number, language: "he" | "en"): string | undefined {
+  if (!tables) return undefined;
+  const range = locatorsOfRange(tables, from, to);
+  if (range.unresolved) return undefined;
+  const words: string[] = [];
+  for (const locator of range.locators) {
+    if (locator.kind === "document" || locator.kind === "line") return undefined;
+    const one = locatorInWords(locator, language);
+    if (!one) return undefined;
+    words.push(one);
+  }
+  return words.length ? words.join(", ") : undefined;
+}
 
 /** The heading a part's lines are under is sent cut to this many characters. */
 const HEADING_CHARACTERS = 120;
@@ -521,7 +544,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   /** Parts whose text was read and sent to the model: with none, no model request was made. */
   let sent = 0;
   let truncatedParts = 0;
-  type Note = { from: number; to: number; text: string; read: boolean };
+  /** `part`: the number of the part it is, or of the part it is a half of; `heading`: the heading line the part was shown first. */
+  type Note = { from: number; to: number; text: string; read: boolean; part: number; heading?: number };
   /**
    * Parts that may be read as two halves. Each makes one part more, and takes two requests more
    * than planned: the one that was refused, then one for each half. The parts stay within
@@ -533,20 +557,20 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   let halvings = Math.max(0, budget.maxMapChunks - parts.length);
   let spare = Math.max(0, limit - parts.length - estimateMerges(parts.length, PART_OUTPUT_TOKENS, budget.mapChunkTokens).requests - 1);
   /** The note on a part that could not be read, and why. */
-  const failedPart = (from: number, to: number, error: unknown, reason: string): Note[] => {
+  const failedPart = (from: number, to: number, error: unknown, reason: string, part: number): Note[] => {
     failed++;
     if (!firstFailure) {
       firstFailure = reason;
       firstError = error;
     }
-    return [{ from, to, text: `[This part could not be read: ${reason}]`, read: false }];
+    return [{ from, to, text: `[This part could not be read: ${reason}]`, read: false, part }];
   };
   /**
    * The notes on one part. A part the model refuses as larger than it takes (its window is smaller
    * than the budget says) is read as two halves instead, once: a half that is still too large is
    * reported as a part that could not be read.
    */
-  const readPart = async (from: number, to: number, where: string, halved: boolean, detail: string): Promise<Note[]> => {
+  const readPart = async (from: number, to: number, where: string, halved: boolean, detail: string, number: number): Promise<Note[]> => {
     let part: string;
     let heading: Heading | undefined;
     try {
@@ -555,7 +579,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     } catch (error) {
       if (signal?.aborted || storeGaveUp(error)) throw error;
       // The store's error, not the model's: a `DocumentStoreError` tells it in words safe to show.
-      return failedPart(from, to, error, safeErrorMessage(error));
+      return failedPart(from, to, error, safeErrorMessage(error), number);
     }
     sent++;
     try {
@@ -565,7 +589,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
         truncatedParts++;
         text += "\n[These notes were cut off before their end, at the output limit or by the provider. This part has more relevant content than is listed here.]";
       }
-      return [{ from, to, text, read: true }];
+      return [{ from, to, text, read: true, part: number, ...(heading ? { heading: heading.line } : {}) }];
     } catch (error) {
       if (signal?.aborted) throw error;
       if (!halved && to > from && modelErrorOf(error)?.kind === "context_overflow" && halvings > 0 && spare >= 2) {
@@ -573,17 +597,17 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
         spare -= 2;
         const middle = Math.floor((from + to) / 2);
         return [
-          ...await readPart(from, middle, `${where}, first half`, true, `first half of ${detail}`),
-          ...await readPart(middle + 1, to, `${where}, second half`, true, `second half of ${detail}`),
+          ...await readPart(from, middle, `${where}, first half`, true, `first half of ${detail}`, number),
+          ...await readPart(middle + 1, to, `${where}, second half`, true, `second half of ${detail}`, number),
         ];
       }
-      return failedPart(from, to, error, modelFailureReason(error));
+      return failedPart(from, to, error, modelFailureReason(error), number);
     }
   };
   const notes = (await pool(parts.length, options.concurrency ?? 4, async (index) => {
     const { from, to } = parts[index]!;
     const where = `part ${index + 1} of ${parts.length}`;
-    const read = await readPart(from, to, where, false, where);
+    const read = await readPart(from, to, where, false, where, index + 1);
     done++;
     onProgress?.({ kind: "map", message: `Reading ${name}: part ${done} of ${parts.length}`, done, total: parts.length });
     return read;
@@ -600,6 +624,53 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     noted: notes.flatMap((note) => (note.read ? citedInPart(note.text, note.from, note.to) : [])),
     failed: notes.flatMap((note): Array<[number, number]> => (note.read ? [] : [[note.from, note.to]])),
   };
+  // CIT-13 (u4, since 0.99.16): the citations of each part's notes, of each merge and of the answer
+  // in the one form the hider reads, each checked against the parts the notes cover.
+  const convert = (options.units ?? ALL_UNITS_ON).u4;
+  const checked = noneChecked();
+  const failedRanges = notes.flatMap((note): Array<[number, number]> => (note.read ? [] : [[note.from, note.to]]));
+  let tables: Promise<LocatorTables | undefined> | undefined;
+  /** The document's locator tables, read once, and only when a place is needed. */
+  const tablesOf = () => (tables ??= (async () => {
+    if (!(document.meta.textBytes <= PLACE_TEXT_BYTES)) return undefined;
+    try {
+      return deriveLocatorTables({ meta: document.meta, text: await document.readText() });
+    } catch (error) {
+      if (signal.aborted || storeGaveUp(error)) throw error;
+      return undefined;
+    }
+  })());
+  /** Lines `from`-`to`, a run of whole parts, in words: their place, else which parts they are. */
+  const partWords = async (from: number, to: number, language: "he" | "en"): Promise<string> => {
+    const place = placeInWords(await tablesOf(), from, to, language);
+    if (place) return place;
+    const numbers = notes.filter((note) => note.from >= from && note.to <= to).map((note) => note.part);
+    if (numbers.length === 0) return language === "he" ? "חלק זה" : "this part";
+    const first = Math.min(...numbers);
+    const last = Math.max(...numbers);
+    if (language === "he") return first === last ? `חלק ${first} מתוך ${parts.length}` : `חלקים ${first}–${last} מתוך ${parts.length}`;
+    return first === last ? `part ${first} of ${parts.length}` : `parts ${first}–${last} of ${parts.length}`;
+  };
+  type Covered = NoteScope["parts"];
+  const converted = async (text: string, covered: Covered): Promise<string> => {
+    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords });
+    countInto(checked, result.checked);
+    return result.text;
+  };
+  const coveredBy = (note: Note): Covered => (note.read ? [{ from: note.from, to: note.to, ...(note.heading !== undefined ? { heading: note.heading } : {}) }] : []);
+  if (convert) {
+    for (const note of relevant) if (note.read) note.text = await converted(note.text, coveredBy(note));
+  }
+  /** The places of the failed parts in words, each when certain (D18, D21). */
+  const failedPlaces = convert && failed ? await Promise.all(notes.filter((note) => !note.read).map(async (note) => placeInWords(await tablesOf(), note.from, note.to, "en"))) : [];
+  const placed = failedPlaces.length > 0 && failedPlaces.every((place) => place !== undefined) ? { failedPlaces: failedPlaces as string[] } : {};
+  if (convert) lineNotes.checked = checked;
+  /** The heading of a part's notes in a merge: its lines, or for a part that could not be read (u4), its place in words. */
+  const headingOf = async (note: Note): Promise<string> => {
+    if (note.read || !convert) return `### Lines ${note.from}-${note.to}`;
+    return `### A part that could not be read: ${placeInWords(await tablesOf(), note.from, note.to, "en") ?? `part ${note.part} of ${parts.length}`}`;
+  };
+
   if (relevantParts === 0) {
     return {
       answer: `No part of ${name} contained anything relevant to: ${task}${failed ? ` (${failed} of ${notes.length} parts could not be read.)` : ""}`,
@@ -611,12 +682,15 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       answerTruncated: false,
       requests: used,
       lineNotes,
+      ...placed,
     };
   }
 
-  let layer = relevant.map((note) => `### Lines ${note.from}-${note.to}\n${note.text}`);
+  let layer = await Promise.all(relevant.map(async (note) => `${await headingOf(note)}\n${note.text}`));
   /** The parts read whose notes each note of the layer holds. */
   let covers: number[] = relevant.map((note) => (note.read ? 1 : 0));
+  /** Those parts' lines, for the check of a merge's citations (u4). */
+  let coverage: Covered[] = relevant.map(coveredBy);
   let round = 0;
   let truncatedMerges = 0;
   /** True when a round of merges was not made: it would have passed `maxRequests`. */
@@ -652,6 +726,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     let combined = 0;
     let unmerged = 0;
     const notesOf = layer;
+    const coverageOf = coverage;
     const merged = await pool(batches.length, options.concurrency ?? 4, async (index) => {
       const batch = batches[index]!.map((at) => notesOf[at]!).join("\n\n");
       let text: string;
@@ -662,7 +737,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
           maxOutputTokens: PART_OUTPUT_TOKENS,
         }, "merge", `round ${round}: ${index + 1} of ${batches.length}`);
         if (reply.truncated) truncatedMerges++;
-        text = reply.truncated ? `${reply.text}\n[These merged notes were cut off at the output limit.]` : reply.text;
+        const own = convert ? await converted(reply.text, batches[index]!.flatMap((at) => coverageOf[at]!)) : reply.text;
+        text = reply.truncated ? `${own}\n[These merged notes were cut off at the output limit.]` : own;
       } catch (error) {
         if (signal?.aborted) throw error;
         // A merge that cannot be made loses nothing: the notes of every part were paid for, and go on as they are.
@@ -674,13 +750,14 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       return text;
     }, signal, stop);
     covers = batches.map((batch) => batch.reduce((sum, at) => sum + covers[at]!, 0));
+    coverage = batches.map((batch) => batch.flatMap((at) => coverageOf[at]!));
     layer = merged;
     // Notes that would not merge will not merge in another round either: the answer is written from what there is.
     if (unmerged > 0) break;
   }
 
   const cutShort = truncatedParts + truncatedMerges;
-  const counts = { parts: notes.length, relevantParts, failedParts: failed, truncatedParts, truncatedMerges, lineNotes };
+  const counts = { parts: notes.length, relevantParts, failedParts: failed, truncatedParts, truncatedMerges, lineNotes, ...placed };
   // No request is left for the answer: the notes are the answer, as when that step fails.
   if (used + 1 > limit) return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerSkipped: true, requests: used };
   // Merges stopped short of one request: the answer is written from the notes that fit one, in
@@ -696,6 +773,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     }
     notesLeftOut = covers.slice(kept).reduce((sum, parts) => sum + parts, 0);
     layer = layer.slice(0, kept);
+    coverage = coverage.slice(0, kept);
   }
 
   onProgress?.({ kind: "reduce", message: `Writing the answer from ${relevantParts} relevant ${plural(relevantParts, "part")} of ${name}`, done: 0, total: 1 });
@@ -726,7 +804,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     // The notes of every part were paid for and hold what was found: they are the answer, rather than an error.
     return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerFailed: modelFailureReason(error), ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
   }
-  return { answer: final.text, ...counts, answerTruncated: final.truncated, ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
+  const answer = convert ? await converted(final.text, coverage.flat()) : final.text;
+  return { answer, ...counts, answerTruncated: final.truncated, ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

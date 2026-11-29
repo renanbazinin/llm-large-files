@@ -127,10 +127,15 @@ async function bytesOf(units: Units | undefined): Promise<{ requests: string; pa
 const OF_09915 = JSON.parse(readFileSync(new URL("./fixtures/units-off-0.99.15.json", import.meta.url), "utf8")) as { requests: unknown[]; parts: unknown[] };
 
 describe("a question with every unit off", () => {
-  it("sends the bytes of 0.99.15; with the units on (the default) it sends others: the workbook goes without \"N|\" (u2)", async () => {
+  it("sends the bytes of 0.99.15; with the units on (the default) it sends others: the workbook goes without \"N|\" (u2), the later parts' notes lose a line of another part (u4)", { timeout: 30_000 }, async () => {
     const on = await bytesOf(ALL_UNITS_ON);
+    const withoutU4 = await bytesOf({ ...ALL_UNITS_ON, u4: false });
     const off = await bytesOf(ALL_UNITS_OFF);
     const given = await bytesOf(undefined);
+    // u4: the later parts' "(L3)" is not in their part, and is taken out before the answer of the
+    // read (test/whole-read-notes.test.ts has its own pairs).
+    expect(on.parts).not.toEqual(withoutU4.parts);
+    expect(given.parts).toEqual(on.parts);
     // The question did what it is meant to: tools, a whole read, a stored round.
     expect(on.parts.length).toBeGreaterThan(2);
     expect(on.requests).toContain("analyze_whole_document");
