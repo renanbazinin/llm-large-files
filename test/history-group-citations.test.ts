@@ -82,6 +82,16 @@ describe("a workbook's part inside a citation of two files", () => {
     expect(assistantTurnOf(result, live, "keep")!.text).toBe(`Dept 1 spent 100 (budget.xlsx, Budget, Row 3). Dept 4 spent 103 and task 3 is due day 12 ${group}.`);
   });
 
+  it("is not written under one file's name when only that file has a stored source of a number", () => {
+    // A record built by hand: memo.txt has no stored source of its L3, and the workbook has resolved
+    // row sources of its own lines 3 and 8. Written again in the Row form, memo.txt's L3 would read
+    // "(budget.xlsx, Budget, Row 6, Row 1)": a row of the workbook.
+    const row = (line: number, excelRow: number) => source("b-1", "budget.xlsx", line, line, { locators: [{ kind: "row", sheetIndex: 1, sheet: "Budget", row: excelRow }] });
+    const record = { modelText: "A (budget.xlsx L3). B and C (budget.xlsx L8; memo.txt L3).", usedDocumentIds: ["b-1", "m-1"], sources: [row(3, 1), row(8, 6)], anchors: [anchor(["b-1:3-3"]), anchor(["b-1:8-8"])] };
+    const text = assistantTurnOf(record, ["b-1", "m-1", "s-1"], "keep", { names: { "m-1": "memo.txt", "b-1": "budget.xlsx", "s-1": "salary.txt" } })!.text;
+    expect(text).toBe("A (budget.xlsx, Budget, Row 1). B and C (budget.xlsx L8; memo.txt L3).");
+  });
+
   it("goes whole when one of its two files is removed", async () => {
     const { result } = await ask("Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).");
     expect(assistantTurnOf(result, ["memo-1"], "keep")!.text).toBe("Dept 4 spent 103 and task 3 is due day 12.");

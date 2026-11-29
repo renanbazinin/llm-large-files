@@ -474,9 +474,11 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
     const files = new Set(found.flat().map((source) => source.documentId));
     if (found.length > 0 && found.every((list) => list.length > 0 && list.every((source) => typeof source.documentId === "string" && live.has(source.documentId) && resolved(source)))
       && (ids.length > 0 || files.size === 1)) {
-      // A citation that named no file keeps its form: the current one would name it.
+      // A citation that named no file keeps its form: the current one would name it. So does one
+      // that names two files: which of them a number is of is not worked out, so it is not written
+      // again under one file's name.
       const file = found[0]![0]!;
-      const form = id !== undefined && files.size === 1 && found.every((list) => list.length === 1)
+      const form = id !== undefined && byName.size === 1 && files.size === 1 && found.every((list) => list.length === 1)
         ? rowsForm(file.name ?? names.get(file.documentId!) ?? "", found.flatMap((list) => list[0]!.locators ?? []))
         : undefined;
       if (form !== undefined && form !== entry.text) edits.push({ span: entry.span, text: form, separator: false });
