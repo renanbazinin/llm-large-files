@@ -862,7 +862,7 @@ quotes of its items). Both are new in 0.99.12.
 
 Since 0.99.16 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
 not with `rules: "0.99.12"`: the sheet names of each workbook, in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
-8)", "(sales.xlsx Sheet 2 Row 8)", "(sales.xlsx Sales!8)", "גיליון 2") then goes with it, and the
+8)", "(sales.xlsx Sheet 2 Row 8)", "גיליון 2") then goes with it, and the
 number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
 counts only inside brackets that name the file and hold its citation, and only when it is one of
 the workbook's sheets; with no file named, only "Sheet N" or "גיליון N" counts, when the question has

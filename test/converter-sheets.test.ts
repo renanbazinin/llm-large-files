@@ -1,8 +1,7 @@
 // The converter forms learned in 0.99.16 (decision 69, D13): a sheet written beside a workbook
-// row or line ("Sheet 2", "גיליון 2", the sheet's own name, with or without commas, "Sales!2"),
-// the markdown link around a citation, lists of numbers, and the "Row R (continued):" marker. And
-// how an L-number on a workbook shown without "N|" is read (decision 61, D5). Converter work: no
-// unit switch, it stays when a unit is rolled back.
+// row or line ("Sheet 2", "גיליון 2", the sheet's own name, with or without commas), the markdown
+// link around a citation, lists of numbers, and the "Row R (continued):" marker. And how an
+// L-number on a workbook shown without "N|" is read (decision 61, D5).
 import { describe, expect, it } from "vitest";
 import { attributedCitations, hideCitations, CitationHider, type HiderEntry } from "llm-large-files";
 import { claimAround, deriveLocatorTables, fieldLinesOf, KNOWN_TEXT_VERSIONS, resolveCitation, sheetIndexOf, sheetNamesOf, type CitationToResolve, type LocatorTables } from "../src/locators.js";
@@ -30,7 +29,6 @@ describe("a sheet written in a workbook citation (D13)", () => {
     ["Total 100 (sales-report-2026.xlsx, Sales, Row 2).", [{ from: 2, to: 2, form: "row", sheet: "Sales" }]],
     ["Total 100 (sales-report-2026.xlsx, sheet Sales, Row 2).", [{ from: 2, to: 2, form: "row", sheet: "Sales" }]],
     ["Total 999 (sales-report-2026.xlsx, Sales Summary, Row 2).", [{ from: 2, to: 2, form: "row", sheet: "Sales Summary" }]],
-    ["Total 100 (sales-report-2026.xlsx Sales!2).", [{ from: 2, to: 2, form: "row", sheet: "Sales" }]],
     ["Total 2025 (sales-report-2026.xlsx, 2025, Row 2).", [{ from: 2, to: 2, form: "row", sheet: "2025" }]],
     ["Total 222 (sales-report-2026.xlsx, 2, Row 2).", [{ from: 2, to: 2, form: "row", sheet: "2" }]],
     ["סך 50 (sales-report-2026.xlsx, תקציב 2026, שורה 2).", [{ from: 2, to: 2, form: "row", sheet: "תקציב 2026" }]],
@@ -77,6 +75,8 @@ describe("a sheet written in a workbook citation (D13)", () => {
       "Total 100 (sales-report-2026.xlsx, Sales).",
       "Look at the Sales sheet (Sales).",
       "Excel writes it Sales!A2 (a cell).",
+      // Excel's own "Sales!2" is no form of a citation: no recorded answer writes it.
+      "Total 100 (sales-report-2026.xlsx Sales!2).",
       "Total 100 (sales-report-2026.xlsx Sale Row 2).",
     ]) {
       expect(run(text, SALES, SALES_SHEETS).shown).toBe(hideCitations(text, SALES));

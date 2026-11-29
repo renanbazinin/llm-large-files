@@ -396,7 +396,7 @@ These changes in behavior may need a line in an application:
 - **Citations**
   - A workbook's row was shown as "34| Row 32: …": Flash-Lite answered with both numbers ("שורה 32
     בגיליון (שורה 34 בקובץ)"). Workbooks now show the row alone, and the request asks for it.
-  - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name, "Sales!8") left the
+  - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name) left the
     citation whole in the text, or "(file, Sales)" behind: it is now hidden with the citation, and
     the chip opens the row in that sheet. A sheet written before a citation carries on to the next
     ones in the brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2,

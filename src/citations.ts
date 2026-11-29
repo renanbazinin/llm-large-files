@@ -603,46 +603,6 @@ class SheetNameIndex {
     return found;
   }
 
-  /**
-   * A name with "!" and a row ("Sales!2", "'Sales'!2"), at the edges of words: its place, the name
-   * as written and the row. With `head`, a name and "!" with its row still to come ("Sales!",
-   * "'Sales'!", no edge after) count too, and the row may be empty.
-   */
-  findBang(text: string, head = false): Array<{ start: number; end: number; sheet: string; row: string }> {
-    const found: Array<{ start: number; end: number; sheet: string; row: string }> = [];
-    if (!text.includes("!")) return found;
-    for (let at = 0; at < text.length; at++) {
-      if (wordCharBefore(text, at)) continue;
-      const one = this.bangAt(text, at, head);
-      if (!one) continue;
-      found.push(one);
-      at = one.end - 1;
-    }
-    return found;
-  }
-
-  private bangAt(text: string, at: number, head: boolean): { start: number; end: number; sheet: string; row: string } | undefined {
-    const tries = text[at] === "'" ? [true, false] : [false];
-    for (const quoted of tries) {
-      const nameAt = quoted ? at + 1 : at;
-      for (const length of this.namesAt(text, nameAt)) {
-        let end = nameAt + length;
-        if (quoted) {
-          if (text[end] === "'") end++;
-          else if (!head) continue;
-        } else if (head && text[end] === "'") end++;
-        if (text[end] !== "!") continue;
-        end++;
-        let digits = end;
-        while (digits < text.length && text.charCodeAt(digits) >= 0x30 && text.charCodeAt(digits) <= 0x39) digits++;
-        const row = text.slice(end, digits);
-        if (!head && (row.length < 1 || row.length > 7 || wordCharAt(text, digits))) continue;
-        return { start: at, end: digits, sheet: text.slice(nameAt, nameAt + length), row };
-      }
-    }
-    return undefined;
-  }
-
   /** Whether some name starts with `prefix`, a text in lower case (`toLocaleLowerCase`). */
   hasPrefix(prefix: string): boolean {
     let low = 0;
@@ -946,8 +906,8 @@ export type CitationHiderOptions = {
   trace?: boolean;
   /**
    * The sheet names of each workbook, in order, by document ID (`sheetNamesOf`): a sheet written in
-   * a citation of that workbook ("(sales.xlsx, Sales, Row 8)", "(sales.xlsx Sheet 2 Row 8)",
-   * "(sales.xlsx Sales!8)") is then part of it, and goes with it. A sheet counts only inside brackets
+   * a citation of that workbook ("(sales.xlsx, Sales, Row 8)", "(sales.xlsx Sheet 2 Row 8)") is
+   * then part of it, and goes with it. A sheet counts only inside brackets
    * that name the file and hold its citation, and only when it is one of its sheets; with no file
    * named, only "Sheet N" or "גיליון N" counts, when the question has one workbook. Not read by the
    * 0.99.12 rules. New in 0.99.16.
@@ -1367,16 +1327,6 @@ export class CitationHider {
     // with no file named, of the question's one workbook ("Sheet N" only).
     const sheetDocs = this.legacy || this.sheets.size === 0 ? [] : this.sheetDocsOf(ids);
     const named = sheetDocs.length > 0 && ids.length > 0;
-    if (named && this.sheetIndex) {
-      for (const { start, end, sheet, row: digits } of this.sheetIndex.findBang(read)) {
-        if (spans.some((span) => span.start < end && start < span.end) || !this.isSheetOf(sheetDocs, sheet)) continue;
-        const row = Number(digits);
-        if (row < 1) continue;
-        spans.push({ start, end });
-        cited.push({ start, end, from: row, to: row, form: "row", bare: false, kind: 2, written: `Row ${row}`, sheet });
-      }
-      cited.sort((left, right) => left.start - right.start);
-    }
     if (cited.length === 0) {
       const only = this.idsOnly(read);
       if (only) return { pure: true, kept: false, items: [], ids: only, idOnly: true };
@@ -1509,11 +1459,11 @@ export class CitationHider {
     return found.sort((left, right) => left.start - right.start);
   }
 
-  /** `text` with every sheet written as a run may write it blank, for the hold: names, "Sales!2" (its row still to come), "Sheet 2". */
+  /** `text` with every sheet written as a run may write it blank, for the hold: names, "Sheet 2". */
   private withoutSheets(text: string): string {
     if (this.sheets.size === 0) return text;
     const spans: Array<{ start: number; end: number }> = [];
-    if (this.sheetIndex) spans.push(...this.sheetIndex.findBang(text, true), ...this.sheetIndex.find(text));
+    if (this.sheetIndex) spans.push(...this.sheetIndex.find(text));
     for (const match of text.matchAll(SHEET_NUMBER)) spans.push({ start: match.index, end: match.index + match[0].length });
     if (!spans.length) return text;
     const units = text.split("");

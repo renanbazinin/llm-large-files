@@ -1117,9 +1117,10 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     ]);
   };
   if (citation.form === "row" && t.format === "xlsx") {
-    // "Row N" is Excel's row N; so is a row named with its sheet in no words ("Sales!2", a list's
-    // later number after a sheet: the "3" of "Costs, Rows 2, 3", F3 of 0.99.16's review). A later
-    // number after a Hebrew head ("Costs, שורות 2, 3") is read by the cells, as its head is.
+    // "Row N" is Excel's row N; so is a row named with its sheet whose own words the tracker could
+    // not read back from the answer (`written` is then undefined), and a list's later number after
+    // a sheet: the "3" of "Costs, Rows 2, 3". A later number after a Hebrew head ("Costs, שורות 2,
+    // 3") is read by the cells, as its head is.
     const listed = citation.written !== undefined && /^\s*\d/.test(citation.written);
     if (english || (writtenSheet !== undefined && (citation.written === undefined || (listed && !HEBREW_LETTER.test(listHeadOf(group, citation)?.written ?? ""))))) {
       const asRows = rowsInSheets(t, citation.from, citation.to).filter((one) => inWrittenSheet(one.locator));
