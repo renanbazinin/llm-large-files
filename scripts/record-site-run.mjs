@@ -746,14 +746,17 @@ function documentsBlockOf(run) {
 
 /** The files of the documents block, in its order: each sent whole (a frame) or as a card. */
 function blocksOf(block) {
-  return [...block.matchAll(/^--- (?:Attached file \[mark [0-9a-f]{8}\]: ("(?:[^"\\]|\\.)*")|Large attached file: (.+) ---$)/gm)]
-    .map((found) => (found[1] ? { sent: "whole", name: JSON.parse(found[1]) } : { sent: "card", name: found[2] }));
+  // A card has the mark and the quoted name since 0.99.16 (u6), and the bare name before.
+  return [...block.matchAll(/^--- (?:Attached file \[mark [0-9a-f]{8}\]: ("(?:[^"\\]|\\.)*")|Large attached file \[mark [0-9a-f]{8}\]: ("(?:[^"\\]|\\.)*")|Large attached file: (.+) ---$)/gm)]
+    .map((found) => (found[1] ? { sent: "whole", name: JSON.parse(found[1]) } : { sent: "card", name: found[2] ? JSON.parse(found[2]) : found[3] }));
 }
 
 /** The card of a searched file, whole, as the model received it. */
 function cardOf(block, name) {
-  const opening = `--- Large attached file: ${name} ---`;
-  const closing = `--- End large attached file: ${name} ---`;
+  // The frame of 0.99.16 (u6): the mark and the quoted name, and an end line with the mark alone.
+  const marked = new RegExp(`^--- Large attached file \\[mark ([0-9a-f]{8})\\]: ${JSON.stringify(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} .*$`, "m").exec(block);
+  const opening = marked ? marked[0] : `--- Large attached file: ${name} ---`;
+  const closing = marked ? `--- End large attached file [mark ${marked[1]}] ---` : `--- End large attached file: ${name} ---`;
   const start = block.indexOf(opening);
   const end = block.indexOf(closing, start);
   expect(start !== -1 && end !== -1, `no card of ${name} in the first user turn`);

@@ -167,7 +167,7 @@ describe("a card verdict", () => {
     const { files, meta } = await people();
     await expect(preparedCard(files, meta.id, { onCard: () => { throw new Error("DLP is down"); } } as PrepareOptions)).rejects.toThrow("DLP is down");
     await expect(preparedCard(files, meta.id, { onCard: () => ({ result: "masked" }) } as unknown as PrepareOptions)).rejects.toThrow(TypeError);
-    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/onCard returned "masked"/);
+    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/The card hook \(onCard, or onToolResult in its place\) returned "masked"/);
     await expect(preparedCard(files, meta.id, { onCard: "mask" } as unknown as PrepareOptions)).rejects.toThrow(/onCard must be a function or null/);
   });
 });

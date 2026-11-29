@@ -90,7 +90,7 @@ export function checkedCardVerdict(verdict: unknown): ToolResultVerdict | undefi
       if (typeof reject === "string") return { reject };
     }
   }
-  throw new TypeError(`onCard returned ${shown(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+  throw new TypeError(`The card hook (onCard, or onToolResult in its place) returned ${shown(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
 }
 
 /** `onCard` checked: undefined, null or a function, else a TypeError. */
