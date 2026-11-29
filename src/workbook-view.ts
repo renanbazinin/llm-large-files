@@ -163,8 +163,11 @@ export function showsRowsText(text: unknown): boolean {
 
 // Stored rounds of an earlier version.
 
-/** A numbered line of a workbook's text, of a kind no other file writes: how the tools showed a workbook until 0.99.15. */
-const NUMBERED_WORKBOOK_LINE = /^\s*\d{1,9}\| (?:Row \d+(?: \(hidden\))?: \||## Sheet \d+: |Columns: \|)/m;
+/**
+ * A numbered row or column line of a workbook's text: how the tools showed a workbook until 0.99.15.
+ * A sheet heading alone is not asked for: a Markdown file may hold "## Sheet 1: Inputs".
+ */
+const NUMBERED_WORKBOOK_LINE = /^\s*\d{1,9}\| (?:Row \d+(?: \(hidden\))?: \||Columns: \|)/m;
 /** A sheet in an overview's outline as 0.99.15 wrote it, with its line: "L12 Sheet 2: Sales". This version writes "Sheet 2: Sales". */
 const OLD_OUTLINE_SHEET = /^L\d+ Sheet \d+: /;
 
@@ -180,7 +183,7 @@ function strings(value: unknown, out: string[] = []): string[] {
  * Whether a stored result shows a workbook as the tools showed it until 0.99.15, which this version
  * shows otherwise. Such a result is replaced by a stand-in, whatever its size, so that no request
  * shows a workbook both ways. It holds one of three things:
- * - a numbered workbook line ("12| Row 7: | East | 5 |", "3| ## Sheet 1: Sales", "4| Columns: | A |")
+ * - a numbered row or column line of a workbook ("12| Row 7: | East | 5 |", "4| Columns: | A |")
  *   in a string that is no note: a read, the passages of a keyword search, the lines around a
  *   match, the first and last lines of an overview;
  * - in a workbook's overview (`format` "xlsx"), an outline entry with its line ("L12 Sheet 2: Sales");
@@ -189,10 +192,11 @@ function strings(value: unknown, out: string[] = []): string[] {
  *   0.99.15 gave none, so the result itself tells the two apart, and a CSV file's table is no sheet.
  * Nothing is asked of the file's name: stored rounds carry no format, and a workbook's name need not
  * end in ".xlsx". Errors, stand-ins, whole-file reads and page views are left as they are, and so is
- * every result this version writes for a workbook, whose rows have no "N|". A numbered read or
- * search of another file whose own lines are written as a workbook's (a Markdown heading
- * "## Sheet 1: Inputs") is taken for an old one too, and the model reads it again; an overview is
- * not, as it says its format. `laterResult` and `compactToolTurns` read it.
+ * every result this version writes for a workbook, whose rows have no "N|". Two limits: an old
+ * read that shows no row and no column line (a sheet heading alone, a piece of a long row) stays
+ * numbered; and a numbered read of another file whose own lines are written as a workbook's rows
+ * ("Row 7: | East |", say a text export of one) is taken for an old one, and the model reads it
+ * again. `laterResult` and `compactToolTurns` read it.
  */
 export function needsStandIn(result: ToolResult, call: Pick<ToolCall, "name">): boolean {
   if (result === null || typeof result !== "object" || Array.isArray(result)) return false;

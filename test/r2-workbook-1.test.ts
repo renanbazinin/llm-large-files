@@ -1,9 +1,7 @@
 // A Markdown file with a "## Sheet 1:" heading, in a chat with stored rounds. A stored result is
-// taken for a workbook's of 0.99.15 by what it holds, never by its file's name: a numbered line
-// written as a workbook's ("3| ## Sheet 1: Inputs"). So a numbered read or search of this file that
-// shows such a line is sent as a stand-in in the next question, and the model reads it again: one
-// more tool call, and no line shown without its number. Its overview says its format, and its reads
-// without such a line hold nothing of a workbook: both are sent as they were stored.
+// taken for a workbook's of 0.99.15 by what it holds, never by its file's name: a numbered row or
+// column line of a workbook ("2| Row 1: | a |"). A sheet heading alone is not one, so every result
+// of this file is sent again as it was stored, with its numbers.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
 import { laterResult } from "../src/model.js";
@@ -36,28 +34,29 @@ describe("a markdown file with a '## Sheet 1:' heading", () => {
     expect(laterResult(read, { name: "read_document", args: {} })).toBe(read);
   });
 
-  it("a numbered read or search that shows the heading is sent as a stand-in, whatever the file's name", () => {
+  it("a numbered row line makes a stand-in, whatever the file's name; a numbered heading alone does not", () => {
     for (const document of ["guide.md", "report.docx", "data.csv", "page.HTML", "Budget Q3", "plan.v2", "sales.xlsx"]) {
       const stored = { document, lines: "1-2", text: "1| ## Sheet 1: Inputs\n2| Row 1: | a |" };
       expect(laterResult(stored, { name: "read_document", args: {} })).toEqual({ document, dropped: true, lines: "1-2", note: LATER_NOTE });
     }
+    const heading = { document: "guide.md", lines: "3-4", text: "3| ## Sheet 1: Inputs\n4| Fill in the budget on this sheet." };
+    expect(laterResult(heading, { name: "read_document", args: {} })).toBe(heading);
     const search = { document: "guide.md", matches: [{ line: 4, text: "Fill in the budget on this sheet.", before: ["3| ## Sheet 1: Inputs"], after: ["5| Totals go below."] }] };
-    expect(laterResult(search, { name: "search_document", args: {} })).toEqual({ document: "guide.md", dropped: true, note: LATER_NOTE });
+    expect(laterResult(search, { name: "search_document", args: {} })).toBe(search);
   });
 
-  it("end to end: the next question gets a stand-in for the read that showed the heading, and the model reads it again with its numbers", async () => {
+  it("end to end: the next question gets the read that showed the heading as it was stored", async () => {
     const { files, doc } = await guide();
     const ids = [doc.id];
     const m1 = fakeModel([calls([{ id: "c1", name: "read_document", args: { document_id: doc.id, start_line: 1, end_line: 7 } }]), says("It has an Inputs sheet (L3).")]);
     const first = await askWithFiles({ files, model: m1, documentIds: ids, messages: [{ role: "user", text: "What is in it?" }] });
     expect(JSON.stringify(first.toolTurns)).toContain("4| Fill in the budget");
     const messages: ChatMessage[] = [{ role: "user", text: "What is in it?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And the totals?" }];
-    const m2 = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: doc.id, start_line: 3, end_line: 5 } }]), says("Below the budget (L5).")]);
+    const m2 = fakeModel([says("Below the budget (L5).")]);
     const second = await askWithFiles({ files, model: m2, documentIds: ids, messages });
     const tools = m2.requests[0]!.messages.find((m) => (m as { role: string }).role === "tools") as { answers: Array<{ result: Record<string, unknown> }> };
-    expect(tools.answers[0]!.result).toMatchObject({ document: "guide.md", dropped: true, lines: "1-7", note: LATER_NOTE });
-    // Read again, the lines have their numbers, as every read of this file has.
-    expect(JSON.stringify(m2.requests[1]!.messages)).toContain("5| Totals go below.");
+    expect(tools.answers[0]!.result.dropped).toBeUndefined();
+    expect(String(tools.answers[0]!.result.text)).toContain("3| ## Sheet 1: Inputs");
     expect(second.modelText).toBe("Below the budget (L5).");
   });
 });
