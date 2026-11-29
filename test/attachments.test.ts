@@ -2,7 +2,8 @@
 // it (`ChatTurn.attachments`) gets one text part before the user's words, `[Attached with this
 // message: "invoice.txt"]`, the name JSON-quoted. The documents' text stays where it was; the system
 // text and the other turns are byte for byte what they were, until a file is removed: then the
-// marked turn says it is no longer available (one prefix miss from that turn on).
+// marked turn says it is no longer available (one prefix miss from that turn on). A second file of
+// the same name in the question adds the document_id to the older turn's line: one miss too.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage } from "llm-large-files";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
@@ -83,5 +84,24 @@ describe("the attachments line (E17, u13)", () => {
       { role: "user", text: "Now?" },
     ];
     expect(JSON.stringify((await ask(files, [contract.id], named)).messages)).toContain(JSON.stringify('[Attached with this message: "salary.txt", no longer available]'));
+  });
+});
+
+describe("a second file of the same name (G24)", () => {
+  it("adds the first file's document_id to an older turn's line, and changes nothing else in it", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
+    const inv1 = await files.ingest({ id: "inv-1", name: "invoice.txt", bytes: utf8("Invoice 77: total 1,200 ILS.\n") });
+    const send = async (documentIds: string[], messages: ChatMessage[]) => {
+      const model = fakeModel([says("ok")]);
+      await askWithFiles({ files, model, documentIds, messages, documentPlacement: "last", [UNITS]: ALL_UNITS_ON } as AskOptions);
+      return model.requests[0]!;
+    };
+    const turn1: ChatMessage = { role: "user", text: "What is the total?", attachments: [inv1.id] };
+    const q2 = await send([inv1.id], [turn1, { role: "assistant", text: "1,200 ILS." }, { role: "user", text: "Thanks. Due date?" }]);
+    const inv2 = await files.ingest({ id: "inv-2", name: "invoice.txt", bytes: utf8("Invoice 78: total 900 ILS.\n") });
+    const q3 = await send([inv1.id, inv2.id], [turn1, { role: "assistant", text: "1,200 ILS." }, { role: "user", text: "Thanks. Due date?" }, { role: "assistant", text: "Not stated." }, { role: "user", text: "And this one?", attachments: [inv2.id] }]);
+    const firstLine = (request: typeof q2) => (request.messages[0] as { parts: Array<{ text: string }> }).parts.find((part) => part.text.startsWith("[Attached"))!.text;
+    expect(firstLine(q2)).toBe('[Attached with this message: "invoice.txt"]');
+    expect(firstLine(q3)).toBe('[Attached with this message: "invoice.txt" (document_id "inv-1")]');
   });
 });

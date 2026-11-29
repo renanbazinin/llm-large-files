@@ -126,3 +126,41 @@ describe("a negative start_row (E28)", () => {
     expect((await tools.execute("read_document", { document_id: workbook.id, start_row: -2 })).error).toMatch(/^start_row needs sheet: this workbook has 3 sheets/);
   });
 });
+
+describe("the twin pointer of a negative read pair, at the next question (G12)", () => {
+  // The twin check keys a read by the lines it reads; the pointer rule at the next question
+  // (`unpointed`) must too, or it finds no twin for a pointer whose first call was cut by the size
+  // cap, and tells the model a result was "dropped to make room" when nothing was.
+  const answerOf = (request: { messages: readonly unknown[] }, id: string) => {
+    for (const message of request.messages as Array<{ role: string; answers?: Array<{ call: { id: string }; result: Record<string, unknown> }> }>) {
+      if (message.role === "tools") for (const answer of message.answers ?? []) if (answer.call.id === id) return answer.result;
+    }
+    return undefined;
+  };
+  for (const [label, pair] of [
+    ["-50 and -50, -1", [{ start_line: -50 }, { start_line: -50, end_line: -1 }]],
+    ["-50 and 951-1000", [{ start_line: -50 }, { start_line: 951, end_line: 1_000 }]],
+    ["951-1000 twice (control)", [{ start_line: 951, end_line: 1_000 }, { start_line: 951, end_line: 1_000 }]],
+  ] as const) {
+    it(`keeps the pointer of ${label} when the first call was cut`, async () => {
+      const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000, toolResultCharacters: 2_000 } });
+      const meta = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(1_000)) });
+      const model = fakeModel([calls([
+        { id: "a", name: "read_document", args: { document_id: meta.id, ...pair[0] } },
+        { id: "b", name: "read_document", args: { document_id: meta.id, ...pair[1] } },
+      ]), says("Done."), says("Again.")]);
+      const first = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "What is at the end of the log?" }] });
+      const [a, b] = first.toolTurns[0]!.calls;
+      expect(a!.result.lines).toBe("951-965"); // cut by the size cap
+      expect(b!.result).toMatchObject({ already_shown: true });
+      expect(answerOf(model.requests[1]!, "b")).toMatchObject({ already_shown: true });
+      await askWithFiles({ files, model, documentIds: [meta.id], messages: [
+        { role: "user", text: "What is at the end of the log?" },
+        ...first.toolTurns,
+        { role: "assistant", text: first.text },
+        { role: "user", text: "And again?" },
+      ] });
+      expect(answerOf(model.requests[2]!, "b")).toMatchObject({ already_shown: true });
+    });
+  }
+});

@@ -42,6 +42,16 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
   // with the question each was made in (stored questions are told apart by their user turns).
   const shownKeys = new Set<string>();
   const shownReads = new Map<unknown, Array<{ answer: ToolAnswer; index: number; question: number }>>();
+  // The line count of each document the reads show, so that a read that counts from the end is keyed
+  // by the lines it reads, as the twin check of askWithFiles keys it (E26): a twin pointer of "-50"
+  // and "-50, -1" keeps the result it points to. A read that does not count from the end has the key it had.
+  const totals = new Map<unknown, number>();
+  for (const message of messages) {
+    if (!isRound(message)) continue;
+    for (const answer of message.answers) {
+      if (answer.call.name === TOOL_NAMES.read && typeof answer.result?.total_lines === "number" && !totals.has(answer.call.args.document_id)) totals.set(answer.call.args.document_id, answer.result.total_lines);
+    }
+  }
   let question = 0;
   messages.forEach((message, index) => {
     if (!isRound(message)) {
@@ -53,7 +63,7 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
     const inRound = new Map<string, ToolAnswer>();
     const answers: ToolAnswer[] = [];
     for (const answer of message.answers) {
-      const key = toolCallKey(answer.call.name, answer.call.args);
+      const key = toolCallKey(answer.call.name, answer.call.args, answer.call.name === TOOL_NAMES.read ? totals.get(answer.call.args.document_id) : undefined);
       let now = answer;
       if (answer.result.already_shown === true) {
         const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
@@ -339,6 +349,13 @@ function sheetsOf(sources: AssistantTurnRecord["sources"], given: AssistantTurnO
 }
 
 
+/** A name for no document: the hider then never takes a citation that names no file as the one known file's. */
+const NO_FILE = "\u0000";
+
+/** Whether a stored source is of a workbook: a row, cell or sheet locator, or a workbook's name. */
+const inWorkbook = (source: Partial<CitedSource>): boolean => /\.xls[xm]?$/i.test(source.name ?? "")
+  || (Array.isArray(source.locators) && source.locators.some((locator) => locator.kind === "row" || locator.kind === "cell" || locator.kind === "sheet"));
+
 /** A source's place as a workbook row (a row locator with its sheet's name), or undefined. */
 const workbookRow = (locator: SourceLocator): { sheet: string; rows: string } | undefined => (locator.kind === "row" && typeof locator.sheet === "string" && locator.sheet
   ? { sheet: locator.sheet, rows: locator.toRow !== undefined && locator.toRow !== locator.row ? `Rows ${locator.row}-${locator.toRow}` : `Row ${locator.row}` }
@@ -372,7 +389,8 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
   // With no file named, the one stored source of those lines when only one file has one: the
   // answer's tracker decided the file (by what the files hold), and the key says which.
   const sourceOf = (id: string | undefined, number: { from: number; to: number; form: "line" | "row" }) => {
-    const fits = (source: Partial<CitedSource> | undefined) => source !== undefined && (source.form ?? "line") === number.form;
+    // Outside a workbook a row form names text lines ("שורה 1" is "L1"): the form is told apart in workbooks only.
+    const fits = (source: Partial<CitedSource> | undefined) => source !== undefined && ((source.form ?? "line") === number.form || !inWorkbook(source));
     if (id !== undefined) {
       const source = byKey.get(`${id}:${number.from}-${number.to}`);
       return fits(source) ? source : undefined;
@@ -390,7 +408,11 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
     });
     return words.every((word) => word !== undefined) ? words.join(", ") : undefined;
   };
-  const hider = new CitationHider(Object.fromEntries(names), [], { wholeAnswer: false, sheets: sheetsOf(sources, givenSheets), describe });
+  // With no sources, a citation that names no file is not given to the one file whose name is
+  // known (E14 does not guess): a name no text holds keeps the hider from taking it as the question's one document.
+  const hiderNames = Object.fromEntries(names);
+  if (!sources && names.size === 1) hiderNames[NO_FILE] = "";
+  const hider = new CitationHider(hiderNames, [], { wholeAnswer: false, sheets: sheetsOf(sources, givenSheets), describe });
   // What the question's tools showed, as askWithFiles gave it to its hider: a citation form written
   // there is a word of the file. A whole-file read's notes hold the model's own citations: left out.
   for (const turn of record.toolTurns ?? []) for (const call of turn.calls ?? []) if (call.name !== TOOL_NAMES.analyze) hider.addToolResult(call.result);
@@ -402,18 +424,33 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
   for (const entry of hider.entries()) {
     if (entry.kind === "kept" || entry.numbers.length === 0) continue;
     const id = entry.documentId;
+    // Every document the citation names ("(memo.txt L3; salary.txt L1)" names two; a name two files
+    // share names both). A file it names is removed when no document of that name in it is live:
+    // with a live file of the same name, which one it meant is not guessed.
+    const ids = entry.ids && entry.ids.length > 0 ? [...new Set(entry.ids)] : id !== undefined ? [id] : [];
+    const byName = new Map<string, boolean>();
+    for (const one of ids) byName.set(names.get(one) ?? one, (byName.get(names.get(one) ?? one) ?? false) || live.has(one));
+    const namesRemoved = [...byName.values()].some((isLive) => !isLive);
     if (!sources) {
       // E14: only the citations of removed files whose name is known go.
-      if (id !== undefined && !live.has(id) && names.has(id)) takeOut(entry);
+      if (namesRemoved && ids.some((one) => !live.has(one) && names.has(one))) takeOut(entry);
       continue;
     }
     // The page showed it as written: a word of a file, not a citation, when it was answered.
     if (shown !== undefined && shown.includes(entry.text)) continue;
-    const found = id === undefined || live.has(id) ? entry.numbers.map((number) => sourceOf(id, number)) : [];
-    const file = found[0]?.documentId;
-    if (found.length > 0 && file !== undefined && live.has(file) && found.every((source) => source !== undefined && source.documentId === file && resolved(source))) {
-      // A citation that named no file keeps its form: the current one would name it.
-      const form = rewriteRows && id !== undefined ? rowsForm(found[0]!.name ?? names.get(id) ?? "", found.flatMap((source) => source!.locators ?? [])) : undefined;
+    // Each number by the stored sources of the live files the citation names (by its own file, in a
+    // citation of two), or, when it names none, by the one file that has a source of those lines.
+    const found = namesRemoved ? [] : entry.numbers.map((number) => (ids.length === 0
+      ? [sourceOf(undefined, number)].filter((source) => source !== undefined)
+      : ids.filter((one) => live.has(one)).flatMap((one) => [sourceOf(one, number)].filter((source) => source !== undefined))));
+    const files = new Set(found.flat().map((source) => source.documentId));
+    if (found.length > 0 && found.every((list) => list.length > 0 && list.every((source) => typeof source.documentId === "string" && live.has(source.documentId) && resolved(source)))
+      && (ids.length > 0 || files.size === 1)) {
+      // A citation that named no file keeps its form: the current one would name it. So does one of two files.
+      const file = found[0]![0]!;
+      const form = rewriteRows && id !== undefined && files.size === 1 && found.every((list) => list.length === 1)
+        ? rowsForm(file.name ?? names.get(file.documentId!) ?? "", found.flatMap((list) => list[0]!.locators ?? []))
+        : undefined;
       if (form !== undefined && form !== entry.text) edits.push({ span: entry.span, text: form, separator: false });
       continue;
     }

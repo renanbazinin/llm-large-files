@@ -180,3 +180,53 @@ describe("on records askWithFiles stored", () => {
     expect(second.sources?.[0]).toMatchObject({ key: "budget-1:7-7", form: "row", locators: [{ kind: "row", sheet: "Budget", row: 7 }] });
   });
 });
+
+describe("a citation that names two files (G20)", () => {
+  const modelText = "Pay and leave are set (memo.txt L3; salary.txt L1).";
+  it("stays when both files are live and each number resolves on its own file (E13)", () => {
+    const record = { modelText, usedDocumentIds: ["m-1", "s-1"], sources: [source("m-1", "memo.txt", 3, 3), source("s-1", "salary.txt", 1, 1)], anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22)] };
+    expect(assistantTurnOf(record, ["m-1", "s-1"], "keep")!.text).toBe(modelText);
+  });
+  it("goes when the second file is removed, with sources (E13)", () => {
+    const record = { modelText, usedDocumentIds: ["m-1", "s-1"], sources: [source("m-1", "memo.txt", 3, 3), source("m-1", "memo.txt", 1, 1), source("s-1", "salary.txt", 1, 1, { removed: true } as Partial<CitedSource>)], anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22)] };
+    expect(assistantTurnOf(record, ["m-1"], "keep")!.text).toBe("Pay and leave are set.");
+  });
+  it("goes when the second file is removed and there are no sources (E14)", () => {
+    const text = assistantTurnOf({ modelText, usedDocumentIds: ["m-1"] }, ["m-1"], "keep", { names: { "m-1": "memo.txt", "s-1": "salary.txt" } })!.text;
+    expect(text).toBe("Pay and leave are set.");
+  });
+});
+
+describe("E14 does not guess the file of a citation (G21)", () => {
+  it("a name that a live file shares: the citation stays, whatever the order of the names", () => {
+    const record = { modelText: "Old salary 31,000 (salary.txt L1)." };
+    const a = assistantTurnOf(record, ["s-2"], "keep", { names: { "s-1": "salary.txt", "s-2": "salary.txt" } })!.text;
+    const b = assistantTurnOf(record, ["s-2"], "keep", { names: { "s-2": "salary.txt", "s-1": "salary.txt" } })!.text;
+    expect(a).toBe(record.modelText);
+    expect(b).toBe(record.modelText);
+  });
+  it("a citation by the removed file's ID still goes", () => {
+    const text = assistantTurnOf({ modelText: "Old salary 31,000 (salary-1 L1)." }, ["salary-2"], "keep", { names: { "salary-1": "salary.txt", "salary-2": "salary.txt" } })!.text;
+    expect(text).toBe("Old salary 31,000.");
+  });
+  it("a bare (L3) is not pinned to the one removed name", () => {
+    expect(assistantTurnOf({ modelText: "Leave is 12 days (L3)." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Leave is 12 days (L3).");
+  });
+  it("a citation that names the one removed file still goes", () => {
+    expect(assistantTurnOf({ modelText: "Old salary 31,000 (salary.txt L1)." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Old salary 31,000.");
+  });
+});
+
+describe("a resolved citation written in a second form (G25)", () => {
+  const pay = source("pay-1", "משכורות.txt", 1, 1);
+  it("keeps 'שורה 1' after 'L1' of the same line of a text file", () => {
+    const modelText = "השכר 31,000 (משכורות.txt L1), וכך גם הבונוס (משכורות.txt שורה 1).";
+    const record = { modelText, text: "השכר 31,000, וכך גם הבונוס.", usedDocumentIds: ["pay-1"], sources: [pay], anchors: [anchor(["pay-1:1-1"], "resolved", 10), anchor(["pay-1:1-1"], "resolved", 40)] };
+    expect(assistantTurnOf(record, ["pay-1"], "keep")!.text).toBe(modelText);
+  });
+  it("keeps the same in L form both times (control)", () => {
+    const modelText = "השכר 31,000 (משכורות.txt L1), וכך גם הבונוס (משכורות.txt L1).";
+    const record = { modelText, text: "x", usedDocumentIds: ["pay-1"], sources: [pay], anchors: [anchor(["pay-1:1-1"], "resolved", 10), anchor(["pay-1:1-1"], "resolved", 40)] };
+    expect(assistantTurnOf(record, ["pay-1"], "keep")!.text).toBe(modelText);
+  });
+});
