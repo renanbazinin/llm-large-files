@@ -1202,8 +1202,9 @@ GEMINI_API_KEY=… npm run eval:live -- --k 3
   "prompt changed: re-record", with the case, the request and the first field that differs (the
   method, the URL, or a field of the body). A fact that held when recorded must hold again. A case
   that asks for a whole-file read must have made one when it was recorded, so its part, merge and
-  final requests are in its cassette and a change to those prompts fails too. The cassettes are
-  recordings of 0.99.15: the replay returns to CI when they are recorded again with this build.
+  final requests are in its cassette and a change to those prompts fails too. CI runs it on every
+  pull request, before the fingerprint: the cassettes are recordings of the build (they were
+  recorded again for 0.99.17).
 - **Recheck** is a replay that writes each case's facts, checked on its recorded answer, to the
   cassette. Run it after you change a fact and no request: a replay whose facts changed since the
   recording fails with "facts changed" until you do. Since 0.99.13 a replay or a recheck also

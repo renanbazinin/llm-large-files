@@ -71,8 +71,9 @@ other versions of the optional peer `unpdf` (its rows of unpdf 2 with `@napi-rs/
 that real pages are drawn), `package` (Node 22.12.0, the newest 22, and 26) runs
 `scripts/check-tarball.mjs` on the packed tarball, `coverage` (Node 24) runs `npm run coverage`,
 which fails the job when a test fails or a total is under its threshold, `evals-replay` (Node 24)
-runs `npm run eval:fingerprint`, and `perf` (Node 22) runs `npm run perf` alone on its runner: a bar
-that no run of three met fails it. Files use LF line endings (`.gitattributes`).
+runs `npm run eval:replay` and `npm run eval:fingerprint`, and `perf` (Node 22) runs `npm run perf`
+alone on its runner: a bar that no run of three met fails it. Files use LF line endings
+(`.gitattributes`).
 
 ## Rules the code keeps
 
@@ -271,15 +272,16 @@ requests than those they were recorded for.
 with "prompt changed: re-record", naming the case, the request and the first field that differs,
 and checks that a fact an answer held when it was recorded holds again. The whole-file prompts are
 covered by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails
-when such a case's recording holds no whole read. The cassettes are recordings of 0.99.15, whose
-requests this build no longer sends, so it fails today and is not in CI: it returns to CI when the
-cassettes are recorded again with this build. Recording them:
+when such a case's recording holds no whole read. CI runs it on every pull request too
+(`evals-replay`), before the fingerprint. The cassettes are recordings of this build: they were
+recorded again for 0.99.17, 59 cases on each model, after 0.99.16 and 0.99.17 changed the requests
+of the recordings of 0.99.15. A change that moves a request on purpose records them again:
 
 - Record with `npm run eval:record`, with a Gemini API key in `GEMINI_API_KEY`: every case, on
-  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 2 million input tokens. `--cases id,id`
-  records only those. Load the key into the environment without printing it, and never write it to
-  a file: a cassette redacts the key header and the `key` parameter, and a test fails when a file
-  under `evals/` holds a Google API key.
+  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 6.6 million input tokens (0.99.17's
+  recording; 44% of them were cached). `--cases id,id` records only those. Load the key into the
+  environment without printing it, and never write it to a file: a cassette redacts the key header
+  and the `key` parameter, and a test fails when a file under `evals/` holds a Google API key.
 - Review the diff: each request file keeps the outline of the request's fields, so the diff shows
   which ones changed, and `case.json` whether each fact held. A fact that held before and fails now
   is a finding of the change: say so in the pull request.
@@ -300,18 +302,22 @@ the eval, kept until a fix makes the answer pass, and the report lists it under 
 model". Record and live do not fail such a case on that model for a missed pass^k; a fact lost
 against the baseline still fails it. Replay and recheck fail the other way: when a listed model's
 recorded answer passes every fact, the entry is stale ("known to fail, and passes"), and is taken
-out. `failsOn090` stays as it was: why a case fails on 0.9.0, for every model.
+out. `failsOn090` stays as it was: why a case fails on 0.9.0, for every model. On the recordings
+of 0.99.17 three cases have entries: `cleaning-sanctions` (Flash-Lite), and `chat-five-questions`
+and `chat-five-questions-history` (both models). Each failed three recordings and most runs of
+the live A/B of 2026-11-29.
 
 **The `rows` fact.** `{ rows: { document, valid } }` checks that every sheet row an answer names
 ("Row 32", "שורה 55, 108, 161", "שורות 5, 7 ו-9", a range by its two ends) is one of `valid`, the
 Excel rows of the answer in that workbook, so a right number told with a wrong row fails. Line
 citations (L55) are not rows, and an answer that names no row passes. When a wrong row is the text
 line of a right one, the detail says so ("row 55 is text line 55, Excel row 53"): the model counted
-lines, not Excel rows. Five cases have it (`sales-east`, `sales-east-searched`, `sales-hebrew`,
-`budget-units`, `budget-which-row`), and it fails exactly 2 recorded answers, both in `failsOn`:
-Flash on `sales-hebrew` and Flash-Lite on `budget-units`. `test/evals-rows-fact.test.ts` checks that
-the recorded failures and the `failsOn` entries are the same list. `npm run eval:recheck` needs no
-key.
+lines, not Excel rows. Six cases have it (`sales-east`, `sales-east-searched`, `sales-hebrew`,
+`budget-units`, `budget-which-row`, and 0.99.17's `budget-chat-rows`), and it fails no answer of
+the recordings of 0.99.17, in the text shown or in what the model wrote (on those of 0.99.15 it
+failed what Flash-Lite wrote on `budget-units` and `budget-which-row`, both then in `failsOn`).
+`test/evals-rows-fact.test.ts` checks that the recorded failures and the `failsOn` entries of
+these cases are the same list. `npm run eval:recheck` needs no key.
 
 **What the facts read (since 0.99.16).** Facts are checked on the text the user sees
 (`citationMarkers: "remove"`): `case.json`'s `answer` is that text, and `modelText` the model's own
@@ -341,9 +347,10 @@ when a case errors; cases over +3% are listed to explain, and recorded calls tha
 error are listed. Output in `evals/results/size.json` and `size.md` (not committed). The baseline
 of record and live is `evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by
 `evals/merge-results.mjs` (its 6 tables cases have 1 run each). A case marked `awaitsRecording`
-(`orders-row-searched`, and 0.99.17's `log-tight-window`, `chat-five-questions`,
-`chat-five-questions-history` and `budget-chat-rows`) is skipped by replay, recheck, size and
-fingerprint until it is recorded.
+is skipped by replay, recheck, size and fingerprint until it is recorded. None is marked now:
+`orders-row-searched`, and 0.99.17's `log-tight-window`, `chat-five-questions`,
+`chat-five-questions-history` and `budget-chat-rows`, were first recorded with the cassettes of
+0.99.17, and the baseline has no run of them.
 
 **History the guide's way (0.99.17).** A case with `history` asks every question with that policy
 (`chat-five-questions-history` against `chat-five-questions`: decision 2's A/B). A case with
@@ -354,7 +361,8 @@ does that for every case, to name the cassettes it changes; the runs then say `g
 true`, and so does the case.json of a recording made with it, whose replay then builds the history
 the guide's way without the flag.
 
-The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
+The cassettes stay small (the folder is under 5 MB, which a test checks; the recordings of 0.99.17
+take 4.2 MB of it): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add
 no real document. A new case goes in `evals/cases.ts`, with facts worked out in
 `evals/fixtures.ts` from the numbers the file is built with, and is recorded with `--cases`.

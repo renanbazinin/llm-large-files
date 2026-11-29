@@ -660,8 +660,10 @@ describe("the workflows of the evals and of a release", () => {
   it("replays the evals in CI on every pull request, with no secret", () => {
     const job = jobsOf(workflow("ci.yml"))["evals-replay"];
     expect(job, "an evals-replay job in ci.yml").toBeDefined();
-    // The lenient replay: the strict one (npm run eval:replay) returns with cassettes recorded on this build.
-    expect(code(job!)).toContain("npm run eval:fingerprint");
+    // Two steps, in this order: the strict replay of the cassettes, which are recordings of this
+    // build, then the fingerprint of the same recordings replayed leniently.
+    const steps = code(job!).split("\n").map((line) => line.trim()).filter((line) => line.startsWith("- run: npm run eval:"));
+    expect(steps).toEqual(["- run: npm run eval:replay", "- run: npm run eval:fingerprint"]);
     expect(code(job!)).not.toContain("secrets.");
     const scripts = (JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string>; files: string[] });
     expect(Object.keys(scripts.scripts)).toEqual(expect.arrayContaining(["eval:record", "eval:replay", "eval:live"]));
