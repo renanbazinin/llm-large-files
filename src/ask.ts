@@ -813,8 +813,8 @@ function cutToTokens(result: ToolResult, tokens: number): ToolResult {
  * `alreadyShown`, but never a pointer to a result that `onToolResult` replaced (`redacted: true`):
  * it does not hold what the call would return.
  */
-function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
+function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored: boolean, units: Units): ToolResult | undefined {
+  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored, units);
 }
 /** Bytes a character of a tool result may take in the request. */
 const BYTES_PER_CHARACTER = 3;
@@ -1913,12 +1913,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const inRound = new Map<string, ToolAnswer>();
       const answers: ToolAnswer[] = [];
       for (const answer of message.answers) {
-        const key = toolCallKey(answer.call.name, answer.call.args);
+        const key = toolCallKey(answer.call.name, answer.call.args, units);
         let now = answer;
         if (answer.result.already_shown === true) {
           const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
             || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-              .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
+              .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question, units) !== undefined)));
           if (!held) {
             touched = true;
             now = {
@@ -1930,7 +1930,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
               },
             };
           }
-        } else if (key !== undefined && pointerTo(answer.call, answer) !== undefined) {
+        } else if (key !== undefined && pointerTo(answer.call, answer, false, units) !== undefined) {
           // A result in full: what a later pointer may point to.
           if (answer.call.name === TOOL_NAMES.read) {
             const reads = shownReads.get(answer.call.args.document_id) ?? [];
@@ -2301,7 +2301,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!isRound(message)) continue;
         // The rounds before `asked` are those of earlier questions, which an older version may have written.
         for (const answer of message.answers) {
-          const pointer = pointerTo(call, answer, at < asked);
+          const pointer = pointerTo(call, answer, at < asked, units);
           if (pointer) return pointer;
         }
       }
@@ -2395,7 +2395,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!tools.has(call.name)) return { call, label, refusal: unknownTool(call.name, declarations.map((declaration) => declaration.name)) };
         // A look at pages returns a file and a few words: the file has its own room, worked out when it runs.
         if (call.name === TOOL_NAMES.view) return { call, label };
-        const key = toolCallKey(call.name, call.args);
+        const key = toolCallKey(call.name, call.args, units);
         if (key !== undefined && canPoint) {
           const twin = seen.get(key);
           if (twin !== undefined) return { call, label, twinOf: twin, pointer: { already_shown: true, note: `Not run: call ${twin + 1} of this turn is the same call, and its result is next to this one. Use it.` } };

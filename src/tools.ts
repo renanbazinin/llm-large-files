@@ -166,14 +166,32 @@ const AGGREGATE_FOR_WORKBOOKS: ToolDeclaration = { ...DECLARATIONS.aggregate, de
 const DECLARATION_ORDER = ["search", "read", "overview", "aggregate", "analyze", "view"] as const satisfies ReadonlyArray<keyof typeof TOOL_NAMES>;
 
 /**
+ * A declaration as a question with a workbook among its documents declares it: aggregate_table's
+ * last sentence (u1, D14), and read_document with a sheet and rows (u2, decision 59). Any other
+ * declaration, or any question without a workbook, as it is.
+ */
+function forWorkbooks(declaration: ToolDeclaration, workbooks: boolean, units: Units): ToolDeclaration {
+  if (workbooks && units.u1 && declaration === DECLARATIONS.aggregate) return AGGREGATE_FOR_WORKBOOKS;
+  if (workbooks && units.u2 && declaration === READ_DECLARATION) return READ_ROWS_DECLARATION;
+  return declaration;
+}
+
+/**
  * The declarations of the tools `names`, in the order a tool set declares them (search, read,
  * overview, aggregate, analyze, view), whatever the order of `names`: those `files.tools(…,
- * { declare: names })` gives. For planning the size of a request before the tools are made. A name
- * that is not a tool's is left out. New in 0.10.0.
+ * { declare: names })` gives, byte for byte, when `options.workbooks` says whether a workbook is
+ * among the documents (since 0.99.16, a workbook adds read_document's sheet and rows and changes
+ * aggregate_table's last sentence). For planning the size of a request before the tools are made. A
+ * name that is not a tool's is left out. New in 0.10.0.
  */
-export function declarationsFor(names: readonly ToolName[]): ToolDeclaration[] {
+export function declarationsFor(names: readonly ToolName[], options: { workbooks?: boolean } = {}): ToolDeclaration[] {
+  return declarationsOf(names, options.workbooks === true, ALL_UNITS_ON);
+}
+
+/** `declarationsFor` with the question's units. */
+function declarationsOf(names: readonly ToolName[], workbooks: boolean, units: Units): ToolDeclaration[] {
   const wanted = new Set<string>(names);
-  return DECLARATION_ORDER.filter((key) => wanted.has(TOOL_NAMES[key])).map((key) => DECLARATIONS[key]);
+  return DECLARATION_ORDER.filter((key) => wanted.has(TOOL_NAMES[key])).map((key) => forWorkbooks(DECLARATIONS[key], workbooks, units));
 }
 
 /** Says so when a tool that returns files is run through `execute`, which has nowhere to put them. */
@@ -475,8 +493,10 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
  * A call's arguments as its tool reads them, with the defaults filled in: two calls with the same
  * key get the same result from a file that has not changed. Undefined for a tool whose calls are
  * not compared (a whole-file read has a count of its own; a look at pages returns a file).
+ * `units` are the question's (every unit on when not given): with u2 off, read_document takes no
+ * sheet or rows, and a read's key is that of 0.99.15 whatever the call carries.
  */
-export function toolCallKey(name: string, args: Record<string, unknown>): string | undefined {
+export function toolCallKey(name: string, args: Record<string, unknown>, units: Units = ALL_UNITS_ON): string | undefined {
   const id = typeof args.document_id === "string" && args.document_id ? args.document_id : undefined;
   if (!id) return undefined;
   if (name === TOOL_NAMES.search) {
@@ -500,8 +520,9 @@ export function toolCallKey(name: string, args: Record<string, unknown>): string
       ? [name, id, args.query, mode, integer(args.max_results, 5, 1, 10), ...scope]
       : [name, id, args.query, mode, groupBy ? integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS) : integer(args.max_results, DEFAULT_GREP_RESULTS, 1, MAX_GREP_RESULTS), groupBy ? 0 : integer(args.context_lines, 0, 0, 5), caseSensitive, ...scope]);
   }
-  // A read by sheet and rows (u2, since 0.99.16) is keyed by them too.
-  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args), ...(readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
+  // A read by sheet and rows (u2, since 0.99.16) is keyed by them too. With u2 off they are not read
+  // (readDocument ignores them), so they are not keyed either.
+  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args), ...(units.u2 && readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
   if (name === TOOL_NAMES.aggregate) {
     try {
       return JSON.stringify([name, id, aggregateRequest(args)]);
@@ -520,9 +541,11 @@ export function toolCallKey(name: string, args: Record<string, unknown>): string
  * is run, and may get more. A read of lines inside a read that is shown in full is pointed to.
  * `stored` is true for a result in the tool rounds of an earlier question, which an older version
  * may have written: 0.5.0 cut the text of a read of one long line without saying so (no
- * `text_cut`), so a read of one line from there is not taken as shown in full.
+ * `text_cut`), so a read of one line from there is not taken as shown in full. `units` are the
+ * question's (every unit on when not given): with u2 off, a sheet or rows the call carries are not
+ * read, as readDocument does not read them.
  */
-export function alreadyShown(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
+export function alreadyShown(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false, units: Units = ALL_UNITS_ON): ToolResult | undefined {
   const { result } = earlier;
   if (earlier.call.name !== call.name || earlier.call.args.document_id !== call.args.document_id) return undefined;
   if (result.dropped === true || result.already_shown === true || typeof result.error === "string" || result.truncated === true) return undefined;
@@ -541,7 +564,7 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
     && result.matches.length < result.total_matching_lines && typeof result.note !== "string") return undefined;
   const document = typeof result.document === "string" ? { document: result.document } : {};
   // A read by sheet and rows (since 0.99.16) does not know its lines before it runs: only the same call is pointed to.
-  if (call.name === TOOL_NAMES.read && !readsRows(call.args)) {
+  if (call.name === TOOL_NAMES.read && !(units.u2 && readsRows(call.args))) {
     const shown = typeof result.lines === "string" ? /^(\d+)-(\d+)$/.exec(result.lines) : null;
     const total = result.total_lines;
     if (!shown || typeof total !== "number") return undefined;
@@ -560,8 +583,8 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
       note: `Not run: lines ${from}-${to} are already shown above in full, in the result that has lines ${first}-${last} of this file, and the file has not changed. Use them. To see more, read other lines.`,
     };
   }
-  const key = toolCallKey(call.name, call.args);
-  if (key === undefined || key !== toolCallKey(earlier.call.name, earlier.call.args)) return undefined;
+  const key = toolCallKey(call.name, call.args, units);
+  if (key === undefined || key !== toolCallKey(earlier.call.name, earlier.call.args, units)) return undefined;
   return {
     ...document,
     already_shown: true,
@@ -793,18 +816,13 @@ export function createDocumentTools(options: {
   const declared = options.declare ? new Set<string>(options.declare) : undefined;
   // The text tools are left out only when there are pages to look at and no document to search.
   const textTools = allowed.size > 0 || viewable.size === 0;
-  const declaredTools = options.declare ? declarationsFor(options.declare) : [
-    ...(textTools ? [DECLARATIONS.search, DECLARATIONS.read, DECLARATIONS.overview, ...(options.tables ? [DECLARATIONS.aggregate] : []), ...(options.generate && options.wholeReads !== false ? [DECLARATIONS.analyze] : [])] : []),
-    ...(viewable.size > 0 ? [DECLARATIONS.view] : []),
-  ];
   // A workbook in the question: aggregate_table's last sentence (u1, D14), and read_document takes
   // a sheet and rows (u2, decision 59).
   const workbooks = options.workbooks === true;
-  const declarations = declaredTools.map((declaration) => {
-    if (workbooks && units.u1 && declaration === DECLARATIONS.aggregate) return AGGREGATE_FOR_WORKBOOKS;
-    if (workbooks && units.u2 && declaration === READ_DECLARATION) return READ_ROWS_DECLARATION;
-    return declaration;
-  });
+  const declarations = options.declare ? declarationsOf(options.declare, workbooks, units) : [
+    ...(textTools ? [DECLARATIONS.search, DECLARATIONS.read, DECLARATIONS.overview, ...(options.tables ? [DECLARATIONS.aggregate] : []), ...(options.generate && options.wholeReads !== false ? [DECLARATIONS.analyze] : [])] : []),
+    ...(viewable.size > 0 ? [DECLARATIONS.view] : []),
+  ].map((declaration) => forWorkbooks(declaration, workbooks, units));
   const known = new Set(declarations.map((declaration) => declaration.name));
   // With `declare`, the tool set answers the tools it declares and no other: a call of one it does
   // not declare (a whole-file read, many requests) is not run.

@@ -100,7 +100,7 @@ Through `files.tools(documents, options)` (a loop of your own, see [`ToolSet`](#
   of each page in place of one PDF ([Pages as images](#pages-as-images)).
 - `options.declare` (new in 0.10.0) declares exactly the tools it names, in place of the rules
   above, always in the order search, read, overview, aggregate, analyze, view, whatever the order
-  of the list: what [declarationsFor(names)](#declarationsfornames) gives. `askWithFiles` uses it
+  of the list: what [declarationsFor(names, { workbooks })](#declarationsfornames) gives. `askWithFiles` uses it
   when tables are sent whole, to declare exactly the tools of the question: for
   those tables search, read and aggregate, not overview or a whole-file read. A list of your own may
   name a tool that has nothing to work on: each call of it then answers with the reason,
@@ -1870,12 +1870,16 @@ Compare a `ToolCall.name` with these rather than with string literals. See
 
 ### declarationsFor(names)
 
-`declarationsFor(names: readonly ToolName[]): ToolDeclaration[]`
+`declarationsFor(names: readonly ToolName[], options?: { workbooks?: boolean }): ToolDeclaration[]`
 
 The [declarations](#tooldeclaration) of the tools `names`, in the order a tool set declares them
 (search, read, overview, aggregate, analyze, view), whatever the order of `names`: the declarations
-of `files.tools(documents, { declare: names })`, byte for byte. A name that is not a tool's is left
-out. Use it to plan the size of a request before the tools are made. New in 0.10.0.
+of `files.tools(documents, { declare: names })`, byte for byte, when `options.workbooks` is true
+exactly when a workbook (xlsx) is among `documents`. A workbook adds `read_document`'s `sheet`,
+`start_row` and `end_row` and changes `aggregate_table`'s last sentence (0.99.16); without
+`workbooks`, the declarations of a question with no workbook. A name that is not a tool's is left
+out. Use it to plan the size of a request before the tools are made. New in 0.10.0; `options` new
+in 0.99.16.
 
 ```ts
 import { declarationsFor } from "llm-large-files";
