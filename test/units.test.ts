@@ -127,7 +127,7 @@ async function bytesOf(units: Units | undefined): Promise<{ requests: string; pa
 const OF_09915 = JSON.parse(readFileSync(new URL("./fixtures/units-off-0.99.15.json", import.meta.url), "utf8")) as { requests: unknown[]; parts: unknown[] };
 
 describe("a question with every unit off", () => {
-  it("sends the bytes of 0.99.15; with the units on (the default) it sends others", async () => {
+  it("sends the bytes of 0.99.15; with the units on (the default) it sends others: the workbook goes without \"N|\" (u2)", async () => {
     const on = await bytesOf(ALL_UNITS_ON);
     const off = await bytesOf(ALL_UNITS_OFF);
     const given = await bytesOf(undefined);
@@ -139,6 +139,10 @@ describe("a question with every unit off", () => {
     expect(off.requests).toBe(JSON.stringify(OF_09915.requests));
     expect(off.parts.map((part) => JSON.parse(part))).toEqual(OF_09915.parts);
     expect(on.requests).not.toBe(off.requests);
+    // u2 (0.99.16): the workbook sent whole has its rows without "N|"; with every unit off, as in 0.99.15.
+    expect(off.requests).toContain("1| ## Sheet 1: Data");
+    expect(on.requests).not.toContain("1| ## Sheet 1: Data");
+    expect(on.requests).toContain("\\n## Sheet 1: Data\\n");
     expect(given.requests).toBe(on.requests);
     // The units reach the library's prepare and tools as the symbol option: every unit on when not given.
     expect(off.prepare).toEqual([ALL_UNITS_OFF]);

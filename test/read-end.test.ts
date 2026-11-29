@@ -3,9 +3,11 @@
 // last row of a hidden sheet, with no error. It is now refused, as search_document refuses a
 // from_line past the end, and a workbook's error says which line holds the row asked for and each
 // sheet's rows and lines. Those name the sheets: events, steps and SSE get only the first sentence
-// (principle 9, as aggregate_table's column errors).
+// (principle 9, as aggregate_table's column errors). These are the words with u2 off, those of
+// 0.99.15; with u2 on (0.99.16), the error names rows only: test/read-rows.test.ts.
 import { describe, expect, it } from "vitest";
-import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent, type ModelRequest } from "llm-large-files";
+import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type ModelRequest, type ToolOptions } from "llm-large-files";
+import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { writeSseEvents } from "llm-large-files/node";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 import { fakeResponse } from "./privacy-fixtures.js";
@@ -25,6 +27,9 @@ function book(sheets: Sheet[]): Promise<Uint8Array> {
   });
 }
 
+/** Every unit off: the requests and results of 0.99.15. */
+const OFF = { [UNITS]: ALL_UNITS_OFF };
+
 const SPARSE: Sheet["rows"] = [[1, ["מלאי מחסן"]], [3, ["מק\"ט", "תיאור", "כמות"]], [10, ["A-17", "ברגים", 400]], [57, ["B-2", "דיבלים", 1200]], [58, ["", "", ""]], [400, ["C-9", "מסמרים", 75]], [1048, ["D-1", "אומים", 9]]];
 const LOG = Array.from({ length: 50 }, (_, i) => `line ${i + 1}`).join("\n");
 
@@ -32,7 +37,7 @@ async function library() {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
   const workbook = await files.ingest({ id: "f4-sparse", name: "מלאי.xlsx", bytes: await book([{ name: "מלאי", rows: SPARSE }, { name: "ישן", hidden: true, rows: [[1, ["legacy"]], [8, ["x", 1]]] }]) });
   const log = await files.ingest({ id: "log-1", name: "app.log", bytes: utf8(LOG) });
-  return { files, workbook, log, tools: files.tools([workbook, log]) };
+  return { files, workbook, log, tools: files.tools([workbook, log], OFF as ToolOptions) };
 }
 
 describe("read_document past the end of the file", () => {
@@ -57,7 +62,7 @@ describe("read_document past the end of the file", () => {
   it("names a row in every sheet that has it", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "two.xlsx", bytes: await book([{ name: "East", rows: [[1, ["a"]], [30, ["b"]]] }, { name: "West", rows: [[30, ["c"]]] }]) });
-    const result = await files.tools([meta]).execute("read_document", { document_id: meta.id, start_line: 30 });
+    const result = await files.tools([meta], OFF as ToolOptions).execute("read_document", { document_id: meta.id, start_line: 30 });
     expect(result.error).toBe(`start_line 30 is past the end of the file, which has ${meta.lines} lines. A line of a workbook is not its row: Row 30 is on line 4 (sheet "East"), and on line 8 (sheet "West"). Its sheets: sheet "East", rows 1–30 on lines 3–4; sheet "West", row 30 on line 8.`);
   });
 
@@ -91,7 +96,7 @@ describe("read_document past the end of the file", () => {
     const run = async (eventResults: boolean) => {
       const model = fakeModel([calls([{ id: "c1", name: "read_document", args: { document_id: meta.id, start_line: 400 } }]), says("Row 400 is b.")]);
       const events: AskEvent[] = [];
-      const stream = askStream({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Row 400?" }], eventResults, onEvent: (event) => events.push(event) });
+      const stream = askStream({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Row 400?" }], eventResults, onEvent: (event) => events.push(event), ...OFF } as AskOptions);
       const response = fakeResponse();
       await writeSseEvents(response, stream, { heartbeatMs: 0 });
       return { result: await stream.result, events, sse: response.body(), requests: model.requests as ModelRequest[] };

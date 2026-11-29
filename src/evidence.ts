@@ -5,6 +5,7 @@ import { sliceWhole } from "./text.js";
 import { ITEMS_SHOWN, TOOL_NAMES } from "./tools.js";
 import type { ToolResult } from "./types.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
+import { showsRowsText } from "./workbook-view.js";
 
 /** A range of lines or pages, 1-based, both ends included. */
 export type NumberRange = [from: number, to: number];
@@ -210,20 +211,22 @@ export function stubResult(call: ToolCall, result: ToolResult, hadFiles = false)
 
 /**
  * `stubResult` for a question's prompt units (src/units.ts): what `askWithFiles` calls, for the
- * stand-ins it sends and those it stores. Internal. New in 0.99.16; the units are not read yet.
+ * stand-ins it sends and those it stores. Internal. New in 0.99.16: with u2, the stand-in of a read
+ * that showed a workbook's rows says rows, not lines.
  */
-export function stubResultFor(call: ToolCall, result: ToolResult, hadFiles: boolean, _units: Units): ToolResult | undefined {
+export function stubResultFor(call: ToolCall, result: ToolResult, hadFiles: boolean, units: Units): ToolResult | undefined {
   if (typeof result.error === "string" || result.dropped === true) return undefined;
-  if (hadFiles) return standIn(call, result);
+  const rows = units.u2 && call.name === TOOL_NAMES.read && showsRowsText(result.text);
+  if (hadFiles) return standIn(call, result, rows);
   const size = JSON.stringify(result).length;
   if (size < SMALL_RESULT_CHARACTERS) return undefined;
-  const stub = standIn(call, result);
+  const stub = standIn(call, result, rows);
   // A stand-in as large as the result would take more room than it makes.
   return JSON.stringify(stub).length < size ? stub : undefined;
 }
 
-/** The stand-in of `stubResult`, whatever its size. */
-function standIn(call: ToolCall, result: ToolResult): ToolResult {
+/** The stand-in of `stubResult`, whatever its size. `rows`: a read that showed a workbook's rows (u2). */
+function standIn(call: ToolCall, result: ToolResult, rows = false): ToolResult {
   const evidence = evidenceOf(call, result);
   const base: ToolResult = { ...(typeof result.document === "string" ? { document: result.document } : {}), dropped: true };
   const lines = evidence?.lines?.slice(0, MOST_RANGES).map(rangeText);
@@ -233,7 +236,9 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         ...base,
         ...(typeof result.lines === "string" ? { lines: result.lines } : {}),
         ...(typeof result.total_lines === "number" ? { total_lines: result.total_lines } : {}),
-        note: "These lines were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them.",
+        note: rows
+          ? "These rows were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them."
+          : "These lines were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them.",
       };
     case TOOL_NAMES.search:
       return {

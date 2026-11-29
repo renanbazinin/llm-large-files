@@ -706,7 +706,9 @@ else for (const line of found.lines) console.log(line.n, line.text);
   preview then never shows what the hook masked for the model. `{ result }` shows the "N| text"
   lines of its `text`; `{ reject }` gives `{ rejected: true }`; a hook that throws or returns
   another shape makes `readLines` throw, with no word of the lines in the error. Without a hook,
-  the stored text is shown.
+  the stored text is shown. A preview of a workbook keeps its "12| text" lines too, though since
+  0.99.16 `onToolResult` gets a workbook's reads, passages and overviews without them ("Row 7: | … |",
+  a piece of a long row as "Row 7 (continued): …"): a hook used for both takes both shapes.
 - A range that is not two whole numbers of 1 or more is a `TypeError`; a `to` below `from` is taken
   as `from`.
 - The HTTP route for it is the preview route of

@@ -5,6 +5,7 @@ import { plural, sliceWhole, wellFormed } from "./text.js";
 import { profileLines } from "./table-profile.js";
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, LogProfile, OutlineEntry, PreparedContext, TableProfile, ToolName } from "./types.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
+import { piecesOf, presentWorkbookLines, showsRows } from "./workbook-view.js";
 
 /** Formats whose documents may hold a table that `aggregate_table` reads. */
 export const TABLE_FORMATS: ReadonlySet<DocumentFormat> = new Set<DocumentFormat>(["csv", "xlsx", "docx", "pptx", "pdf", "html", "markdown"]);
@@ -221,6 +222,9 @@ export function outlineLines(outline: OutlineEntry[]): string[] {
   return outline.map((entry) => `L${entry.line} ${"  ".repeat(entry.level - top)}${entry.title}`);
 }
 
+/** `outlineLines` without the line numbers: a workbook's sheets, with u2 on ("Sheet 2: Sales"; decision 64). New in 0.99.16. */
+export const outlineTitles = (outline: OutlineEntry[]): string[] => outlineLines(outline).map((line) => line.replace(/^L\d+ /, ""));
+
 /**
  * What the model is told of a text file that was not valid UTF-8, or nothing: in which encoding
  * it was read, so that it can say so when letters look wrong, or why it shows U+FFFD.
@@ -262,13 +266,15 @@ export function frameMark(id: string): string {
  * `withId` puts the document_id in the first line, for a file the tools read too (a table whose
  * rows they count, `PrepareOptions.inlineTables: "tools"`): the tools take it, and a file sent whole
  * has no card to give it. New in 0.10.0; without it, the frame of 0.9. `units` are the question's
- * prompt units (src/units.ts, 0.99.16; not read yet).
+ * prompt units (src/units.ts, 0.99.16): with u2, a workbook's frame counts its sheets, not its
+ * lines (decision 64).
  */
-export function renderInline(meta: DocumentMeta, text: string, withId = false, _units: Units = ALL_UNITS_ON): string {
+export function renderInline(meta: DocumentMeta, text: string, withId = false, units: Units = ALL_UNITS_ON): string {
   const mark = frameMark(meta.id);
   // A workbook read in part says so in its frame too (TXT-6, since 0.99.15).
   const note = [readingNote(meta, true), partialFrameNote(meta)].filter(Boolean).join(", ");
-  return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}, ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
+  const size = showsRows(meta, units) ? sheetCount(meta) : `${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}`;
+  return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}${size ? `, ${size}` : ""}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
 }
 
 /**
@@ -280,6 +286,20 @@ export function numberedText(text: string): string {
   if (text.length === 0) return "";
   return numberLines((text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), 1);
 }
+
+/**
+ * The text of a file sent whole as `numberInline` gives it: numbered (`numberedText`), or for a
+ * workbook with u2 on, its stored lines without "N|", a piece of a split row marked by its row
+ * (decision 57). New in 0.99.16.
+ */
+export function inlineText(meta: DocumentMeta, text: string, units: Units = ALL_UNITS_ON): string {
+  if (!showsRows(meta, units)) return numberedText(text);
+  if (text.length === 0) return "";
+  return presentWorkbookLines((text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), 1, piecesOf(meta)).join("\n");
+}
+
+/** "2 sheets": a workbook's sheets (`DocumentMeta.pages`), or "" when they are not known. */
+const sheetCount = (meta: DocumentMeta): string => (typeof meta.pages === "number" && meta.pages >= 1 ? `${meta.pages.toLocaleString("en-US")} ${plural(meta.pages, "sheet")}` : "");
 
 /** A Markdown separator row, `| --- | :---: |`, as `aggregate_table` skips it. */
 const SEPARATOR_ROW = /^\|(?:\s*:?-{3,}:?\s*\|)+\s*$/;
@@ -333,6 +353,13 @@ const HOW_TO_READ: Record<WholeRead, string> = {
   not_offered: "This file is NOT in your context. Use the document tools to search it and to read line ranges.",
 };
 
+/** `HOW_TO_READ` on a workbook's card, with u2 on: its rows, not line ranges (decision 59). New in 0.99.16. */
+const HOW_TO_READ_ROWS: Record<WholeRead, string> = {
+  offered: "This file is NOT in your context. Use the document tools to search it, read the rows of a sheet, or analyze all of it.",
+  too_large: "This file is NOT in your context. Use the document tools to search it and to read the rows of a sheet. It is too large to be analyzed whole.",
+  not_offered: "This file is NOT in your context. Use the document tools to search it and to read the rows of a sheet.",
+};
+
 /**
  * The parts of a card that hold text of the document: its first `CARD_LINES` lines as the card
  * shows them (`head`, numbered), its outline, and the profiles of a log and of its tables. A card
@@ -341,10 +368,14 @@ const HOW_TO_READ: Record<WholeRead, string> = {
  */
 export type CardParts = { head: string; outline: OutlineEntry[]; logProfile?: LogProfile; tableProfile?: TableProfile };
 
-/** The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1). `units`: the question's prompt units (not read yet). New in 0.99.16. */
-export function cardParts(meta: DocumentMeta, lines: string[], _units: Units = ALL_UNITS_ON): CardParts {
+/**
+ * The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1).
+ * `units`: the question's prompt units; with u2, a workbook's head is shown without "N|"
+ * (decision 57). New in 0.99.16.
+ */
+export function cardParts(meta: DocumentMeta, lines: string[], units: Units = ALL_UNITS_ON): CardParts {
   return {
-    head: numberLines(lines, 1),
+    head: showsRows(meta, units) ? presentWorkbookLines(lines, 1, piecesOf(meta)).join("\n") : numberLines(lines, 1),
     outline: meta.outline,
     ...(meta.logProfile ? { logProfile: meta.logProfile } : {}),
     ...(meta.tableProfile ? { tableProfile: meta.tableProfile } : {}),
@@ -356,15 +387,20 @@ export function cardParts(meta: DocumentMeta, lines: string[], _units: Units = A
  * lines, outline and profiles (`cardParts`; since 0.99.16, in place of the numbered first lines
  * alone). `viewable` adds a line saying that its pages can be looked at with `view_pages`.
  * `wholeRead` says whether the card offers a whole-document read. `units`: the question's prompt
- * units (src/units.ts; not read yet).
+ * units (src/units.ts); with u2, a workbook's card counts its sheets and no lines, reads its rows,
+ * and has no line numbers in its outline (decisions 59, 64).
  */
-export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", _units: Units = ALL_UNITS_ON): string {
+export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", units: Units = ALL_UNITS_ON): string {
   const note = readingNote(meta, false);
+  const rows = showsRows(meta, units);
+  const size = rows
+    ? (sheetCount(meta) ? ` · ${sheetCount(meta)}` : "")
+    : ` · ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${meta.pages ? ` · ${meta.pages} ${plural(meta.pages, "page")}` : ""}`;
   const out = [
     `--- Large attached file: ${meta.name} ---`,
     `document_id: ${meta.id}`,
-    `${meta.format} · ${formatBytes(meta.bytes)} · ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${meta.pages ? ` · ${meta.pages} ${plural(meta.pages, "page")}` : ""} · about ${formatCount(meta.estimatedTokens)} tokens`,
-    HOW_TO_READ[wholeRead],
+    `${meta.format} · ${formatBytes(meta.bytes)}${size} · about ${formatCount(meta.estimatedTokens)} tokens`,
+    (rows ? HOW_TO_READ_ROWS : HOW_TO_READ)[wholeRead],
     ...(viewable ? ["Its text cannot show pictures. To see a picture, a chart or the layout of a page, look at the page with view_pages."] : []),
     ...(note ? [note] : []),
     ...qualityLines(meta, viewable),
@@ -382,7 +418,7 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
   }
   if (parts.outline.length) {
     out.push(`Outline (${Math.min(parts.outline.length, CARD_OUTLINE_ENTRIES)} of ${parts.outline.length} headings):`);
-    out.push(...outlineLines(parts.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
+    out.push(...(rows ? outlineTitles : outlineLines)(parts.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
   }
   // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
   out.push(...profileLines(parts.tableProfile));
@@ -414,6 +450,8 @@ const SEARCH_LINES = [
 ];
 const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.";
 const READ_LINE = "- read_document reads a line range. Read around search hits before you rely on them.";
+/** `READ_LINE` when a workbook is searched, with u2 on (decision 59). New in 0.99.16. */
+const READ_ROWS_LINE = "- read_document reads a line range, or the rows of a workbook's sheet (sheet, start_row). Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";
 const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
@@ -442,7 +480,8 @@ const VIEW_LINES = [
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
  * guide then leaves it out. `units`: the question's prompt units (src/units.ts, 0.99.16): with u1 the
- * citation line follows the formats of the files searched and of those sent whole (`inline`).
+ * citation line follows the formats of the files searched and of those sent whole (`inline`); with
+ * u2, the read line names a workbook's rows when a workbook is searched.
  */
 export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, units: Units = ALL_UNITS_ON, inline: readonly DocumentMeta[] = []): string {
   // File names come from uploads. Quoting keeps a name that reads like an instruction a name.
@@ -454,7 +493,7 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
       "You see only a summary card for each. Read them through the tools:",
       ...SEARCH_LINES,
       ...(searchable.some((meta) => TABLE_FORMATS.has(meta.format)) ? [AGGREGATE_LINE] : []),
-      READ_LINE,
+      searchable.some((meta) => showsRows(meta, units)) ? READ_ROWS_LINE : READ_LINE,
       OVERVIEW_LINE,
       ...(wholeReads ? [ANALYZE_LINE] : []),
       "You have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.",
