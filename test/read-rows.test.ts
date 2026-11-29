@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent, type ToolOptions } from "llm-large-files";
 import { writeSseEvents } from "llm-large-files/node";
+import { toolResultSummary } from "../src/tools.js";
 import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 import { fakeResponse } from "./privacy-fixtures.js";
@@ -190,5 +191,31 @@ describe("read_document's errors that name sheets, in events", () => {
       "No such sheet in this workbook, which has 2 sheets.",
     ]);
     expect(result.steps[0]).toBe("Read book.xlsx rows 2 — failed: start_row needs sheet: this workbook has 2 sheets.");
+  });
+});
+
+describe("the step of a read by rows (review F50 of 0.99.16)", () => {
+  const stepOf = async (args: Record<string, unknown>) => {
+    const { workbook, tools } = await library();
+    const call = { document_id: workbook.id, ...args };
+    const result = await tools.execute("read_document", call);
+    const label = tools.describe!("read_document", call);
+    return { result, step: label + toolResultSummary(label, result) };
+  };
+
+  it("an uncut read with sheet, start_row and end_row says no stored lines", async () => {
+    const { result, step } = await stepOf({ sheet: "Sales", start_row: 2, end_row: 3 });
+    expect(result).toMatchObject({ lines: "4-5", text: "Row 2: | East | 1200 |\nRow 3: | West | 900 |" });
+    expect(step).toBe("Read sales.xlsx rows 2-3");
+  });
+
+  it("a read of a sheet from its heading says no stored lines", async () => {
+    const { step } = await stepOf({ sheet: "East" });
+    expect(step).toBe("Read sales.xlsx a sheet");
+  });
+
+  it("a read by lines still says the lines it got when they are not those asked", async () => {
+    const { step } = await stepOf({ start_line: 1, end_line: 900 });
+    expect(step).toBe("Read sales.xlsx lines 1-600 — got 1-21");
   });
 });
