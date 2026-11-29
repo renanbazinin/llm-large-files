@@ -232,14 +232,37 @@ const KEPT_SECTIONS = 10;
 /** "2-4, 9" for the numbers given, in order, those next to each other joined. */
 const numbersText = (numbers: readonly number[]): string => mergeRanges(numbers.map((number): NumberRange => [number, number])).map(rangeText).join(", ");
 
-/** The workbook rows a read showed, "18-19", from its "Row R:" lines (with or without their line numbers). */
-function rowsOfText(text: unknown): string | undefined {
-  if (typeof text !== "string") return undefined;
-  const rows = [...text.matchAll(/^(?:\d+\| )?Row (\d+)(?: \(hidden\))?: /gm)].map((found) => Number(found[1]));
-  if (rows.length === 0) return undefined;
-  const first = rows[0]!;
-  const last = rows.at(-1)!;
-  return last > first ? `${first}-${last}` : String(first);
+/** A workbook row line of a read's text, with or without its line number: "Row 7: |", "12| Row 7 (hidden): |". */
+const ROW_OF_TEXT = /^(?:\d+\| )?Row (\d+)(?: \(hidden\))?: \|/;
+/** A workbook sheet's heading in a read's text, with or without its line number: "## Sheet 2: East". */
+const SHEET_OF_TEXT = /^(?:\d+\| )?## (Sheet \d+: .*)$/;
+/** The characters a sheet's name keeps, as a result's `section` keeps (src/search-sections.ts). */
+const SECTION_CHARACTERS = 80;
+
+/**
+ * The workbook rows a read showed, from its row lines ("Row R: |", with or without their line
+ * numbers, never a text's own "Row 12:" line): `rows` "18-41" when they are all of the sheet the
+ * read starts in, else `rows_shown`, each sheet's rows apart ([{ section, rows }]), as a search's stand-in gives them.
+ * Rows restart on each sheet: a range of rows of two sheets would name rows of neither. `section` is
+ * the one the read starts in, which rows before the first sheet heading of the text are in.
+ */
+function rowsOfText(text: unknown, section: unknown): ToolResult {
+  if (typeof text !== "string") return {};
+  const sheets: Array<{ section?: string; rows: number[] }> = [{ ...(typeof section === "string" ? { section } : {}), rows: [] }];
+  for (const line of text.split("\n")) {
+    const heading = SHEET_OF_TEXT.exec(line);
+    if (heading) sheets.push({ section: sliceWhole(heading[1]!, SECTION_CHARACTERS), rows: [] });
+    const row = ROW_OF_TEXT.exec(line);
+    if (row) sheets.at(-1)!.rows.push(Number(row[1]));
+  }
+  const shown = sheets.filter((sheet) => sheet.rows.length > 0).map((sheet) => {
+    const first = sheet.rows[0]!;
+    const last = sheet.rows.at(-1)!;
+    return { ...(sheet.section !== undefined ? { section: sheet.section } : {}), rows: last > first ? `${first}-${last}` : String(first) };
+  });
+  if (shown.length === 0) return {};
+  // Rows of one sheet only, the one the read starts in: `rows`, next to that `section`.
+  return shown.length === 1 && sheets[0]!.rows.length > 0 ? { rows: shown[0]!.rows } : { rows_shown: shown };
 }
 
 /**
@@ -274,14 +297,14 @@ function standIn(call: ToolCall, result: ToolResult, units: Units = ALL_UNITS_ON
   switch (call.name) {
     case TOOL_NAMES.read: {
       // U3: where the lines were, as the result said it: pages and their labels, the section, a workbook's rows.
-      const rows = units.u3 ? rowsOfText(result.text) : undefined;
+      const rows = units.u3 ? rowsOfText(result.text, result.section) : {};
       return {
         ...base,
         ...(typeof result.lines === "string" ? { lines: result.lines } : {}),
         ...(units.u3 && typeof result.pages === "string" ? { pages: result.pages } : {}),
         ...(units.u3 && typeof result.page_labels === "string" ? { page_labels: result.page_labels } : {}),
         ...(units.u3 && typeof result.section === "string" ? { section: result.section } : {}),
-        ...(rows ? { rows } : {}),
+        ...rows,
         ...(typeof result.total_lines === "number" ? { total_lines: result.total_lines } : {}),
         note: shownAsRows
           ? "These rows were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them."
