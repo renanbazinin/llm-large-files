@@ -76,12 +76,15 @@ async function gateChat(script: Script, policy: Policy, window?: number) {
       onEvent: (event) => { if (event.type === "request.start" && event.role !== "reader") estimates.push(event.estimatedInputTokens ?? 0); },
     } as AskOptions);
     const chatSent = ff.sent.map((sent) => sent.body as Body).filter((body) => body.tools || (body.contents ?? []).some((content) => content.role === "model"));
-    // The whole-read answers of earlier questions, in every chat request of this question.
+    // The whole-read answers of earlier questions, in every chat request of this question: those of
+    // the 2 newest whole-read questions are there whole (each answer names its question, "Timeline q:").
     const expected = Math.min(2, wholeReadsSoFar);
+    const newest = Array.from({ length: q - 1 }, (_, i) => i + 1).filter(isAnalysis).slice(-expected);
     const wholeOk = chatSent.every((body) => {
       const at = body.contents.findLastIndex((content) => content.role === "user" && content.parts.some((part) => typeof part.text === "string" && part.text.startsWith(`Question ${q}:`)));
       const answers = body.contents.slice(0, at).flatMap((content) => content.parts).flatMap((part) => (part.functionResponse ? [part.functionResponse.response] : [])).filter((response) => typeof response.answer === "string");
-      return answers.filter((response) => response.dropped !== true && String(response.answer).length > 6_100).length >= expected;
+      const whole = answers.filter((response) => response.dropped !== true && String(response.answer).length > 6_100).map((response) => Number(/^Timeline (\d+):/.exec(String(response.answer))?.[1]));
+      return whole.length >= expected && newest.every((n) => whole.includes(n));
     });
     const first = chatSent[0]!;
     rows.push({ q, first: estimates[0]!, total: estimates.reduce((sum, value) => sum + value, 0), wholeOk, prefix: previousLast ? Math.round((100 * commonPrefix(logical(previousLast), logical(first))) / logical(first).length) : undefined });
