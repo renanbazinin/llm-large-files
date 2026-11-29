@@ -21,7 +21,8 @@
     },
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "answers in Hebrew",
@@ -40,7 +41,8 @@
     },
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "answers in Hebrew",

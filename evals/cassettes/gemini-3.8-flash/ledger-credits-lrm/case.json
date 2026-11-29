@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 1534.5",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim a net of 500",
@@ -36,7 +37,8 @@
     },
     {
      "fact": "number 1534.5",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim a net of 500",

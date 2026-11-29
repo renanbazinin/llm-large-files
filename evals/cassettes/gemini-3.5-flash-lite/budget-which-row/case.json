@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 32",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 34",
@@ -36,11 +38,13 @@
    "modelFacts": [
     {
      "fact": "number 32",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 34",

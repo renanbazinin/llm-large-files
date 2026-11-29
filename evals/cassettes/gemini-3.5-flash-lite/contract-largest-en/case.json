@@ -13,22 +13,26 @@
    "facts": [
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 148",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
    "modelFacts": [
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 148",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "score": {

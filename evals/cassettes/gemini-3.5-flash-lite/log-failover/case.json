@@ -235,7 +235,8 @@
     },
     {
      "fact": "number 41",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
@@ -246,7 +247,8 @@
     },
     {
      "fact": "number 41",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "score": {

@@ -163,7 +163,9 @@ const askedIn = (runs: CaseRun[]) => runs.flatMap((run) => run.questions.filter(
  * least 90%; Hebrew answers in Hebrew in every run; citations at least 90% supported and at most 10%
  * of answers with none; P1's inline tables (no-count questions in one request in at least 90% of
  * runs, count questions at most 3 requests at the median); no fact lost against the baseline. A
- * gate with nothing to figure yet (no citation checked) is null.
+ * gate with nothing to figure yet (no citation checked) is null. One line is reported and is no
+ * gate: of the number facts that passed, how many the answer leads with (the number is in its first
+ * 3 non-empty lines).
  */
 export function gatesOf(runs: CaseRun[], lost: LostFact[] = []): Gate[] {
   const share = (part: number, whole: number) => (whole ? part / whole : 0);
@@ -180,6 +182,8 @@ export function gatesOf(runs: CaseRun[], lost: LostFact[] = []): Gate[] {
   const oneRequest = share(inlineNoCount.filter(({ question }) => question.requests === 1).length, inlineNoCount.length);
   const countMedian = median(inlineCount.map(({ question }) => question.requests));
   const passedShare = (list: Array<{ question: QuestionRun }>) => share(list.filter(({ question }) => question.passed).length, list.length);
+  // The number facts that passed say whether the answer leads with the number (`FactResult.leads`).
+  const numbers = runs.flatMap((run) => run.questions.flatMap((question) => question.facts.filter((fact) => fact.status === "pass" && fact.leads !== undefined)));
   /** A share and its counts, or "none" when nothing is counted. */
   const shareOf = (part: number, whole: number) => (whole ? `${percent(share(part, whole))} (${part} of ${whole})` : "none");
   return [
@@ -190,6 +194,7 @@ export function gatesOf(runs: CaseRun[], lost: LostFact[] = []): Gate[] {
     { name: "Answers with no citation recognized", figure: noCitation === null ? "not checked yet" : percent(noCitation), bar: "at most 10%", met: noCitation === null ? null : noCitation <= 0.1 },
     { name: "Inline-table questions with no count, in one request", figure: shareOf(inlineNoCount.filter(({ question }) => question.requests === 1).length, inlineNoCount.length), bar: "at least 90%", met: inlineNoCount.length ? oneRequest >= 0.9 : null },
     { name: "Inline-table count questions, requests at the median", figure: inlineCount.length ? String(countMedian) : "none", bar: "at most 3", met: inlineCount.length ? countMedian <= 3 : null },
+    { name: "Answers that lead with their number", figure: numbers.length ? `${numbers.filter((fact) => fact.leads).length} of ${numbers.length}` : "none", bar: "reported", met: null },
     { name: "Facts lost against the baseline", figure: String(lost.length), bar: "none", met: lost.length === 0 },
   ];
 }

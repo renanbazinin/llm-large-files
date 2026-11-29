@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 32133",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 22",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",
@@ -28,11 +30,13 @@
    "modelFacts": [
     {
      "fact": "number 32133",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 22",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",

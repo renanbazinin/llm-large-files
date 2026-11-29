@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 24",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -24,7 +25,8 @@
    "modelFacts": [
     {
      "fact": "number 24",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",

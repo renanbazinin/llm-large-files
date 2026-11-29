@@ -638,7 +638,8 @@
     },
     {
      "fact": "number 95",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
@@ -649,7 +650,8 @@
     },
     {
      "fact": "number 95",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "score": {
@@ -848,7 +850,8 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says worker-3",
@@ -859,7 +862,8 @@
    "modelFacts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says worker-3",

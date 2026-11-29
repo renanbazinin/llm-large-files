@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 4167.9",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 118",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -28,11 +30,13 @@
    "modelFacts": [
     {
      "fact": "number 4167.9",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 118",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",

@@ -14,7 +14,8 @@
    "facts": [
     {
      "fact": "number 6",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "cites policy-1 at \"עד 6 ימי חופשה\"",
@@ -33,7 +34,8 @@
    "modelFacts": [
     {
      "fact": "number 6",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "cites policy-1 at \"עד 6 ימי חופשה\"",
@@ -216,7 +218,8 @@
    "facts": [
     {
      "fact": "number 2.35",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -231,7 +234,8 @@
    "modelFacts": [
     {
      "fact": "number 2.35",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",

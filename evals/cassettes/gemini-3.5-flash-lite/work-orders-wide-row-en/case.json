@@ -14,11 +14,13 @@
    "facts": [
     {
      "fact": "number 751250.75",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250000.25",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 101250.5",
@@ -29,11 +31,13 @@
    "modelFacts": [
     {
      "fact": "number 751250.75",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250000.25",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 101250.5",

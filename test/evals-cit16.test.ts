@@ -1,5 +1,6 @@
 // The eval harness of 0.99.16 (CIT-16, decisions 84-88): facts on the text the user sees, the
-// headline number, `mustCite` on the answer's sources, `rows` and claims on what the model wrote,
+// number fact (since 0.99.17 a number anywhere in the answer, with whether the answer leads with it
+// reported apart), `mustCite` on the answer's sources, `rows` and claims on what the model wrote,
 // the citations' destinations and coverage, the phase-2 gates in counts, each call's arguments and
 // errors, and the searched-CSV case, which awaited its first recording until 0.99.17.
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -46,17 +47,72 @@ describe("the numbers of citations are no answer (D28)", () => {
   });
 });
 
-describe("the headline number (D29)", () => {
-  it("is in the first 3 non-empty lines, unless the fact is anywhere or tied to a label", () => {
+describe("the number fact: in the answer, and whether the answer leads with it reported apart (0.99.17)", () => {
+  it("passes a number given after a list of rows, with leads false", () => {
+    const rows = "The East rows are:\n\n- Row 53: 1,200\n- Row 106: 1,480\n- Row 159: 990\n\nTotal: 3,670";
+    expect(headlineOf(rows)).toBe("The East rows are:\n- Row 53: 1,200\n- Row 106: 1,480");
+    expect(checkFact({ number: 3670 }, rows, context)).toEqual({ fact: "number 3670", status: "pass", leads: false });
+    // Until 0.99.17 the number had to be in the first 3 non-empty lines: this answer failed.
     const late = "## Answer\n\nThe totals follow.\n\nSee below.\n\nTotal: 15,508";
-    expect(headlineOf(late)).toBe("## Answer\nThe totals follow.\nSee below.");
-    expect(checkFact({ number: 15508 }, late, context)).toEqual({ fact: "number 15508", status: "fail", detail: "15508 is in the answer, past its first 3 lines; numbers in its first 3 lines: none" });
-    expect(status({ number: 15508 }, "Total: 15,508\n\nOther numbers: 3, 4.")).toBe("pass");
-    expect(status({ number: 15508, anywhere: true }, late)).toBe("pass");
-    expect(status({ number: 15508, near: { label: "Total" } }, late)).toBe("pass");
+    expect(checkFact({ number: 15508 }, late, context)).toEqual({ fact: "number 15508", status: "pass", leads: false });
+  });
+
+  it("says leads true when the number is in the first 3 non-empty lines", () => {
+    expect(checkFact({ number: 15508 }, "Total: 15,508\n\nOther numbers: 3, 4.", context)).toEqual({ fact: "number 15508", status: "pass", leads: true });
+    expect(checkFact({ number: 15508, tolerance: 1 }, "## Answer\n\n\nAbout 15,508.4 in all.\n\nThe rows follow.", context)).toEqual({ fact: "number 15508 ±1", status: "pass", leads: true });
+    // The numbers of citations and of rows are not read, in the first lines as in the rest.
+    expect(checkFact({ number: 6 }, "See Row 6 [6].\n\nIt has 4.\n\nThe rows:\n\nIn all 6.", context)).toEqual({ fact: "number 6", status: "pass", leads: false });
+    expect(checkFact({ number: 32, kind: "row" }, "It is in row 32.", context)).toEqual({ fact: "number 32", status: "pass", leads: true });
+  });
+
+  it("fails a number that is not in the answer, with no leads, and lists the first and the last numbers of a long answer", () => {
+    expect(checkFact({ number: 7 }, "Total: 15,508", context)).toEqual({ fact: "number 7", status: "fail", detail: "numbers in the answer: 15508" });
+    expect(checkFact({ number: 7 }, "No figure.", context)).toEqual({ fact: "number 7", status: "fail", detail: "numbers in the answer: none" });
+    const long = `${Array.from({ length: 20 }, (_, index) => `- ${100 + index}`).join("\n")}\nTotal: 2,190`;
+    expect(checkFact({ number: 2200 }, long, context).detail).toBe("numbers in the answer: 100, 101, 102, 103, 104, 105 … 115, 116, 117, 118, 119, 2190");
+  });
+
+  it("gives a fact tied to a label no leads, and keeps the words of a fact", () => {
+    const late = "## Answer\n\nThe totals follow.\n\nSee below.\n\nTotal: 15,508";
+    expect(checkFact({ number: 15508, near: { label: "Total" } }, late, context)).toEqual({ fact: "number 15508 next to Total", status: "pass" });
     // The words of a fact do not change: a recording compares facts by them.
-    expect(describeFact({ number: 15508, anywhere: true })).toBe("number 15508");
+    expect(describeFact({ number: 15508 })).toBe("number 15508");
     expect(describeFact({ number: 32, kind: "row" })).toBe("number 32");
+  });
+});
+
+describe("a label that ends its line has its value on the next non-empty line (0.99.17)", () => {
+  const total = (stop?: string[]): Fact => ({ number: 500, near: { label: "Total", ...(stop ? { stop } : {}) } });
+
+  it("reads the value under a label followed only by spaces, a colon, emphasis or a list marker", () => {
+    for (const text of ["Total:\n- 500", "**Total:**\n\n500 ILS", "- Total -\n\n\n  • 500", "### Total\n500", "Total: \n500"]) expect(status(total(), text), text).toBe("pass");
+    expect(checkFact(total(), "Total:\n- 400", context)).toEqual({ fact: "number 500 next to Total", status: "fail", detail: "numbers next to Total: 400" });
+  });
+
+  it("reads only that line, up to a stop label, and not past a label with text after it", () => {
+    // The line after the next is not the label's.
+    expect(status(total(), "Total:\n- 400\n- 500")).toBe("fail");
+    // A value on the label's own line is the label's: the next line is not read.
+    expect(status(total(), "Total: 400\n500")).toBe("fail");
+    expect(status(total(), "The total is given below.\n500")).toBe("fail");
+    // The next line belongs to another label.
+    expect(status(total(["Budget"]), "Total:\nBudget: 500")).toBe("fail");
+    expect(status(total(["Budget"]), "Total:\n500 (Budget: 300)")).toBe("pass");
+    expect(checkFact(total(), "Total:", context).detail).toBe("numbers next to Total: none");
+  });
+});
+
+describe("a claimed number is compared within the default tolerance (0.99.17)", () => {
+  const claim: Fact = { mustNotClaim: { number: 1534.5 } };
+
+  it("fails a number within 0.005 of the claimed one, and passes one further away", () => {
+    expect(checkFact(claim, "The net is 1,534.50.", context)).toEqual({ fact: "does not claim the number 1534.5", status: "fail", detail: "the answer gives 1534.5" });
+    expect(status(claim, "The net is 1,534.504.")).toBe("fail");
+    expect(status(claim, "The net is 1,534.496.")).toBe("fail");
+    expect(status(claim, "The net is 1,534.51.")).toBe("pass");
+    expect(status(claim, "The net is 1,534.")).toBe("pass");
+    // A number fact of the same value passes exactly where the claim fails.
+    for (const text of ["1,534.504", "1,534.51"]) expect(status({ number: 1534.5 }, text) === "pass", text).toBe(status(claim, text) === "fail");
   });
 });
 

@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 2400",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says 03/01 (3 January)",
@@ -24,7 +25,8 @@
    "modelFacts": [
     {
      "fact": "number 2400",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says 03/01 (3 January)",

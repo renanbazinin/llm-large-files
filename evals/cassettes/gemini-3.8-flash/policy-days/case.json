@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 18",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 21",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "cites policy-1 at \"18 ימי חופשה\"",
@@ -36,11 +38,13 @@
    "modelFacts": [
     {
      "fact": "number 18",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 21",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "cites policy-1 at \"18 ימי חופשה\"",

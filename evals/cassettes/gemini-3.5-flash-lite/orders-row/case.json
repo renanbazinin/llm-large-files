@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 93.7",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
@@ -28,7 +29,8 @@
     },
     {
      "fact": "number 93.7",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "score": {

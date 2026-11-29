@@ -14,7 +14,8 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says worker-3",
@@ -29,7 +30,8 @@
    "modelFacts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says worker-3",

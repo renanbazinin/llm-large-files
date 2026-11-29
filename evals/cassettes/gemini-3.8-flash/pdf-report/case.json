@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 135",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says רבעון 2 for Center",
@@ -28,7 +29,8 @@
    "modelFacts": [
     {
      "fact": "number 135",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says רבעון 2 for Center",

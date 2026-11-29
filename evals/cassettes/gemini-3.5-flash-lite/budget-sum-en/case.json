@@ -13,14 +13,16 @@
    "facts": [
     {
      "fact": "number 15508",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
    "modelFacts": [
     {
      "fact": "number 15508",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "score": {

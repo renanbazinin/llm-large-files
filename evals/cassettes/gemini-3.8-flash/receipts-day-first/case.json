@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 500",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 650",
@@ -36,7 +37,8 @@
     },
     {
      "fact": "number 500",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 650",

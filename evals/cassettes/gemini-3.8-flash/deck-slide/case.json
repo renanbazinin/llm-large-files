@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 1200",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -32,7 +33,8 @@
     },
     {
      "fact": "number 1200",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",

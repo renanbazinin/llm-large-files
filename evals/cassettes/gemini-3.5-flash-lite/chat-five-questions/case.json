@@ -244,7 +244,7 @@
     {
      "fact": "number 48000",
      "status": "fail",
-     "detail": "numbers in the answer: 2026, 114, 45, 1000, 2750, 4500, 6250, 8000, 9750, 11500, 13250, 15000"
+     "detail": "numbers in the answer: 2026, 114, 45, 1000, 2750, 4500 … 13250, 15000, 16000, 16750, 18500, 5"
     },
     {
      "fact": "answers in Hebrew",
@@ -264,7 +264,7 @@
     {
      "fact": "number 48000",
      "status": "fail",
-     "detail": "numbers in the answer: 2026, 114, 1, 1, 1, 1, 1, 1, 1, 45, 1, 1"
+     "detail": "numbers in the answer: 2026, 114, 1, 1, 1, 1 … 16750, 1, 18500, 1, 5, 1"
     },
     {
      "fact": "answers in Hebrew",
@@ -1350,7 +1350,8 @@
     },
     {
      "fact": "number 95",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -1365,7 +1366,8 @@
     },
     {
      "fact": "number 95",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",

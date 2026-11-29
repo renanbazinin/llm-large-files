@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 750",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 18714659.5 ±1",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -28,11 +30,13 @@
    "modelFacts": [
     {
      "fact": "number 750",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 18714659.5 ±1",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",

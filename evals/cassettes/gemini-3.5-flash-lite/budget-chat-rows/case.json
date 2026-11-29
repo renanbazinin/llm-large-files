@@ -14,11 +14,13 @@
    "facts": [
     {
      "fact": "number 32",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only row 32 of budget-1",
@@ -33,11 +35,13 @@
    "modelFacts": [
     {
      "fact": "number 32",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only row 32 of budget-1",
@@ -227,11 +231,13 @@
    "facts": [
     {
      "fact": "number 7",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 261",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only row 7 of budget-1",
@@ -246,11 +252,13 @@
    "modelFacts": [
     {
      "fact": "number 7",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 261",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "names only row 7 of budget-1",
