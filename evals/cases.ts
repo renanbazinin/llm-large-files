@@ -45,10 +45,12 @@ export type EvalCase = {
   failsOn090?: string;
   /**
    * The models whose recorded answer is known to fail a fact of the case, each with why: a finding
-   * of the eval, kept until it is fixed, by model ("gemini-3.8-flash"). Record and live do not fail
-   * the case on such a model for missing pass^k (a fact lost against the baseline still fails it).
-   * A replay or a recheck fails when such a model's recorded answer passes every fact: the entry is
-   * stale, and is taken out. New in 0.99.13, with the `rows` fact, which CIT-16 makes a gate.
+   * of the eval, kept until it is fixed, by model ("gemini-3.8-flash"). A recording does not fail
+   * the case on such a model for a failed fact, and a live run does not fail it for passing no run
+   * (a fact lost against the baseline still fails a recording, and a live run when it is lost in
+   * every run). A replay or a recheck fails when such a model's recorded answer passes every fact:
+   * the entry is stale, and is taken out. New in 0.99.13, with the `rows` fact, which CIT-16 makes
+   * a gate.
    */
   failsOn?: Record<string, string>;
   /**

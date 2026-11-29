@@ -13,7 +13,7 @@ import { fakeFetch, sse, utf8 } from "llm-large-files/testing";
 import { evalCases, type EvalCase } from "../evals/cases.js";
 import { buildFixtures, type EvalFacts, type EvalLibrary } from "../evals/fixtures.js";
 import { checkFact, describeFact, rowsNamed, type Fact, type FactContext } from "../evals/lib/facts.js";
-import { gateProblems } from "../evals/lib/gate.js";
+import { gateProblems, judgeLive } from "../evals/lib/gate.js";
 import { markdown } from "../evals/lib/report.js";
 import { runCase, type CaseRun } from "../evals/lib/runner.js";
 
@@ -134,9 +134,12 @@ describe("failsOn", () => {
   const failed = (model: string): CaseRun => ({ case: "c", model, mode: "live", run: 1, language: "en", kinds: ["lookup"], questions: [question], passed: false });
   const known: EvalCase = { id: "c", language: "en", kinds: ["lookup"], turns: [{ question: "?", documentIds: [], facts: [{ says: "heron" }] }], failsOn: { "gemini-a": "It names a text line." } };
 
-  it("keeps a live run of a listed model from failing pass^k, and only that model's", () => {
+  it("keeps a recording or a live run of a listed model from failing, and only that model's", () => {
     expect(gateProblems(known, [failed("gemini-a")])).toEqual([]);
     expect(gateProblems(known, [failed("gemini-b")])).toEqual([expect.stringMatching(/^pass\^1 missed/)]);
+    // The live gate of 0.99.17: a listed model's case may pass no run; another model's may not.
+    expect(judgeLive(known, [failed("gemini-a")])).toMatchObject({ known: true, failures: [], rerun: [] });
+    expect(judgeLive(known, [failed("gemini-b")]).failures).toEqual(["no run passed: 0 of 1 (failed: question 1: says heron)."]);
     expect(markdown({ title: "T", notes: [], runs: [] }, [known])).toContain("- **c** on gemini-a: It names a text line.");
   });
 

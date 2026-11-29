@@ -15,7 +15,7 @@ import { evalCases, type EvalCase } from "../evals/cases.js";
 import { buildFixtures, type EvalLibrary } from "../evals/fixtures.js";
 import { checkFact, describeFact, hebrewShare, numbersIn } from "../evals/lib/facts.js";
 import { CassetteMissError, normalizeUrl, readCassette, recordingFetch, recordingModel, replayFetch, replayModel, runRecorder } from "../evals/lib/record.js";
-import { gateProblems, lostFacts } from "../evals/lib/gate.js";
+import { gateProblems, judgeLive, lostFacts } from "../evals/lib/gate.js";
 import { gatesOf, markdown, summarize } from "../evals/lib/report.js";
 import { runCase, type CaseRun, type QuestionRun } from "../evals/lib/runner.js";
 import { code, jobsOf, workflow } from "./workflows.js";
@@ -607,11 +607,15 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     const run = await runCase({ mode: "live", evalCase: tiny, model: "gemini-test", library: await evalLibraryOf(), cassettes: folder(), apiKey: "bad-key", fetch: refused.fetch });
     expect(run.passed).toBe(false);
     expect(run.replayProblems).toBeUndefined();
+    // The live gate (0.99.17): the error, and no run passed. The gate of a recording says it its own way.
+    expect(judgeLive(tiny, [run]).failures).toEqual([expect.stringMatching(/^run 1, question 1: .*API key not valid/), "no run passed: 0 of 1."]);
     expect(gateProblems(tiny, [run])).toEqual([expect.stringMatching(/^run 1, question 1: .*API key not valid/), expect.stringMatching(/^pass\^1 missed: 0 of 1 runs passed/)]);
   });
 });
 
-describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report (evals/lib/report.ts)", () => {
+// Since 0.99.17 `gateProblems` is the gate of a recording alone: a live run has its own
+// (`judgeLive`, test/evals-live-gate.test.ts), which one miss in three no longer fails.
+describe("the gate of a recorded run (evals/lib/gate.ts), and the report (evals/lib/report.ts)", () => {
   const question = (more: Partial<QuestionRun> = {}): QuestionRun => ({
     turn: 1, answered: true, facts: [], passed: true, requests: 1, inputTokens: 1_000, cachedInputTokens: 0, outputTokens: 10, thoughtTokens: 0,
     ms: 1_000, ceilingReached: false, citations: null, tools: [], reads: 0, wholeReads: 0, log: [], ...more,
@@ -650,7 +654,8 @@ describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report
     expect(gates["Citations inside what the tools showed"]).toMatchObject({ figure: "75%", met: false });
     const report = markdown({ title: "T", notes: [], runs }, [], [{ model: "m", case: "count", question: 1, fact: "number 9", runs: 1, of: 1 }]);
     expect(report).toContain("## Gates");
-    expect(report).toContain("| Facts lost against the baseline | none | 1 ✗ |");
+    // Lost in its one run: confirmed (0.99.17 says of each lost fact whether it is, or is to rerun).
+    expect(report).toContain("| Facts lost against the baseline | none confirmed | 1 (1 confirmed) ✗ |");
     expect(report).toContain("- **m/count**, question 1: number 9, in 1 of 1 runs.");
     // A case of two questions: its row gives each question's passes after its own (0.99.17).
     expect(report).toMatch(/\| table \| he \| lookup, inline-table \| 1 of 1 \(by question: 1\/1, 1\/1\) \| 2\.0, 2 \| 50% \| 1\.0 \| 0 \|/);

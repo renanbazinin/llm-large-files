@@ -9,7 +9,7 @@
 import type { EvalCase } from "../cases.js";
 import type { FactContext } from "./facts.js";
 import { armOf } from "./gate.js";
-import { passesOf, turnRates, type Results, type TurnRate } from "./report.js";
+import { liveCommand, passesOf, turnRates, type Results, type TurnRate } from "./report.js";
 import { recheckRun, type CaseRun } from "./runner.js";
 import { passHatK, pairedBootstrap, RUNS_TO_JUDGE, verdictOf, type Verdict } from "./stats.js";
 
@@ -183,7 +183,6 @@ const pOf = (p: number) => (p < 0.001 ? "<0.001" : p.toFixed(3));
 const runsOf = ([least, most]: [number, number]) => (least === most ? `${least} ${least === 1 ? "run" : "runs"}` : `${least} to ${most} runs`);
 const leadsWords = (count: LeadCount) => (count.of ? `${count.leads} of ${count.of}` : "none");
 const armWords = (arm: ArmCase) => passesOf(arm.passes, arm.runs, arm.turns);
-const quoted = (file: string) => (/^[\w./-]+$/.test(file) ? file : `"${file}"`);
 
 /** The `eval:live` commands that bring one arm's "rerun" cases of a model to 12 runs: one for each number of runs lacking. */
 export function rerunCommands(model: string, cases: CaseComparison[], arm: "control" | "treatment", file?: string): string[] {
@@ -192,7 +191,7 @@ export function rerunCommands(model: string, cases: CaseComparison[], arm: "cont
     const more = one.more?.[arm] ?? 0;
     if (more > 0) lacking.set(more, [...(lacking.get(more) ?? []), one.case]);
   }
-  return [...lacking].sort(([left], [right]) => left - right).map(([more, ids]) => `npm run eval:live -- --cases ${ids.join(",")} --models ${model} --k ${more} --results ${file ? quoted(file) : "<its results file>"}`);
+  return [...lacking].sort(([left], [right]) => left - right).map(([more, ids]) => liveCommand({ cases: ids, model, k: more, ...(file ? { results: file } : {}) }));
 }
 
 /** The comparison as Markdown. */

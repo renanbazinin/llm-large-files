@@ -1,9 +1,16 @@
-// The gate of a live or recorded run of the evals: what fails it, and the facts lost against a
-// baseline (evals/baseline/0.9.0.json). A replay has its own checks (runner.ts): a request that
-// changed, a fact that held when recorded.
+// The gates of a recorded run and of a live run of the evals: what fails each, and the facts lost
+// against a baseline (evals/baseline/0.99.15.json). A recording is one run, and is recorded again
+// when it fails: its gate (`gateProblems`) fails on any failed fact. A live run is a few runs of a
+// model that answers a little differently each time: since 0.99.17 its gate (`judgeLive`) fails
+// only what a few runs can show (an error, a case that passes no run, a case worse than the
+// baseline by the rule of the compare mode, a baseline fact lost in every run), and lists the rest
+// to rerun before judging. Until then one miss in three failed it, and a case that had not changed
+// could fail. A replay has its own checks (runner.ts): a request that changed, a fact that held
+// when recorded, a `failsOn` entry that is stale.
 import type { EvalCase } from "../cases.js";
 import type { CaseRun } from "./runner.js";
 import { countCitations } from "./score.js";
+import { verdictOf, type Counts, type Verdict } from "./stats.js";
 
 /**
  * A fact that held in every baseline run of its model and case, and failed in a run now. `arm`: the
@@ -81,28 +88,89 @@ export function lostFacts(baseline: CaseRun[], now: CaseRun[]): LostFact[] {
   return [...lost.values()];
 }
 
+/** The questions of these runs that ended with an error or were not asked, as the gates list them. */
+const errorsOf = (runs: CaseRun[]) => runs.flatMap((run) => run.questions.flatMap((question) => (question.error ? [`run ${run.run}, question ${question.turn}: ${question.error}`] : [])));
+
+/** The facts that failed in some of these runs, each once: " (failed: question 1: number 18)", or nothing. */
+function failedIn(runs: CaseRun[]): string {
+  const failed = [...new Set(runs.flatMap((run) => run.questions.flatMap((question) => question.facts.filter((fact) => fact.status === "fail").map((fact) => `question ${question.turn}: ${fact.fact}`))))];
+  return failed.length ? ` (failed: ${failed.join("; ")})` : "";
+}
+
+/** A case known to fail on 0.9.0 (`failsOn090`), or on the model of every one of these runs (`failsOn`, 0.99.13). */
+const knownToFail = (evalCase: EvalCase, runs: CaseRun[]) => evalCase.failsOn090 !== undefined || (runs.length > 0 && runs.every((run) => evalCase.failsOn !== undefined && Object.hasOwn(evalCase.failsOn, run.model)));
+
+const lostWords = (fact: LostFact) => `question ${fact.question}, "${fact.fact}" held in every baseline run and failed in ${fact.runs} of ${fact.of}${fact.detail ? ` (${fact.detail})` : ""}.`;
+
 /**
- * Why the runs of one case on one model fail the gate, or nothing: a question that ended with an
- * error or was not asked; pass^k missed by a case not known to fail on 0.9.0 (`failsOn090`), nor on
- * the runs' model (`failsOn`, 0.99.13); a fact lost against the baseline.
+ * The gate of a recording. Why the runs of one case on one model fail it, or nothing: a question
+ * that ended with an error or was not asked; pass^k missed by a case not known to fail on 0.9.0
+ * (`failsOn090`), nor on the runs' model (`failsOn`, 0.99.13); a fact lost against the baseline. A
+ * recording is one run, so any failed fact fails it, and it is recorded again. Until 0.99.17 this
+ * was the gate of a live run too (`judgeLive` now).
  */
 export function gateProblems(evalCase: EvalCase, runs: CaseRun[], baseline: CaseRun[] = []): string[] {
-  const problems: string[] = [];
-  for (const run of runs) {
-    for (const question of run.questions) {
-      if (question.error) problems.push(`run ${run.run}, question ${question.turn}: ${question.error}`);
-    }
-  }
+  const problems = errorsOf(runs);
   const passed = runs.filter((run) => run.passed).length;
-  const knownToFail = evalCase.failsOn090 !== undefined || (runs.length > 0 && runs.every((run) => evalCase.failsOn !== undefined && Object.hasOwn(evalCase.failsOn, run.model)));
-  if (passed < runs.length && !knownToFail) {
-    const failed = [...new Set(runs.flatMap((run) => run.questions.flatMap((question) => question.facts.filter((fact) => fact.status === "fail").map((fact) => `question ${question.turn}: ${fact.fact}`))))];
-    problems.push(`pass^${runs.length} missed: ${passed} of ${runs.length} runs passed${failed.length ? ` (failed: ${failed.join("; ")})` : ""}.`);
-  }
-  for (const fact of lostFacts(baseline, runs)) {
-    problems.push(`lost against the baseline: question ${fact.question}, "${fact.fact}" held in every baseline run and failed in ${fact.runs} of ${fact.of}${fact.detail ? ` (${fact.detail})` : ""}.`);
-  }
+  if (passed < runs.length && !knownToFail(evalCase, runs)) problems.push(`pass^${runs.length} missed: ${passed} of ${runs.length} runs passed${failedIn(runs)}.`);
+  for (const fact of lostFacts(baseline, runs)) problems.push(`lost against the baseline: ${lostWords(fact)}`);
   return problems;
+}
+
+/** A fact lost against the baseline, and whether it is confirmed: lost in every run, or its case is worse than the baseline. */
+export type JudgedLostFact = LostFact & { confirmed: boolean };
+
+/** What the live gate says of the runs of one case on one model (and one arm). */
+export type LiveJudgement = {
+  /** The passes of the runs, and of the baseline's runs of the case on the model when it has some. */
+  now: Counts;
+  baseline?: Counts;
+  /** The runs against the baseline's (`verdictOf`, the rule of the compare mode) and its Fisher p, when the baseline has runs. */
+  verdict?: Verdict;
+  p?: number;
+  /** The case is known to fail on the model (`failsOn`), or on 0.9.0 (`failsOn090`). */
+  known: boolean;
+  /** Every fact lost against the baseline. */
+  lost: JudgedLostFact[];
+  /** The case failed some of its runs, is not worse than the baseline, and is not known to fail: a question, not a finding. */
+  doubt: boolean;
+  /** Why the runs fail the gate, or nothing. */
+  failures: string[];
+  /** What is no failure, and is to rerun before judging, or nothing: the doubt, then each fact lost in some runs and not all. */
+  rerun: string[];
+};
+
+/**
+ * The gate of a live run (0.99.17), for the runs of one case on one model against the baseline's
+ * runs of the same case and model. A failure:
+ * - a question that ended with an error or was not asked;
+ * - no run passed, and the case is not known to fail on the model (`failsOn`, `failsOn090`);
+ * - the passes are "worse" than the baseline's by the rule of the compare mode (`verdictOf`): a
+ *   lower rate with p under 0.05, or no pass in at least 3 runs where the baseline passes two
+ *   thirds or more of at least 3;
+ * - a baseline fact that is confirmed lost: in every run, or in a case that is worse.
+ * No failure, and to rerun before judging: a case that failed some runs and is not worse (unless
+ * it is known to fail, which is no question), and a baseline fact lost in some runs but not all.
+ * 3 runs can only raise such a question. A `failsOn` entry that is stale is found by the replay
+ * and the recheck, on the recorded answer, as before.
+ */
+export function judgeLive(evalCase: EvalCase, runs: CaseRun[], baseline: CaseRun[] = []): LiveJudgement {
+  const counts = (list: CaseRun[]): Counts => ({ passes: list.filter((run) => run.passed).length, runs: list.length });
+  const now = counts(runs);
+  const before = baseline.length ? counts(baseline) : undefined;
+  const against = before && runs.length ? verdictOf(before, now) : undefined;
+  const worse = against?.verdict === "worse";
+  const known = knownToFail(evalCase, runs);
+  const lost = lostFacts(baseline, runs).map((fact): JudgedLostFact => ({ ...fact, confirmed: worse || fact.runs === fact.of }));
+  const beside = before && against ? `against ${before.passes} of ${before.runs} in the baseline (p ${against.p.toFixed(3)})` : "and the baseline has no run of the case";
+  const failures = errorsOf(runs);
+  if (runs.length > 0 && now.passes === 0 && !known) failures.push(`no run passed: 0 of ${now.runs}${failedIn(runs)}.`);
+  if (worse) failures.push(`worse than the baseline: ${now.passes} of ${now.runs} runs passed, ${beside}.`);
+  for (const fact of lost) if (fact.confirmed) failures.push(`lost against the baseline: ${lostWords(fact)}`);
+  const doubt = !worse && !known && now.passes > 0 && now.passes < now.runs;
+  const rerun: string[] = doubt ? [`${now.passes} of ${now.runs} runs passed${failedIn(runs)}, ${beside}.`] : [];
+  for (const fact of lost) if (!fact.confirmed) rerun.push(`lost in some runs: ${lostWords(fact)}`);
+  return { now, ...(before ? { baseline: before } : {}), ...(against ? { verdict: against.verdict, p: against.p } : {}), known, lost, doubt, failures, rerun };
 }
 
 /** One gate of phase 2 against the control arm, for one model (decision 86, D30): counts over every run, never a percentage. */

@@ -63,7 +63,8 @@ describe("F51: arms of one results file", () => {
     expect(lost).toEqual([{ model: "m", case: "a", question: 1, fact: "says 5", runs: 1, of: 3, arm: "units off: all" }]);
     const report = markdown({ title: "T", notes: [], runs: [...control, ...treatment] }, [tiny], lost);
     const row = report.split("\n").find((line) => line.startsWith("| Facts lost against the baseline"))!;
-    expect(row).toBe("| Facts lost against the baseline | none | 1 ✗ | 0 |");
-    expect(report).toContain("- **m (units off: all)/a**, question 1: says 5, in 1 of 3 runs.");
+    // Lost in 1 of 3 runs: counted, not confirmed, so no longer marked as a gate missed (0.99.17).
+    expect(row).toBe("| Facts lost against the baseline | none confirmed | 1 (0 confirmed) | 0 |");
+    expect(report).toContain("- **m (units off: all)/a**, question 1: says 5, in 1 of 3 runs. To rerun: lost in some runs, not all.");
   });
 });

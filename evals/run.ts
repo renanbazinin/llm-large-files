@@ -6,11 +6,17 @@
 //                    fact that held when recorded must hold again, and a case of kind "whole-read"
 //                    must have made a whole read when recorded.
 //                    "record": each case once against the Gemini API, written to its cassette.
-//                    "live": each case EVAL_K times (3 by default) against the Gemini API: a case
-//                    passes only when every run passes (pass^k).
-//                    Record and live fail a case when a question ends with an error or is not
-//                    asked, when a case not known to fail on 0.9.0 (`failsOn090`) misses pass^k, or
-//                    when a fact that held in every run of the baseline fails now.
+//                    "live": each case EVAL_K times (3 by default) against the Gemini API. The
+//                    report says of each case whether every run passed (pass^k).
+//                    Record fails a case when a question ends with an error or is not asked, when a
+//                    case not known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`),
+//                    fails a fact, or when a fact that held in every run of the baseline fails now.
+//                    Live (0.99.17) fails a case when a question ends with an error or is not asked,
+//                    when no run passes and the case is not known to fail, when its passes are worse
+//                    than the baseline's by the rule of the compare mode, or when a baseline fact is
+//                    lost in every run. A case that fails some runs and is not worse, and a baseline
+//                    fact lost in some runs and not all, are no failure: the report lists them under
+//                    "To rerun before judging" with the command to run (evals/lib/gate.ts).
 //                    "recheck": a replay that writes each case's facts, checked again on the
 //                    recorded answers, to its case.json: after a fact changed, with no request
 //                    changed. It needs no key.
@@ -66,7 +72,7 @@ import { evalCases } from "./cases.js";
 import { evalLibrary } from "./fixtures.js";
 import { compareMarkdown, compareResults } from "./lib/compare.js";
 import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
-import { gateProblems, lostFacts, type LostFact } from "./lib/gate.js";
+import { gateProblems, judgeLive, lostFacts, type LostFact } from "./lib/gate.js";
 import { readCassette } from "./lib/record.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
 import { recheckRun, runCase, type CallRun, type CaseRun, type RunMode } from "./lib/runner.js";
@@ -128,6 +134,9 @@ const baseline: CaseRun[] = compared
     return evalCase ? [recheckRun(run, evalCase, context)] : [];
   })
   : [];
+
+/** A file's path for the output and for a command: from the working directory when it is under it, else whole. */
+const shown = (file: string) => (path.relative(process.cwd(), file).startsWith("..") ? file : path.relative(process.cwd(), file));
 
 const line = (run: CaseRun) => {
   const asked = run.questions.filter((question) => !question.error?.startsWith("not asked"));
@@ -244,7 +253,7 @@ if (mode === "fingerprint") {
     writeFileSync(resultsFile, `${JSON.stringify(comparison, null, 1)}\n`);
     writeFileSync(resultsFile.replace(/\.json$/, "") + ".md", text);
     // The first lines and the table of the models: the rest is in the file.
-    process.stdout.write(`\n${text.split("\n## ").slice(0, 2).join("\n## ")}\nResults: ${path.relative(process.cwd(), resultsFile)} and its .md\n`);
+    process.stdout.write(`\n${text.split("\n## ").slice(0, 2).join("\n## ")}\nResults: ${shown(resultsFile)} and its .md\n`);
   });
 } else if (models.length === 0) {
   it("has cassettes to replay", () => {
@@ -271,9 +280,14 @@ for (const model of lenient ? [] : models) {
           if (run.replayProblems?.length) throw new Error(run.replayProblems.join("\n"));
         }
         if (runMode === "replay") return;
-        // The gate of a live or recorded run: errors, pass^k, facts lost against the baseline.
         const own = runs.filter((run) => run.model === model && run.case === evalCase.id);
-        const problems = gateProblems(evalCase, own, baseline.filter((run) => run.model === model && run.case === evalCase.id));
+        const baselineRuns = baseline.filter((run) => run.model === model && run.case === evalCase.id);
+        // The gate of a live run: errors, no run passed, worse than the baseline, a fact lost in
+        // every run. What a few runs cannot tell is no failure: it is said, and listed in the report.
+        const judged = mode === "live" ? judgeLive(evalCase, own, baselineRuns) : undefined;
+        for (const note of judged?.rerun ?? []) process.stdout.write(`TO RERUN ${model}/${evalCase.id}: ${note}\n`);
+        // The gate of a recording: errors, any failed fact, facts lost against the baseline.
+        const problems = judged ? judged.failures : gateProblems(evalCase, own, baselineRuns);
         if (problems.length) throw new Error(`${model}/${evalCase.id}:\n${problems.join("\n")}`);
       });
     }
@@ -297,6 +311,6 @@ afterAll(() => {
   mkdirSync(path.dirname(resultsFile), { recursive: true });
   writeFileSync(resultsFile, `${JSON.stringify(results, null, 1)}\n`);
   const lost: LostFact[] | undefined = compared ? lostFacts(baseline, results.runs) : undefined;
-  writeFileSync(resultsFile.replace(/\.json$/, "") + ".md", markdown(results, allCases, lost));
+  writeFileSync(resultsFile.replace(/\.json$/, "") + ".md", markdown(results, allCases, lost, compared ? { baseline, resultsFile: shown(resultsFile) } : undefined));
   process.stdout.write(`Results: ${path.relative(process.cwd(), resultsFile)} and its .md\n`);
 });
