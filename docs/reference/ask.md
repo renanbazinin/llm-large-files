@@ -1714,9 +1714,7 @@ type Evidence = {
   totalMatchingLines?: number;
   whole?: boolean;
   callId?: string;
-  presentation?: "rows";
-  notesChecked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
-  failedParts?: NumberRange[];
+  failedParts?: NumberRange[]; // new in 0.99.16
   skippedParts?: NumberRange[]; // new in 0.99.17
 };
 ```
@@ -1738,8 +1736,6 @@ true }`, with no `callId`, since no tool call showed it.
 | `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
-| `presentation` | `"rows"` on an entry of a workbook the model was shown without line numbers (as `Row 8:` lines): sent whole, read, searched or in an overview. New in 0.99.16. |
-| `notesChecked` | For a whole-file read: how many line citations of its notes, merges and answer were kept, taken out (into another part, into a part that could not be read, past the end of the file) and written in another form. New in 0.99.16. |
 | `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.16. |
 | `skippedParts` | For a whole-file read stopped at the question's cut-off (`limits.answerWithinMs`): the line ranges of the parts it did not read. Never counted in `failedParts`: nothing failed. New in 0.99.17. |
 

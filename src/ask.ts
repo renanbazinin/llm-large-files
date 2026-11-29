@@ -1553,10 +1553,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // of them before any tool ran (since 0.10.0).
   const inlineById = new Map(prepared.plan.inline.map((meta) => [meta.id, meta]));
   const sentById = new Set(sentFiles.map((sent) => sent.meta.id));
+  /**
+   * The workbooks the model was shown as "Row R:" lines without line numbers (CIT-11), by document
+   * ID: an L-number it writes that no field of the question's results gave is then read by the
+   * cells, not as a text line (decision 61).
+   */
+  const shownAsRows = new Set<string>();
   const evidence: Evidence[] = [...new Set(documentIds)].flatMap((id) => {
     const meta = inlineById.get(id);
+    if (!meta) return [];
     // A workbook sent whole by this package's prepare: its rows without "N|" (decision 61).
-    return meta ? [{ ...sentWhole(meta), ...(numbered && showsRows(meta) ? { presentation: "rows" as const } : {}) }, ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
+    if (numbered && showsRows(meta)) shownAsRows.add(id);
+    return [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])];
   });
   // With `citationMarkers` "remove" or "token" (`showCitations: false`), what is shown is the text
   // without its citations: `text` is what the model wrote, which the citations are read from, and
@@ -1576,6 +1584,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     ? new SourceTracker({
       documents: citedFiles,
       evidence,
+      shownAsRows,
       hebrew: hebrewAnswer,
       ...(sourcesOn && events.active ? { onCitation: (anchor: CitationAnchor, sources: CitedSource[]) => events.emit({ type: "citation", requestId: anchor.requestId, anchor, sources: (options.eventResults === true ? sources : withoutQuotes(sources)) as CitedSource[] }) } : {}),
       shownLength: () => shownText.length,
@@ -3102,21 +3111,20 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           // so that `checkCitations` given this evidence marks a line past the end unsupported, as
           // `AskResult.citations` does. What its notes cite, and its parts that failed, go to the
           // chips: from the read's own result, unless the hook replaced it. Since 0.99.16 the entry
-          // also gives the failed parts' lines and what became of the notes' citations (D20).
+          // also gives the failed parts' lines (D20).
           if (shown?.whole === true && call.name === TOOL_NAMES.analyze) {
             const lines = metaOf(shown.documentId)?.lines;
             if (typeof lines === "number" && Number.isFinite(lines) && lines >= 1) shown = { ...shown, lines: [[1, Math.trunc(lines)]] };
             if (!judged) {
               const read = readLinesOf(raw.result);
               tracker?.noteWholeRead(shown.documentId, read);
-              if (read?.checked) shown = { ...shown, notesChecked: { kept: read.checked.kept, dropped: { ...read.checked.dropped }, converted: read.checked.converted } };
               if (read && read.failed.length > 0) shown = { ...shown, failedParts: read.failed.map(([from, to]): [number, number] => [from, to]) };
               // Parts not read because no time was left (E23, 0.99.17): never among failedParts.
               if (read?.skipped && read.skipped.length > 0) shown = { ...shown, skippedParts: read.skipped.map(([from, to]): [number, number] => [from, to]) };
             }
           }
           // A workbook's read, search or overview, shown without "N|": an L-number the model writes is then read by decision 61.
-          if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shown = { ...shown, presentation: "rows" };
+          if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shownAsRows.add(shown.documentId);
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
           const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
           answers.push({ call, result: sent, files: output.files });

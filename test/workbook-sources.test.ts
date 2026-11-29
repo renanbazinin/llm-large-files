@@ -43,7 +43,7 @@ describe("quotes of a workbook shown without \"N|\"", () => {
     const { result, requests } = await ask(10, { sheet: "Sales", start_row: 2, end_row: 6 }, "East sold 1200 (sales.xlsx Row 2), South 50 (sales.xlsx Row 6).\n");
     expect(quotes(result)).toEqual(["| East | 1200 |", expect.stringMatching(/^\| South \| 50 \| long x+$/)]);
     expect(uncovered(result, requests)).toEqual([]);
-    expect(result.evidence.find((entry) => entry.tool === "read_document")).toMatchObject({ presentation: "rows", lines: [[4, 8]] });
+    expect(result.evidence.find((entry) => entry.tool === "read_document")).toMatchObject({ lines: [[4, 8]] });
   });
 
   it("are cut from a line read by its L-number, the piece without its mark", async () => {
@@ -53,11 +53,22 @@ describe("quotes of a workbook shown without \"N|\"", () => {
     expect(uncovered(result, requests)).toEqual([]);
   });
 
-  it("are cut from a workbook sent whole, whose evidence says rows", async () => {
+  it("are cut from a workbook sent whole", async () => {
     const { result, requests } = await ask(100_000, undefined, "East sold 1200 (sales.xlsx Row 2).\n");
     expect(quotes(result)).toEqual(["| East | 1200 |"]);
     expect(uncovered(result, requests)).toEqual([]);
-    expect(result.evidence[0]).toMatchObject({ tool: "inline", presentation: "rows" });
+    expect(result.evidence[0]).toMatchObject({ tool: "inline" });
+  });
+
+  it("an L-number no result gave is read by the cells, on a workbook sent whole and on one read by its rows (decision 61)", async () => {
+    // Text line 6 is Row 5 (North, 300); Excel's row 6 is South, 50: the claim's cells say which.
+    const answer = "South sold 50 (sales.xlsx L6).\n";
+    const whole = await ask(100_000, undefined, answer);
+    expect(whole.result.sources?.map((source) => source.locators)).toEqual([[expect.objectContaining({ kind: "row", row: 6 })]]);
+    const read = await ask(10, { sheet: "Sales", start_row: 2, end_row: 6 }, answer);
+    expect(read.result.sources?.map((source) => source.locators)).toEqual([[expect.objectContaining({ kind: "row", row: 6 })]]);
+    // The evidence says what was shown, not how: the fact is the question's own.
+    for (const entry of [...whole.result.evidence, ...read.result.evidence]) expect(Object.keys(entry)).not.toContain("presentation");
   });
 
   it("are none from a result a hook dropped a line from; one that masks a cell keeps its place", async () => {

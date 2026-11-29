@@ -4,6 +4,7 @@
 // words in its merge header and in the result's note. With u4 off, the read sends what 0.99.15 sent.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type GenerateText } from "../src/index.js";
+import { readLinesOf } from "../src/locator-text.js";
 import { sseMessageOf } from "../src/node/index.js";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 
@@ -169,25 +170,37 @@ describe("the evidence of a read", () => {
     return Object.assign(result, { events });
   }
 
-  it("counts the citations kept, dropped by why and converted, and gives the failed parts' lines", async () => {
+  it("gives the failed parts' lines, and no count of the notes' citations", async () => {
     const result = await ask();
     const entry = result.evidence.find((one) => one.tool === "analyze_whole_document")!;
     expect(entry.failedParts).toHaveLength(1);
     const [from, to] = entry.failedParts![0]!;
     expect(from).toBeGreaterThan(1);
     expect(to).toBeGreaterThan(from);
-    // Each read part: its own line and its words kept; the other part's line, past the end, dropped.
-    // The answer's L2 kept.
-    const read = entry.notesChecked!;
-    expect(read.dropped.pastEnd).toBeGreaterThanOrEqual(2);
-    expect(read.dropped.otherPart + read.dropped.failedPart).toBeGreaterThanOrEqual(2);
-    expect(read.converted).toBeGreaterThanOrEqual(2);
-    expect(read.kept).toBeGreaterThanOrEqual(5);
-    expect(Object.keys(read).sort()).toEqual(["converted", "dropped", "kept"]);
-    // Both reach run.finish and SSE whole: numbers and line ranges, no words of the notes.
+    expect(Object.keys(entry).sort()).toEqual(["callId", "document", "documentId", "failedParts", "lines", "query", "tool", "whole"]);
+    // It reaches run.finish and SSE whole: line ranges, no words of the notes.
     const finish = result.events.find((event) => event.type === "run.finish")!;
     const sse = JSON.stringify(sseMessageOf(finish).data);
-    expect(sse).toContain(`"notesChecked":${JSON.stringify(read)},"failedParts":${JSON.stringify(entry.failedParts)}`);
+    expect(sse).toContain(`"failedParts":${JSON.stringify(entry.failedParts)}`);
     expect(JSON.stringify(entry)).not.toMatch(/Elsewhere|Past|Words|could not be read/u);
+  });
+
+  it("counts, beside the read's result, the citations kept, dropped by why and converted", async () => {
+    // Each read part: its own line and its words kept; the other part's line, past the end, dropped.
+    const { result } = await read({
+      notes: (part) => {
+        if (part.from > 1 && part.from < 100) throw new Error("boom");
+        return `A fee (L${part.from + 1}). Elsewhere (L${part.from > 100 ? 5 : 170}). Past (L9999). Words (שורה ${part.from + 2}).`;
+      },
+      final: () => "Fees (L2).",
+    });
+    const counted = readLinesOf(result)!.checked!;
+    expect(counted.dropped.pastEnd).toBeGreaterThanOrEqual(2);
+    expect(counted.dropped.otherPart + counted.dropped.failedPart).toBeGreaterThanOrEqual(2);
+    expect(counted.converted).toBeGreaterThanOrEqual(2);
+    expect(counted.kept).toBeGreaterThanOrEqual(5);
+    expect(Object.keys(counted).sort()).toEqual(["converted", "dropped", "kept"]);
+    // Kept beside the result under a symbol: the result sent to the model has no such field.
+    expect(JSON.stringify(result)).not.toContain("kept");
   });
 });

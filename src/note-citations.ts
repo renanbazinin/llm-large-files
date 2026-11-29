@@ -23,7 +23,7 @@ export type NoteScope = {
   sheetRows?: boolean;
 };
 
-/** What became of the citations of some notes: as `Evidence.notesChecked`. */
+/** What became of the citations of some notes: those kept, those taken out by why, and those written in another form. */
 export type NotesChecked = { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
 
 export const noneChecked = (): NotesChecked => ({ kept: 0, dropped: { otherPart: 0, failedPart: 0, pastEnd: 0 }, converted: 0 });

@@ -216,31 +216,32 @@ describe("an L-number on a workbook shown as rows (D5, decision 61)", () => {
   const text = ["## Sheet 1: Budget", "Columns: | A | B |", ...rows.map((row, index) => `Row ${index + 1}: | ${row} |`)].join("\n");
   const meta = metaOf("budget", text, ["Budget"]);
   const t = deriveLocatorTables({ meta, text });
-  const rowsShown: Evidence[] = [{ tool: "read_document", documentId: "budget", lines: [[1, 10]], presentation: "rows" }];
-  const resolve = (from: number, claim: string, extra: { evidence?: Evidence[]; fieldLines?: ReadonlyMap<string, ReadonlySet<number>> } = {}) => {
+  // A read showed the workbook as rows: its evidence, and the question's set of documents shown so.
+  const rowsShown: { evidence: Evidence[]; shownAsRows: ReadonlySet<string> } = { evidence: [{ tool: "read_document", documentId: "budget", lines: [[1, 10]] }], shownAsRows: new Set(["budget"]) };
+  const resolve = (from: number, claim: string, extra: { evidence?: Evidence[]; shownAsRows?: ReadonlySet<string>; fieldLines?: ReadonlyMap<string, ReadonlySet<number>> } = {}) => {
     const citation: CitationToResolve = { documentId: "budget", ids: ["budget"], from, to: from, form: "line", written: `L${from}` };
     return resolveCitation({ citation, claim: { before: claim, after: "" }, group: [citation], tablesOf: () => t, ...extra });
   };
 
-  it("without the presentation mark, as before", () => {
+  it("on a workbook not shown as rows, as before", () => {
     expect(resolve(6, "Research spent 250")).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 4 }], reason: "row_prefix" });
     expect(resolve(6, "Legal spent 40")).toMatchObject({ status: "ambiguous", reason: "l_number_contradicts_claim" });
   });
 
   it("a number no field gave is read by the cells: the text line or Excel's row, the sheet on a tie", () => {
-    expect(resolve(6, "Research spent 250", { evidence: rowsShown })).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 4 }] });
-    expect(resolve(6, "Legal spent 40", { evidence: rowsShown })).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 6 }], reason: "l_number_by_cells+hebrew_row_cells_match_excel_row" });
-    expect(resolve(6, "It is in the sheet", { evidence: rowsShown })).toMatchObject({ status: "ambiguous", locators: [{ kind: "sheet", sheet: "Budget" }], reason: "l_number_by_cells+hebrew_row_tie" });
+    expect(resolve(6, "Research spent 250", rowsShown)).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 4 }] });
+    expect(resolve(6, "Legal spent 40", rowsShown)).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 6 }], reason: "l_number_by_cells+hebrew_row_cells_match_excel_row" });
+    expect(resolve(6, "It is in the sheet", rowsShown)).toMatchObject({ status: "ambiguous", locators: [{ kind: "sheet", sheet: "Budget" }], reason: "l_number_by_cells+hebrew_row_tie" });
   });
 
   it("a number a field gave is read as that text line, with decision 16's guard", () => {
     const fieldLines = new Map([["budget", new Set([6])]]);
-    expect(resolve(6, "It is in the sheet", { evidence: rowsShown, fieldLines })).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 4 }], reason: "row_prefix" });
-    expect(resolve(6, "Legal spent 40", { evidence: rowsShown, fieldLines })).toMatchObject({ status: "ambiguous", reason: "l_number_contradicts_claim" });
+    expect(resolve(6, "It is in the sheet", { ...rowsShown, fieldLines })).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 4 }], reason: "row_prefix" });
+    expect(resolve(6, "Legal spent 40", { ...rowsShown, fieldLines })).toMatchObject({ status: "ambiguous", reason: "l_number_contradicts_claim" });
   });
 
-  it("the presentation mark of another document changes nothing", () => {
-    expect(resolve(6, "Legal spent 40", { evidence: [{ ...rowsShown[0]!, documentId: "other" }] })).toMatchObject({ reason: "l_number_contradicts_claim" });
+  it("another document shown as rows changes nothing", () => {
+    expect(resolve(6, "Legal spent 40", { evidence: [{ ...rowsShown.evidence[0]!, documentId: "other" }], shownAsRows: new Set(["other"]) })).toMatchObject({ reason: "l_number_contradicts_claim" });
   });
 
   it("the lines a result gives in its fields", () => {
@@ -272,9 +273,9 @@ describe("the recorded budget-which-row 'L34' on a budget shown as rows", () => 
     const start = answer.indexOf("[");
     const citation: CitationToResolve = { documentId: "budget-1", ids: ["budget-1"], from: 34, to: 34, form: "line", written: "L34" };
     // The file was sent whole, and a passage of lines 29-53 was shown: 34 is in no field.
-    const evidence: Evidence[] = [{ tool: "search_document", documentId: "budget-1", lines: [[29, 53]], presentation: "rows" }];
+    const evidence: Evidence[] = [{ tool: "search_document", documentId: "budget-1", lines: [[29, 53]] }];
     const fieldLines = new Map([["budget-1", new Set([29, 53])]]);
-    const found = resolveCitation({ citation, claim: claimAround(answer, start, answer.length - 1, []), group: [citation], tablesOf: () => t, evidence, fieldLines });
+    const found = resolveCitation({ citation, claim: claimAround(answer, start, answer.length - 1, []), group: [citation], tablesOf: () => t, evidence, shownAsRows: new Set(["budget-1"]), fieldLines });
     expect(found).toMatchObject({ status: "resolved", locators: [{ kind: "row", row: 32 }] });
   }, 60_000);
 });

@@ -33,19 +33,6 @@ export type Evidence = {
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;
-  /**
-   * "rows" when the result showed a workbook's rows as "Row R:" lines without line numbers
-   * (CIT-11): an L-number the model wrote that no field of the question's results gave is then read
-   * by the cells, not as a text line (decision 61). Absent for every other result. New in 0.99.16.
-   */
-  presentation?: "rows";
-  /**
-   * For a whole-file read: what became of the citations in the notes of its parts, checked against
-   * each part's own lines (CIT-13). `kept` stayed; `dropped` were taken out, by why (into another
-   * part, into a part that could not be read, past the end of the file); `converted` were written in
-   * another form and put in the one form the hider reads. Counts only. New in 0.99.16.
-   */
-  notesChecked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
   /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.16. */
   failedParts?: NumberRange[];
   /**

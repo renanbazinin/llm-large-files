@@ -208,7 +208,7 @@ describe("F63: tools.md result tables against default results", () => {
 });
 
 describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
-  it("tsc gives TS2739 for DocumentMeta and Evidence, TS2741 for ExtractedText, as the pages say", () => {
+  it("tsc gives TS2739 for DocumentMeta, TS2741 for Evidence and ExtractedText, as the pages say", () => {
     const dir = mkdtempSync(join(tmpdir(), "docs-ts-"));
     try {
       const source = join(dir, "case.ts");
@@ -216,7 +216,7 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
         `import type { DocumentMeta, Evidence, ExtractedText } from ${JSON.stringify(join(root, "src/index.ts"))};`,
         `declare const m: Record<keyof Omit<DocumentMeta, "hasTable" | "pageLabels">, 1>;`,
         `export const a: Record<keyof DocumentMeta, 1> = m;`,
-        `declare const e: Record<keyof Omit<Evidence, "presentation" | "notesChecked" | "failedParts">, 1>;`,
+        `declare const e: Record<keyof Omit<Evidence, "failedParts">, 1>;`,
         `export const b: Record<keyof Evidence, 1> = e;`,
         `declare const x: Record<keyof Omit<ExtractedText, "pageLabels">, 1>;`,
         `export const c: Record<keyof ExtractedText, 1> = x;`,
@@ -228,17 +228,17 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
         out = String((error as { stdout?: unknown }).stdout);
       }
       const code = (line: number) => out.split("\n").find((text) => text.includes(`case.ts(${line},`))?.match(/TS\d+/)?.[0];
-      expect([code(3), code(5), code(7)]).toEqual(["TS2739", "TS2739", "TS2741"]);
+      expect([code(3), code(5), code(7)]).toEqual(["TS2739", "TS2741", "TS2741"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
     const upgrading = between(read("docs/upgrading-0.99.md"), "## From 0.99.15 to 0.99.16", "### Behavior to check in 0.99.16");
     const row = (text: string) => upgrading.split("\n").find((line) => line.startsWith(`| A \`Record<keyof ${text}, …>\``))!;
     expect(row("DocumentMeta")).toContain("| TS2739:");
-    expect(row("Evidence")).toContain("| TS2739:");
+    expect(row("Evidence")).toContain("| TS2741:");
     expect(row("ExtractedText")).toContain("| TS2741:");
     const entry = between(changelog, "## 0.99.16", "### New: what you can add");
-    expect(flat(entry)).toContain("A `Record<keyof DocumentMeta, …>` or `Record<keyof Evidence, …>` fails with TS2739");
+    expect(flat(entry)).toContain("A `Record<keyof DocumentMeta, …>` fails with TS2739, and one of a type with one key more (`ExtractedText`, `Evidence`, `PrepareOptions`, `ToolResultContext`) with TS2741");
     expect(entry).not.toContain("TS2740");
   }, 300_000);
 });

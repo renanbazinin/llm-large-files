@@ -126,7 +126,7 @@ export type WholeDocumentResult = {
  * The lines a whole-file read's notes cite, each kept only when it is inside the part whose notes
  * cite it, and the line ranges of the parts that could not be read (CIT-9). Kept beside the result,
  * never sent to the model. New in 0.99.14. Since 0.99.16, `checked` counts what became of the
- * citations of the notes (`Evidence.notesChecked`).
+ * citations of the notes.
  */
 export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]>; checked?: NotesChecked; skipped?: Array<[number, number]> };
 

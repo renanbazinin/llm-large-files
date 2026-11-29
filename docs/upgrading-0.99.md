@@ -663,7 +663,7 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 |---|---|---|
 | A `Record<keyof DocumentMeta, …>` | TS2739: `hasTable` and `pageLabels` are missing (TS2741 when you added one of them) | Add the keys. A `DocumentMeta` built by hand needs neither: they are optional |
 | A `Record<keyof ExtractedText, …>` | TS2741: `pageLabels` is missing | Add the key |
-| A `Record<keyof Evidence, …>` | TS2739: `presentation`, `notesChecked` and `failedParts` are missing | Add the keys |
+| A `Record<keyof Evidence, …>` | TS2741: `failedParts` is missing | Add the key |
 | A `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
 
 ### Behavior to check in 0.99.16
@@ -705,7 +705,7 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 - **What the model can ask for:** `sheet`, `start_row` and `end_row` on `read_document` over a
   workbook ([Workbooks: rows, not lines](./reference/tools.md#workbooks-rows-not-lines)).
 - **Metadata** an application may read: `DocumentMeta.hasTable` and `pageLabels`, a page
-  locator's `pageLabel`, and the evidence fields `presentation`, `notesChecked` and `failedParts`
+  locator's `pageLabel`, and the evidence field `failedParts`
   ([`Evidence`](./reference/ask.md#evidence)).
 - **`CitationHiderOptions.sheets`** for a loop of your own that hides citations
   ([Citations the user does not see](./reference/ask.md#citations-the-user-does-not-see)).

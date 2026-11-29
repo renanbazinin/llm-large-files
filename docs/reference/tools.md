@@ -1531,9 +1531,8 @@ read's answer are checked against the parts those notes cover, and written in on
 "(L49–52)", "(L96, L106, L116)". One that points into another part, into a part that could not be
 read, or past the end of the file is taken out, with its brackets. A note that cites its own whole
 part gets the part's place in words ("clauses 93–137"), or "part 2 of 5" when the file has no
-certain unit. The part, merge and final prompts are unchanged. The counts are in the read's
-evidence entry, `notesChecked`: kept, dropped (into another part, into a failed part, past the end)
-and converted. Items reads (`output: "items"`) are not changed.
+certain unit. The part, merge and final prompts are unchanged. Items reads (`output: "items"`) are
+not changed.
 
 ### Items: `output: "items"`
 

@@ -131,15 +131,15 @@ describe("every AskResult key has an event-visibility decision", () => {
     expect(sseMessageOf({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" } } as AskEvent).data).toEqual({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" }, partial: undefined });
   });
 
-  it("sends each evidence entry whole, the fields of 0.99.16 and 0.99.17 included: they hold numbers and ranges, never document text", () => {
+  it("sends each evidence entry whole, the fields of 0.99.16 and 0.99.17 included: they hold line ranges, never document text", () => {
     // Every key of Evidence, by name: a key added to Evidence does not compile here until it is named.
-    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, presentation: 1, notesChecked: 1, failedParts: 1, skippedParts: 1 } as const satisfies Record<keyof Evidence, 1>;
+    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, failedParts: 1, skippedParts: 1 } as const satisfies Record<keyof Evidence, 1>;
     type Unnamed = Exclude<keyof Evidence, keyof typeof keys>;
     const noneUnnamed: [Unnamed] extends [never] ? true : Unnamed = true;
     expect(noneUnnamed).toBe(true);
     const evidence: Required<Evidence> = {
       tool: "analyze_whole_document", documentId: "upload-1", document: "salaries.txt", lines: [[1, 40]], pages: [[1, 2]], query: "List the salaries.", mode: "exact", totalMatchingLines: 3, whole: true, callId: "call_1",
-      presentation: "rows", notesChecked: { kept: 4, dropped: { otherPart: 1, failedPart: 1, pastEnd: 0 }, converted: 2 }, failedParts: [[21, 30]], skippedParts: [[31, 40]],
+      failedParts: [[21, 30]], skippedParts: [[31, 40]],
     };
     expect(Object.keys(evidence).sort()).toEqual(Object.keys(keys).sort());
     const result = { ...FULL, evidence: [evidence] };

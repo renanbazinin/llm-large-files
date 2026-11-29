@@ -45,15 +45,14 @@ describe("DocumentMeta.pageLabels (decision 72)", () => {
   });
 });
 
-describe("Evidence's fields of 0.99.16", () => {
-  it("are optional, numbers and ranges only, and absent from what the tools give today", async () => {
+describe("Evidence's field of 0.99.16", () => {
+  it("is optional, line ranges only, and absent from what the tools give today", async () => {
     const entry: Required<Evidence> = {
       tool: "analyze_whole_document", documentId: "d", document: "a.txt", lines: [[1, 9]], pages: [[1, 1]], query: "q", mode: "exact",
-      totalMatchingLines: 1, whole: true, callId: "call_1", presentation: "rows",
-      notesChecked: { kept: 3, dropped: { otherPart: 1, failedPart: 0, pastEnd: 2 }, converted: 1 }, failedParts: [[10, 20]], skippedParts: [[21, 30]],
+      totalMatchingLines: 1, whole: true, callId: "call_1", failedParts: [[10, 20]], skippedParts: [[21, 30]],
     };
-    const numbers = JSON.stringify([entry.presentation, entry.notesChecked, entry.failedParts]);
-    expect(numbers).toBe('["rows",{"kept":3,"dropped":{"otherPart":1,"failedPart":0,"pastEnd":2},"converted":1},[[10,20]]]');
+    const numbers = JSON.stringify([entry.failedParts]);
+    expect(numbers).toBe("[[[10,20]]]");
   });
 });
 

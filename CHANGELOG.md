@@ -240,12 +240,11 @@ that holds a table.
 Code written for 0.99.15 compiles, with one exception:
 
 - **Some types have more optional keys:** `DocumentMeta` has `hasTable` and `pageLabels`,
-  `ExtractedText` has `pageLabels`, `Evidence` has `presentation`, `notesChecked` and
-  `failedParts`, `PrepareOptions` has `onCard`, `CitationHiderOptions` has
-  `sheets`, `HiderNumber` has `sheet`, `ToolResultContext` has `card`, and a page `SourceLocator`
-  has `pageLabel` and `toPageLabel`. A `Record<keyof DocumentMeta, …>` or `Record<keyof Evidence,
-  …>` fails with TS2739, and one of a type with one key more (`ExtractedText`, `AskOptions`,
-  `ToolResultContext`) with TS2741. **What
+  `ExtractedText` has `pageLabels`, `Evidence` has `failedParts`, `PrepareOptions` has `onCard`,
+  `CitationHiderOptions` has `sheets`, `HiderNumber` has `sheet`, `ToolResultContext` has `card`,
+  and a page `SourceLocator` has `pageLabel` and `toPageLabel`. A `Record<keyof DocumentMeta, …>`
+  fails with TS2739, and one of a type with one key more (`ExtractedText`, `Evidence`,
+  `PrepareOptions`, `ToolResultContext`) with TS2741. **What
   to do:** add the keys. A value built by hand needs none of them: they are optional.
 
 These changes in behavior may need a line in an application:
@@ -326,11 +325,9 @@ These changes in behavior may need a line in an application:
   בקובץ)". The physical page stays the address (`view_pages`, "--- Page N ---"). Documents stored
   before 0.99.16 have no labels.
 - **`DocumentMeta.hasTable`**, set at ingest by the rule of tables sent whole (decision 78).
-- **`Evidence.presentation`** (`"rows"` on the entries of a workbook shown without "N|"),
-  **`Evidence.notesChecked`** (the counts of a whole-file read's checked note citations: kept,
-  dropped by why, converted) and **`Evidence.failedParts`** (the line ranges of the parts a
-  whole-file read could not read). They reach `run.finish`, `run.error` and SSE with the rest of
-  `evidence`: numbers, ranges and one fixed word, never document text.
+- **`Evidence.failedParts`**: the line ranges of the parts a whole-file read could not read. It
+  reaches `run.finish`, `run.error` and SSE with the rest of `evidence`: line ranges, never
+  document text.
 - **`CitationHiderOptions.sheets`, `HiderNumber.sheet`**: a sheet written in a citation is read
   with it (below).
 - **`declarationsFor(names, { workbooks })`**: pass `workbooks: true` when a workbook is among the
@@ -426,7 +423,7 @@ These changes in behavior may need a line in an application:
   difference; with the mark, no line of a file can equal a card's or a part's end line.
 - **PDFs**: a PDF whose original is not kept now gets the pages of its hits and reads (FMT-07).
 - **Whole-file reads**: a part's notes could cite lines of another part or of a part that failed,
-  and the merge passed them on; they are taken out and counted (`Evidence.notesChecked`).
+  and the merge passed them on; they are taken out.
 - **`aggregate_table` on files with no table**: 0.99.15's larger declaration, sent for a log with
   no table, turned Flash-Lite's first turn from a whole read to searches (the known effect of
   0.99.15's changelog, decision 56); it is no longer sent there.

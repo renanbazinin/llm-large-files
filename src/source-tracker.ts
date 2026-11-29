@@ -55,6 +55,8 @@ export type SourceTrackerOptions = {
   documents: readonly DocumentMeta[];
   /** The evidence of the question, as it grows. */
   evidence: readonly Evidence[];
+  /** The workbooks the model was shown as rows without line numbers, by document ID, as the set grows (decision 61). */
+  shownAsRows: ReadonlySet<string>;
   /** Whether words the hider adds are in Hebrew when the answer has no words of its own there: the chat's language. */
   hebrew: () => boolean;
   /** Sends a `citation` event (sources on, and an event listener). */
@@ -317,7 +319,7 @@ export class SourceTracker {
       const group = place.numbers.map((number) => ({ documentId: ids[0]!, ids, ...number }));
       const locators: SourceLocator[] = [];
       for (const citation of group) {
-        const resolved = resolveCitation({ citation, claim: { before, after: "" }, group, tablesOf: (id) => this.tables.get(id), aggregates: this.aggregates, evidence: [...this.options.evidence], fieldLines: this.fieldLines });
+        const resolved = resolveCitation({ citation, claim: { before, after: "" }, group, tablesOf: (id) => this.tables.get(id), aggregates: this.aggregates, evidence: [...this.options.evidence], shownAsRows: this.options.shownAsRows, fieldLines: this.fieldLines });
         if (resolved === "pending" || resolved.status !== "resolved" || resolved.locators.length !== 1) {
           locators.length = 0;
           break;
@@ -406,7 +408,7 @@ export class SourceTracker {
     const keys: string[] = [];
     let status: CitationAnchor["status"] = "resolved";
     for (const citation of group) {
-      const found = resolveCitation({ citation, claim, group, tablesOf, documents: [...this.metas.keys()], aggregates: this.aggregates, evidence: [...this.options.evidence], fieldLines: this.fieldLines });
+      const found = resolveCitation({ citation, claim, group, tablesOf, documents: [...this.metas.keys()], aggregates: this.aggregates, evidence: [...this.options.evidence], shownAsRows: this.options.shownAsRows, fieldLines: this.fieldLines });
       const resolved: ResolvedLocation = found === "pending" ? { ...(citation.documentId ? { documentId: citation.documentId } : {}), locators: [{ kind: "document" }], status: "unresolved", reason: "document_not_in_hand", basis: "none", shown: false } : found;
       const documentId = resolved.documentId;
       const key = `${documentId ?? "?"}:${citation.from}-${citation.to}${this.sheetKeyOf(documentId, citation.sheet)}`;

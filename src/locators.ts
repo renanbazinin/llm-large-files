@@ -986,9 +986,14 @@ export type ResolveInput = {
   aggregates?: readonly AggregateSide[];
   evidence?: readonly Evidence[];
   /**
+   * The workbooks the model was shown as "Row R:" lines without line numbers, by document ID
+   * (CIT-11): sent whole, read, searched or in an overview. New in 0.99.16.
+   */
+  shownAsRows?: ReadonlySet<string>;
+  /**
    * The line numbers the question's tool results gave in their fields, by document (`fieldLinesOf`):
-   * on a workbook shown as rows (`Evidence.presentation`), an L-number among them is read as that
-   * text line, any other by the cells (decision 61). New in 0.99.16.
+   * on a workbook shown as rows (`shownAsRows`), an L-number among them is read as that text
+   * line, any other by the cells (decision 61). New in 0.99.16.
    */
   fieldLines?: ReadonlyMap<string, ReadonlySet<number>>;
 };
@@ -1013,7 +1018,7 @@ const single = (locators: SourceLocator[]): SourceLocator => (locators.length ==
  * - A sheet written beside it (`citation.sheet`, a sheet of the workbook by `sheetIndexOf`) reads
  *   the row in that sheet; a line on another sheet gives the written sheet alone, "ambiguous"
  *   ("sheet_written_differs"). Since 0.99.16.
- * - On a workbook shown as rows (an evidence entry with `presentation: "rows"`), an L-number that
+ * - On a workbook shown as rows (a document of `shownAsRows`), an L-number that
  *   no field of the question's results gave (`fieldLines`) is read by the cells, as "שורה N" is;
  *   one a field gave is read as that text line (decision 61). Since 0.99.16.
  */
@@ -1156,7 +1161,7 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     if (computed) return out({ locators: [computed.locator], reason: "computed_over_sheet", basis: "tool" }, { callId: computed.callId });
     // A workbook shown as rows, without "N|" (decision 61): an L-number no field of the question's
     // results gave is read by the cells; one a field gave is read as that text line, as before.
-    if (t.format === "xlsx" && t.basis === "text" && knowsText(t) && evidence.some((entry) => entry.documentId === documentId && entry.presentation === "rows")) {
+    if (t.format === "xlsx" && t.basis === "text" && knowsText(t) && input.shownAsRows?.has(documentId) === true) {
       const given = input.fieldLines?.get(documentId);
       if (!given?.has(citation.from) || !given.has(citation.to)) return byCells("l_number_by_cells+");
     }
