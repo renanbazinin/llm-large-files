@@ -94,6 +94,11 @@ export class SourceTracker {
     }
   }
 
+  /** Marks a document redacted for its sources: a hook changed its card (CARD-HOOK, since 0.99.16). */
+  markRedacted(documentId: string): void {
+    if (this.metas.has(documentId)) this.redactedDocuments.add(documentId);
+  }
+
   /** The reader of the documents' stored text: the tool set's, once there is one. */
   read(reader: LocatorTextReader | undefined): void {
     this.reader ??= reader;

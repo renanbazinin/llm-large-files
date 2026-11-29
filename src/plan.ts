@@ -373,7 +373,27 @@ const HOW_TO_READ: Record<WholeRead, string> = {
  * is written from them (`renderCard`) and from the metadata for the rest, so that what a hook
  * returns for them can take their place (CARD-HOOK, decision 79). New in 0.99.16.
  */
-export type CardParts = { head: string; outline: OutlineEntry[]; logProfile?: LogProfile; tableProfile?: TableProfile };
+export type CardParts = {
+  head: string;
+  outline: OutlineEntry[];
+  logProfile?: LogProfile;
+  tableProfile?: TableProfile;
+  /** The outline's lines as a card hook returned them, in place of those written from `outline`, which still gives the count (CARD-HOOK). */
+  outlineShown?: string[];
+  /** Why a card hook let the card show none of its parts (`{ reject }`): said in their place (CARD-HOOK). */
+  withheld?: string;
+};
+
+/** Characters of a line of a card's first lines, at most. */
+export const CARD_HEAD_CHARACTERS = 300;
+
+/**
+ * The lines of a card's outline, as it shows them (without their indent): the first
+ * `CARD_OUTLINE_ENTRIES` headings. A card hook is given these (CARD-HOOK). New in 0.99.16.
+ */
+export function cardOutlineLines(outline: OutlineEntry[], _meta: DocumentMeta, _units: Units = ALL_UNITS_ON): string[] {
+  return outlineLines(outline.slice(0, CARD_OUTLINE_ENTRIES));
+}
 
 /**
  * The first and last lines of a card. With u6 (SEC-FRAME-CARDS, decision 80), those of a file sent
@@ -425,13 +445,17 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
       for (const issue of profile.topIssues.slice(0, 8)) out.push(`  [${issue.level} ×${issue.count}, L${issue.firstLine}] ${wellFormed(issue.template)}`);
     }
   }
-  if (parts.outline.length) {
-    out.push(`Outline (${Math.min(parts.outline.length, CARD_OUTLINE_ENTRIES)} of ${parts.outline.length} headings):`);
-    out.push(...outlineLines(parts.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
+  // The outline as a card hook returned it, else from the headings (CARD-HOOK, since 0.99.16).
+  const outline = parts.outlineShown ?? cardOutlineLines(parts.outline, meta, units);
+  if (outline.length) {
+    out.push(`Outline (${outline.length} of ${parts.outline.length} headings):`);
+    out.push(...outline.map((line) => `  ${line}`));
   }
   // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
   out.push(...profileLines(parts.tableProfile));
-  out.push(`First lines:`, parts.head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
+  // A card hook that refused the parts says why in their place; one that dropped the first lines leaves them out.
+  if (parts.withheld !== undefined) out.push(`The first lines, outline and profiles of this file are not shown: ${parts.withheld}`);
+  else if (parts.head !== "") out.push(`First lines:`, parts.head.split("\n").map((line) => `  ${sliceWhole(line, CARD_HEAD_CHARACTERS)}`).join("\n"));
   out.push(cardFrame(meta, units).last);
   return out.join("\n");
 }

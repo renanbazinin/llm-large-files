@@ -30,9 +30,6 @@ import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
 import { withPrepareOf09 } from "./prepare-of-09.js";
 import { p, word } from "./word-fixtures.js";
 import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
-// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
-// these bytes (decision 82). The units' own bytes are tested by their own tests.
-const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
 
 const RECORD_DEFAULTS = process.env.RECORD_DEFAULT_BODIES === "1";
 const DEFAULTS = new URL("./inline-bodies/defaults.json", import.meta.url);
@@ -87,6 +84,9 @@ const geminiText = (text: string) => Response.json({ candidates: [{ content: { r
 /** The questions, asked of the library of this package, or of one whose `prepare` is that of 0.9. */
 async function cases(of09 = false): Promise<Case[]> {
   const files = of09 ? withPrepareOf09(await library()) : await library();
+  // The bodies of 0.9.0 were sent before the prompt units of 0.99.16 (src/units.ts): with every
+  // unit off, a question sends them (decision 82). The defaults are recorded with every unit on.
+  const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(of09 ? withUnits(options, ALL_UNITS_OFF) : options);
   const out: Case[] = [];
   const ask = async (name: string, script: Parameters<typeof fakeModel>[0], options: Omit<AskOptions, "files" | "model">, explorerScript?: Parameters<typeof fakeModel>[0]) => {
     const log: Sent[] = [];

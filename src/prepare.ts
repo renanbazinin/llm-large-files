@@ -4,6 +4,8 @@
 // (`PrepareContext`), and the options of the call as they were given. With no option new in 0.10.0,
 // its blocks and its instruction are those of 0.9.
 import type { AccessRules, Caller } from "./access.js";
+import type { CardHook } from "./ask.js";
+import { cardThroughHook, CARDS_REDACTED, checkedCardHook } from "./card-hook.js";
 import type { AccessOptions, PrepareOptions } from "./library.js";
 import {
   canBeReadWhole,
@@ -16,6 +18,7 @@ import {
   planDocuments,
   REQUEST_BYTES_MARGIN,
   renderCard,
+  type CardParts,
   renderInline,
   type WholeRead,
 } from "./plan.js";
@@ -75,14 +78,15 @@ type Size = { tokens: number; bytes: number };
  * that may go as they are (`nativeDocuments`, since 0.99.9), and the prompt units of the question
  * (the internal `UNITS` option, src/units.ts, since 0.99.16).
  */
-type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan; units: Units };
+type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan; units: Units; card?: { hook: CardHook; signal: AbortSignal } };
 
 /**
  * The prompt text of a document, and, for one sent whole, whether the tools can count its tables,
  * the size of its numbered text with 200 bytes for its frame (`numberInline`), and, with
- * `nativeDocuments`, whether its pages show what its text cannot and it has no table to count.
+ * `nativeDocuments`, whether its pages show what its text cannot and it has no table to count;
+ * for a card, whether its hook changed it (`onCard`, since 0.99.16).
  */
-type Rendered = { text: string; toolable: boolean; size?: Size; visual?: boolean };
+type Rendered = { text: string; toolable: boolean; size?: Size; visual?: boolean; redacted?: true };
 
 /**
  * What a document contributes to the prompt: its text, or its card. Undefined when it is gone
@@ -92,7 +96,8 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
   for (let attempt = 0; attempt < 2; attempt++) {
     const document = await context.load(id, caller, attempt === 0 ? meta : undefined);
     if (!document) return undefined;
-    let rendered: Rendered;
+    let rendered: Rendered | undefined;
+    let parts: CardParts | undefined;
     try {
       if (whole) {
         const text = await document.readText();
@@ -107,7 +112,7 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
           ...(shape.native ? { visual: visualFile(document.meta, text) && !isToolable(document.meta.format, text) } : {}),
         };
       } else {
-        rendered = { text: renderCard(document.meta, cardParts(document.meta, await document.readLines(1, CARD_LINES), shape.units), viewable, wholeRead, shape.units), toolable: false };
+        parts = cardParts(document.meta, await document.readLines(1, CARD_LINES), shape.units);
       }
     } catch (error) {
       // The text is gone while its metadata is still there (removed outside the library): the
@@ -117,6 +122,17 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
       // Deleted between the look-up and the read: the same as missing.
       if (!await context.metaFor(id, caller)) return undefined;
       throw error;
+    }
+    if (parts) {
+      const plain = renderCard(document.meta, parts, viewable, wholeRead, shape.units);
+      rendered = { text: plain, toolable: false };
+      // The card's parts go through the application's hook (CARD-HOOK, since 0.99.16). What it
+      // throws fails the call. A card it changed marks its document redacted for its sources.
+      if (shape.card) {
+        const hooked = await cardThroughHook(shape.card.hook, document.meta, parts, shape.units, { ...(caller.owner !== undefined ? { owner: caller.owner } : {}), ...(caller.scope !== undefined ? { scope: caller.scope } : {}), signal: shape.card.signal });
+        const text = hooked.verdict ? renderCard(document.meta, hooked.parts, viewable, wholeRead, shape.units) : plain;
+        rendered = { text, toolable: false, ...(text !== plain ? { redacted: true as const } : {}) };
+      }
     }
     return await context.stillOpened(document, caller) ? rendered : undefined;
   }
@@ -141,7 +157,10 @@ function shapeOf(options: PrepareOptions | undefined): Shape {
   const tables: unknown = options?.inlineTables;
   if (tables !== undefined && tables !== "tools" && tables !== "text") throw new TypeError(`PrepareOptions.inlineTables must be "tools" or "text" (got ${JSON.stringify(tables) ?? String(tables)}).`);
   const native = nativePlanOf(options?.nativeDocuments);
-  return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}), units: unitsOf(options) };
+  const hook = checkedCardHook(options?.onCard);
+  // The hook's signal: the call's, or one that never aborts.
+  const card = hook ? { hook, signal: options?.signal ?? new AbortController().signal } : undefined;
+  return { numbered: numbered === true, tables: tables === "tools", ...(native ? { native } : {}), units: unitsOf(options), ...(card ? { card } : {}) };
 }
 
 const sum = (sizes: Iterable<Size>): Size => {
@@ -193,7 +212,7 @@ async function inOrder<T>(count: number, read: (index: number) => Promise<T>): P
  * are needs, which the result leaves out: the documents sent whole that are visual, the size of the
  * cards, and whether the instruction names a whole-file read.
  */
-type Planned = Omit<PreparedContext, "missing"> & { visual?: Set<string>; cards?: Size; wholeReads?: boolean };
+type Planned = Omit<PreparedContext, "missing"> & { visual?: Set<string>; cards?: Size; wholeReads?: boolean; redactedCards?: string[] };
 
 /**
  * Plans one model request (`LargeFiles.prepare`): which documents go in whole and which become
@@ -274,7 +293,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     return { ...planned, viewable, instruction: documentToolsInstruction(planned.plan.searchable, viewable, planned.wholeReads === true, shape.units), native: taken };
   };
   const finish = (given: Planned): Marked => {
-    const { plan, blocks, instruction, viewable, toolable, native } = shape.native ? withNative(given, shape.native) : given;
+    const { plan, blocks, instruction, viewable, toolable, native, redactedCards } = shape.native ? withNative(given, shape.native) : given;
     return {
       plan,
       blocks,
@@ -283,6 +302,8 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
       viewable,
       ...(toolable ? { toolable } : {}),
       ...(native ? { native } : {}),
+      // The cards a hook changed (CARD-HOOK, since 0.99.16), for the sources of the question.
+      ...(redactedCards && redactedCards.length > 0 ? { [CARDS_REDACTED]: redactedCards } : {}),
       [PREPARED_HERE]: true,
     };
   };
@@ -303,6 +324,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
     const visual = new Set<string>();
     const cards: Size = { tokens: 0, bytes: 0 };
     const gone: string[] = [];
+    const redactedCards: string[] = [];
     // The blocks are read a few at a time since 0.99.13, and taken in the order of the documents.
     const renders = await inOrder(documents.length, (index) => render(documents[index]!, inline.has(documents[index]!.id), shown.has(documents[index]!.id)));
     for (const [index, meta] of documents.entries()) {
@@ -316,6 +338,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
       if (whole && rendered.toolable) toolableIds.add(meta.id);
       if (whole && rendered.size) measured.set(meta.id, rendered.size);
       if (whole && rendered.visual) visual.add(meta.id);
+      if (!whole && rendered.redacted) redactedCards.push(meta.id);
       if (!whole && shape.native) {
         cards.tokens += estimateTokens(rendered.text);
         cards.bytes += jsonBytes(rendered.text);
@@ -340,6 +363,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
       viewable,
       ...(toolable ? { toolable } : {}),
       ...(shape.native ? { visual, cards, wholeReads } : {}),
+      ...(redactedCards.length > 0 ? { redactedCards } : {}),
     };
     // Without `numberInline`, the plan of 0.9: the cards are the caller's to count.
     if (!shape.numbered) return finish(planned);

@@ -480,8 +480,10 @@ export type PrepareOptions = AccessOptions & {
    * a card's first lines, outline and profiles are text of the document. Left out or `null`, the
    * cards are as they are; `askWithFiles` passes its `onCard`, or its `onToolResult` in its place.
    * Its context is shaped like that of a `get_document_overview` call (`CardContext`). `{ result }`
-   * writes the card again from the fields returned, within the card's caps; `{ reject }` keeps only
-   * its header, document_id, sizes and how to read it; what it throws fails the call. New in 0.99.16.
+   * writes the card again from the fields returned, within the card's caps and with no more lines or
+   * entries than it had; `{ reject }` keeps only its header, document_id, sizes, how to read it and
+   * the lines made from metadata, and says why; what it throws fails the call. Another value than a
+   * function or null is a TypeError. New in 0.99.16.
    */
   onCard?: CardHook | null;
 };
