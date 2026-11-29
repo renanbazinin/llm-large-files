@@ -67,7 +67,8 @@ export function pageLabelsOf(meta: DocumentMeta, pages: string | undefined): str
  * The Excel row of each workbook line of `lines`, read from the stored text: a row line's own
  * "Row R:", a piece of a split row the row it continues. A line that is no row, or whose row is not
  * certain (a piece, when the pieces are not recorded; text of a newer extractor), has none.
- * `known` holds the text of lines already in hand (a hit's own), which are then not read again.
+ * `known` holds the text of lines already in hand (a hit's own), which are then not read again,
+ * unless that text does not start with the row (a hit in a long line shows the text around its match).
  */
 export async function workbookRowsOf(document: DocumentSource, lines: readonly number[], known: ReadonlyMap<number, string> = new Map()): Promise<Map<number, number>> {
   const rows = new Map<number, number>();
@@ -84,7 +85,9 @@ export async function workbookRowsOf(document: DocumentSource, lines: readonly n
       const [above] = await document.readLines(line - 1, line - 1);
       if (above !== undefined && ROW_LINE.test(above) && !above.trimEnd().endsWith("|")) continue;
     }
-    const text = known.get(start) ?? (await document.readLines(start, start))[0];
+    // A hit's own text is taken only when it shows the row: a long line's hit text is clipped around the match.
+    const held = known.get(start);
+    const text = held !== undefined && ROW_LINE.test(held) ? held : (await document.readLines(start, start))[0];
     const row = text === undefined ? null : ROW_LINE.exec(text);
     if (row) rows.set(line, Number(row[1]));
   }
