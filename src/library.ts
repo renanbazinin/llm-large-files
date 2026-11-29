@@ -524,8 +524,6 @@ export type ToolOptions = {
   maxWholeDocumentReads?: number;
   /** How a model request of a whole-document read that failed is sent again. Defaults to three more tries, with a wait that doubles. */
   retry?: RetryOptions;
-  /** How many parts of a whole-file read are read at once. Defaults to 4. New in 0.99.17. */
-  wholeReadConcurrency?: number;
   /** The budget of these tools, when it is not the library's own: the fields to change. Use the one you planned the request with. */
   budget?: Partial<Budget>;
   /**

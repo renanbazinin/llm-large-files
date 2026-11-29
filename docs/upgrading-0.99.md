@@ -745,7 +745,7 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 - **`AskOptions.history`** and **`boundHistory`**; **`pruneToolTurns`**, **`pruneSources`** and
   **`assistantTurnOf`** for a history you keep yourself
   ([`HistoryOptions`](./reference/ask.md#historyoptions)).
-- **`AskOptions.remarks`**, **`limits.answerWithinMs`**, **`wholeReadConcurrency`**, and the
-  library's **`maxConcurrentModelRequests`**
+- **`AskOptions.remarks`**, **`limits.answerWithinMs`**, and the library's
+  **`maxConcurrentModelRequests`**
   ([Model requests at once](./guides/deployment.md#model-requests-at-once)).
 - **`ChatTurn.attachments`** and **`ChatTurn.usedDocumentIds`**.

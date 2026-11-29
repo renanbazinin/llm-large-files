@@ -1,4 +1,4 @@
-// The docs of 0.99.17 say what 0.99.17 does (review round 1, group "docs": G26, G33, G45-G54).
+// The docs of 0.99.17 say what 0.99.17 does (review round 1, group "docs": G26, G33, G45-G49, G51-G54).
 // Most checks read the docs; where the docs describe the code, the code is run too.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -60,7 +60,7 @@ describe("G45: what an app that sets nothing gets", () => {
     expect(events.some((event) => event.type === "notice" && event.code === "remark")).toBe(true);
 
     const flatEntry = entry.replace(/\s+/g, " ");
-    expect(flatEntry).not.toMatch(/`history`, `remarks`, `answerWithinMs`, `wholeReadConcurrency`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing unless set/);
+    expect(flatEntry).not.toMatch(/`history`, `remarks`, `answerWithinMs`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing unless set/);
     expect(upgrading).toMatch(/`AskResult\.remarks`[^.]*(whenever|nothing set|unset)/);
     expect(upgrading).toMatch(/`remark` notice/);
     expect(upgrading).toMatch(/must be an array of document IDs/);
@@ -121,16 +121,6 @@ describe("G49: the retry bounds the docs give", () => {
     const security = flat("docs/security.md");
     expect(security).not.toContain("a request that failed is retried (`retry.retries`, 3 by default). One");
     expect(security).toMatch(/a 429 that names no wait has up to 4 retries of its own[^.]*8 tries of one request at most/);
-  });
-});
-
-describe("G50: wholeReadConcurrency is per read", () => {
-  it("deployment.md and ask.md do not credit it with the per-question cap's measurement", () => {
-    const doc = read("docs/guides/deployment.md");
-    const para = doc.slice(doc.indexOf("`wholeReadConcurrency` (`AskOptions`"), doc.indexOf("## A shared store"));
-    expect(para).not.toMatch(/cap of 4 per question/);
-    expect(para).not.toMatch(/keeps one question from taking many turns at once/);
-    expect(read("docs/reference/ask.md")).not.toMatch(/keeps one question from taking many requests at once/);
   });
 });
 

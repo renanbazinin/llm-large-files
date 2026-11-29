@@ -50,7 +50,7 @@ What follows from it:
 ## Model requests at once
 
 A question sends several model requests at once: up to 4 tool calls of a turn run together, and a
-whole-file read reads 4 parts at once (`wholeReadConcurrency`), so one question with two whole
+whole-file read reads 4 parts at once, so one question with two whole
 reads can have 8 part requests in flight. Questions of different users add up. A provider that
 takes fewer at once answers the others with HTTP 429. Measured with a fake provider that takes 6 at
 once (0.99.15): two such questions sent 147 to 153 requests, 106 to 111 of them refused, and 22 to
@@ -100,12 +100,6 @@ console.log({ active, waiting, waitedMs });
 - **It counts only what this library sends.** Calls your application makes outside `askWithFiles`
   (a `generateText` of your own, another library) are not in it, and neither are other processes.
   Create the library once per process, as above, so the limit holds for the whole process.
-
-`wholeReadConcurrency` (`AskOptions` and `ToolOptions`, default 4, new in 0.99.17) sets how many
-parts of one whole-file read run at once. It is per read, not per question: a question with two
-whole reads runs twice that many, and its default 4 is what 0.99.16 did, so the measurement above
-(106 to 111 refusals) is its default. A lower value slows each read; it does not replace the limit
-across questions.
 
 ## A shared store
 

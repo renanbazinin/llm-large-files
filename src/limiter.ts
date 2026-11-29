@@ -198,10 +198,3 @@ export const WAITS_FOR_TURN = Symbol("llm-large-files.waitsForTurn");
 export const TURN_TAKEN = Symbol("llm-large-files.turnTaken");
 /** Whether a part reader waits for a turn of the library's model requests (`WAITS_FOR_TURN`). */
 export const waitsForTurn = (generate: object): boolean => (generate as { [WAITS_FOR_TURN]?: unknown })[WAITS_FOR_TURN] === true;
-
-/** A number of things to do at once, as an option gives it: left out, or a number of 1 or more (`Infinity` too). */
-export function checkConcurrency(name: string, value: unknown): void {
-  if (value === undefined) return;
-  if (typeof value !== "number") throw new TypeError(`${name} must be a number, and is ${typeof value === "string" ? JSON.stringify(value) : typeof value}.`);
-  if (!(value >= 1)) throw new RangeError(`${name} must be a number of 1 or more, and is ${value}.`);
-}

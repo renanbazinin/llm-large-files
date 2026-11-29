@@ -1,7 +1,7 @@
-// A limit on the model requests of a library (LOOP-8, E18-E21, 0.99.17): every chat request and
+// A limit on the model requests of a library (LOOP-8, E18-E20, 0.99.17): every chat request and
 // every part read of every question of a library takes a turn (`maxConcurrentModelRequests`),
 // the questions served in turn, a request waiting out a retry holds none, and a whole-file read
-// reads `wholeReadConcurrency` parts at once.
+// reads 4 parts at once.
 //
 // Measured on 0.99.15 (probes/load/fanout.mjs, a provider that takes 6 at once and answers 429
 // past that): two questions with two whole reads each sent 147-153 requests, 106-111 refused, and
@@ -139,9 +139,9 @@ describe("maxConcurrentModelRequests", () => {
   });
 });
 
-describe("wholeReadConcurrency", () => {
+describe("the parts of a whole-file read", () => {
   /** The most part reads one question had at once. */
-  async function peakOf(options: { wholeReadConcurrency?: number }) {
+  async function peakOf() {
     const { files, a } = await twoLogs();
     let inFlight = 0;
     let peak = 0;
@@ -152,23 +152,12 @@ describe("wholeReadConcurrency", () => {
       inFlight--;
       return "NOTHING RELEVANT";
     };
-    await askWithFiles({ files, model: fakeModel([calls([{ id: "w", name: "analyze_whole_document", args: { document_id: a.id, task: "Errors." } }]), says("Done.")], { generateText }), documentIds: [a.id], messages: [{ role: "user", text: "Errors?" }], ...options });
+    await askWithFiles({ files, model: fakeModel([calls([{ id: "w", name: "analyze_whole_document", args: { document_id: a.id, task: "Errors." } }]), says("Done.")], { generateText }), documentIds: [a.id], messages: [{ role: "user", text: "Errors?" }] });
     return peak;
   }
 
-  it("reads 4 parts at once by default, and the number given", async () => {
-    expect(await peakOf({})).toBe(4);
-    expect(await peakOf({ wholeReadConcurrency: 2 })).toBe(2);
-    expect(await peakOf({ wholeReadConcurrency: 1 })).toBe(1);
-  });
-
-  it("is a number of 1 or more", async () => {
-    const { files, a } = await twoLogs();
-    const ask = (value: unknown) => askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [a.id], messages: [{ role: "user", text: "Errors?" }], wholeReadConcurrency: value as number });
-    await expect(ask("2")).rejects.toThrow("wholeReadConcurrency must be a number, and is \"2\".");
-    await expect(ask(Number.NaN)).rejects.toThrow("wholeReadConcurrency must be a number of 1 or more, and is NaN.");
-    await expect(ask(0)).rejects.toThrow("wholeReadConcurrency must be a number of 1 or more, and is 0.");
-    expect(() => files.tools([a], { wholeReadConcurrency: -1 })).toThrow("wholeReadConcurrency must be a number of 1 or more, and is -1.");
+  it("are read 4 at once", async () => {
+    expect(await peakOf()).toBe(4);
   });
 });
 

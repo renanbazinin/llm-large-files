@@ -9,7 +9,7 @@ import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from 
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
 import { cutPdfPages, type PageCut } from "./pdf-pages.js";
-import { checkConcurrency, type Limiter } from "./limiter.js";
+import type { Limiter } from "./limiter.js";
 import { deadlineIn } from "./deadline.js";
 import { DocumentGoneError } from "./ranged.js";
 import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, type DocumentSource, type LineMatch } from "./search.js";
@@ -819,8 +819,6 @@ export function createDocumentTools(options: {
    * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
    */
   dateOrder?: DateOrder;
-  /** How many parts of a whole-file read are read at once (`ToolOptions.wholeReadConcurrency`). Defaults to 4. New in 0.99.17. */
-  wholeReadConcurrency?: number;
   /**
    * True when a document of the question is a workbook: aggregate_table's description says
    * where the rows of its groups are (D14), and read_document is declared with a sheet and rows
@@ -828,7 +826,6 @@ export function createDocumentTools(options: {
    */
   workbooks?: boolean;
 }): ToolSet {
-  checkConcurrency("wholeReadConcurrency", options.wholeReadConcurrency);
   // The question's deadline, from `askWithFiles` (E23, since 0.99.17): its whole-file reads keep to it.
   const deadline = deadlineIn(options);
   // CIT-12, NOT-READ-WORDS: the locator tables of the documents searched, for the notes' words.
@@ -1268,8 +1265,7 @@ export function createDocumentTools(options: {
         signal,
         ...(options.retry ? { retry: options.retry } : {}),
         ...(typeof limits.maxRequests === "number" && Number.isFinite(limits.maxRequests) ? { maxRequests: limits.maxRequests } : {}),
-        // Parts read at once (E21), and the question's deadline (E23), since 0.99.17.
-        ...(options.wholeReadConcurrency !== undefined ? { concurrency: options.wholeReadConcurrency } : {}),
+        // The question's deadline (E23), since 0.99.17.
         ...(deadline ? { deadline } : {}),
       };
       let result;

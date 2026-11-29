@@ -1111,7 +1111,6 @@ type ToolOptions = {
   regexBudgetMs?: number;
   maxWholeDocumentReads?: number;
   retry?: RetryOptions;
-  wholeReadConcurrency?: number; // new in 0.99.17
   budget?: Partial<Budget>;
   viewPages?: boolean | DocumentMeta[];
   pageImages?: PageImageOptions; // new in 0.99.9
@@ -1131,7 +1130,6 @@ The options of [`files.tools`](#filestoolsdocuments-options).
 | `regexBudgetMs` | `number` | [`REGEX_BUDGET_MS`](./tools.md#regex_budget_ms), 6,000 | The most time, in milliseconds, that the regex searches of this tool set may take together. Past it, a regex search answers with an error that tells the model to search another way. One search stops after 3,000 ms on its own. |
 | `maxWholeDocumentReads` | `number` | [`MAX_WHOLE_DOCUMENT_READS`](./tools.md#max_whole_document_reads), 1 | How many times each document may be read whole by this tool set. A call past it answers with an error that tells the model to use what it has. 0 turns whole reads off. NaN throws a `RangeError`, and a value that is not a number a `TypeError` (since 0.7.1: NaN allowed any number of whole reads). |
 | `retry` | [`RetryOptions`](./errors-and-retries.md#retryoptions) | 3 retries, a first wait of 250 to 500 ms (500 ms before the jitter) that doubles, 60 s at most; a 429 that names no wait, 4 retries from 1 to 2 s (since 0.99.17) | How a failed model request of a whole-document read is sent again. An error without an HTTP status is sent again once, at once. |
-| `wholeReadConcurrency` | `number` | 4 | How many parts of one whole-file read are read at once, and how many of its merges run at once. At least 1; `Infinity` reads them all at once. A value below 1 or NaN throws a `RangeError`, one that is not a number a `TypeError`. It does not replace `maxConcurrentModelRequests`, which holds over every question. New in 0.99.17. |
 | `budget` | `Partial<Budget>` | the library's | The budget fields to change for these tools: their result cap and part size. Use the budget you planned the request with. |
 | `viewPages` | `boolean \| DocumentMeta[]` | none | Offers `view_pages`, which hands the model real pages of a PDF as a file. `true` offers it for the PDFs among `documents`; a list offers it for exactly those, which may include PDFs whose text is already in the prompt: pass `prepared.viewable`. Only PDFs with `originalKept` count, and only with a store that has `getOriginal`. Turn it on only when your loop runs tools with `executeWithFiles` and sends the files to the model. |
 | `pageImages` | [`PageImageOptions`](./tools.md#pageimageoptions) | none | `{ format: "jpeg" }` or `{ format: "png" }`: `view_pages` draws each page as an image, one file per page named in `result.images`, in place of one small PDF, for a model that takes images and no PDF. Each is [`PAGE_IMAGE_SIDE`](./tools.md#page_image_side) (1,568) pixels on its longest side. Needs `unpdf` 2 or later (Node 24 or later) and `@napi-rs/canvas`; without them each call answers with what to install. `askWithFiles` sets it from its models' `toolFileTypes`. Another `format` throws a `TypeError` when the tools are made. New in 0.99.9 ([Pages as images](./tools.md#pages-as-images)). |

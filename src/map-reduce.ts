@@ -268,6 +268,9 @@ export async function partsOf(source: DocumentSource, budget: Budget, signal?: A
   return parts;
 }
 
+/** The parts of a whole-file read that are read at once, and the merges of their notes made at once. */
+const PARTS_AT_ONCE = 4;
+
 /**
  * Runs `run` for each index, `concurrency` at a time. The first run that throws ends the pool with
  * its error, and aborts `stop` with it: the runs under way end at their next look at a signal joined
@@ -406,7 +409,6 @@ type WholeReadOptions = {
   /** Told of each model request of the read as it starts: see `ToolCallHooks.onRequest`. */
   onRequest?: ToolCallHooks["onRequest"];
   signal?: AbortSignal;
-  concurrency?: number;
   /** How a model request that failed is sent again. See `RetryOptions`. */
   retry?: RetryOptions;
   /**
@@ -700,7 +702,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       return failedPart(from, to, error, modelFailureReason(error), number);
     }
   };
-  const notes = (await pool(parts.length, options.concurrency ?? 4, async (index) => {
+  const notes = (await pool(parts.length, PARTS_AT_ONCE, async (index) => {
     const { from, to } = parts[index]!;
     const where = `part ${index + 1} of ${parts.length}`;
     const read = await readPart(from, to, where, false, where, index + 1);
@@ -836,7 +838,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     let unmerged = 0;
     const notesOf = layer;
     const coverageOf = coverage;
-    const merged = await pool(batches.length, options.concurrency ?? 4, async (index) => {
+    const merged = await pool(batches.length, PARTS_AT_ONCE, async (index) => {
       const batch = batches[index]!.map((at) => notesOf[at]!).join("\n\n");
       let text: string;
       try {
@@ -1435,7 +1437,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
       atPlace.set(place, there);
     }
   };
-  await pool(parts.length, options.concurrency ?? 4, async (index) => {
+  await pool(parts.length, PARTS_AT_ONCE, async (index) => {
     const { from, to } = parts[index]!;
     const where = `part ${index + 1} of ${parts.length}`;
     await readPart(from, to, where, 0, where);

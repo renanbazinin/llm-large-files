@@ -15,20 +15,18 @@ import {
   type LargeFilesStats,
   type NoticeCode,
   type RemarksMode,
-  type ToolOptions,
 } from "llm-large-files";
 
 type Notice = Extract<AskEvent, { type: "notice" }>;
 type Text = Extract<AskEvent, { type: "text" }>;
 
 describe("the fields of 0.99.17, declared once", () => {
-  it("are all optional, of the types the decisions give (E1, E10, E16, E17, E18, E21-E23)", () => {
+  it("are all optional, of the types the decisions give (E1, E10, E16, E17, E18, E23)", () => {
     // Each line fails to compile when a field is missing or required.
     const history: Required<HistoryOptions> = { fullQuestions: 2, wholeReads: 2, unplanned: "forget" };
-    const ask: Pick<Required<AskOptions>, "history" | "remarks" | "wholeReadConcurrency"> = { history, remarks: "hide", wholeReadConcurrency: 4 };
+    const ask: Pick<Required<AskOptions>, "history" | "remarks"> = { history, remarks: "hide" };
     const optional: Partial<AskOptions> = {};
     const limits: Pick<Required<AskLimits>, "answerWithinMs"> = { answerWithinMs: 4_000 };
-    const tools: Pick<Required<ToolOptions>, "wholeReadConcurrency"> = { wholeReadConcurrency: 2 };
     const user: Required<ChatTurn> = { role: "user", text: "the file I just uploaded?", attachments: ["invoice-1"], usedDocumentIds: [] };
     const assistant: ChatTurn = { role: "assistant", text: "It is due on March 3.", usedDocumentIds: ["invoice-1"] };
     const remark: AnswerRemark = { requestId: "req_1", text: "I will check the totals again." };
@@ -45,6 +43,6 @@ describe("the fields of 0.99.17, declared once", () => {
     const wrong: HistoryOptions["unplanned"] = "drop";
     // @ts-expect-error remarks are shown or hidden
     const hidden: RemarksMode = "off";
-    expect([ask, optional, limits, tools, user, assistant, result, evidence, codes, notice, text, library, stats, modes, unplanned, wrong, hidden]).toHaveLength(17);
+    expect([ask, optional, limits, user, assistant, result, evidence, codes, notice, text, library, stats, modes, unplanned, wrong, hidden]).toHaveLength(16);
   });
 });

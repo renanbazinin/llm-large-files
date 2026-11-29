@@ -11,7 +11,7 @@ import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMod
 import { evidenceOf, stubResult, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
 import { GIVEN_BUDGET, TOUCH_ON_USE, type AccessOptions, type LargeFiles, type TouchOnUse } from "./library.js";
-import { checkConcurrency, inTurn, Limiter, modelSlotOf, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
+import { inTurn, Limiter, modelSlotOf, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
 import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
 import { sheetNamesOf } from "./locators.js";
 import {
@@ -388,8 +388,6 @@ export type AskOptions = {
    * when empty. What is sent to the model is the same. New in 0.99.17.
    */
   remarks?: RemarksMode;
-  /** How many parts of a whole-file read are read at once. Defaults to 4. New in 0.99.17. */
-  wholeReadConcurrency?: number;
   signal?: AbortSignal;
 };
 
@@ -1334,9 +1332,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // The history policy (E1, since 0.99.17): checked before any request; undefined bounds nothing.
   const historyBound = checkedHistory(options.history);
   checkRemarks(options.remarks);
-  // Q (0.99.17): parts read at once (E21), the library's turns for model requests (E18-E20), and the
-  // question's soft deadline, counted from its first try (E23).
-  checkConcurrency("wholeReadConcurrency", options.wholeReadConcurrency);
+  // Q (0.99.17): the library's turns for model requests (E18-E20), and the question's soft
+  // deadline, counted from its first try (E23).
   const modelSlot = modelSlotOf(files);
   const deadline = deadlineOf(state, limits.answerWithinMs, clockOf(options));
   /** True once the deadline stopped the tools: `budget_reached` then says so. */
@@ -2356,8 +2353,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(viewable.length > 0 ? { viewPages: viewable, ...(pageImages ? { pageImages } : {}) } : {}),
       maxWholeDocumentReads: limits.wholeDocumentReads ?? MAX_WHOLE_DOCUMENT_READS,
       ...(options.retry ? { retry: options.retry } : {}),
-      // Q (0.99.17): parts read at once (E21), and the deadline the whole-file reads keep to (E23).
-      ...(options.wholeReadConcurrency !== undefined ? { wholeReadConcurrency: options.wholeReadConcurrency } : {}),
+      // The deadline the whole-file reads keep to (E23, 0.99.17).
       ...deadlineOption(deadline),
       budget,
       ...declare,

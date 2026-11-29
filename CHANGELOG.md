@@ -49,13 +49,11 @@ provider's quota fairly between questions.
 
 Code written for 0.99.16 compiles, with two exceptions:
 
-- **Some types have more optional keys:** `AskOptions` has `history`, `remarks` and
-  `wholeReadConcurrency`; `AskLimits` has `answerWithinMs`; `ChatTurn` has `attachments` and
-  `usedDocumentIds`; `AskResult` has `usedDocumentIds` and `remarks`; `Evidence` has
-  `skippedParts`; `CitedSource` has `removed`; `ToolOptions` has `wholeReadConcurrency`; the
-  library options have
-  `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars` and
-  `requestId`; a `text` event has `purpose`. A
+- **Some types have more optional keys:** `AskOptions` has `history` and `remarks`; `AskLimits`
+  has `answerWithinMs`; `ChatTurn` has `attachments` and `usedDocumentIds`; `AskResult` has
+  `usedDocumentIds` and `remarks`; `Evidence` has `skippedParts`; `CitedSource` has `removed`; the
+  library options have `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a
+  notice has `keepChars` and `requestId`; a `text` event has `purpose`. A
   `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
   built by hand needs none of them: they are optional. `askWithFiles` always sets
   `usedDocumentIds`, so a test that compares a result whole must expect it.
@@ -160,8 +158,6 @@ These changes in behavior may need a line in an application:
   With the limit, a request's `request.start` comes once it holds a turn and its `request.end`
   `ms` leaves out the wait; a part that gave up waiting is not counted as a request. A part reader
   of your own that ignores the abort gives its turn back when the question stops.
-- **`AskOptions.wholeReadConcurrency`, `ToolOptions.wholeReadConcurrency`** (S7, decision 110):
-  parts of a whole-file read at once, 4 by default.
 - **`limits.answerWithinMs`** (LOOP-7, decision 112): a soft deadline. At the deadline less a
   reserve (a quarter, at least 5 s, at most half) no tool turn, whole-file read, part or merge
   starts; a read answers from its notes and names the parts it did not read ("not read: no time
@@ -198,8 +194,8 @@ These changes in behavior may need a line in an application:
   start_line counts from the end: -50 reads the last 50 lines." (decision 116).
 - **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
 
-`history`, `answerWithinMs`, `wholeReadConcurrency`, `maxConcurrentModelRequests` and
-`ChatTurn.attachments` change nothing unless set. The `remarks` option changes `text` and
+`history`, `answerWithinMs`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change
+nothing unless set. The `remarks` option changes `text` and
 `modelText` only when `"hide"`, and puts `purpose` on `text` events when given; `AskResult.remarks`
 and the `remark` notice come without it (Upgrading, above).
 
