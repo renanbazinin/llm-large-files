@@ -308,7 +308,8 @@ to explain. Output in `evals/results/size.json` and `size.md` (not committed). T
 `assistantTurnOf` with the run's units, `history: { fullQuestions: 2, wholeReads: 2 }`, and the files
 new with a question (never the first) as its `attachments`. `--guide-history on` (or
 `EVAL_GUIDE_HISTORY`) does that for every case, to name the cassettes u12 and u13 change; the runs
-then say `guideHistory: true`.
+then say `guideHistory: true`, and so does the case.json of a recording made with it, whose replay
+then builds the history the guide's way without the flag.
 
 The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add

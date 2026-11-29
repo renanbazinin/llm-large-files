@@ -10,17 +10,19 @@ describe("the history cost cases (E30)", () => {
     const { facts } = await buildFixtures();
     const byId = new Map(evalCases(facts as EvalFacts).map((evalCase) => [evalCase.id, evalCase]));
     const tight = byId.get("log-tight-window")!;
-    expect(tight.budget).toEqual({ inlineTokens: 2_000, contextTokens: 128_000 });
+    // G58: a window its requests pass half of (test/evals-tight-window.test.ts).
+    expect(tight.budget).toEqual({ inlineTokens: 2_000, contextTokens: 14_000 });
     expect(tight.turns).toHaveLength(4);
     expect(tight.history).toBeUndefined();
     const control = byId.get("chat-five-questions")!;
     const treated = byId.get("chat-five-questions-history")!;
     expect(control.history).toBeUndefined();
     expect(treated.history).toEqual({ fullQuestions: 2, wholeReads: 2 });
-    // The same questions in both arms, every file listed in every question.
+    // The same questions in both arms, every file listed in every question (G56: the second and
+    // third read the contract and the cleaning agreement whole; test/evals-five-questions.test.ts).
     expect(treated.turns).toEqual(control.turns);
     expect(control.turns).toHaveLength(5);
-    for (const turn of control.turns) expect(turn.documentIds).toEqual(["diary-1", "log-1"]);
+    for (const turn of control.turns) expect(turn.documentIds).toEqual(["diary-1", "contract-1", "cleaning-1", "log-1"]);
     for (const evalCase of [tight, control, treated]) expect(evalCase.awaitsRecording).toContain("0.99.17");
   });
 });

@@ -134,6 +134,13 @@ const ask = (question: string, documentIds: string[], facts: Fact[]): EvalTurn =
 /** The cases, with the facts of `facts`. */
 export function evalCases(facts: EvalFacts): EvalCase[] {
   const { policy, contract, budget, invoices, deck, sales, orders, log, diary, report, statement, cleaning, november: november2026, invoicesWorkbook, expenses, receipts, branches, salesSheets, ledger, workOrders } = facts;
+  // The five-question chat (E30.2): the files listed in every question, the diary's shortest
+  // incident (asked in the first question) and its last (asked in the fifth).
+  const FIVE_QUESTION_FILES = ["diary-1", "contract-1", "cleaning-1", "log-1"];
+  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const lasting = (incident: (typeof diary.incidents)[number]) => minutes(incident.ended) - minutes(incident.started);
+  const shortestIncident = diary.incidents.reduce((shortest, incident) => (lasting(incident) < lasting(shortest) ? incident : shortest));
+  const lastIncident = diary.incidents.at(-1)!;
   const POLICY = ["policy-1"];
   // Each region's average next to its name, to within 0.06 (rounded to one decimal at most): West's
   // and Center's are 0.38 apart, so a looser check would take one for the other.
@@ -406,24 +413,35 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
 
     // 0.99.17 (E30): cases for the history cost area, which no recorded chat exercises. Each awaits
     // its first recording at the live A/B: a replay skips it until then.
-    // A tight window (128K): four follow-ups over the searched log, every round sent full, so that
-    // the requests pass half of the token limit and the tool results say room_left (u10), and the
-    // shrink order and batch (u9) can show.
+    // A tight window: four follow-ups over the searched log, every round sent full, so that the
+    // requests pass half of the token limit and the tool results say room_left (u10), and the
+    // shrink order and batch (u9) can show. The window is 14,000 tokens (a token limit of 12,250):
+    // these questions' recorded requests (Flash) grow from about 3,500 to 7,500-8,500 tokens over the
+    // four, which a 128K window (half: 56,000) never nears (G58 of the 0.99.17 review); a window of
+    // 16,000 shows room_left but sends u9's requests unchanged. A tool result gets 1,680 characters.
+    // test/evals-tight-window.test.ts drives it with the recorded model turns.
     chat("log-tight-window", "en", ["lookup", "searched", "follow-up"], [
       ask("When did the database failover start, and when did it complete?", ["log-1"], [saysAs(log.failover.started.slice(0, 5), time(log.failover.started)), saysAs(log.failover.completed.slice(0, 5), time(log.failover.completed))]),
       ask("Which version of the payments service was deployed, and when did that deploy start?", ["log-1"], [saysAs(log.deploy.version, exact(log.deploy.version)), saysAs(log.deploy.started.slice(0, 5), time(log.deploy.started))]),
       ask("Which node reported high disk usage, and how full was its disk?", ["log-1"], [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
       ask("How many PAY-5031 errors are in the log, and which worker logged them?", ["log-1"], [number(log.pay5031.count), saysAs(log.pay5031.worker, worker(log.pay5031.worker))]),
-    ], { budget: { ...SEARCHED, contextTokens: 128_000 }, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17." }),
-    // Five questions, a whole read of the diary in the first and a follow-up on what it found in the
-    // fifth, which the history policy has made a stand-in by then: the model must read again.
-    // Two arms: every round full, and history { fullQuestions: 2, wholeReads: 2 } (decision 2's A/B).
+    ], { budget: { ...SEARCHED, contextTokens: 14_000 }, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17." }),
+    // Five questions, a whole read of the diary in the first and a follow-up in the fifth on what it
+    // read, which the first answer does not need to say: the first asks how many incidents and which
+    // was the shortest, the fifth about the month's last one (G56 of the 0.99.17 review). The second
+    // and third ask for whole reads of their own (the contract, the cleaning agreement, as
+    // contract-summary and cleaning-sanctions ask), so that by the fifth the diary's is not among the
+    // 2 newest whole reads the policy keeps: it goes back as a stand-in, which keeps the first 6,000
+    // characters of its answer, so a chronological answer longer than that has lost its end, and
+    // the model must read again. The fourth is a lookup in the log. Tool results are kept short and
+    // tool turns few, as in the whole-read cases, so that a whole read is the way to answer. Two
+    // arms: every round full, and history { fullQuestions: 2, wholeReads: 2 } (decision 2's A/B).
     ...([undefined, { fullQuestions: 2, wholeReads: 2 }] as const).map((history) => chat(history ? "chat-five-questions-history" : "chat-five-questions", "he", ["lookup", "searched", "follow-up"], [
-      ask("קרא את כל יומן המשמרות, מתחילתו ועד סופו, וכתוב ציר זמן של החודש, שבוע אחר שבוע: מה קרה בכל שבוע, ולכל אירוע חריג מתי התחיל, מתי הסתיים ומה קרה.", ["diary-1", "log-1"], diary.incidents.map((incident) => saysAs(`${incident.day} October`, october(incident.day)))),
-      ask("כמה שגיאות PAY-5031 יש בלוג, ובאיזה worker הן נרשמו?", ["diary-1", "log-1"], [number(log.pay5031.count), saysAs(log.pay5031.worker, worker(log.pay5031.worker))]),
-      ask("איזו גרסה של שירות התשלומים נפרסה, ומתי התחילה הפריסה?", ["diary-1", "log-1"], [saysAs(log.deploy.version, exact(log.deploy.version)), saysAs(log.deploy.started.slice(0, 5), time(log.deploy.started))]),
-      ask("איזה שרת דיווח על שימוש גבוה בדיסק, וכמה הדיסק שלו היה מלא?", ["diary-1", "log-1"], [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
-      ask("ביומן המשמרות: באיזה תאריך התחיל האירוע החריג הראשון של החודש?", ["diary-1", "log-1"], [saysAs(`${diary.incidents[0]!.day} October`, october(diary.incidents[0]!.day))]),
-    ], { budget: { ...SEARCHED, mapChunkTokens: 12_000 }, ...(history ? { history } : {}), awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17; the arm without history is the control." })),
+      ask("קרא את כל יומן המשמרות, מתחילתו ועד סופו: כמה אירועים חריגים (מעבר לשגרה) היו באוקטובר, ואיזה מהם היה הקצר ביותר? ענה בקצרה.", FIVE_QUESTION_FILES, [countOf(diary.incidents.length), saysAs(`${shortestIncident.day} October`, october(shortestIncident.day))]),
+      ask("קרא את כל החוזה, מתחילתו ועד סופו, וכתוב סיכום מלא שלו: מה הספק מתחייב לעשות, מה המזמין מתחייב לעשות, ובאילו מקרים הספק משלם קנס ובאילו סכומים.", FIVE_QUESTION_FILES, [saysAs("45 days", /(?<!\d)45 (?:ימים|יום)|ארבעים וחמישה ימים/), saysAs("four hours", /ארבע שעות|(?<!\d)4 שעות/), anyNumber(contract.largest.amount)]),
+      ask("קרא את כל הסכם הניקיון, מתחילתו ועד סופו, ומנה את כל הסעיפים שבהם הספק משלם כסף, או שמנכים ממנו כסף, בגלל הפרה או איחור, בכל ניסוח שהוא. כמה סעיפים כאלה יש בדיוק, ומה הסכום הגבוה ביותר מביניהם?", FIVE_QUESTION_FILES, [countOf(cleaning.count), anyNumber(cleaning.largest)]),
+      ask("איזה שרת דיווח בלוג על שימוש גבוה בדיסק, וכמה הדיסק שלו היה מלא?", FIVE_QUESTION_FILES, [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
+      ask("ביומן המשמרות: מה היה האירוע החריג האחרון של החודש, באיזה תאריך ובאיזו שעה הוא התחיל, ומתי הסתיים?", FIVE_QUESTION_FILES, [saysAs(`${lastIncident.day} October`, october(lastIncident.day)), saysAs(lastIncident.started, time(lastIncident.started)), saysAs(lastIncident.ended, time(lastIncident.ended))]),
+    ], { budget: { ...SEARCHED, mapChunkTokens: 12_000, toolResultCharacters: 2_000 }, limits: fewTurns(4), ...(history ? { history } : {}), awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17; the arm without history is the control." })),
   ];
 }
