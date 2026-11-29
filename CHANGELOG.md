@@ -54,15 +54,18 @@ Code written for 0.99.15 compiles, with one exception:
   `ExtractedText` has `pageLabels`, `Evidence` has `presentation`, `notesChecked` and
   `failedParts`, `AskOptions` and `PrepareOptions` have `onCard`, `CitationHiderOptions` has
   `sheets`, `HiderNumber` has `sheet`, and a page `SourceLocator` has `pageLabel` and
-  `toPageLabel`. A `Record<keyof DocumentMeta, …>` fails with TS2740 or TS2741. **What to do:** add
-  the keys. A value built by hand needs none of them: they are optional.
+  `toPageLabel`. A `Record<keyof DocumentMeta, …>` or `Record<keyof Evidence, …>` fails with
+  TS2739, and one of a type with one key more (`ExtractedText`, `AskOptions`) with TS2741. **What
+  to do:** add the keys. A value built by hand needs none of them: they are optional.
 
 These changes in behavior may need a line in an application:
 
 - **Breaking for hooks: cards go through `onToolResult`** (decision 79). The card of each searched
   file is passed to your hook before the model gets it, shaped like a `get_document_overview`
   result: `{ document, format, first_lines, outline, log_profile?, table_profile? }`, with
-  `call.id` `"card"`, `call.name` `"get_document_overview"` and `card: true`. `table_profile` is a
+  `call.id` `"card"`, `call.name` `"get_document_overview"` and `card: true`. The first lines are
+  `"N| text"`, but a workbook's `first_lines` are its rows without "N|" (`## Sheet 1: Sales`,
+  `Columns: | A | B |`, `Row 1: | Region | Amount |`), as the card shows them. `table_profile` is a
   field `get_document_overview` does not have (it holds cell values): a hook that masks by field
   name must add it; one that maps every string masks it as it is. A hook that throws on a shape it
   does not know now fails the question; one that counts, bills or logs calls sees one context per

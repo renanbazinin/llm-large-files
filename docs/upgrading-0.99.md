@@ -656,9 +656,9 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
 
 | Code of yours | The error | What to write |
 |---|---|---|
-| A `Record<keyof DocumentMeta, …>` | TS2741 or TS2740: `hasTable` and `pageLabels` are missing | Add the keys. A `DocumentMeta` built by hand needs neither: they are optional |
+| A `Record<keyof DocumentMeta, …>` | TS2739: `hasTable` and `pageLabels` are missing (TS2741 when you added one of them) | Add the keys. A `DocumentMeta` built by hand needs neither: they are optional |
 | A `Record<keyof ExtractedText, …>` | TS2741: `pageLabels` is missing | Add the key |
-| A `Record<keyof Evidence, …>` | TS2740: `presentation`, `notesChecked` and `failedParts` are missing | Add the keys |
+| A `Record<keyof Evidence, …>` | TS2739: `presentation`, `notesChecked` and `failedParts` are missing | Add the keys |
 | A `Record<keyof AskOptions, …>` or `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
 
 ### Behavior to check in 0.99.16

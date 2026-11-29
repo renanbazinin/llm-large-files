@@ -762,7 +762,14 @@ refusing a whole-file read that would pass a ceiling of the question before it s
      planned by its numbered size, about 8% to 16% more tokens, so a file at the edge of
      `inlineTokens` may become a card. `instruction` asks for citations only when a file is
      searched. When none is (no tools, a table shown in full, a PDF whose pages can be looked at),
-     add `Cite line numbers like (report.docx L12).` to the system text after it.
+     add `Cite line numbers like (report.docx L12).` to the system text after it. Since 0.99.16 an
+     XLSX workbook is not numbered: its rows go as Excel's, `Row 8: | … |`, and its frame counts its
+     sheets. When the files sent whole are all workbooks, add `Cite the Row number shown, like
+     (sales.xlsx, Sales, Row 8).` in its place; when they are workbooks and other files, `Cite line
+     numbers like (report.docx L12), and a spreadsheet row by the Row number shown, like
+     (sales.xlsx, Sales, Row 8).` These are the lines `askWithFiles` adds. With either, leave the
+     last sentence (`In a spreadsheet, give the Row number when asked which row.`) out of the line
+     below.
    - `inlineTables: "tools"` lists in `toolable` the files sent whole whose tables the tools can
      count: a CSV or an XLSX workbook, or a DOCX, PPTX, PDF, HTML or Markdown file with a table of at
      least 3 `| cell |` rows. Give them to `tools` with the searched files, so that a count over a
