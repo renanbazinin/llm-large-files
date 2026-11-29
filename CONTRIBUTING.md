@@ -253,8 +253,9 @@ option of `evals/cli.mjs`.
 npm run eval:fingerprint                     # the offline gate: no network, no key
 npm run eval:replay                          # the strict replay of evals/cassettes: no network, no key
 npm run eval:recheck                         # the facts checked again on the recorded answers
+npm run eval:compare -- --control a.json --treatment b.json   # two results files, one checker: no key
 GEMINI_API_KEY=… npm run eval:record         # each case once on each model, recorded again
-GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times: pass^3
+GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times
 ```
 
 **The offline gate: `npm run eval:fingerprint`.** CI runs it on every pull request
@@ -286,21 +287,93 @@ of the recordings of 0.99.15. A change that moves a request on purpose records t
   which ones changed, and `case.json` whether each fact held. A fact that held before and fails now
   is a finding of the change: say so in the pull request.
 - Run `npm run eval:live -- --k 3` before a release, and on a change that may make models use tools
-  differently: a recording is one run, and a live run varies. Record and live fail a case when a
+  differently: a recording is one run, and a live run varies. A recording fails a case when a
   question ends with an error, when a case not marked `failsOn090` (nor `failsOn` for that model)
-  misses pass^k, or when a fact that held in every run of `evals/baseline/0.9.0.json` fails now.
-  The report figures the release gates and lists the facts lost.
+  fails a fact, or when a fact that held in every run of the baseline fails now: it is one run,
+  and is recorded again. A live run has its own gate, described below. The report figures the
+  release gates and lists the facts lost.
 - A change to a fact, with no request changed, needs no recording: `npm run eval:recheck` checks
   the facts again on the recorded answers and writes them to each `case.json`. Until it is run, a
   replay fails with "facts changed". Review the diff the same way. It rewrites every `case.json`
   it replays: keep only those of the cases you changed (`--cases id,id`), and revert the rest.
 
+**The live gate (since 0.99.17).** Until 0.99.17 a live run failed a case when any of its runs
+failed (pass^k), or when a fact that held in every run of the baseline failed in any run. Both fail
+on one miss in three, which a case that has not changed gives about as often as one that has. On
+0.99.17's A/B that gate fails 11 cases with the verdicts as the runs stored them, and 8 with both
+arms checked by one checker; the gate as it is now fails none of them, and lists 8 to rerun. A
+live run now fails a case when:
+
+- a question ends with an error, or was not asked;
+- no run passes, and the case has no `failsOn` entry for that model (nor `failsOn090`);
+- its passes are "worse" than the baseline's by the rule of the compare mode, below;
+- a baseline fact is lost in every run.
+
+A case that failed some runs and is not worse, and a baseline fact lost in some runs and not all,
+are no failure. The run prints them (`TO RERUN …`), and the report lists them under "To rerun
+before judging" with the `eval:live` command that brings them to 12 runs. "Facts lost against the
+baseline" still lists every lost fact with its "in N of M runs", and says of each whether it is
+confirmed (lost in every run, or its case is worse) or to rerun; the gate row counts them all and
+marks only the confirmed ones. A stale `failsOn` entry is found by the replay and the recheck, as
+before.
+
+**Comparing two builds: `npm run eval:compare`.** It takes two results files as `eval:live` writes
+them, a control and a treatment, checks every run of both again with this build's facts, and
+compares them per model and case. It needs no key, makes no run and reads no cassette. With
+`--results out.json` it writes the comparison there and its Markdown beside it (`out.md`); without,
+the Markdown goes to the output.
+
+```bash
+npm run eval:compare -- --control runs/0.99.15.json --treatment runs/this-build.json --results evals/results/compare.json
+```
+
+For each case both files hold, it gives the passes of each arm, the two-sided Fisher exact p of
+the two counts, and a verdict in words (`evals/lib/stats.ts`):
+
+- **worse**: the treatment's rate is lower and p is under 0.05, or the treatment passes no run of
+  at least 3 while the control passes two thirds or more of at least 3. **better** is the mirror.
+- **rerun**: the rates differ, neither rule holds, and an arm has fewer than 12 runs. The report
+  says how many more runs each arm needs, and prints the `eval:live` command for those cases.
+- **varies**: the rates differ, both arms have 12 runs or more, and p is 0.05 or more.
+- **same**: equal rates.
+
+For each model it gives the mean pass rate of each arm, the mean of the per-case differences with
+a 95% interval (the cases resampled 2,000 times, with a seed), pass^3 as estimated from all the
+runs of each case of 3 runs or more (so that arms of 3 and of 12 runs are read on one horizon),
+and the count of each verdict. Cases only one file holds are listed apart, as "no control" or "no
+treatment". One file is one arm: a file that holds several is refused.
+
+On the rerun of four Flash cases of 0.99.17's A/B, 6 runs in each arm, `ledger-credits-lrm` read 6
+of 6 against 3 of 6 as the two files were written, each checked by its own build. Compared, it is
+6 of 6 against 6 of 6: three runs of the treatment that failed now pass. `cleaning-sanctions` (5
+of 6 against 4 of 6, p 1.000) and `diary-planted-nothing` (3 of 6 against 5 of 6, p 0.545) come
+out "rerun", with 6 more runs for each arm.
+
+The rules of practice, for anyone who reads a live run:
+
+- Check both arms with one checker. A fact changes between releases, and two results files each
+  hold the verdicts of the build that wrote them. The compare mode checks both again.
+- 3 runs can only raise a question. With 3 runs in each arm the Fisher p is never under 0.1, and
+  one case read 4 of 6 against 1 of 6, then 6 of 12 against 6 of 12 once 6 more runs were made.
+- Rerun a doubtful case to 12 runs in each arm before calling it worse.
+- A case with no control cannot be called a regression: a case the baseline has no run of is
+  listed apart, and is not compared.
+
+**The report per question (since 0.99.17).** A chat of several questions passes only when every
+question passes, so one hard question hid the others. The row of such a case gives each question's
+passes after the case's own, `0 of 3 (by question: 3/3, 3/3, 0/3, 3/3, 3/3)`, and so do the compare
+mode's rows. A case of one question is shown as before. For a failed fact the report prints the
+answer of the failing question in the run its detail is from, and names that run: the answer whole
+up to 400 characters, else its first 200 and its last 200, since a total given after its rows
+stands at the end.
+
 **Known failures by model: `failsOn`.** A case of `evals/cases.ts` can list the models whose
 recorded answer is known to fail one of its facts, each with why:
 `failsOn: { "gemini-3.8-flash": "…" }` (`Record<model, why>`, new in 0.99.13). It is a finding of
 the eval, kept until a fix makes the answer pass, and the report lists it under "Known to fail on a
-model". Record and live do not fail such a case on that model for a missed pass^k; a fact lost
-against the baseline still fails it. Replay and recheck fail the other way: when a listed model's
+model". A recording does not fail such a case on that model for a failed fact, and a live run does
+not fail it for passing no run; a fact lost against the baseline still fails a recording, and a
+live run when it is lost in every run. Replay and recheck fail the other way: when a listed model's
 recorded answer passes every fact, the entry is stale ("known to fail, and passes"), and is taken
 out. `failsOn090` stays as it was: why a case fails on 0.9.0, for every model. On the recordings
 of 0.99.17 three cases have entries: `cleaning-sanctions` (Flash-Lite), and `chat-five-questions`
@@ -325,10 +398,21 @@ text when it differs. `rows` and `mustNotClaim` facts are also checked on `model
 apart (`modelFacts`, `modelPassed`): a `failsOn` entry stays while `modelText` still fails, even when
 the text shown passes. `mustCite` reads `result.sources`. Numbers of citations ("L12", "line 12",
 "[6]", "⟦6⟧") and of rows ("Row 6", "שורה 6") are no answer, unless the fact is of `kind: "row"`.
-A number fact must be in the first 3 non-empty lines (the headline), unless it is written with
-`anyNumber` (summary and list answers) or tied to a label (`near`). Each question also keeps its tool
-calls with their arguments and errors, its chips, its sources (no quotes), its `lineTalk` and its
-citation score.
+Each question also keeps its tool calls with their arguments and errors, its chips, its sources (no
+quotes), its `lineTalk` and its citation score.
+
+**The number fact (since 0.99.17).** `{ number, tolerance }` passes when the number is anywhere in
+the answer, within its tolerance (0.005 when it names none), read as above. From 0.99.16 the number
+had to be in the answer's first 3 non-empty lines, and an answer that listed its rows and gave the
+right total after them failed, on both arms of the A/B, about half the time. Whether the answer
+leads with its number (it is in those first 3 lines) is now reported and gates nothing: `leads` on
+the result of a number fact that passed, and one line of the report's gates, "Answers that lead
+with their number", as "X of Y" over the number facts that passed. On the recordings of 0.99.17,
+73 of 75 lead on Flash-Lite and 69 of 77 on Flash. A fact tied to a label (`near`) reads the number
+after the label on its line, and, when the label ends its line (only spaces, a colon, emphasis or
+a list marker follow it), on the next non-empty line: "Total:" then "- 500". A numeric
+`mustNotClaim` compares within 0.005, as a number fact does. The `anywhere` flag is gone: it asked
+for what every number fact now does.
 
 **Size and the forced closing (0.99.16).** A results file that holds several arms (runs with
 another `--close-after`, or the arms a results file of the live A/B of 0.99.16 or 0.99.17 names)

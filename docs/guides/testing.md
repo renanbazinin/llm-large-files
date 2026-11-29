@@ -1187,6 +1187,7 @@ answers right. It is not part of the package. To run it, clone the repository an
 npm run eval:fingerprint                   # what the build sends and shows on the recordings: no network, no key
 npm run eval:replay                        # every case from its recording: no network, no key
 npm run eval:recheck                       # the facts checked again on the recorded answers
+npm run eval:compare -- --control a.json --treatment b.json   # two results files compared: no key
 GEMINI_API_KEY=… npm run eval:record       # each case once against the Gemini API, recorded
 GEMINI_API_KEY=… npm run eval:live -- --k 3
 ```
@@ -1214,22 +1215,45 @@ GEMINI_API_KEY=… npm run eval:live -- --k 3
   cassette holds no request text and no project ID. Request headers are written from a short list
   (content-type, accept, anthropic-version, anthropic-beta); every other header value, and every
   URL parameter but `alt` and `api-version`, is written as `<redacted>`.
-- **Live** runs each case k times. A case passes only when every run passes (pass^k): a real model
-  answers a little differently each time. A workflow of the repository runs it every week and on
-  demand, once the repository has the `GEMINI_API_KEY` secret; until then it skips with a notice.
+- **Live** runs each case k times: a real model answers a little differently each time. The
+  report says of each case how many runs passed, and whether every one did (pass^k). A workflow of
+  the repository runs it every week and on demand, once the repository has the `GEMINI_API_KEY`
+  secret; until then it skips with a notice.
+- **Compare** (since 0.99.17) takes two results files, a control and a treatment
+  (`--control a.json --treatment b.json`), checks every run of both again with the build's facts,
+  and gives each case its passes in the two arms, the Fisher exact p of the two counts and a
+  verdict: worse, better, rerun, varies or same. It makes no run and needs no key. Two files each
+  hold the verdicts of the build that wrote them, so two builds are compared this way, not by
+  their two reports.
 
-Record and live fail a case when a question ends with an error (a refused key, a quota), when a case
-not known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`, 0.99.13), misses pass^k,
-or when a fact that held in every run of the baseline fails now. Each writes a report, `evals/results/<mode>.md`, with the runs as JSON beside it
+Record fails a case when a question ends with an error (a refused key, a quota), when a case not
+known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`, 0.99.13), fails a fact, or
+when a fact that held in every run of the baseline fails now: a recording is one run, and is
+recorded again.
+
+Live has its own gate since 0.99.17. Before, one failed run of three failed a case, and so did a
+baseline fact that failed in one run: a case that had not changed failed about as often as one
+that had. A live run now fails a case when a question ends with an error or is not asked, when no
+run passes and the case is not known to fail, when its passes are worse than the baseline's by the
+compare mode's rule (a lower rate with p under 0.05, or no pass in at least 3 runs where the
+baseline passes two thirds or more of at least 3), or when a baseline fact is lost in every run. A
+case that failed some runs and is not worse, and a baseline fact lost in some runs and not all,
+do not fail it: the report lists them under "To rerun before judging", with the command that
+brings them to 12 runs. 3 runs can only raise a question.
+
+Record and live each write a report, `evals/results/<mode>.md`, with the runs as JSON beside it
 (`<mode>.json`, answers included). A replay or a recheck writes one only when given `--results`.
-The report gives, for each case and model, whether it passed, the requests (mean and median), the
-share of questions answered in one request, reads and whole reads per question, input tokens, the
-cached share, latency, whether the question's input-token ceiling was reached, and the line
-citations checked per answer. For each model it figures the release gates: counts right, Hebrew
-lookups right, Hebrew answered in Hebrew, citations inside what the tools showed, the requests of
-inline-table questions, and the facts lost against the baseline, which it lists. The baseline is
-the report of 0.9.0, `evals/baseline/0.9.0.md` (runs in `0.9.0.json`). Its answers are kept, so its
-facts are checked again as the cases say now.
+The report gives, for each case and model, how many runs passed, for a chat of several questions
+the passes of each question too (`0 of 3 (by question: 3/3, 3/3, 0/3, 3/3, 3/3)`), the requests
+(mean and median), the share of questions answered in one request, reads and whole reads per
+question, input tokens, the cached share, latency, whether the question's input-token ceiling was
+reached, and the line citations checked per answer. For each model it figures the release gates:
+counts right, Hebrew lookups right, Hebrew answered in Hebrew, citations inside what the tools
+showed, the requests of inline-table questions, and the facts lost against the baseline, which it
+lists, each as confirmed or to rerun. One line is reported and gates nothing: of the number facts
+that passed, how many the answer leads with. The baseline is the report of 0.9.0,
+`evals/baseline/0.9.0.md` (runs in `0.9.0.json`). Its answers are kept, so its facts are checked
+again as the cases say now.
 
 | Option | What it does |
 | --- | --- |
@@ -1244,14 +1268,19 @@ facts are checked again as the cases say now.
 | `--question-input-tokens N` | A question that uses more is stopped (1,500,000 by default). |
 | `--concurrency N` | Cases run at once (4 against the API, 8 in a replay, by default). Each case has its own memory of output limits (0.99.15), so a case replays alone, in any order or at once; before, a replay ran one case at a time in the order of the cases. |
 | `--order reverse` | The cases in reverse order: a check that no case depends on another (new in 0.99.15). |
+| `--control file.json` | The compare mode: the results file of the control arm (new in 0.99.17). |
+| `--treatment file.json` | The compare mode: the results file of the treatment arm. With `--results out.json` the comparison is written there with its `.md`; without, its Markdown goes to the output. |
 
-`node evals/cli.mjs report --results file.json` writes the report of a results file again.
+`node evals/cli.mjs report --results file.json` writes the report of a results file again, and
+`node evals/cli.mjs compare --control a.json --treatment b.json` is the compare mode
+(`npm run eval:compare`).
 
-A fact is a number (to a tolerance, and next to its label when the value belongs to one row), a
-text the answer must say or must not say, a line the answer must cite, or the language: a Hebrew
-question is answered with at least 60% Hebrew letters, once citations, file names, numbers, code,
-identifiers, names and Latin glosses are left out. Facts read the answer without its markdown
-emphasis.
+A fact is a number anywhere in the answer (to a tolerance, and next to its label when the value
+belongs to one row; until 0.99.17 it had to be in the answer's first 3 lines, which is now only
+reported), a text the answer must say or must not say, a line the answer must cite, or the
+language: a Hebrew question is answered with at least 60% Hebrew letters, once citations, file
+names, numbers, code, identifiers, names and Latin glosses are left out. Facts read the answer
+without its markdown emphasis.
 
 The record and replay under it is internal to `evals/` for now. It becomes public in
 `llm-large-files/testing` in 0.10.x, for recording the questions of your own app the same way;
