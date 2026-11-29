@@ -113,6 +113,7 @@
     "eval:recheck": "node evals/cli.mjs recheck",
     "eval:size": "node evals/cli.mjs size",
     "eval:fingerprint": "node evals/cli.mjs fingerprint",
+    "eval:compare": "node evals/cli.mjs compare",
     "perf": "npm run build && node scripts/perf.ts",
     "prepublishOnly": "npm run check"
   },

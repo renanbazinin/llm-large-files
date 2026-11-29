@@ -1,6 +1,6 @@
-// npm run eval:replay | eval:record | eval:live | eval:recheck | eval:size | eval:fingerprint [-- options], or
-// node evals/cli.mjs report --results file.json: runs evals/run.ts under Vitest with
-// vitest.evals.config.ts, the options turned into the variables run.ts reads.
+// npm run eval:replay | eval:record | eval:live | eval:recheck | eval:size | eval:fingerprint |
+// eval:compare [-- options], or node evals/cli.mjs report --results file.json: runs evals/run.ts
+// under Vitest with vitest.evals.config.ts, the options turned into the variables run.ts reads.
 //
 //   --k 3                      runs of each case (live)
 //   --models a,b               Gemini models
@@ -20,6 +20,11 @@
 //                              not only the cases that ask for it: to name the cassettes it changes
 //   --write                    the fingerprint mode: write evals/baseline/fingerprint.json again,
 //                              instead of comparing with it
+//   --control file.json        the compare mode: the results file of the control arm
+//   --treatment file.json      the compare mode: the results file of the treatment arm. Both are
+//                              checked again with this build's facts and compared case by case;
+//                              with --results out.json the comparison is written there with its
+//                              .md, else its Markdown goes to the output (--title names it)
 //
 // Record and live read GEMINI_API_KEY from the environment.
 import { spawn } from "node:child_process";
@@ -42,11 +47,13 @@ const OPTIONS = {
   "--close-after": "EVAL_CLOSE_AFTER",
   "--size-limit": "EVAL_SIZE_LIMIT",
   "--guide-history": "EVAL_GUIDE_HISTORY",
+  "--control": "EVAL_CONTROL",
+  "--treatment": "EVAL_TREATMENT",
 };
 
 const [mode, ...rest] = process.argv.slice(2);
-if (!["replay", "record", "live", "recheck", "report", "size", "fingerprint"].includes(mode ?? "")) {
-  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|fingerprint [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
+if (!["replay", "record", "live", "recheck", "report", "size", "fingerprint", "compare"].includes(mode ?? "")) {
+  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|fingerprint|compare [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
   process.exit(2);
 }
 const env = { ...process.env, EVAL_MODE: mode };
@@ -67,6 +74,10 @@ for (let index = 0; index < rest.length; index++) {
     process.exit(2);
   }
   env[name] = value;
+}
+if (mode === "compare" && !(env.EVAL_CONTROL && env.EVAL_TREATMENT)) {
+  console.error("The compare mode needs two results files: --control file.json --treatment file.json.");
+  process.exit(2);
 }
 if ((mode === "record" || mode === "live") && !env.GEMINI_API_KEY) {
   console.error(`The ${mode} mode calls the Gemini API: set GEMINI_API_KEY in the environment.`);

@@ -16,6 +16,11 @@
 //                    changed. It needs no key.
 //                    "report": no run; the report of EVAL_RESULTS written again (with EVAL_TITLE and
 //                    EVAL_NOTES_FILE, a Markdown file put under the title, when given).
+//                    "compare" (0.99.17): no key, no run, no cassette. Two results files, EVAL_CONTROL
+//                    and EVAL_TREATMENT, each as the live mode writes it: every run of both is checked
+//                    again with this build's facts, and each case's passes in the two arms get a
+//                    verdict in words (evals/lib/compare.ts, stats.ts). Writes EVAL_RESULTS and its
+//                    .md when given, else the Markdown to the output.
 //                    "size" (0.99.16): no key. Each cassette replayed leniently, its recorded model
 //                    turns answered in order whatever the request, with the requests this build
 //                    makes (the treatment), against the requests the cassette recorded (the control).
@@ -49,6 +54,7 @@
 //                    into each run (`closeAfter`). Live only in practice: a replay of such a run needs
 //                    its own recording.
 //   EVAL_SIZE_LIMIT  The size mode's gate, in percent (3 by default).
+//   EVAL_CONTROL, EVAL_TREATMENT  The two results files of the compare mode.
 //   EVAL_GUIDE_HISTORY  "on": every case's history is built the chatbot guide's way (0.99.17, E30),
 //                    as the cases with `guideHistory` have it. To name the cassettes it changes.
 //   GEMINI_API_KEY   For record and live. Never written: cassettes hold no key.
@@ -58,6 +64,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, it } from "vitest";
 import { evalCases } from "./cases.js";
 import { evalLibrary } from "./fixtures.js";
+import { compareMarkdown, compareResults } from "./lib/compare.js";
 import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
 import { gateProblems, lostFacts, type LostFact } from "./lib/gate.js";
 import { readCassette } from "./lib/record.js";
@@ -72,8 +79,8 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const BASELINE = path.join(HERE, "baseline", "0.99.15.json");
 
 const env = process.env;
-const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "fingerprint";
-if (!["replay", "record", "live", "report", "recheck", "size", "fingerprint"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size or fingerprint, and is "${mode}".`);
+const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "fingerprint" | "compare";
+if (!["replay", "record", "live", "report", "recheck", "size", "fingerprint", "compare"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size, fingerprint or compare, and is "${mode}".`);
 /** A recheck is a replay that writes the facts it checked; the size and fingerprint modes replay leniently. */
 const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "fingerprint" ? "replay" : (mode as RunMode);
 const lenient = mode === "size" || mode === "fingerprint";
@@ -83,8 +90,9 @@ if ((mode === "record" || mode === "live") && !apiKey) throw new Error(`The ${mo
 const k = mode === "live" ? Math.max(1, Number(env.EVAL_K) || 3) : 1;
 const list = (value: string | undefined) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
 const recordedModels = existsSync(CASSETTES) ? readdirSync(CASSETTES, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort() : [];
-const models = mode === "report" ? [] : list(env.EVAL_MODELS).length ? list(env.EVAL_MODELS) : runMode === "replay" ? recordedModels : MODELS;
-const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : mode === "fingerprint" ? FINGERPRINT : lenient || runMode !== "replay" ? path.join(HERE, "results", `${mode}.json`) : undefined;
+const models = mode === "report" || mode === "compare" ? [] : list(env.EVAL_MODELS).length ? list(env.EVAL_MODELS) : runMode === "replay" ? recordedModels : MODELS;
+// A comparison is written only where EVAL_RESULTS says: without it, its Markdown goes to the output.
+const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : mode === "compare" ? undefined : mode === "fingerprint" ? FINGERPRINT : lenient || runMode !== "replay" ? path.join(HERE, "results", `${mode}.json`) : undefined;
 const cap = env.EVAL_MAX_INPUT_TOKENS ? { spent: 0, max: Number(env.EVAL_MAX_INPUT_TOKENS) } : undefined;
 const questionInputTokens = env.EVAL_QUESTION_INPUT_TOKENS ? Number(env.EVAL_QUESTION_INPUT_TOKENS) : undefined;
 const closeAfter = env.EVAL_CLOSE_AFTER ? Number(env.EVAL_CLOSE_AFTER) : undefined;
@@ -107,12 +115,12 @@ if (env.EVAL_ORDER && env.EVAL_ORDER !== "reverse") throw new Error(`EVAL_ORDER 
 const cases = env.EVAL_ORDER === "reverse" ? [...picked].reverse() : picked;
 
 /** The runs kept before this one, when the results file is added to (EVAL_RESULTS given). */
-const earlier: Results | undefined = env.EVAL_RESULTS && resultsFile && existsSync(resultsFile) ? (JSON.parse(readFileSync(resultsFile, "utf8")) as Results) : undefined;
+const earlier: Results | undefined = mode !== "compare" && env.EVAL_RESULTS && resultsFile && existsSync(resultsFile) ? (JSON.parse(readFileSync(resultsFile, "utf8")) as Results) : undefined;
 const runs: CaseRun[] = [];
 
 /** The baseline's runs, their facts checked again as the cases say now; none for a replay, or for the baseline's own report. */
 const baselineFile = env.EVAL_BASELINE === "none" ? undefined : path.resolve(env.EVAL_BASELINE || BASELINE);
-const compared = runMode !== "replay" && baselineFile && baselineFile !== resultsFile && existsSync(baselineFile);
+const compared = runMode !== "replay" && mode !== "compare" && baselineFile && baselineFile !== resultsFile && existsSync(baselineFile);
 const context = { names: library.names, formats: library.formats, linesWith: library.linesWith, ...(library.locatorOf ? { locatorOf: library.locatorOf } : {}) };
 const baseline: CaseRun[] = compared
   ? (JSON.parse(readFileSync(baselineFile!, "utf8")) as Results).runs.flatMap((run) => {
@@ -216,6 +224,28 @@ if (mode === "fingerprint") {
   it("writes the report of EVAL_RESULTS", () => {
     if (!earlier) throw new Error("The report mode needs EVAL_RESULTS, a results file that exists.");
   });
+} else if (mode === "compare") {
+  it("compares EVAL_CONTROL with EVAL_TREATMENT", () => {
+    const read = (name: "EVAL_CONTROL" | "EVAL_TREATMENT") => {
+      const file = env[name];
+      if (!file || !existsSync(path.resolve(file))) throw new Error(`The compare mode needs ${name}, a results file that exists${file ? `, and ${file} does not` : ""}.`);
+      const results = JSON.parse(readFileSync(path.resolve(file), "utf8")) as Results;
+      if (!Array.isArray(results.runs)) throw new Error(`${file} is not a results file: it has no runs.`);
+      return { file, results };
+    };
+    const [control, treatment] = [read("EVAL_CONTROL"), read("EVAL_TREATMENT")];
+    const comparison = compareResults({ control: control.results, treatment: treatment.results, cases: allCases, context, controlFile: control.file, treatmentFile: treatment.file, ...(env.EVAL_TITLE ? { title: env.EVAL_TITLE } : {}) });
+    const text = compareMarkdown(comparison);
+    if (!resultsFile) {
+      process.stdout.write(`\n${text}`);
+      return;
+    }
+    mkdirSync(path.dirname(resultsFile), { recursive: true });
+    writeFileSync(resultsFile, `${JSON.stringify(comparison, null, 1)}\n`);
+    writeFileSync(resultsFile.replace(/\.json$/, "") + ".md", text);
+    // The first lines and the table of the models: the rest is in the file.
+    process.stdout.write(`\n${text.split("\n## ").slice(0, 2).join("\n## ")}\nResults: ${path.relative(process.cwd(), resultsFile)} and its .md\n`);
+  });
 } else if (models.length === 0) {
   it("has cassettes to replay", () => {
     throw new Error("evals/cassettes holds no recording: record them with npm run eval:record.");
@@ -251,7 +281,7 @@ for (const model of lenient ? [] : models) {
 }
 
 afterAll(() => {
-  if (lenient) return;
+  if (lenient || mode === "compare") return;
   const order = allCases.map((one) => one.id);
   if (runMode === "replay") {
     const summaries = summarize(runs, order);
