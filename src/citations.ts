@@ -1301,8 +1301,31 @@ export class CitationHider {
    * of 0.99.16, R2-wholeread-1).
    */
   static readsAsCitationGroup(inside: string): boolean {
+    return CitationHider.citationGroupItems(inside) !== undefined;
+  }
+
+  /**
+   * The citations of a bracket the hider reads as a citation group (`readsAsCitationGroup`), in
+   * order, each where it is written in `inside`: what it names, and `listed` for a bare number that
+   * continues the list of the citation before it ("L120 and 250", "Row 5, 6"). Undefined when the
+   * bracket is no citation group. The whole-read converter checks each of them, and keeps those it
+   * does not read itself (review round 3 of 0.99.16, R3-wholeread-1, R3-wholeread-2).
+   */
+  static citationGroupItems(inside: string): Array<{ start: number; end: number; from: number; to: number; form: "line" | "row"; listed: boolean }> | undefined {
     const run = (CitationHider.groupReader ??= new CitationHider()).parseRun(inside);
-    return run.pure && !run.kept && run.items.length > 0;
+    if (!run.pure || run.kept || run.items.length === 0) return undefined;
+    // The places in the text the hider read (without points and direction marks), in `inside`.
+    const at: number[] = [];
+    for (let index = 0; index < inside.length; index++) if (plain(inside[index]!) !== "") at.push(index);
+    return run.items.map((item) => ({
+      start: at[item.start] ?? inside.length,
+      end: item.end > 0 ? (at[item.end - 1] ?? inside.length - 1) + 1 : 0,
+      from: item.from,
+      to: item.to,
+      form: item.form,
+      // A citation is written with its form ("L12", "Row 5", "שורה 7"); a number of its list bare.
+      listed: /^\d/u.test(item.written ?? ""),
+    }));
   }
 
   /**
