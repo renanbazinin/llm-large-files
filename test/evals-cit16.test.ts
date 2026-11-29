@@ -1,8 +1,8 @@
 // The eval harness of 0.99.16 (CIT-16, decisions 84-88): facts on the text the user sees, the
 // headline number, `mustCite` on the answer's sources, `rows` and claims on what the model wrote,
 // the citations' destinations and coverage, the phase-2 gates in counts, each call's arguments and
-// errors, and a case that awaits its first recording.
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+// errors, and the searched-CSV case, which awaited its first recording until 0.99.17.
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -257,14 +257,16 @@ describe("the eval runner of 0.99.16", () => {
 });
 
 describe("the searched-CSV keyword case (D25)", () => {
-  it("asks for an order the fixture holds, awaits its first recording, and is searched", async () => {
+  it("asks for an order the fixture holds, is searched, and is recorded on both models", async () => {
     const { facts } = await buildFixtures();
     expect((facts as EvalFacts).orders.order40130).toEqual({ status: "refunded", amount: 208 });
     const one = evalCases(facts as EvalFacts).find((evalCase) => evalCase.id === "orders-row-searched")!;
-    expect(one).toMatchObject({ kinds: ["lookup", "searched"], budget: { inlineTokens: 2_000 }, awaitsRecording: expect.stringContaining("0.99.16") });
+    expect(one).toMatchObject({ kinds: ["lookup", "searched"], budget: { inlineTokens: 2_000 } });
     expect(one.turns.map((turn) => turn.question)).toEqual(["What is the amount of order 40130?"]);
     expect(one.turns[0]!.facts.map(describeFact)).toEqual(["number 208"]);
-    // Only this case awaits its recording, with the three of 0.99.17's history cost and its workbook chat (E30).
-    expect(evalCases(facts as EvalFacts).filter((evalCase) => evalCase.awaitsRecording).map((evalCase) => evalCase.id).sort()).toEqual(["budget-chat-rows", "chat-five-questions", "chat-five-questions-history", "log-tight-window", "orders-row-searched"]);
+    // It awaited its recording, with the three cases of 0.99.17's history cost and its workbook chat
+    // (E30), until the cassettes were recorded again with 0.99.17: no case awaits one now.
+    expect(evalCases(facts as EvalFacts).filter((evalCase) => evalCase.awaitsRecording).map((evalCase) => evalCase.id).sort()).toEqual([]);
+    for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) expect(existsSync(new URL(`../evals/cassettes/${model}/orders-row-searched/case.json`, import.meta.url)), `${model}/orders-row-searched`).toBe(true);
   });
 });

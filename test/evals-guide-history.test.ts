@@ -2,6 +2,7 @@
 // pruneToolTurns, assistantTurnOf ("forget"), history { 2, 2 }, and the files new with a question
 // marked as its attachments, never on the first question. Only for cases that ask for it
 // (`guideHistory`) or with `--guide-history on`.
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { AskResult } from "llm-large-files";
 import { evalCases } from "../evals/cases.js";
@@ -37,11 +38,17 @@ describe("the guide's history in the runner", () => {
     ]);
   });
 
-  it("has the 2-question workbook chat, waiting for its first recording", { timeout: 60_000 }, async () => {
+  it("has the 2-question workbook chat, recorded on both models with the guide's history", { timeout: 60_000 }, async () => {
     const library = await evalLibrary();
     const evalCase = evalCases(library.facts).find((one) => one.id === "budget-chat-rows")!;
     expect(evalCase.turns).toHaveLength(2);
     expect(evalCase.guideHistory).toBe(true);
-    expect(evalCase.awaitsRecording).toMatch(/0\.99\.17/);
+    // First recorded with the cassettes of 0.99.17: each case.json says the history was the guide's.
+    expect(evalCase.awaitsRecording).toBeUndefined();
+    for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+      const file = new URL(`../evals/cassettes/${model}/budget-chat-rows/case.json`, import.meta.url);
+      expect(existsSync(file), model).toBe(true);
+      expect((JSON.parse(readFileSync(file, "utf8")) as { guideHistory?: boolean }).guideHistory, model).toBe(true);
+    }
   });
 });

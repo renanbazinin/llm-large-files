@@ -2,8 +2,8 @@
 // hook sends. Every recorded case is replayed with a hook on its cards that returns undefined, and
 // with one that gives the same result back (the card is then written again from it): each request
 // must be the one the same replay sends with no hook, byte for byte (by its hash). The replays are
-// lenient: the recordings are of 0.99.15, whose requests this build no longer sends. The evals pass
-// no hook of their own.
+// lenient: a request need not be the recorded one, since the two replays are compared with each
+// other and not with the recording. The evals pass no hook of their own.
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,10 +50,10 @@ describe("a card hook that changes nothing", () => {
           else if (withHook.hashes.join() !== plain.hashes.join()) problems.push(`${model}/${evalCase.id}: the requests with the hook are not those without it`);
         }
       }
-      expect(replayed).toBe(108);
+      expect(replayed).toBe(118);
       expect(problems).toEqual([]);
-      // The hook ran: 44 of the recordings have a card.
-      expect(hooked.seen.cards).toBeGreaterThan(44);
+      // The hook ran: 54 of the 118 recordings of 0.99.17 have a card (44 of the 108 of 0.99.15).
+      expect(hooked.seen.cards).toBeGreaterThan(54);
     }, 600_000);
   }
 });

@@ -71,7 +71,7 @@ describe("the rows fact", () => {
     expect(describeFact({ rows: { document: "budget-1", valid: [31, 32] } })).toBe("names only rows 31, 32 of budget-1");
   });
 
-  it("is on the five cases, with East's rows taken from the fixture, and failsOn names the two answers it fails (0.99.15: Flash-Lite's budget-units and budget-which-row)", async () => {
+  it("is on the six cases, with East's rows taken from the fixture, and failsOn names none of them (0.99.17: the answers it lists miss a count)", async () => {
     const { facts } = await buildFixtures();
     expect(facts.sales.east.rows).toEqual(EAST);
     const cases = evalCases(facts as EvalFacts);
@@ -85,9 +85,13 @@ describe("the rows fact", () => {
       // 0.99.17's 2-question workbook chat (E30): the last of its two rows facts.
       "budget-chat-rows": { document: "budget-1", valid: [facts.budget.lookup.row] },
     });
+    // On the 0.99.15 recordings failsOn named the two answers the rows fact failed (Flash-Lite's
+    // budget-units and budget-which-row). On those of 0.99.17 both pass, and it names the answers
+    // that count the cleaning agreement's clauses wrong, or find no incident in the diary.
     expect(Object.fromEntries(cases.filter((one) => one.failsOn).map((one) => [one.id, Object.keys(one.failsOn!)]))).toEqual({
-      "budget-which-row": ["gemini-3.5-flash-lite"],
-      "budget-units": ["gemini-3.5-flash-lite"],
+      "cleaning-sanctions": ["gemini-3.5-flash-lite"],
+      "chat-five-questions": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+      "chat-five-questions-history": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
     });
   });
 
@@ -118,7 +122,9 @@ describe("the rows fact", () => {
         });
       }
     }
-    expect(failing.sort()).toEqual(["gemini-3.5-flash-lite/budget-units", "gemini-3.5-flash-lite/budget-which-row"]);
+    // No answer of the 0.99.17 recordings names a wrong row, in the text shown or in what the model
+    // wrote (on those of 0.99.15, Flash-Lite's budget-units and budget-which-row did in modelText).
+    expect(failing.sort()).toEqual([]);
     expect(listed.sort()).toEqual(failing);
   }, 60_000);
 });

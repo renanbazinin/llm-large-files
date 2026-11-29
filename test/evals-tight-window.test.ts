@@ -20,7 +20,9 @@ const take = (id: string, n: number) => readdirSync(path.join(ROOT, id)).filter(
 async function drive() {
   const library = await evalLibrary();
   const evalCase = evalCases(library.facts).find((one) => one.id === "log-tight-window")!;
-  const script = [...take("log-failover", 3), ...take("log-deploy", 3), ...take("log-disk", 3), ...take("log-pay5031", 4)];
+  // The requests of each case's first question in the recordings of 0.99.17: log-failover's takes 4
+  // (it took 3 in the recording of 0.99.15), and the two after them are its second question's.
+  const script = [...take("log-failover", 4), ...take("log-deploy", 3), ...take("log-disk", 3), ...take("log-pay5031", 4)];
   const sent: Array<{ body: string; tokens: number }> = [];
   const fetch = (async (_url: unknown, init?: RequestInit) => {
     const body = String(init?.body ?? "");

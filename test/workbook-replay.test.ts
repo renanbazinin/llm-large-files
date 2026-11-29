@@ -1,9 +1,10 @@
-// The offline gates of CIT-11 (a workbook shown without "N|") over a full lenient replay of the 108
-// recordings of 0.99.15: each request is answered by the recording with its hash, else by the next
-// one not used, so the recorded model turns run on the new requests.
+// The offline gates of CIT-11 (a workbook shown without "N|") over a full lenient replay of the 118
+// recordings of 0.99.17: each request is answered by the recording with its hash, else by the next
+// one not used, so the recorded model turns run on the requests this test makes (it asks every
+// case the plain way).
 // - The mixed-form scanner: no request holds a workbook line both with and without "N|".
-// - G9 (specs/03-privacy-sse): every quote is cut from what the model was sent, and the 30 workbook
-//   recordings keep at least as many sources with a quote as they had with numbered lines.
+// - G9 (specs/03-privacy-sse): every quote is cut from what the model was sent, and the 32 workbook
+//   recordings keep at least as many sources with a quote as they had when they were recorded.
 // One full replay; LLF_WORKBOOK_REPLAY=0 leaves it out.
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -18,8 +19,8 @@ import { mixed, workbookForms } from "./workbook-scan.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-/** The 15 cases whose files include a workbook (research/workbook.md §2.1). */
-const WORKBOOK_CASES = ["branches-merged", "budget-count", "budget-count-searched", "budget-lookup", "budget-sum-en", "budget-units", "budget-which-row", "expenses-total-row", "invoices-xlsx-late", "sales-averages-searched", "sales-east", "sales-east-searched", "sales-hebrew", "sales-sheet-name-en", "work-orders-wide-row-en"];
+/** The 16 cases whose files include a workbook: the 15 of research/workbook.md §2.1, and 0.99.17's budget-chat-rows. */
+const WORKBOOK_CASES = ["branches-merged", "budget-chat-rows", "budget-count", "budget-count-searched", "budget-lookup", "budget-sum-en", "budget-units", "budget-which-row", "expenses-total-row", "invoices-xlsx-late", "sales-averages-searched", "sales-east", "sales-east-searched", "sales-hebrew", "sales-sheet-name-en", "work-orders-wide-row-en"];
 
 const bytesOf = (chunk: Chunk) => (typeof chunk === "string" ? new TextEncoder().encode(chunk) : Uint8Array.from(Buffer.from(chunk.base64, "base64")));
 
@@ -112,19 +113,19 @@ async function replayAll(): Promise<Run[]> {
 }
 
 /**
- * The quotes of the 30 workbook recordings while a workbook's lines were numbered: 115, counted at
- * 5751ad1 with that switch off. One less since the hider reads the list "(שורות 2 עד 4, 6 עד 8,
- * ו-10 בגיליון)" of expenses-total-row whole: its row 10 and the "L10" of the citation after it
- * have one source key (a key does not say the form), the row is seen first, and a row that may be
- * Excel's or the text's has no quote.
+ * The quotes of the 32 workbook recordings of 0.99.17, counted on this build when the cassettes
+ * were recorded again: a floor. On the 0.99.15 recordings the floor was 114, their quotes while a
+ * workbook's lines were numbered (115 at 5751ad1 with that switch off, less one for the list of
+ * expenses-total-row that the hider reads whole). The recordings of 0.99.17 were made without
+ * "N|", and this build cannot number a workbook's lines, so that comparison is not made on them.
  */
-const WORKBOOK_QUOTES_NUMBERED = 114;
+const WORKBOOK_QUOTES_RECORDED = 116;
 
-describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("workbooks without \"N|\" over a lenient replay of the 108 recordings", { timeout: 1_800_000 }, async () => {
+describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("workbooks without \"N|\" over a lenient replay of the 118 recordings", { timeout: 1_800_000 }, async () => {
   const runs = await replayAll();
 
   it("replays every recording", () => {
-    expect(runs).toHaveLength(108);
+    expect(runs).toHaveLength(118);
     expect(runs.filter((run) => run.errors.length > 0).map((run) => `${run.id}: ${run.errors[0]}`)).toEqual([]);
   });
 
@@ -138,7 +139,7 @@ describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("workbooks without \"N|\
   it("cuts every quote from what the model was sent (G9), and keeps the workbook recordings' quotes", () => {
     expect(runs.flatMap((run) => run.uncovered.map((key) => `${run.id} ${key}`))).toEqual([]);
     const workbook = runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
-    expect(workbook).toBeGreaterThanOrEqual(WORKBOOK_QUOTES_NUMBERED);
-    console.log(`quotes in the 30 workbook recordings: ${workbook}; all quotes: ${runs.reduce((sum, run) => sum + run.quotes, 0)}`);
+    expect(workbook).toBeGreaterThanOrEqual(WORKBOOK_QUOTES_RECORDED);
+    console.log(`quotes in the 32 workbook recordings: ${workbook}; all quotes: ${runs.reduce((sum, run) => sum + run.quotes, 0)}`);
   });
 });
