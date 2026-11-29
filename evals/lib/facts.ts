@@ -104,8 +104,48 @@ export function rowsNamed(text: string): number[] {
   return [...plainAnswer(text).matchAll(ROW_REF)].flatMap((match) => (match[1]!.match(/\d+/g) ?? []).map(Number));
 }
 
-/** Citation forms whose numbers are no answer: "L12", "L12-14", "L12, L15", "line 12", "lines 12–14", "[6]", "[6, 7]", "⟦6⟧". */
-const CITATION_NUMBERS = /\bL\d+(?:\s*[-–]\s*L?\d+|\s*,\s*L\d+)*\b|(?<![\p{L}\p{N}_])lines?\s+\d+(?:\s*(?:[-–]|,|and|to)\s*\d+)*(?![\p{L}\p{N}_])|\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]|⟦\s*\d+(?:\s*[,–-]\s*\d+)*\s*⟧/giu;
+/**
+ * A number of a citation or row list: not the start of a number with thousands ("4,500") or a
+ * decimal, which is a value (F53).
+ */
+const ITEM = String.raw`\d{1,7}(?![,٬’']\d{3}(?!\d))(?!\.\d)`;
+/** A singular reference's range: "5-7" (no spaces) or "5 to 7". "Row 32 - 250" and "line 12, 15" keep the value. */
+const RANGE = String.raw`(?:[-–—־]${ITEM}|[ \t]+(?:to|עד)[ \t]+${ITEM})?`;
+/** A plural reference's list ("rows 5, 7 and 9", "שורות 5, 7 ו-9", "lines 10-11"), on its own line only. */
+const LIST = (separators: string) => String.raw`(?:[ \t]*(?:${separators})[ \t]*${ITEM})*`;
+const EDGE_BEFORE = String.raw`(?<![\p{L}\p{N}_])`;
+const EDGE_AFTER = String.raw`(?![\p{L}\p{N}_])`;
+
+/**
+ * Citation forms whose numbers are no answer: "L12", "L12-14", "L12, L15", "line 12", "line 12-14",
+ * "lines 12–14", "lines 12, 15", "[6]", "[6, 7]", "⟦6⟧". A singular "line" takes one number or a
+ * range, so "line 12, 15" keeps the 15 (decision 6); no form crosses a line break; a bracket holds
+ * at most 3 digits, so "[2026]" is a value (F53).
+ */
+const CITATION_NUMBERS = new RegExp(
+  [
+    String.raw`\bL\d+(?:[ \t]*[-–][ \t]*L?${ITEM}|[ \t]*,[ \t]*L\d+)*\b`,
+    String.raw`${EDGE_BEFORE}line[ \t]+${ITEM}${RANGE}${EDGE_AFTER}`,
+    String.raw`${EDGE_BEFORE}lines[ \t]+${ITEM}${LIST("[-–]|,|and|to")}${EDGE_AFTER}`,
+    String.raw`\[[ \t]*\d{1,3}(?:[ \t]*[,–-][ \t]*\d{1,3})*[ \t]*\]`,
+    String.raw`⟦\s*\d+(?:\s*[,–-]\s*\d+)*\s*⟧`,
+  ].join("|"),
+  "giu",
+);
+
+/**
+ * The rows a text names, as `withoutCitations` takes them out: like `ROW_REF`, but a singular "Row
+ * 32" / "שורה 32" takes one number or a range, and a plural takes its list on its own line only,
+ * so a value after the row ("Row 32 - 250", "שורה 32, 250", "Row 6\n- 4,500") is kept (F53).
+ */
+const ROW_NUMBERS = new RegExp(
+  `${EDGE_BEFORE}(?:` +
+    String.raw`(?:[בלמוהכש]{0,2}שורה|[Rr]ow)[ \t]+(?:(?:מס['׳"]?|מספר)[ \t]*)?${ITEM}${RANGE}` +
+    "|" +
+    String.raw`(?:[בלמוהכש]{0,2}שורות|[Rr]ows)[ \t]+(?:(?:מס['׳"]?|מספר)[ \t]*)?${ITEM}${LIST(",|;|[-–—־]|ו[-־]?|and|&|עד|to")}` +
+    `)${EDGE_AFTER}`,
+  "gu",
+);
 
 /**
  * The text without the numbers of its citations, whose numbers are no answer (0.99.16, CIT-16):
@@ -114,7 +154,7 @@ const CITATION_NUMBERS = /\bL\d+(?:\s*[-–]\s*L?\d+|\s*,\s*L\d+)*\b|(?<![\p{L}\
  */
 export function withoutCitations(text: string, rows = false): string {
   const plain = text.replace(CITATION_NUMBERS, " ");
-  return rows ? plain : plain.replace(ROW_REF, " ");
+  return rows ? plain : plain.replace(ROW_NUMBERS, " ");
 }
 
 /** The first `count` non-empty lines of a text: where a headline number stands (0.99.16, CIT-16). */
