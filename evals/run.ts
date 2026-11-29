@@ -9,14 +9,16 @@
 //                    "live": each case EVAL_K times (3 by default) against the Gemini API. The
 //                    report says of each case whether every run passed (pass^k).
 //                    Record fails a case when a question ends with an error or is not asked, when a
-//                    case not known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`),
-//                    fails a fact, or when a fact that held in every run of the baseline fails now.
+//                    case not known to fail on that model (`failsOn`) fails a fact, or when a fact
+//                    that held in every run of the baseline fails now.
 //                    Live (0.99.17) fails a case when a question ends with an error or is not asked,
-//                    when no run passes and the case is not known to fail, when its passes are worse
-//                    than the baseline's by the rule of the compare mode, or when a baseline fact is
-//                    lost in every run. A case that fails some runs and is not worse, and a baseline
-//                    fact lost in some runs and not all, are no failure: the report lists them under
-//                    "To rerun before judging" with the command to run (evals/lib/gate.ts).
+//                    when no run passes and the case is not known to fail on the model, when it is a
+//                    regression against the baseline by the rule of the compare mode, or when a
+//                    baseline fact is lost in every run. A case with fewer than 12 runs whose pass
+//                    rate is lower than the baseline's, and that is no regression, is no failure: the
+//                    report lists it under "To rerun before judging" with the command to run
+//                    (evals/lib/gate.ts). With EVAL_RESULTS on a file that holds runs already, the
+//                    gate judges those runs of the model and case with the new ones, as the report.
 //                    "recheck": a replay that writes each case's facts, checked again on the
 //                    recorded answers, to its case.json: after a fact changed, with no request
 //                    changed. It needs no key.
@@ -24,9 +26,10 @@
 //                    EVAL_NOTES_FILE, a Markdown file put under the title, when given).
 //                    "compare" (0.99.17): no key, no run, no cassette. Two results files, EVAL_CONTROL
 //                    and EVAL_TREATMENT, each as the live mode writes it: every run of both is checked
-//                    again with this build's facts, and each case's passes in the two arms get a
-//                    verdict in words (evals/lib/compare.ts, stats.ts). Writes EVAL_RESULTS and its
-//                    .md when given, else the Markdown to the output.
+//                    again with this build's facts, and the cases whose pass rates differ are listed
+//                    as a regression, an improvement, or a difference that nothing is said of
+//                    (evals/lib/compare.ts). Writes EVAL_RESULTS and its .md when given, else the
+//                    Markdown to the output.
 //                    "size" (0.99.16): no key. Each cassette replayed leniently, its recorded model
 //                    turns answered in order whatever the request, with the requests this build
 //                    makes (the treatment), against the requests the cassette recorded (the control).
@@ -72,7 +75,7 @@ import { evalCases } from "./cases.js";
 import { evalLibrary } from "./fixtures.js";
 import { compareMarkdown, compareResults } from "./lib/compare.js";
 import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
-import { gateProblems, judgeLive, lostFacts, type LostFact } from "./lib/gate.js";
+import { gateProblems, judgeLive, lostFacts, withEarlier, type LostFact } from "./lib/gate.js";
 import { readCassette } from "./lib/record.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
 import { recheckRun, runCase, type CallRun, type CaseRun, type RunMode } from "./lib/runner.js";
@@ -282,10 +285,11 @@ for (const model of lenient ? [] : models) {
         if (runMode === "replay") return;
         const own = runs.filter((run) => run.model === model && run.case === evalCase.id);
         const baselineRuns = baseline.filter((run) => run.model === model && run.case === evalCase.id);
-        // The gate of a live run: errors, no run passed, worse than the baseline, a fact lost in
-        // every run. What a few runs cannot tell is no failure: it is said, and listed in the report.
-        const judged = mode === "live" ? judgeLive(evalCase, own, baselineRuns) : undefined;
-        for (const note of judged?.rerun ?? []) process.stdout.write(`TO RERUN ${model}/${evalCase.id}: ${note}\n`);
+        // The gate of a live run: errors, no run passed, a regression against the baseline, a fact
+        // lost in every run. It judges the runs the report is written from: those the results file
+        // held of the model and case, and the new ones. Where more runs can help, it says so.
+        const judged = mode === "live" ? judgeLive(evalCase, withEarlier(earlier?.runs ?? [], own), baselineRuns) : undefined;
+        if (judged?.rerun) process.stdout.write(`TO RERUN ${model}/${evalCase.id}: ${judged.rerun}\n`);
         // The gate of a recording: errors, any failed fact, facts lost against the baseline.
         const problems = judged ? judged.failures : gateProblems(evalCase, own, baselineRuns);
         if (problems.length) throw new Error(`${model}/${evalCase.id}:\n${problems.join("\n")}`);

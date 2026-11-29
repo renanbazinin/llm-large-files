@@ -3,15 +3,14 @@
 // only when every question does, so one hard question hides the others), with requests (mean and
 // median), reads and whole reads, input tokens, the cached share, latency, the ceiling reached and
 // the citations checked per answer; the release gates of the plan, figured for each model; the
-// facts lost against the baseline, each confirmed or to rerun; and the cases of a live run to
-// rerun before judging (0.99.17, the live gate of gate.ts). Written as JSON (every run with its
+// facts lost against the baseline, each confirmed or not; and the cases of a live run to rerun
+// before judging (0.99.17, the live gate of gate.ts). Written as JSON (every run with its
 // answers, for the next gate to compare with) and as Markdown. The arms of an A/B in one results
 // file (0.99.16: units off, forced closing) are reported apart, never pooled (F51).
 import type { EvalCase } from "../cases.js";
-import { armOf, isControl, judgeLive, phase2Gates, type LiveJudgement, type LostFact } from "./gate.js";
+import { armOf, isControl, judgeLive, phase2Gates, RUNS_TO_JUDGE, type LiveJudgement, type LostFact } from "./gate.js";
 import type { CaseRun, QuestionRun } from "./runner.js";
 import { countCitations } from "./score.js";
-import { RUNS_TO_JUDGE } from "./stats.js";
 
 /** A results file: what the runs were, and every run. */
 export type Results = { title: string; notes: string[]; runs: CaseRun[] };
@@ -218,7 +217,7 @@ const askedIn = (runs: CaseRun[]) => runs.flatMap((run) => run.questions.filter(
  * of answers with none; P1's inline tables (no-count questions in one request in at least 90% of
  * runs, count questions at most 3 requests at the median); no fact confirmed lost against the
  * baseline (a fact with no `confirmed` is confirmed when it is lost in every run: one lost in some
- * runs is counted, and is to rerun). A gate with nothing to figure yet (no citation checked) is
+ * runs is counted, and fails nothing). A gate with nothing to figure yet (no citation checked) is
  * null. One line is reported and is no gate: of the number facts that passed, how many the answer
  * leads with (the number is in its first 3 non-empty lines).
  */
@@ -260,7 +259,7 @@ export function gatesOf(runs: CaseRun[], lost: Array<LostFact & { confirmed?: bo
  * known. `lost`: the facts lost against the baseline, when the runs were compared with one.
  * `against`: the baseline's runs, checked again, and the path of the results file for the commands
  * the report prints. With them each case is judged as the live gate judges it (`judgeLive`): a lost
- * fact is confirmed or to rerun, and the cases to rerun before judging are listed with the command
+ * fact is confirmed or not, and the cases to rerun before judging are listed with the command
  * that runs them. Without them a lost fact is confirmed when it is lost in every run.
  */
 export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[], against?: { baseline: CaseRun[]; resultsFile?: string }): string {
@@ -276,8 +275,8 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[],
       judged.set(judgedKey(group.model, group.arm, id), judgeLive(evalCase, group.runs.filter((run) => run.case === id), against!.baseline.filter((run) => run.model === group.model && run.case === id)));
     }
   }
-  const worse = (fact: LostFact) => judged.get(judgedKey(fact.model, fact.arm ?? "", fact.case))?.verdict === "worse";
-  const lostOf = (group: Group) => (lost ?? []).filter((fact) => fact.model === group.model && (fact.arm ?? "") === group.arm).map((fact) => ({ ...fact, confirmed: fact.runs === fact.of || worse(fact) }));
+  const regression = (fact: LostFact) => judged.get(judgedKey(fact.model, fact.arm ?? "", fact.case))?.label === "regression";
+  const lostOf = (group: Group) => (lost ?? []).filter((fact) => fact.model === group.model && (fact.arm ?? "") === group.arm).map((fact) => ({ ...fact, confirmed: fact.runs === fact.of || regression(fact) }));
   const nameOf = (model: string, arm = "") => groups.find((group) => group.model === model && group.arm === arm)?.name ?? model;
   const lines: string[] = [`# ${results.title}`, "", ...results.notes.map((note) => `${note}`), ""];
   // The prompt units a results file of 0.99.16 or 0.99.17 says a run had turned off: one line per set, so that arms do not mix unseen.
@@ -305,36 +304,29 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[],
     lines.push(`| ${gate.name} | ${gate.bar} | ${gates.map((own) => `${own[index]!.figure}${own[index]!.met === false ? " ✗" : ""}`).join(" | ")} |`);
   }
   if (lost?.length) {
-    lines.push("", "### Facts lost against the baseline", "", "Each fact that held in every run of the baseline and failed in a run now. A fact is confirmed lost when it failed in every run, or when its case is worse than the baseline; one lost in some runs and not all is to rerun before judging.", "");
+    lines.push("", "### Facts lost against the baseline", "", "Each fact that held in every run of the baseline and failed in a run now. A fact is confirmed lost when it failed in every run, or when its case is a regression against the baseline; one lost in some runs and not all fails nothing.", "");
     for (const fact of lost) {
-      const state = fact.runs === fact.of ? "Confirmed: lost in every run." : worse(fact) ? "Confirmed: the case is worse than the baseline." : "To rerun: lost in some runs, not all.";
+      const state = fact.runs === fact.of ? "Confirmed: lost in every run." : regression(fact) ? "Confirmed: the case is a regression against the baseline." : "Not confirmed: lost in some runs, not all.";
       lines.push(`- **${nameOf(fact.model, fact.arm)}/${fact.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${fact.of} runs${fact.detail ? ` (${cell(fact.detail)})` : ""}. ${state}`);
     }
   }
-  // The cases the live gate does not fail and does not clear: a question, with the command that answers it.
+  // The cases the live gate does not fail, where more runs can help: a question, with the command that answers it.
   const doubtful = groups.flatMap((group) => summariesOf(group).flatMap((one) => {
     const own = judged.get(judgedKey(group.model, group.arm, one.case));
-    return own?.rerun.length ? [{ group, one, own }] : [];
+    return own?.rerun ? [{ group, one, own }] : [];
   }));
   if (doubtful.length) {
-    lines.push("", "### To rerun before judging", "", `No failure of the gate, and no pass either: a case that failed some of its runs and is not worse than the baseline by the rule of the compare mode, or a baseline fact lost in some runs and not all. A few runs can only raise the question. Run each to ${RUNS_TO_JUDGE} runs, and the baseline's build to ${RUNS_TO_JUDGE} runs of the same cases, before calling one worse:`, "");
-    for (const { group, one, own } of doubtful) {
-      const beside = own.baseline ? `, against ${own.baseline.passes} of ${own.baseline.runs} in the baseline${own.p === undefined ? "" : ` (p ${own.p.toFixed(3)})`}` : ", and the baseline has no run of the case";
-      const partly = own.lost.filter((fact) => !fact.confirmed).map((fact) => `question ${fact.question}, ${cell(fact.fact)} (${fact.runs} of ${fact.of})`);
-      lines.push(`- **${group.name}/${one.case}**: ${passesOf(one.passes, one.runs, one.turns)} runs passed${own.doubt ? beside : own.known ? ", as a case known to fail on the model" : ""}.${partly.length ? ` Baseline facts lost in some runs: ${partly.join("; ")}.` : ""}`);
-    }
+    lines.push("", "### To rerun before judging", "", `No failure of the gate: a case with fewer than ${RUNS_TO_JUDGE} runs whose pass rate is lower than the baseline's (or that failed some runs, when the baseline has no run of it), and that is no regression by the rule of the compare. A few runs can only raise the question. Run each to ${RUNS_TO_JUDGE} runs, and the baseline's build to ${RUNS_TO_JUDGE} runs of the same cases, before calling one a regression:`, "");
+    for (const { group, one, own } of doubtful) lines.push(`- **${group.name}/${one.case}**: ${passesOf(one.passes, one.runs, one.turns)} runs passed, ${own.baseline ? `against ${own.baseline.passes} of ${own.baseline.runs} in the baseline` : "and the baseline has no run of the case"}.`);
     const commands: string[] = [];
     for (const group of groups) {
       const lacking = new Map<number, string[]>();
-      for (const entry of doubtful) {
-        const more = RUNS_TO_JUDGE - entry.one.runs;
-        if (entry.group === group && more > 0) lacking.set(more, [...(lacking.get(more) ?? []), entry.one.case]);
-      }
+      for (const entry of doubtful) if (entry.group === group) lacking.set(RUNS_TO_JUDGE - entry.one.runs, [...(lacking.get(RUNS_TO_JUDGE - entry.one.runs) ?? []), entry.one.case]);
       const closeAfter = group.runs[0]!.closeAfter;
       for (const [more, ids] of [...lacking].sort(([left], [right]) => left - right)) commands.push(liveCommand({ cases: ids, model: group.model, k: more, ...(against?.resultsFile ? { results: against.resultsFile } : {}), ...(closeAfter !== undefined ? { closeAfter } : {}) }));
     }
-    if (commands.length) lines.push("", "```bash", ...commands, "```");
-    lines.push("", "Each command adds its runs to the results file. The baseline's runs come from a checkout of its build, into a results file of its own; then `npm run eval:compare -- --control <the baseline's runs> --treatment <these runs>` checks both with one checker and gives each case its verdict.");
+    lines.push("", "```bash", ...commands, "```");
+    lines.push("", "Each command adds its runs to the results file. The baseline's runs come from a checkout of its build, into a results file of its own; then `npm run eval:compare -- --control <the baseline's runs> --treatment <these runs>` checks both with one checker and labels each difference.");
   }
   for (const group of groups) {
     lines.push("", `## ${group.name}`, "");

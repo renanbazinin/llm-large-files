@@ -624,10 +624,11 @@ describe("the gate of a recorded run (evals/lib/gate.ts), and the report (evals/
   const evalCase: EvalCase = { id: "c", language: "he", kinds: ["lookup"], turns: [{ question: "?", documentIds: [], facts: [{ number: 18 }] }] };
   const failed = (fact = "number 18") => question({ passed: false, facts: [{ fact, status: "fail", detail: "numbers in the answer: 12" }] });
 
-  it("fails pass^k missed, unless the case is known to fail on 0.9.0", () => {
+  it("fails pass^k missed, unless the case is known to fail on the model: why it fails on 0.9.0 excuses nothing", () => {
     const runs = [run(), run({ run: 2, passed: false, questions: [failed()] }), run({ run: 3 })];
     expect(gateProblems(evalCase, runs)).toEqual(["pass^3 missed: 2 of 3 runs passed (failed: question 1: number 18)."]);
-    expect(gateProblems({ ...evalCase, failsOn090: "known" }, runs)).toEqual([]);
+    expect(gateProblems({ ...evalCase, failsOn: { m: "known" } }, runs)).toEqual([]);
+    expect(gateProblems({ ...evalCase, failsOn090: "known" }, runs)).toEqual(["pass^3 missed: 2 of 3 runs passed (failed: question 1: number 18)."]);
     expect(gateProblems(evalCase, [run(), run({ run: 2 })])).toEqual([]);
   });
 
@@ -637,7 +638,7 @@ describe("the gate of a recorded run (evals/lib/gate.ts), and the report (evals/
     const now = [run({ passed: false, questions: [failed()] }), run({ run: 2, passed: false, questions: [failed("says x")] })];
     expect(lostFacts(baseline, now)).toEqual([{ model: "m", case: "c", question: 1, fact: "number 18", runs: 1, of: 2, detail: "numbers in the answer: 12" }]);
     // "says x" failed in the baseline already, and a fact the baseline does not have is not compared.
-    expect(gateProblems({ ...evalCase, failsOn090: "known" }, now, baseline)).toEqual([expect.stringMatching(/^lost against the baseline: question 1, "number 18" held in every baseline run and failed in 1 of 2/)]);
+    expect(gateProblems({ ...evalCase, failsOn: { m: "known" } }, now, baseline)).toEqual([expect.stringMatching(/^lost against the baseline: question 1, "number 18" held in every baseline run and failed in 1 of 2/)]);
   });
 
   it("reports reads, the median requests, the one-request share, the supported citations and the gates", () => {
@@ -654,7 +655,7 @@ describe("the gate of a recorded run (evals/lib/gate.ts), and the report (evals/
     expect(gates["Citations inside what the tools showed"]).toMatchObject({ figure: "75%", met: false });
     const report = markdown({ title: "T", notes: [], runs }, [], [{ model: "m", case: "count", question: 1, fact: "number 9", runs: 1, of: 1 }]);
     expect(report).toContain("## Gates");
-    // Lost in its one run: confirmed (0.99.17 says of each lost fact whether it is, or is to rerun).
+    // Lost in its one run: confirmed (0.99.17 says of each lost fact whether it is).
     expect(report).toContain("| Facts lost against the baseline | none confirmed | 1 (1 confirmed) ✗ |");
     expect(report).toContain("- **m/count**, question 1: number 9, in 1 of 1 runs.");
     // A case of two questions: its row gives each question's passes after its own (0.99.17).

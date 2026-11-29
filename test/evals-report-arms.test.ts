@@ -65,6 +65,6 @@ describe("F51: arms of one results file", () => {
     const row = report.split("\n").find((line) => line.startsWith("| Facts lost against the baseline"))!;
     // Lost in 1 of 3 runs: counted, not confirmed, so no longer marked as a gate missed (0.99.17).
     expect(row).toBe("| Facts lost against the baseline | none confirmed | 1 (0 confirmed) | 0 |");
-    expect(report).toContain("- **m (units off: all)/a**, question 1: says 5, in 1 of 3 runs. To rerun: lost in some runs, not all.");
+    expect(report).toContain("- **m (units off: all)/a**, question 1: says 5, in 1 of 3 runs. Not confirmed: lost in some runs, not all.");
   });
 });

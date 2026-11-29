@@ -244,10 +244,10 @@ adapters with a fake `fetch`, recorded replies, timers, live tests that cost lit
 `evals/` holds the eval suite: Hebrew and English questions over synthetic files that
 `evals/fixtures.ts` builds, each with the facts its answer must hold (`evals/cases.ts`), run through
 `askWithFiles` with Gemini as the company chatbot asks them. `evals/cassettes` keeps a recording of
-each case on each model, and `evals/baseline/0.9.0.md` the report of 0.9.0, which later versions are
-compared with. It is not published, and the tests do not run it: it has its own Vitest config,
-`vitest.evals.config.ts`. [Testing](docs/guides/testing.md#the-librarys-own-evals) lists every
-option of `evals/cli.mjs`.
+each case on each model, and `evals/baseline/0.99.15.json` the runs of 0.99.15, which a recording
+or a live run is compared with by default. It is not published, and the tests do not run it: it
+has its own Vitest config, `vitest.evals.config.ts`.
+[Testing](docs/guides/testing.md#the-librarys-own-evals) lists every option of `evals/cli.mjs`.
 
 ```bash
 npm run eval:fingerprint                     # the offline gate: no network, no key
@@ -288,73 +288,70 @@ of the recordings of 0.99.15. A change that moves a request on purpose records t
   is a finding of the change: say so in the pull request.
 - Run `npm run eval:live -- --k 3` before a release, and on a change that may make models use tools
   differently: a recording is one run, and a live run varies. A recording fails a case when a
-  question ends with an error, when a case not marked `failsOn090` (nor `failsOn` for that model)
-  fails a fact, or when a fact that held in every run of the baseline fails now: it is one run,
-  and is recorded again. A live run has its own gate, described below. The report figures the
-  release gates and lists the facts lost.
+  question ends with an error, when a case with no `failsOn` entry for that model fails a fact, or
+  when a fact that held in every run of the baseline fails now: it is one run, and is recorded
+  again. A live run has its own gate, described below. The report figures the release gates and
+  lists the facts lost.
 - A change to a fact, with no request changed, needs no recording: `npm run eval:recheck` checks
   the facts again on the recorded answers and writes them to each `case.json`. Until it is run, a
   replay fails with "facts changed". Review the diff the same way. It rewrites every `case.json`
   it replays: keep only those of the cases you changed (`--cases id,id`), and revert the rest.
 
-**The live gate (since 0.99.17).** Until 0.99.17 a live run failed a case when any of its runs
-failed (pass^k), or when a fact that held in every run of the baseline failed in any run. Both fail
-on one miss in three, which a case that has not changed gives about as often as one that has. On
-0.99.17's A/B that gate fails 11 cases with the verdicts as the runs stored them, and 8 with both
-arms checked by one checker; the gate as it is now fails none of them, and lists 8 to rerun. A
-live run now fails a case when:
+**The live gate (since 0.99.17).** A live run is a few runs of a model that answers a little
+differently each time, so one miss in three fails nothing. A live run fails a case when:
 
 - a question ends with an error, or was not asked;
-- no run passes, and the case has no `failsOn` entry for that model (nor `failsOn090`);
-- its passes are "worse" than the baseline's by the rule of the compare mode, below;
+- no run passes, and the case has no `failsOn` entry for that model;
+- it is a regression against the baseline, by the rule of the compare below;
 - a baseline fact is lost in every run.
 
-A case that failed some runs and is not worse, and a baseline fact lost in some runs and not all,
-are no failure. The run prints them (`TO RERUN …`), and the report lists them under "To rerun
-before judging" with the `eval:live` command that brings them to 12 runs. "Facts lost against the
-baseline" still lists every lost fact with its "in N of M runs", and says of each whether it is
-confirmed (lost in every run, or its case is worse) or to rerun; the gate row counts them all and
-marks only the confirmed ones. A stale `failsOn` entry is found by the replay and the recheck, as
-before.
+It asks for a rerun only when one can help: the gate does not fail the case, the case has no
+`failsOn` entry for that model, it has fewer than 12 runs, and its pass rate is lower than the
+baseline's (or it failed some runs and the baseline has no run of it). The run prints such a case
+(`TO RERUN …`), and the report lists it under "To rerun before judging" with the `eval:live`
+command that brings it to 12 runs. With `--results` on a file that already holds runs, the gate
+judges those runs of the model and case with the new ones, as the report does. "Facts lost
+against the baseline" lists every lost fact with its "in N of M runs", and marks as confirmed
+those lost in every run or in a case that is a regression. On 0.99.17's A/B (118 cases, 3 runs of
+each) this gate fails no case and asks to rerun 7.
 
 **Comparing two builds: `npm run eval:compare`.** It takes two results files as `eval:live` writes
-them, a control and a treatment, checks every run of both again with this build's facts, and
-compares them per model and case. It needs no key, makes no run and reads no cassette. With
-`--results out.json` it writes the comparison there and its Markdown beside it (`out.md`); without,
-the Markdown goes to the output.
+them, a control and a treatment (one arm in each), checks every run of both again with this
+build's facts, and writes a plain diff. It needs no key, makes no run and reads no cassette. With
+`--results out.json` it writes the comparison there and its Markdown beside it; without, the
+Markdown goes to the output.
 
 ```bash
 npm run eval:compare -- --control runs/0.99.15.json --treatment runs/this-build.json --results evals/results/compare.json
 ```
 
-For each case both files hold, it gives the passes of each arm, the two-sided Fisher exact p of
-the two counts, and a verdict in words (`evals/lib/stats.ts`):
+It says how many runs changed verdict when checked again, and for each model the cases compared
+and the passes of all their runs in each arm. Then it lists the cases whose pass rates differ, one
+row each, with the passes of each arm, the difference in percentage points, and a label (`labelOf`
+in `evals/lib/gate.ts`, the rule the live gate uses too):
 
-- **worse**: the treatment's rate is lower and p is under 0.05, or the treatment passes no run of
-  at least 3 while the control passes two thirds or more of at least 3. **better** is the mirror.
-- **rerun**: the rates differ, neither rule holds, and an arm has fewer than 12 runs. The report
-  says how many more runs each arm needs, and prints the `eval:live` command for those cases.
-- **varies**: the rates differ, both arms have 12 runs or more, and p is 0.05 or more.
-- **same**: equal rates.
+- **regression**: both arms have at least 3 runs, the control passed every run and the treatment
+  none; or both have at least 12 runs and the treatment's pass rate is lower by 50 points or more
+  (2 of 12 against 12 of 12).
+- **improvement**: the mirror of each.
+- **differs**: any other difference. Nothing is judged. When an arm has fewer than 12 runs, the
+  row says how many more each arm needs, and the report ends with the `eval:live` command of each
+  arm for those cases. Copy the control's file first when it is the committed baseline.
 
-For each model it gives the mean pass rate of each arm, the mean of the per-case differences with
-a 95% interval (the cases resampled 2,000 times, with a seed), pass^3 as estimated from all the
-runs of each case of 3 runs or more (so that arms of 3 and of 12 runs are read on one horizon),
-and the count of each verdict. Cases only one file holds are listed apart, as "no control" or "no
-treatment". One file is one arm: a file that holds several is refused.
+Cases with equal pass rates are only counted, and cases only one file holds are listed apart.
 
 On the rerun of four Flash cases of 0.99.17's A/B, 6 runs in each arm, `ledger-credits-lrm` read 6
 of 6 against 3 of 6 as the two files were written, each checked by its own build. Compared, it is
 6 of 6 against 6 of 6: three runs of the treatment that failed now pass. `cleaning-sanctions` (5
-of 6 against 4 of 6, p 1.000) and `diary-planted-nothing` (3 of 6 against 5 of 6, p 0.545) come
-out "rerun", with 6 more runs for each arm.
+of 6 against 4 of 6) and `diary-planted-nothing` (3 of 6 against 5 of 6) differ, with 6 more runs
+for each arm.
 
 The rules of practice, for anyone who reads a live run:
 
 - Check both arms with one checker. A fact changes between releases, and two results files each
   hold the verdicts of the build that wrote them. The compare mode checks both again.
-- 3 runs can only raise a question. With 3 runs in each arm the Fisher p is never under 0.1, and
-  one case read 4 of 6 against 1 of 6, then 6 of 12 against 6 of 12 once 6 more runs were made.
+- 3 runs can only raise a question. `log-tight-window` read 4 of 6 against 1 of 6, then 6 of 12
+  against 6 of 12 once 6 more runs were made in each arm.
 - Rerun a doubtful case to 12 runs in each arm before calling it worse.
 - A case with no control cannot be called a regression: a case the baseline has no run of is
   listed apart, and is not compared.
@@ -375,10 +372,11 @@ model". A recording does not fail such a case on that model for a failed fact, a
 not fail it for passing no run; a fact lost against the baseline still fails a recording, and a
 live run when it is lost in every run. Replay and recheck fail the other way: when a listed model's
 recorded answer passes every fact, the entry is stale ("known to fail, and passes"), and is taken
-out. `failsOn090` stays as it was: why a case fails on 0.9.0, for every model. On the recordings
-of 0.99.17 three cases have entries: `cleaning-sanctions` (Flash-Lite), and `chat-five-questions`
-and `chat-five-questions-history` (both models). Each failed three recordings and most runs of
-the live A/B of 2026-11-29.
+out. `failsOn090` says why a case fails on 0.9.0, for every model: the report lists it, and no
+gate reads it, since the baseline is 0.99.15's. On the recordings of 0.99.17 three cases have
+`failsOn` entries: `cleaning-sanctions` (Flash-Lite), and `chat-five-questions` and
+`chat-five-questions-history` (both models). Each failed three recordings and most runs of the
+live A/B of 2026-11-29.
 
 **The `rows` fact.** `{ rows: { document, valid } }` checks that every sheet row an answer names
 ("Row 32", "שורה 55, 108, 161", "שורות 5, 7 ו-9", a range by its two ends) is one of `valid`, the

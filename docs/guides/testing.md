@@ -1221,25 +1221,23 @@ GEMINI_API_KEY=… npm run eval:live -- --k 3
   secret; until then it skips with a notice.
 - **Compare** (since 0.99.17) takes two results files, a control and a treatment
   (`--control a.json --treatment b.json`), checks every run of both again with the build's facts,
-  and gives each case its passes in the two arms, the Fisher exact p of the two counts and a
-  verdict: worse, better, rerun, varies or same. It makes no run and needs no key. Two files each
-  hold the verdicts of the build that wrote them, so two builds are compared this way, not by
-  their two reports.
+  and lists each case whose pass rates differ as a regression, an improvement, or a difference
+  that nothing is said of. It makes no run and needs no key. Two files each hold the verdicts of
+  the build that wrote them, so two builds are compared this way, not by their two reports.
 
 Record fails a case when a question ends with an error (a refused key, a quota), when a case not
-known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`, 0.99.13), fails a fact, or
-when a fact that held in every run of the baseline fails now: a recording is one run, and is
-recorded again.
+known to fail on that model (`failsOn`, 0.99.13) fails a fact, or when a fact that held in every
+run of the baseline fails now: a recording is one run, and is recorded again.
 
-Live has its own gate since 0.99.17. Before, one failed run of three failed a case, and so did a
-baseline fact that failed in one run: a case that had not changed failed about as often as one
-that had. A live run now fails a case when a question ends with an error or is not asked, when no
-run passes and the case is not known to fail, when its passes are worse than the baseline's by the
-compare mode's rule (a lower rate with p under 0.05, or no pass in at least 3 runs where the
-baseline passes two thirds or more of at least 3), or when a baseline fact is lost in every run. A
-case that failed some runs and is not worse, and a baseline fact lost in some runs and not all,
-do not fail it: the report lists them under "To rerun before judging", with the command that
-brings them to 12 runs. 3 runs can only raise a question.
+Live has its own gate since 0.99.17: one failed run of three fails nothing, since a case that has
+not changed gives it about as often as one that has. A live run fails a case when a question ends
+with an error or is not asked, when no run passes and the case is not known to fail on that model,
+when a baseline fact is lost in every run, or when the case is a regression against the baseline:
+both have at least 3 runs, the baseline passed every run and the build none, or both have at
+least 12 runs and the pass rate is lower by 50 percentage points or more (the compare's rule too).
+A case with fewer than 12 runs and a pass rate lower than the baseline's, that is no regression,
+does not fail: the report lists it under "To rerun before judging", with the command that brings
+it to 12 runs. 3 runs can only raise a question.
 
 Record and live each write a report, `evals/results/<mode>.md`, with the runs as JSON beside it
 (`<mode>.json`, answers included). A replay or a recheck writes one only when given `--results`.
@@ -1250,10 +1248,10 @@ question, input tokens, the cached share, latency, whether the question's input-
 reached, and the line citations checked per answer. For each model it figures the release gates:
 counts right, Hebrew lookups right, Hebrew answered in Hebrew, citations inside what the tools
 showed, the requests of inline-table questions, and the facts lost against the baseline, which it
-lists, each as confirmed or to rerun. One line is reported and gates nothing: of the number facts
-that passed, how many the answer leads with. The baseline is the report of 0.9.0,
-`evals/baseline/0.9.0.md` (runs in `0.9.0.json`). Its answers are kept, so its facts are checked
-again as the cases say now.
+lists, each as confirmed or not. One line is reported and gates nothing: of the number facts
+that passed, how many the answer leads with. The baseline is 0.99.15's own runs,
+`evals/baseline/0.99.15.json` (its report is `0.99.15.md` beside it). Its answers are kept, so
+its facts are checked again as the cases say now.
 
 | Option | What it does |
 | --- | --- |
@@ -1263,7 +1261,7 @@ again as the cases say now.
 | `--results file.json` | Adds the runs to this file, and writes its report beside it. |
 | `--title "…"` | The title of the report. |
 | `--notes notes.md` | Markdown put under the report's title. |
-| `--baseline file.json` | The results to compare facts with (`evals/baseline/0.9.0.json` by default; `none` for no comparison). |
+| `--baseline file.json` | The results to compare facts with (`evals/baseline/0.99.15.json` by default; `none` for no comparison). |
 | `--max-input-tokens N` | No question starts once the run has used this many input tokens. |
 | `--question-input-tokens N` | A question that uses more is stopped (1,500,000 by default). |
 | `--concurrency N` | Cases run at once (4 against the API, 8 in a replay, by default). Each case has its own memory of output limits (0.99.15), so a case replays alone, in any order or at once; before, a replay ran one case at a time in the order of the cases. |

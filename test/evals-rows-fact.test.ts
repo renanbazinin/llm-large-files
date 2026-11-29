@@ -138,7 +138,7 @@ describe("failsOn", () => {
     expect(gateProblems(known, [failed("gemini-a")])).toEqual([]);
     expect(gateProblems(known, [failed("gemini-b")])).toEqual([expect.stringMatching(/^pass\^1 missed/)]);
     // The live gate of 0.99.17: a listed model's case may pass no run; another model's may not.
-    expect(judgeLive(known, [failed("gemini-a")])).toMatchObject({ known: true, failures: [], rerun: [] });
+    expect(judgeLive(known, [failed("gemini-a")])).toEqual({ now: { passes: 0, runs: 1 }, known: true, failures: [] });
     expect(judgeLive(known, [failed("gemini-b")]).failures).toEqual(["no run passed: 0 of 1 (failed: question 1: says heron)."]);
     expect(markdown({ title: "T", notes: [], runs: [] }, [known])).toContain("- **c** on gemini-a: It names a text line.");
   });

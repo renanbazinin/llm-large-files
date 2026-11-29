@@ -1,12 +1,13 @@
 // The gate of a live run since 0.99.17 (`judgeLive`, evals/lib/gate.ts). Until then a live case
 // failed when any of its runs failed (pass^k), or when a fact of the baseline failed in any run:
 // one miss in three, which a case that had not changed gives about as often as one that had. Now
-// the gate fails what a few runs can show, and lists the rest to rerun before judging. The gate of
-// a recording (`gateProblems`) is as it was: a recording is one run.
+// the gate fails what a few runs can show, and asks for a rerun only where more runs can help. The
+// gate of a recording (`gateProblems`) is as it was: a recording is one run.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { EvalCase } from "../evals/cases.js";
 import type { FactResult } from "../evals/lib/facts.js";
-import { gateProblems, judgeLive, lostFacts } from "../evals/lib/gate.js";
+import { gateProblems, judgeLive, lostFacts, withEarlier } from "../evals/lib/gate.js";
 import { gatesOf, liveCommand, markdown } from "../evals/lib/report.js";
 import type { CaseRun, QuestionRun } from "../evals/lib/runner.js";
 
@@ -24,85 +25,122 @@ const run = (n: number, facts: FactResult[] = held, more: Partial<CaseRun> = {})
 const runs = (passes: number, of: number, fact = "number 18") => Array.from({ length: of }, (_, index) => run(index + 1, index < passes ? held : missed(fact)));
 const evalCase: EvalCase = { id: "c", language: "en", kinds: ["lookup"], turns: [{ question: "?", documentIds: [], facts: [{ number: 18 }, { says: "x" }] }] };
 const knownOn = (model: string): EvalCase => ({ ...evalCase, failsOn: { [model]: "It gives 12." } });
+const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 describe("the live gate: what is still a failure", () => {
   it("fails a question that ended with an error, and the questions not asked after it", () => {
     const stopped = run(2, [], { questions: [question([], { answered: false, passed: false, error: "GeminiError: quota" }), question([], { turn: 2, answered: false, passed: false, error: "not asked: question 1 ended with an error" })], passed: false });
-    expect(judgeLive(evalCase, [run(1), stopped, run(3)], runs(3, 3)).failures).toEqual(["run 2, question 1: GeminiError: quota", "run 2, question 2: not asked: question 1 ended with an error"]);
+    const judged = judgeLive(evalCase, [run(1), stopped, run(3)], runs(3, 3));
+    expect(judged.failures).toEqual(["run 2, question 1: GeminiError: quota", "run 2, question 2: not asked: question 1 ended with an error"]);
+    // More runs do not take the error out of the file: no rerun is asked for.
+    expect(judged.rerun).toBeUndefined();
   });
 
   it("fails a case that passes none of its runs, unless it is known to fail on that model", () => {
-    expect(judgeLive(evalCase, runs(0, 3))).toMatchObject({ now: { passes: 0, runs: 3 }, known: false, failures: ["no run passed: 0 of 3 (failed: question 1: number 18)."], rerun: [] });
-    expect(judgeLive(knownOn("m"), runs(0, 3))).toMatchObject({ known: true, failures: [], rerun: [] });
+    const none = judgeLive(evalCase, runs(0, 3));
+    expect(none).toMatchObject({ now: { passes: 0, runs: 3 }, known: false, failures: ["no run passed: 0 of 3 (failed: question 1: number 18)."] });
+    expect(none.rerun).toBeUndefined();
+    const known = judgeLive(knownOn("m"), runs(0, 3));
+    expect(known).toMatchObject({ known: true, failures: [] });
+    expect(known.rerun).toBeUndefined();
     expect(judgeLive(knownOn("another"), runs(0, 3)).failures).toHaveLength(1);
-    expect(judgeLive({ ...evalCase, failsOn090: "known on 0.9.0" }, runs(0, 3)).failures).toEqual([]);
-    // The baseline passed none either: the case is the same, and still has no entry that says so.
-    expect(judgeLive(evalCase, runs(0, 3), runs(0, 3))).toMatchObject({ verdict: "same", failures: ["no run passed: 0 of 3 (failed: question 1: number 18)."] });
+    // The baseline passed none either: the runs equal the baseline's, and the case still has no entry that says so.
+    const same = judgeLive(evalCase, runs(0, 3), runs(0, 3));
+    expect(same.failures).toEqual(["no run passed: 0 of 3 (failed: question 1: number 18)."]);
+    expect(same.label).toBeUndefined();
   });
 
-  it("fails a case whose passes are worse than the baseline's by the rule of the compare mode", () => {
-    // No run of 3 passes, where the baseline passes 3 of 3: p is 0.1, and the second rule holds.
+  it("does not take `failsOn090` for a reason to pass: it says why a case fails on 0.9.0, and the baseline is 0.99.15's", () => {
+    const old: EvalCase = { ...evalCase, failsOn090: "Flash-Lite adds up 48 rows by eye: no tools in 0.9.0." };
+    expect(judgeLive(old, runs(0, 3))).toMatchObject({ known: false, failures: ["no run passed: 0 of 3 (failed: question 1: number 18)."] });
+    expect(judgeLive(old, runs(0, 3), runs(0, 3)).failures).toHaveLength(1);
+    // The gate of a recording does not either.
+    expect(gateProblems(old, runs(0, 1))).toEqual(["pass^1 missed: 0 of 1 runs passed (failed: question 1: number 18)."]);
+    // `failsOn`, by model, keeps working beside it.
+    expect(judgeLive({ ...old, failsOn: { m: "It gives 12." } }, runs(0, 3))).toMatchObject({ known: true, failures: [] });
+    expect(gateProblems({ ...old, failsOn: { m: "It gives 12." } }, runs(0, 1))).toEqual([]);
+  });
+
+  it("fails a regression against the baseline, by the rule of the compare", () => {
+    // The baseline passed 3 of 3, and no run of 3 passes now.
     const none = judgeLive(evalCase, runs(0, 3), runs(3, 3));
-    expect(none).toMatchObject({ baseline: { passes: 3, runs: 3 }, verdict: "worse", p: expect.closeTo(0.1, 12) });
+    expect(none).toMatchObject({ baseline: { passes: 3, runs: 3 }, label: "regression" });
     expect(none.failures).toEqual([
       "no run passed: 0 of 3 (failed: question 1: number 18).",
-      "worse than the baseline: 0 of 3 runs passed, against 3 of 3 in the baseline (p 0.100).",
+      "a regression: 0 of 3 runs passed, against 3 of 3 in the baseline.",
       "lost against the baseline: question 1, \"number 18\" held in every baseline run and failed in 3 of 3 (not in the answer).",
     ]);
-    // A lower rate with p under 0.05: 6 of 12 against 12 of 12. The fact is lost in 6 of 12 runs, and confirmed by the case.
+    // 12 runs on both sides and a pass rate lower by 50 points: 6 of 12 against 12 of 12. The fact is lost in 6 of 12 runs, and confirmed by the case.
     const half = judgeLive(evalCase, runs(6, 12), runs(12, 12));
-    expect(half.verdict).toBe("worse");
+    expect(half.label).toBe("regression");
     expect(half.failures).toEqual([
-      "worse than the baseline: 6 of 12 runs passed, against 12 of 12 in the baseline (p 0.014).",
+      "a regression: 6 of 12 runs passed, against 12 of 12 in the baseline.",
       "lost against the baseline: question 1, \"number 18\" held in every baseline run and failed in 6 of 12 (not in the answer).",
     ]);
-    expect(half.rerun).toEqual([]);
-    // A case known to fail is worse all the same when it passed in the baseline.
+    expect(half.rerun).toBeUndefined();
+    // 42 points lower with 12 runs on both sides, and 50 points lower than a baseline of 3 runs: a difference, no failure.
+    expect(judgeLive(evalCase, runs(7, 12), runs(12, 12))).toMatchObject({ label: "differs", failures: [] });
+    expect(judgeLive(evalCase, runs(6, 12), runs(3, 3))).toMatchObject({ label: "differs", failures: [] });
+    // A case known to fail is a regression all the same when the baseline passed every run.
     expect(judgeLive(knownOn("m"), runs(0, 3), runs(3, 3)).failures).toHaveLength(2);
   });
 
   it("fails a baseline fact lost in every run, even in a case known to fail", () => {
-    // The baseline failed "says x" in every run and held "number 18": 0 of 3 against 0 of 3 is the same case, with a fact lost.
+    // The baseline failed "says x" in every run and held "number 18": 0 of 3 against 0 of 3, with a fact lost.
     const judged = judgeLive(knownOn("m"), runs(0, 3, "number 18"), runs(0, 3, "says x"));
-    expect(judged).toMatchObject({ verdict: "same", known: true, lost: [{ fact: "number 18", runs: 3, of: 3, confirmed: true }] });
+    expect(judged.known).toBe(true);
     expect(judged.failures).toEqual(["lost against the baseline: question 1, \"number 18\" held in every baseline run and failed in 3 of 3 (not in the answer)."]);
   });
 });
 
-describe("the live gate: what is no longer a failure, and is to rerun before judging", () => {
-  it("does not fail a case with some failed runs that is not worse", () => {
+describe("the live gate: a rerun is asked for only when one can help", () => {
+  it("asks for one when the pass rate is lower than the baseline's, the case is no regression and has fewer than 12 runs", () => {
     const judged = judgeLive(evalCase, runs(2, 3), runs(3, 3));
-    expect(judged).toMatchObject({ now: { passes: 2, runs: 3 }, baseline: { passes: 3, runs: 3 }, verdict: "rerun", failures: [] });
-    expect(judged.rerun).toEqual([
-      "2 of 3 runs passed (failed: question 1: number 18), against 3 of 3 in the baseline (p 1.000).",
-      "lost in some runs: question 1, \"number 18\" held in every baseline run and failed in 1 of 3 (not in the answer).",
-    ]);
+    expect(judged).toMatchObject({ now: { passes: 2, runs: 3 }, baseline: { passes: 3, runs: 3 }, label: "differs", failures: [] });
+    expect(judged.rerun).toBe("2 of 3 runs passed (failed: question 1: number 18), against 3 of 3 in the baseline.");
     // Until 0.99.17 the same runs failed twice: pass^3 missed, and a fact lost against the baseline.
     expect(gateProblems(evalCase, runs(2, 3), runs(3, 3))).toEqual([expect.stringMatching(/^pass\^3 missed: 2 of 3/), expect.stringMatching(/^lost against the baseline: question 1, "number 18"/)]);
-    // 1 of 3 against 3 of 3 is p 0.4, and one run passed: a question still.
-    expect(judgeLive(evalCase, runs(1, 3), runs(3, 3))).toMatchObject({ verdict: "rerun", failures: [] });
+    expect(judgeLive(evalCase, runs(1, 3), runs(3, 3))).toMatchObject({ label: "differs", failures: [], rerun: expect.stringMatching(/^1 of 3 runs passed/) });
+    // Lower than a baseline of one run, and 11 runs that are not yet 12.
+    expect(judgeLive(evalCase, runs(2, 3), runs(1, 1)).rerun).toBe("2 of 3 runs passed (failed: question 1: number 18), against 1 of 1 in the baseline.");
+    expect(judgeLive(evalCase, runs(9, 11), runs(3, 3)).rerun).toMatch(/^9 of 11 runs passed/);
   });
 
-  it("does not fail a case with no baseline run: nothing says whether it changed", () => {
+  it("asks for one when the case failed some runs and the baseline has no run of it: nothing says whether it changed", () => {
     const judged = judgeLive(evalCase, runs(1, 3));
     expect(judged.baseline).toBeUndefined();
-    expect(judged.verdict).toBeUndefined();
-    expect(judged).toMatchObject({ failures: [], rerun: ["1 of 3 runs passed (failed: question 1: number 18), and the baseline has no run of the case."] });
+    expect(judged.label).toBeUndefined();
+    expect(judged).toMatchObject({ failures: [], rerun: "1 of 3 runs passed (failed: question 1: number 18), and the baseline has no run of the case." });
   });
 
-  it("does not fail a baseline fact lost in some runs but not all, and lists it", () => {
+  it("asks for none when the runs equal the baseline's or are better", () => {
+    // 2 of 3 against 2 of 3, and 2 of 3 against 1 of 3 (policy-searched on Flash in 0.99.17's A/B, which was listed).
+    for (const before of [runs(2, 3), runs(1, 3), runs(4, 6), runs(0, 1)]) {
+      const judged = judgeLive(evalCase, runs(2, 3), before);
+      expect(judged.failures, `${before.length} baseline runs`).toEqual([]);
+      expect(judged.rerun, `${before.length} baseline runs`).toBeUndefined();
+    }
+    expect(judgeLive(evalCase, runs(3, 3), runs(3, 3))).toEqual({ now: { passes: 3, runs: 3 }, baseline: { passes: 3, runs: 3 }, known: false, failures: [] });
+    expect(judgeLive(evalCase, runs(3, 3), runs(1, 3))).toEqual({ now: { passes: 3, runs: 3 }, baseline: { passes: 1, runs: 3 }, label: "differs", known: false, failures: [] });
+  });
+
+  it("asks for none when the case has its 12 runs: more of them tell no more", () => {
+    expect(judgeLive(evalCase, runs(10, 12), runs(3, 3))).toEqual({ now: { passes: 10, runs: 12 }, baseline: { passes: 3, runs: 3 }, label: "differs", known: false, failures: [] });
+    expect(judgeLive(evalCase, runs(7, 13), runs(12, 12)).rerun).toBeUndefined();
+    expect(judgeLive(evalCase, runs(6, 12)).rerun).toBeUndefined();
+  });
+
+  it("asks for none for a baseline fact lost in some runs of a case whose runs equal the baseline's", () => {
     // The baseline failed "says x" and held "number 18": the case passes no run in either, and is known to fail.
     const mixed = [run(1, missed("says x")), run(2, missed("number 18")), run(3, missed("says x"))];
-    const judged = judgeLive(knownOn("m"), mixed, runs(0, 3, "says x"));
-    expect(judged.lost).toEqual([{ model: "m", case: "c", question: 1, fact: "number 18", runs: 1, of: 3, detail: "not in the answer", confirmed: false }]);
-    expect(judged).toMatchObject({ failures: [], rerun: ["lost in some runs: question 1, \"number 18\" held in every baseline run and failed in 1 of 3 (not in the answer)."] });
+    const before = runs(0, 3, "says x");
+    expect(lostFacts(before, mixed)).toEqual([{ model: "m", case: "c", question: 1, fact: "number 18", runs: 1, of: 3, detail: "not in the answer" }]);
+    expect(judgeLive(knownOn("m"), mixed, before)).toEqual({ now: { passes: 0, runs: 3 }, baseline: { passes: 0, runs: 3 }, known: true, failures: [] });
   });
 
-  it("lists nothing for a case that passes every run, nor for a case known to fail that fails some", () => {
-    expect(judgeLive(evalCase, runs(3, 3), runs(3, 3))).toMatchObject({ verdict: "same", doubt: false, failures: [], rerun: [] });
-    expect(judgeLive(evalCase, runs(2, 3), runs(3, 3)).doubt).toBe(true);
-    expect(judgeLive(evalCase, runs(3, 3), runs(1, 3))).toMatchObject({ verdict: "rerun", failures: [], rerun: [] });
-    expect(judgeLive(knownOn("m"), runs(1, 3))).toMatchObject({ failures: [], rerun: [] });
+  it("asks for none for a case known to fail on the model that fails some runs: that is no question", () => {
+    expect(judgeLive(knownOn("m"), runs(1, 3))).toEqual({ now: { passes: 1, runs: 3 }, known: true, failures: [] });
+    expect(judgeLive(knownOn("m"), runs(1, 3), runs(2, 3)).rerun).toBeUndefined();
   });
 });
 
@@ -121,21 +159,23 @@ describe("the report of a live run against the baseline", () => {
   const other: EvalCase = { ...evalCase, id: "d" };
   const third: EvalCase = { ...evalCase, id: "e" };
   const fourth: EvalCase = { ...evalCase, id: "f" };
+  const fifth: EvalCase = { ...evalCase, id: "g" };
   const as = (id: string, list: CaseRun[]) => list.map((one) => ({ ...one, case: id }));
-  // c: 2 of 3 against 3 of 3 (to rerun). d: 0 of 3 against 3 of 3 (worse). e: 1 of 3, no baseline (to rerun). f: 3 of 3.
-  const now = [...runs(2, 3), ...as("d", runs(0, 3)), ...as("e", runs(1, 3)), ...as("f", runs(3, 3))];
-  const baseline = [...runs(3, 3), ...as("d", runs(3, 3)), ...as("f", runs(3, 3))];
+  // c: 2 of 3 against 3 of 3 (to rerun). d: 0 of 3 against 3 of 3 (a regression). e: 1 of 3, no baseline (to rerun).
+  // f: 3 of 3. g: 2 of 3 against 1 of 3 (better: no question).
+  const now = [...runs(2, 3), ...as("d", runs(0, 3)), ...as("e", runs(1, 3)), ...as("f", runs(3, 3)), ...as("g", runs(2, 3))];
+  const baseline = [...runs(3, 3), ...as("d", runs(3, 3)), ...as("f", runs(3, 3)), ...as("g", runs(1, 3))];
   const lost = lostFacts(baseline, now);
-  const report = markdown({ title: "T", notes: [], runs: now }, [evalCase, other, third, fourth], lost, { baseline, resultsFile: "evals/results/live.json" });
+  const report = markdown({ title: "T", notes: [], runs: now }, [evalCase, other, third, fourth, fifth], lost, { baseline, resultsFile: "evals/results/live.json" });
 
-  it("keeps listing every lost fact with its runs, and says which is confirmed and which is to rerun", () => {
-    expect(report).toContain("- **m/c**, question 1: number 18, in 1 of 3 runs (not in the answer). To rerun: lost in some runs, not all.");
+  it("keeps listing every lost fact with its runs, and says which is confirmed", () => {
+    expect(report).toContain("- **m/c**, question 1: number 18, in 1 of 3 runs (not in the answer). Not confirmed: lost in some runs, not all.");
     expect(report).toContain("- **m/d**, question 1: number 18, in 3 of 3 runs (not in the answer). Confirmed: lost in every run.");
     expect(report).toContain("| Facts lost against the baseline | none confirmed | 2 (1 confirmed) ✗ |");
-    // A fact lost in some runs of a case that is worse is confirmed by the case.
+    // A fact lost in some runs of a case that is a regression is confirmed by the case.
     const half = [...runs(6, 12)];
     const wide = markdown({ title: "T", notes: [], runs: half }, [evalCase], lostFacts(runs(12, 12), half), { baseline: runs(12, 12) });
-    expect(wide).toContain("- **m/c**, question 1: number 18, in 6 of 12 runs (not in the answer). Confirmed: the case is worse than the baseline.");
+    expect(wide).toContain("- **m/c**, question 1: number 18, in 6 of 12 runs (not in the answer). Confirmed: the case is a regression against the baseline.");
     expect(wide).not.toContain("### To rerun before judging");
   });
 
@@ -146,24 +186,22 @@ describe("the report of a live run against the baseline", () => {
     expect(row(runs(3, 3))).toMatchObject({ figure: "0", met: true });
   });
 
-  it("lists under \"To rerun before judging\" the cases that are a question, with the command that runs them to 12", () => {
+  it("lists under \"To rerun before judging\" the cases the gate asks to rerun, and no other, with the command that runs them to 12", () => {
     const section = report.slice(report.indexOf("### To rerun before judging"), report.indexOf("\n## m"));
-    expect(section).toContain("- **m/c**: 2 of 3 runs passed, against 3 of 3 in the baseline (p 1.000). Baseline facts lost in some runs: question 1, number 18 (1 of 3).\n");
+    expect(section).toContain("- **m/c**: 2 of 3 runs passed, against 3 of 3 in the baseline.\n");
     expect(section).toContain("- **m/e**: 1 of 3 runs passed, and the baseline has no run of the case.\n");
-    // The worse case is a failure, and the case that passed every run is no question.
-    expect(section).not.toContain("**m/d**");
-    expect(section).not.toContain("**m/f**");
+    // The regression is a failure, the case that passed every run is no question, and neither is the one that did better than the baseline.
+    for (const id of ["d", "f", "g"]) expect(section).not.toContain(`**m/${id}**`);
     expect(section).toContain("```bash\nnpm run eval:live -- --cases c,e --models m --k 9 --results evals/results/live.json\n```");
     expect(section).toContain("npm run eval:compare -- --control <the baseline's runs> --treatment <these runs>");
   });
 
-  it("lists a case known to fail for a baseline fact it lost in some runs, and says that it is known", () => {
-    const known: EvalCase = { ...evalCase, failsOn: { m: "It gives 12." } };
+  it("does not list a case known to fail for a baseline fact it lost in some runs: its runs equal the baseline's", () => {
     const mixed = [run(1, missed("says x")), run(2, missed("number 18")), run(3, missed("says x"))];
     const before = runs(0, 3, "says x");
-    const text = markdown({ title: "T", notes: [], runs: mixed }, [known], lostFacts(before, mixed), { baseline: before, resultsFile: "live.json" });
-    expect(text).toContain("- **m/c**: 0 of 3 runs passed, as a case known to fail on the model. Baseline facts lost in some runs: question 1, number 18 (1 of 3).");
-    expect(text).toContain("npm run eval:live -- --cases c --models m --k 9 --results live.json");
+    const text = markdown({ title: "T", notes: [], runs: mixed }, [knownOn("m")], lostFacts(before, mixed), { baseline: before, resultsFile: "live.json" });
+    expect(text).toContain("- **m/c**, question 1: number 18, in 1 of 3 runs (not in the answer). Not confirmed: lost in some runs, not all.");
+    expect(text).not.toContain("### To rerun before judging");
   });
 
   it("gives a chat its per-question figures there too", () => {
@@ -173,18 +211,77 @@ describe("the report of a live run against the baseline", () => {
   });
 
   it("has no such heading when no case is a question, or when the runs were compared with no baseline", () => {
-    const clean = [...runs(3, 3), ...as("d", runs(0, 3))];
-    expect(markdown({ title: "T", notes: [], runs: clean }, [evalCase, other], lostFacts(baseline, clean), { baseline })).not.toContain("### To rerun before judging");
-    expect(markdown({ title: "T", notes: [], runs: now }, [evalCase, other, third, fourth])).not.toContain("### To rerun before judging");
+    const clean = [...runs(3, 3), ...as("d", runs(0, 3)), ...as("g", runs(2, 3))];
+    expect(markdown({ title: "T", notes: [], runs: clean }, [evalCase, other, fifth], lostFacts(baseline, clean), { baseline })).not.toContain("### To rerun before judging");
+    expect(markdown({ title: "T", notes: [], runs: now }, [evalCase, other, third, fourth, fifth])).not.toContain("### To rerun before judging");
   });
 
-  it("writes the command of each arm and of each number of runs lacking", () => {
+  it("writes the command of each number of runs lacking, and none for a case that has its 12 runs", () => {
     expect(liveCommand({ cases: ["a", "b"], model: "m", k: 9, results: "evals/results/live.json" })).toBe("npm run eval:live -- --cases a,b --models m --k 9 --results evals/results/live.json");
     expect(liveCommand({ cases: ["a"], model: "m", k: 6, results: "/tmp/my runs/live.json", closeAfter: 1 })).toBe("npm run eval:live -- --cases a --models m --k 6 --close-after 1 --results \"/tmp/my runs/live.json\"");
     expect(liveCommand({ cases: ["a"], model: "m", k: 6 })).toBe("npm run eval:live -- --cases a --models m --k 6 --results <its results file>");
-    // 6 runs of one case and 3 of another: 6 more and 9 more, each with its own command.
-    const uneven = [...runs(5, 6), ...as("e", runs(1, 3))];
-    const text = markdown({ title: "T", notes: [], runs: uneven }, [evalCase, third], [], { baseline: runs(3, 3), resultsFile: "live.json" });
+    // 6 runs of one case and 3 of another: 6 more and 9 more, each with its own command. The case of 12 runs is not listed.
+    const uneven = [...runs(5, 6), ...as("e", runs(1, 3)), ...as("d", runs(10, 12))];
+    const text = markdown({ title: "T", notes: [], runs: uneven }, [evalCase, third, other], [], { baseline: [...runs(3, 3), ...as("d", runs(3, 3))], resultsFile: "live.json" });
     expect(text).toContain("```bash\nnpm run eval:live -- --cases c --models m --k 6 --results live.json\nnpm run eval:live -- --cases e --models m --k 9 --results live.json\n```");
+    expect(text).not.toContain("**m/d**:");
+  });
+});
+
+describe("a live run added to a results file (--results) is judged on the file's runs of its model and case", () => {
+  /** Runs numbered on from `from`, as a rerun added to a file has them. */
+  const added = (list: CaseRun[], from: number) => list.map((one, index) => ({ ...one, run: from + index }));
+
+  it("puts the runs the file held of the same model, case and arm before the new ones, and no other", () => {
+    const earlier = [...runs(0, 3), { ...run(9), case: "d" }, { ...run(9), model: "n" }, { ...run(9), closeAfter: 1 }];
+    expect(withEarlier(earlier, added(runs(3, 3), 4)).map((one) => [one.model, one.case, one.run, one.passed])).toEqual([["m", "c", 1, false], ["m", "c", 2, false], ["m", "c", 3, false], ["m", "c", 4, true], ["m", "c", 5, true], ["m", "c", 6, true]]);
+    expect(withEarlier([], runs(2, 3))).toEqual(runs(2, 3));
+    expect(withEarlier(earlier, [])).toEqual([]);
+  });
+
+  it("says what the report of the file says: the new runs alone raise nothing, and the file's runs are to rerun", () => {
+    const [earlier, now, baseline] = [runs(0, 3), added(runs(3, 3), 4), runs(3, 3)];
+    // The three new runs pass, as the baseline's did: judged alone, nothing is said.
+    expect(judgeLive(evalCase, now, baseline)).toEqual({ now: { passes: 3, runs: 3 }, baseline: { passes: 3, runs: 3 }, known: false, failures: [] });
+    const judged = judgeLive(evalCase, withEarlier(earlier, now), baseline);
+    expect(judged).toMatchObject({ now: { passes: 3, runs: 6 }, label: "differs", failures: [], rerun: "3 of 6 runs passed (failed: question 1: number 18), against 3 of 3 in the baseline." });
+    const file = [...earlier, ...now];
+    const report = markdown({ title: "T", notes: [], runs: file }, [evalCase], lostFacts(baseline, file), { baseline, resultsFile: "live.json" });
+    expect(report).toContain("- **m/c**: 3 of 6 runs passed, against 3 of 3 in the baseline.");
+    expect(report).toContain("npm run eval:live -- --cases c --models m --k 6 --results live.json");
+  });
+
+  it("fails with the report when the file's runs make a regression that the new runs alone do not", () => {
+    const [earlier, now, baseline] = [runs(0, 9), added(runs(3, 3), 10), runs(12, 12)];
+    expect(judgeLive(evalCase, now, baseline).failures).toEqual([]);
+    expect(judgeLive(evalCase, withEarlier(earlier, now), baseline).failures).toEqual([
+      "a regression: 3 of 12 runs passed, against 12 of 12 in the baseline.",
+      "lost against the baseline: question 1, \"number 18\" held in every baseline run and failed in 9 of 12 (not in the answer).",
+    ]);
+    const file = [...earlier, ...now];
+    const report = markdown({ title: "T", notes: [], runs: file }, [evalCase], lostFacts(baseline, file), { baseline });
+    expect(report).toContain("- **m/c**, question 1: number 18, in 9 of 12 runs (not in the answer). Confirmed: the case is a regression against the baseline.");
+    expect(report).toContain("| Facts lost against the baseline | none confirmed | 1 (1 confirmed) ✗ |");
+  });
+
+  it("is what evals/run.ts judges: a live run needs a key, so this reads the line", () => {
+    expect(read("evals/run.ts")).toContain("judgeLive(evalCase, withEarlier(earlier?.runs ?? [], own), baselineRuns)");
+  });
+});
+
+describe("the baseline a live run compares with by default", () => {
+  it("is named the same in evals/run.ts, in the options of evals/cli.mjs and in the docs", () => {
+    const name = /const BASELINE = path\.join\(HERE, "baseline", "([^"]+)"\);/.exec(read("evals/run.ts"))?.[1];
+    expect(name).toBe("0.99.15.json");
+    expect(read("evals/cli.mjs")).toContain(`(evals/baseline/${name} by default; "none" for no comparison)`);
+    // 0.9.0's report is the baseline of nothing since 0.99.16: neither page names a file of it.
+    const old = (text: string) => text.split("\n").filter((line) => /baseline\/0\.9\.0|`0\.9\.0\.json`/.test(line));
+    const testing = read("docs/guides/testing.md");
+    expect(testing.split("\n").find((line) => line.startsWith("| `--baseline file.json` |"))).toBe(`| \`--baseline file.json\` | The results to compare facts with (\`evals/baseline/${name}\` by default; \`none\` for no comparison). |`);
+    expect(old(testing)).toEqual([]);
+    const contributing = read("CONTRIBUTING.md");
+    const evals = contributing.slice(contributing.indexOf("\n## The evals\n"), contributing.indexOf("\n## The changelog\n"));
+    expect(evals.includes(`\`evals/baseline/${name}\``), `CONTRIBUTING.md names evals/baseline/${name}`).toBe(true);
+    expect(old(evals)).toEqual([]);
   });
 });
