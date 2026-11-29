@@ -293,11 +293,12 @@ its own in some ways, and not in others.
   replaced by short stand-ins, one at a time (since 0.99.17): first the reads a later read of the
   same document covers, then the oldest; the last round and the whole-file reads `history` keeps
   whole go last. Stored rounds of earlier questions are the oldest, so they go first. (0.99.16
-  replaced the results of all but the last three tool rounds, then two, then one.) Before each
-  request, one past 80% of the token limit is shortened to 60% in one step, the first request
-  included, though it fits; one larger than its room is shortened before it is sent (since 0.9.0;
-  by the loop's estimate, which the recovery from a refused request uses too; a request is not
-  shortened for its bytes alone), instead of being refused by the provider and sent again. A
+  replaced the results of all but the last three tool rounds, then two, then one.) Results are
+  shortened only when a request does not fit, and only until it fits. Since 0.9.0 this is done
+  before the first request too, when the stored rounds make it larger than its room in tokens (the
+  loop's estimate, which the recovery from a refused request uses too; a request is not shortened
+  for its bytes alone): the first request goes out shortened, instead of being refused by the
+  provider and sent again. A
   stand-in keeps the document and the lines or pages that were shown, and tells the model to read
   them again if it needs them:
 

@@ -200,31 +200,20 @@ These changes in behavior may need a line in an application:
   once." `errorInfoOf` gives it code "context_overflow", status 413, as the provider's refusal was.
   A card hook is called once per card, as before.
 - **Older results are shortened in an order** (M11b, decision 94): those a later read in the
-  conversation covers, then the oldest, the whole-file reads the policy keeps last; a request past
-  80% of the token limit is shortened to 60% in one step, judged from the provider's last reported
-  count, when 60% can be reached (what may not be shortened, such as a file sent whole, may already
-  be above it); short of 60%, only until the request fits. The results of the round the model has
-  not seen yet (after a refusal, the results the refused request carried) are shortened last. On
-  Claude, a request the API ran in more than one attempt is judged from its last attempt's count. The estimate's safety factor never goes below 1.
-- **`room_left`** next to `tool_turns_left` in tool results once a question passes half of its
-  token limit (S2, decision 94): the tokens left, rounded down to 1,000, the page images of
-  `view_pages` counted. On Claude 4.5 models it
-  sits beside the API's own token warning, and counts against this library's limit.
+  conversation covers, then the oldest, the whole-file reads the policy keeps last. As before,
+  they are shortened only when a request does not fit, and only until it fits. The results of the
+  round the model has not seen yet (after a refusal, the results the refused request carried) are
+  shortened last.
 - **`read_document` shows the most lines that fit** (decision 96), found exactly where it was cut
   in steps of 0.7, and its cap grows to an eighth of the room left, at most 64,000 characters,
-  when neither the question nor the library gave `toolResultCharacters` (for a model whose results
-  may be shortened, of the room left under 80% of the token limit, so a turn of reads does not set
-  off the shortening). A long Hebrew section
+  when neither the question nor the library gave `toolResultCharacters`. A long Hebrew section
   takes 3 reads where it took 7. The declaration is unchanged.
 - **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
   start_line counts from the end: -50 reads the last 50 lines." (decision 116).
 - **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
 
-The prompt units behind the changes to the request bytes (read sizing, planning and shrinking,
-`room_left`, removed files, history citations, the attachments line: an internal switch used by
-the evals to compare each with 0.99.16's bytes) are not part of the API, and are taken out after
-the live A/B. `history`, `answerWithinMs`, `wholeReadConcurrency`, `maxConcurrentModelRequests`
-and `ChatTurn.attachments` change nothing unless set. The `remarks` option changes `text` and
+`history`, `answerWithinMs`, `wholeReadConcurrency`, `maxConcurrentModelRequests` and
+`ChatTurn.attachments` change nothing unless set. The `remarks` option changes `text` and
 `modelText` only when `"hide"`, and puts `purpose` on `text` events when given; `AskResult.remarks`
 and the `remark` notice come without it (Upgrading, above).
 
@@ -459,9 +448,6 @@ These changes in behavior may need a line in an application:
 - **`aggregate_table` on files with no table**: 0.99.15's larger declaration, sent for a log with
   no table, turned Flash-Lite's first turn from a whole read to searches (the known effect of
   0.99.15's changelog, decision 56); it is no longer sent there.
-
-The prompt units behind these changes (an internal switch, used by the evals to compare each
-change with 0.99.15's bytes) are not part of the API, and are taken out after the live A/B.
 
 ## 0.99.15 — 2026-11-28
 

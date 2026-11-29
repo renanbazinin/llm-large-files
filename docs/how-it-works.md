@@ -897,16 +897,12 @@ provider has answered, by the provider's own count ([Token estimates](#token-est
   last one.) `steps` then holds "Older tool results were shortened to make room in the request". When any model of the question, the
   answering model or the explorer, may only grow its conversation (`capabilities.appendOnly`:
   Claude), nothing is replaced during the question, for either model.
-- **Before each request** (since 0.99.17), one past 80% of the token limit, by what the provider
-  counted last, is shortened to 60% of it in one step, in the same order, so the requests after it
-  have room and are not shortened one by one: the first request too, when the stored rounds of
-  earlier questions take it past 80%, though it fits. A request larger than its room is shortened
-  until it fits, and to 60% where the stored rounds allow (new in 0.9.0; before 0.99.17, only when
-  it was larger than its room). Only the estimate of its tokens is checked, as after a refused
-  request: a request is not shortened for its bytes alone. Before the first request nothing of the
-  question was sent yet, and a stored round has no thinking in it, so this is done for an
-  append-only model too; before a later one, only when no model of the question is append-only.
-  The first request is what an overflow would have had sent again
+- **Before the first request** (new in 0.9.0), when the stored rounds of earlier questions make it
+  larger than the room it has in tokens, their results are replaced in the same order, only until
+  it fits, before it is sent. A request that fits is sent as it is. Only the estimate of its tokens
+  is checked, as after a refused request: a request is not shortened for its bytes alone. Nothing
+  of the question was sent yet, and a stored round has no thinking in it, so this is done for an
+  append-only model too. The request is what an overflow would have had sent again
   ([below](#a-request-too-large-for-the-model)), without the refused request before it.
 - **No room left.** Calls that still cannot each get 1,500 characters (or their cap, when it is
   smaller) are answered "Not run: there is no room left in this conversation for another tool

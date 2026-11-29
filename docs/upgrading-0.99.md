@@ -325,13 +325,10 @@ and apps whose database gives `version` back as text.
   0.99.16 server re-renders a round stored by 0.99.15 (OLD-ROUNDS). Documents stored by 0.99.16
   read on 0.99.15 as they are (it ignores `hasTable` and `pageLabels`). Finish the rollout before
   long chats over workbooks resume.
-- **`room_left` and removed files** (0.99.17). A question past half of its token limit stores
-  `room_left` in its tool results, and `ToolTurn` keeps `version: 1`, so an older server accepts
-  the round. 0.99.17 leaves `room_left` out when it sends a stored round again; a 0.99.16 or
-  0.99.15 server sends it as stored, so a follow-up it serves tells the model of the room an
-  earlier question had left ("room_left: 12000"), which may make it answer early. Stored rounds of
-  a removed file go as stand-ins only on 0.99.17 (`history.unplanned`): on an older server they go
-  as stored, the file's text with them. Finish the rollout before long chats resume.
+- **Removed files** (0.99.17). `ToolTurn` keeps `version: 1`, so an older server accepts a round
+  stored by 0.99.17. Stored rounds of a removed file go as stand-ins only on 0.99.17
+  (`history.unplanned`): on an older server they go as stored, the file's text with them. Finish
+  the rollout before long chats resume.
 
 ## New and optional
 
@@ -740,12 +737,13 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   `remarks` unset: a test that compares a result or the events whole must expect them.
 - **A 429 that names no wait is sent again 4 times from 2 s** when `retries` is not given: a test
   that throws one with no `retry.sleep` of its own waits up to 30 s.
-- **Older results are shortened in an order**, and a request past 80% of the token limit is
-  shortened to 60% before it is sent; stored rounds are planned at their stand-ins' size.
+- **Older results are shortened in an order** (the reads a later read covers, then the oldest,
+  the whole-file reads `history` keeps last), only when a request does not fit and only until it
+  fits; stored rounds are planned at their stand-ins' size.
 - **The request bytes change** where a window runs tight, a read is cut by `toolResultCharacters`,
   or a chat holds a removed file or an attachment. Record again the request bodies your tests pin.
-- **Rolling deploys:** a round stored by 0.99.17 may hold `room_left`, which an older server sends
-  back ([Rolling deploys](#rolling-deploys)).
+- **Rolling deploys:** the stored rounds of a removed file go back as stored on an older server
+  ([Rolling deploys](#rolling-deploys)).
 
 ### New and optional in 0.99.17
 

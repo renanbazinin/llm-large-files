@@ -1184,18 +1184,26 @@ answer must hold. It is how the library checks that a change to what it sends a 
 answers right. It is not part of the package. To run it, clone the repository and `npm install`:
 
 ```bash
+npm run eval:fingerprint                   # what the build sends and shows on the recordings: no network, no key
 npm run eval:replay                        # every case from its recording: no network, no key
 npm run eval:recheck                       # the facts checked again on the recorded answers
 GEMINI_API_KEY=… npm run eval:record       # each case once against the Gemini API, recorded
 GEMINI_API_KEY=… npm run eval:live -- --k 3
 ```
 
+- **Fingerprint** (since 0.99.17) answers each cassette's recorded model turns in order, whatever
+  the request, and compares the hash and size of every request the build sends, and a digest of
+  every question's events and result, with `evals/baseline/fingerprint.json`. A change that sends
+  the same bytes and shows the same text leaves it unchanged; `-- --write` writes it again after
+  a change that is meant to move it. CI runs it on every pull request. It says nothing of
+  quality.
 - **Replay** answers each request from `evals/cassettes`, and checks the facts again on the
-  recorded answers. CI runs it on every pull request. A request that changed fails with
+  recorded answers. A request that changed fails with
   "prompt changed: re-record", with the case, the request and the first field that differs (the
   method, the URL, or a field of the body). A fact that held when recorded must hold again. A case
   that asks for a whole-file read must have made one when it was recorded, so its part, merge and
-  final requests are in its cassette and a change to those prompts fails too.
+  final requests are in its cassette and a change to those prompts fails too. The cassettes are
+  recordings of 0.99.15: the replay returns to CI when they are recorded again with this build.
 - **Recheck** is a replay that writes each case's facts, checked on its recorded answer, to the
   cassette. Run it after you change a fact and no request: a replay whose facts changed since the
   recording fails with "facts changed" until you do. Since 0.99.13 a replay or a recheck also

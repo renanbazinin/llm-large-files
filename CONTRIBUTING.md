@@ -34,7 +34,8 @@ past it: raise each such timeout to fit the test's time there ([Tests](#tests)).
 `@vitest/coverage-v8` asks for the exact version of `vitest`: raise both together.
 `node scripts/check-tarball.mjs` builds and packs the package, and checks the tarball as npm
 installs it ([publishing](docs/publishing.md#what-the-release-workflow-does)); it needs the network.
-`npm run eval:replay` replays the eval cases from their recordings, without the network or a key
+`npm run eval:fingerprint` replays the eval cases from their recordings, without the network or a
+key, and compares what the build sends and shows with a stored fingerprint
 ([The evals](#the-evals)).
 
 `npm run perf` builds the package, then runs the performance budgets (`scripts/perf.ts`): 100
@@ -70,7 +71,7 @@ other versions of the optional peer `unpdf` (its rows of unpdf 2 with `@napi-rs/
 that real pages are drawn), `package` (Node 22.12.0, the newest 22, and 26) runs
 `scripts/check-tarball.mjs` on the packed tarball, `coverage` (Node 24) runs `npm run coverage`,
 which fails the job when a test fails or a total is under its threshold, `evals-replay` (Node 24)
-runs `npm run eval:replay`, and `perf` (Node 22) runs `npm run perf` alone on its runner: a bar
+runs `npm run eval:fingerprint`, and `perf` (Node 22) runs `npm run perf` alone on its runner: a bar
 that no run of three met fails it. Files use LF line endings (`.gitattributes`).
 
 ## Rules the code keeps
@@ -209,19 +210,31 @@ compared with. It is not published, and the tests do not run it: it has its own 
 option of `evals/cli.mjs`.
 
 ```bash
-npm run eval:replay                          # every case from evals/cassettes: no network, no key
+npm run eval:fingerprint                     # the offline gate: no network, no key
+npm run eval:replay                          # the strict replay of evals/cassettes: no network, no key
 npm run eval:recheck                         # the facts checked again on the recorded answers
 GEMINI_API_KEY=… npm run eval:record         # each case once on each model, recorded again
 GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times: pass^3
 ```
 
-CI replays them on every pull request (`evals-replay`). A change that changes what the library
-sends a model (a prompt, a tool description, the tool guide, a card, the planning of a question, the
-part, merge and final prompts of a whole-file read) fails it with "prompt changed: re-record",
-naming the case, the request and the first field that differs. The whole-file prompts are covered
-by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails when such a
-case's recording holds no whole read. When the change is meant, record the cassettes again in the
-same pull request:
+**The offline gate: `npm run eval:fingerprint`.** CI runs it on every pull request
+(`evals-replay`). It replays every cassette leniently (its recorded model turns answered in order,
+whatever the request) and compares the hash and size of each request the build sends, and a
+digest of each question's events and result, with `evals/baseline/fingerprint.json`. A refactor
+leaves it unchanged. A change that is meant to move it (a prompt, a tool description, a card, the
+planning of a question, an event or a field of the result) names the cassettes it moved: write the
+file again with `npm run eval:fingerprint -- --write`, and name the moved cassettes and why in the
+commit. `EVAL_FINGERPRINT_DUMP=<folder>` writes what each digest read, one file per cassette, to
+compare two builds. The fingerprint says nothing of quality: the recorded turns answer other
+requests than those they were recorded for.
+
+**The strict replay: `npm run eval:replay`.** It fails a request that differs from its recording
+with "prompt changed: re-record", naming the case, the request and the first field that differs,
+and checks that a fact an answer held when it was recorded holds again. The whole-file prompts are
+covered by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails
+when such a case's recording holds no whole read. The cassettes are recordings of 0.99.15, whose
+requests this build no longer sends, so it fails today and is not in CI: it returns to CI when the
+cassettes are recorded again with this build. Recording them:
 
 - Record with `npm run eval:record`, with a Gemini API key in `GEMINI_API_KEY`: every case, on
   Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 2 million input tokens. `--cases id,id`
@@ -272,46 +285,35 @@ A number fact must be in the first 3 non-empty lines (the headline), unless it i
 calls with their arguments and errors, its chips, its sources (no quotes), its `lineTalk` and its
 citation score.
 
-**Prompt units (0.99.16, until the A/B is done).** Each change to what the model is sent belongs to
-a unit (`src/units.ts`: u1 the citation request, u2 workbook rows, u3 locators in results, u4
-whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` only with tables;
-0.99.17: u8 read sizing, u9 planning and shrinking, u10 `room_left`, u11 removed files, u12 history
-citations, u13 the attachments line).
-`--units-off=<list>` (or `EVAL_UNITS_OFF`: `all`, `none`, or names such as `u2,u6`) turns some off in
-any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOn`, which a 0.99.17
-recording writes and which wins, else its `unitsOff`; every unit off for a cassette recorded before
-0.99.16, u8-u13 off for one of 0.99.16: edit `unitsOn` too when you edit `unitsOff` by hand), so
-`npm run eval:replay` checks each cassette against the bytes of its recorded units: while every
-cassette is a 0.99.15 recording, that every unit off sends 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
-changes. A results file that holds several arms (runs with other `--units-off` or `--close-after`)
+**Size and the forced closing (0.99.16).** A results file that holds several arms (runs with
+another `--close-after`, or the arms a results file of the live A/B of 0.99.16 or 0.99.17 names)
 is reported per arm: totals, gates and lost facts never pool them, and the phase-2 table pairs
 each arm with the control of the same model and closing.
 
 ```bash
-npm run eval:size                          # offline size replay: every unit off against the units on
-npm run eval:size -- --units-off=u3,u6     # a treatment with some units off
-node evals/cli.mjs hybrids                 # request bodies one unit away from the control, hashed
+npm run eval:size                          # offline size replay: this build's requests against the recorded ones
 npm run eval:live -- --close-after 1 --k 3 --cases <ids>   # the forced-closing variant (live)
 ```
 
-`npm run eval:size` replays each cassette's recorded model turns leniently (a request takes the
-recording with its hash, else the next unused one) twice, every unit off and the units asked for,
-and measures each request's estimated input. It fails when a model's total is over +3% (`--size-limit`),
-when a case errors, or when the control drifts from the recorded hashes; cases over +3% are listed
-to explain. Output in `evals/results/size.json` and `size.md` (not committed). The baseline is
-`evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by `evals/merge-results.mjs`
-(its 6 tables cases have 1 run each). A case marked `awaitsRecording` (`orders-row-searched`, and
-0.99.17's `log-tight-window`, `chat-five-questions`, `chat-five-questions-history` and
-`budget-chat-rows`) is skipped by replay, recheck, size and hybrids until it is recorded.
+`npm run eval:size` replays each cassette's recorded model turns leniently (its recorded turns
+answered in order, whatever the request) and compares the bytes of the requests this build makes
+with those the cassette recorded. It fails when a model's total is over +3% (`--size-limit`) or
+when a case errors; cases over +3% are listed to explain, and recorded calls that now return an
+error are listed. Output in `evals/results/size.json` and `size.md` (not committed). The baseline
+of record and live is `evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by
+`evals/merge-results.mjs` (its 6 tables cases have 1 run each). A case marked `awaitsRecording`
+(`orders-row-searched`, and 0.99.17's `log-tight-window`, `chat-five-questions`,
+`chat-five-questions-history` and `budget-chat-rows`) is skipped by replay, recheck, size and
+fingerprint until it is recorded.
 
 **History the guide's way (0.99.17).** A case with `history` asks every question with that policy
 (`chat-five-questions-history` against `chat-five-questions`: decision 2's A/B). A case with
 `guideHistory: true` builds its history as the chatbot guide does: remove mode, `pruneToolTurns`,
-`assistantTurnOf` with the run's units, `history: { fullQuestions: 2, wholeReads: 2 }`, and the files
-new with a question (never the first) as its `attachments`. `--guide-history on` (or
-`EVAL_GUIDE_HISTORY`) does that for every case, to name the cassettes u12 and u13 change; the runs
-then say `guideHistory: true`, and so does the case.json of a recording made with it, whose replay
-then builds the history the guide's way without the flag.
+`assistantTurnOf`, `history: { fullQuestions: 2, wholeReads: 2 }`, and the files new with a
+question (never the first) as its `attachments`. `--guide-history on` (or `EVAL_GUIDE_HISTORY`)
+does that for every case, to name the cassettes it changes; the runs then say `guideHistory:
+true`, and so does the case.json of a recording made with it, whose replay then builds the history
+the guide's way without the flag.
 
 The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add

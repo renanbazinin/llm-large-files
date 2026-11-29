@@ -687,9 +687,9 @@ whole-file read of each document searched. Since 0.10.0 the default ceiling stop
 may make). A question of a few searches and reads is far from either: [measurements](../measurements.md)
 has live numbers.
 
-Since 0.99.17 a request past 80% of that limit has its older results shortened to 60% in one step
-(those a later read covers first, then the oldest, the whole-file reads `history` keeps last), and
-past half of it each tool result says `room_left`, the tokens left, rounded down to 1,000.
+Older results are shortened only when a request does not fit, and only until it fits: since
+0.99.17 those a later read covers first, then the oldest, the whole-file reads `history` keeps
+last.
 
 What bounds it: `limits.toolTurns` and `limits.callsPerTurn`; `limits.inputTokens`, by default
 since 0.10.0;

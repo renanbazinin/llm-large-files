@@ -1505,10 +1505,9 @@ type ToolAnswer = { call: ToolCall; result: ToolResult; files?: ToolFile[] };
 A tool call with what the tool returned for it: its JSON result
 ([`ToolResult`](./tools.md#toolresult)) and the files that belong to it
 ([`ToolFile`](./tools.md#toolfile)), such as the pages of `view_pages`. Each result the loop adds in
-a question has `tool_turns_left`, the tool turns left at that point, and, once the request passes
-half of its token limit, `room_left` (since 0.99.17): the tokens left, rounded down to 1,000. A
-stand-in that later replaces it (`dropped: true`) does not, and a result of a stored round is sent
-in a later question without them.
+a question has `tool_turns_left`, the tool turns left at that point. A stand-in that later replaces
+it (`dropped: true`) does not, and a result of a stored round is sent in a later question without
+it.
 
 ### `SendHooks`
 
