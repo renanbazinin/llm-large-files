@@ -143,6 +143,8 @@ These changes in behavior may need a line in an application:
   the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
   citations it can tie to a stored source on a live file as written, a workbook's line citation in
   the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation
+  that names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)`
+  goes back as written, also when another sheet's Row 6 is cited too. A citation
   that names two files is kept when each of its numbers ties to a stored source on the live file
   written beside it, with a workbook's part in the current form, `(budget.xlsx, Budget, Row 6;
   memo.txt L3)`; one that names a removed file's name that a live file shares, or no file, is kept in
