@@ -120,7 +120,8 @@ export type CitedSource = {
 export type CitationAnchor = {
   /**
    * The place in `AskResult.text`, in UTF-16 units: the text of the question's `text` events
-   * joined, from `run.start` or the last notice with `discardText`. Always at most `text.length`.
+   * joined, from `run.start` or the last notice with `discardText`, less what such a notice took
+   * back past its `keepChars` (since 0.99.17). Always at most `text.length`.
    * Never inside code, never at the start of a line, and outside emphasis.
    */
   at: number;

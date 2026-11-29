@@ -45,6 +45,7 @@ import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retr
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
 import { attachedByTurn, attachmentsLine, checkTurnFields, pointerTo, storedNames, unplannedMode, unpointed, usedByTurn, withoutUnplanned } from "./history.js";
 import { boundMessages, checkedHistory, newestWholeReads } from "./history-bound.js";
+import { ANSWER_RETRIED, checkRemarks, isRemark, refedHider, REMARK_HIDDEN, REMARK_SHOWN, resendFits, shownRemark, type TextMark } from "./remarks.js";
 import {
   eventErrorTextOf,
   failureKind,
@@ -382,7 +383,9 @@ export type AskOptions = {
   /**
    * "hide" takes the remarks a model wrote before calling tools out of `text` and `modelText`; each
    * one's `remark` notice then says `discardText` and `keepChars`, for a page that showed it.
-   * "show" (the default) keeps them. Either way `AskResult.remarks` lists them. New in 0.99.17.
+   * "show" (the default) keeps them. Either way `AskResult.remarks` lists them. Given (either
+   * value), `text` events carry their request's `purpose`, and `AskResult.remarks` is there even
+   * when empty. What is sent to the model is the same. New in 0.99.17.
    */
   remarks?: RemarksMode;
   /** How many parts of a whole-file read are read at once. Defaults to 4. New in 0.99.17. */
@@ -392,8 +395,9 @@ export type AskOptions = {
 
 export type AskResult = {
   /**
-   * Everything the model wrote, including any remark it made before calling a tool. With an
-   * explorer model, only what the answering model wrote: the explorer's words are not shown. With
+   * Everything the model wrote, including any remark it made before calling a tool, unless
+   * `remarks` is "hide" (since 0.99.17). Text a notice with `discardText` took back is not in it
+   * (a cut request sent again, since 0.99.17). With an explorer model, only what the answering model wrote: the explorer's words are not shown. With
    * `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12);
    * a request that showed nothing but citations shows the lines they cite in words instead ("line
    * 8", since 0.99.13).
@@ -499,9 +503,11 @@ export type AskResult = {
    */
   usedDocumentIds?: string[];
   /**
-   * The remarks of the answer (E16): text a model wrote in a request that went on to call tools, as
-   * it was shown, by request. In `text` too unless `remarks` is "hide". Model text, as `text` is: in
-   * `run.finish` and in what `sseMessageOf` sends. New in 0.99.17.
+   * The remarks of the answer (E16): text a model wrote in a request that went on to call tools (or
+   * whose tool call could not be read, or a draft answer asked for again), as it was shown, by
+   * request. In `text` too unless `remarks` is "hide". There when the answer has one, and always
+   * when `remarks` is given. Model text, as `text` is: in `run.finish` and in what `sseMessageOf`
+   * sends. New in 0.99.17.
    */
   remarks?: AnswerRemark[];
 };
@@ -1217,6 +1223,9 @@ type RunState = {
   calls: number;
   /** True once "budget_reached" was said. */
   budgetSaid: boolean;
+  /** The remarks of the question (E16), and whether a cut stream was sent again (E24): once a question. */
+  remarks?: AnswerRemark[];
+  streamCut?: boolean;
   /** The error the question failed with, and what it had done: for its own `run.error`. */
   failed?: { error: unknown; result: AskResult };
 };
@@ -1338,6 +1347,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   checkTouchOnUse(options.touchOnUse);
   // The history policy (E1, since 0.99.17): checked before any request; undefined bounds nothing.
   const historyBound = checkedHistory(options.history);
+  checkRemarks(options.remarks);
   // The hook the cards go through (CARD-HOOK, since 0.99.16): onCard, else onToolResult; null for none.
   const givenCardHook = checkedCardHook(options.onCard);
   const cardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
@@ -1583,7 +1593,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const names = sheetNamesOf(meta);
     return names ? [[meta.id, names] as const] : [];
   }));
-  const hider = hides ? new CitationHider(Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name])), [], { describe: tracker!.describe, wholeAnswer: false, sheets }) : undefined;
+  const hiderNames = Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name]));
+  const newHider = () => new CitationHider(hiderNames, [], { describe: tracker!.describe, wholeAnswer: false, sheets });
+  // A take-back (a hidden remark, a cut stream sent again: src/remarks.ts) puts a fresh one in its place.
+  let hider = hides ? newHider() : undefined;
+  /** What the hider was fed of the files, in order: a fresh hider is fed it again (0.99.17, E25). */
+  const hiderFed: unknown[] = [];
+  /** Where the text of each request whose hider was flushed ends in `text`: a fresh hider is given it again. */
+  const said: number[] = [];
   /**
    * What the model read of the files, for the hider: a citation form written there ("L4-L5" of a
    * medical report) is a word of the file, and stays. The results of a round, but a whole-file
@@ -1593,8 +1610,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const readByModel = (round: ModelToolRound) => {
     if (!hider) return;
     for (const { call, result } of round.answers) {
-      if (call.name !== TOOL_NAMES.analyze) hider.addToolResult(result);
-      else hider.addToolResult(quotesIn(result));
+      const fed = call.name !== TOOL_NAMES.analyze ? result : quotesIn(result);
+      hiderFed.push(fed);
+      hider.addToolResult(fed);
     }
     tracker?.addRound(round);
   };
@@ -1602,17 +1620,23 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // A file sent whole, without its frame lines, which hold its name and maybe its document_id.
     for (const meta of prepared.plan.inline) {
       const block = prepared.blocks.get(meta.id) ?? "";
-      hider.addContent(block.slice(block.indexOf("\n") + 1, Math.max(block.indexOf("\n") + 1, block.lastIndexOf("\n"))));
+      const content = block.slice(block.indexOf("\n") + 1, Math.max(block.indexOf("\n") + 1, block.lastIndexOf("\n")));
+      hiderFed.push(content);
+      hider.addContent(content);
       if (numbered) tracker?.addWhole(meta, block);
     }
     for (const message of messages) if (isRound(message)) readByModel(message);
   }
   let shownText = "";
+  /** Each request's purpose, for its text events: told when `remarks` is given (0.99.17), so that apps that set nothing get 0.99.16's events. */
+  const purposeOf = new Map<string, RequestPurpose>();
+  const tagged = options.remarks !== undefined;
   const show = (delta: string, requestId: string) => {
     if (!delta) return;
     shownText += delta;
     options.onText?.(delta);
-    events.emit({ type: "text", requestId, delta });
+    const purpose = tagged ? purposeOf.get(requestId) : undefined;
+    events.emit({ type: "text", requestId, delta, ...(purpose ? { purpose } : {}) });
   };
   /** Characters shown that the hider did not give: tokens, and the words of a request that was only citations. */
   let added = 0;
@@ -1668,8 +1692,45 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const release = (requestId: string) => {
     if (!hider) return;
     const rest = hider.flush();
+    said.push(text.length);
     if (signal?.aborted) return;
     fromHider(rest, requestId, true);
+  };
+  /** Where the text stands now: a take-back of the request about to begin goes back here. */
+  const markOf = (): TextMark => ({ text: text.length, shown: shownText.length, labels, said: said.length });
+  /**
+   * Takes back the text of request `requestId`, to where it stood at `mark` (`keepChars` is
+   * `mark.shown`): its chips and the sources only they open go, and a fresh hider, fed again every
+   * round read and the text before the mark, takes the old one's place (0.99.17, E16 and E25).
+   */
+  const takeBack = (mark: TextMark, requestId: string) => {
+    text = text.slice(0, mark.text);
+    shownText = shownText.slice(0, mark.shown);
+    said.length = Math.min(said.length, mark.said);
+    labels = mark.labels;
+    heldBreaks = "";
+    tracker?.dropRequest(requestId, mark.text);
+    if (!hider) return;
+    const fresh = refedHider(newHider, hiderFed, said.map((end, index) => text.slice(index > 0 ? said[index - 1]! : 0, end)));
+    hider = fresh.hider;
+    hidden = fresh.shown;
+    // What is shown is what the hider gave and what it did not (tokens, words): a chip's place is counted so.
+    added = mark.shown - fresh.shown;
+  };
+  /** The remarks of the question (`AskResult.remarks`), those of a first try planned again included. */
+  const remarks: AnswerRemark[] = (state.remarks ??= []);
+  /**
+   * The text of a request that went on to call tools, or asked again for its answer, is a remark
+   * (LOOP-2, E16): told in a notice at its end. Under `remarks: "hide"` it is taken back.
+   */
+  const remark = (requestId: string, mark: TextMark) => {
+    remarks.push({ requestId, text: shownRemark(shownText.slice(mark.shown), mark.text > 0) });
+    if (options.remarks !== "hide") {
+      events.emit({ type: "notice", code: "remark", message: REMARK_SHOWN, display: "none", requestId });
+      return;
+    }
+    events.emit({ type: "notice", code: "remark", message: REMARK_HIDDEN, display: "none", requestId, discardText: true, keepChars: mark.shown });
+    takeBack(mark, requestId);
   };
   /**
    * A step can quote what the model sent: it is made one line of plain text before anyone sees it.
@@ -1766,14 +1827,35 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /** Chat requests of the question that were answered, those of a first try included: each took a tool turn. */
   let answeredRequests = carried?.answered ?? 0;
   const streamText = options.streamText ?? options.onText !== undefined;
+  /** The last shown request, for the closing request's draft answer, which is a remark once it is asked again. */
+  let lastShown: { requestId: string; mark: TextMark; wrote: boolean } | undefined;
+  /** The question's ceiling of input tokens, and the answer's request: known once the tools are (see `ceiling`). */
+  let ceilingNow = (): number => limits.inputTokens ?? Number.POSITIVE_INFINITY;
+  let closingNow = (): number => 0;
+  /** What the ceiling counts as spent, and the history part of a request it leaves out, by the estimate (E2: with the default ceiling). */
+  let spentNow = (): number => usage.totals.inputTokens + (usage.totals.estimatedInputTokens ?? 0);
+  let historyNow = (): number => 0;
+  /**
+   * Whether a request cut after its text began may be sent again (LOOP-6, E24): once a question,
+   * as one of its second tries, within its ceilings with the cut attempt counted.
+   */
+  const mayResend = (kind: RequestKind, paid: number, again: number): boolean => {
+    if (state.streamCut || nudges >= MOST_NUDGES || signal?.aborted) return false;
+    return resendFits({ answering: kind.role === "answer", paid, again, requests: usage.totals.requests, maxRequests: limits.requests, spent: spentNow(), ceiling: ceilingNow(), closing: closingNow() });
+  };
   const request = async (adapter: ModelAdapter, body: ModelRequest, shown: boolean, kind: RequestKind): Promise<ModelReply> => {
     turns++;
     const requestId = `req_${++state.requests}`;
+    purposeOf.set(requestId, kind.purpose);
     const began = Date.now();
     let separated = text.length === 0;
     let got = "";
+    /** Where the text stood when the request began: a take-back of its text goes back here. */
+    const mark = markOf();
     /** Where the text this request shows starts, in `shownText`. */
     const shownFrom = shownText.length;
+    /** The attempt whose text is shown: an attempt sent again leaves the text of the one before it. */
+    let live = 0;
     const write = (delta: string) => {
       // Nothing more is shown once the question was stopped, by an adapter that goes on regardless.
       if (!delta || signal?.aborted) return;
@@ -1792,11 +1874,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       reply = await withRetry(() => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
+        const attempt = live;
         const sending = adapter.send(body, {
           ...(signal ? { signal } : {}),
           // The adapter streams only when the text is asked for as it is written: a listener of
           // the events alone does not change how the model is asked.
-          ...(shown && streamText ? { onText: write } : {}),
+          ...(shown && streamText ? { onText: (delta: string) => attempt === live && write(delta) } : {}),
           // A 401 that the adapter sends again with a new token (0.99.13): told as a retry with no
           // wait. Not to `onActivity`, which is told of waits.
           ...(events.active ? { onRefresh: (refused: unknown) => events.emit({ type: "retry", requestId, ...AUTH_REFRESH, error: eventErrorOf(refused), message: retryMessage({ error: refused, ...AUTH_REFRESH }) }) } : {}),
@@ -1809,11 +1892,26 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }, {
         retry: options.retry,
         signal,
-        canRetry: () => got.length === 0,
+        // Text was shown: sent again once a question (E24), its text taken back first.
+        canRetry: () => got.length === 0 || mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter)),
         onRetry: (retried) => {
+          live++;
+          const cut = got.length > 0;
+          if (cut) {
+            // The cut attempt was paid: counted by its estimate. The retry is a second try of the question.
+            usage.add(adapter.id, undefined, estimated * scaleOf(adapter));
+            // Its history part too, which the default ceiling leaves out (E2), as `send` counts it.
+            historySpent += historyNow() * scaleOf(adapter);
+            state.streamCut = true;
+            nudges++;
+            events.emit({ type: "notice", code: "answer_retried", message: ANSWER_RETRIED, display: "none", requestId, discardText: true, keepChars: mark.shown });
+            takeBack(mark, requestId);
+            got = "";
+            separated = text.length === 0;
+          }
           const message = retryMessage(retried);
           options.onActivity?.(message);
-          if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, error: eventErrorOf(retried.error), message });
+          if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, ...(cut ? { reason: "stream_cut" as const } : {}), error: eventErrorOf(retried.error), message });
         },
       });
     } catch (error) {
@@ -1857,6 +1955,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(typeof reply.responseModel === "string" ? { responseModel: reply.responseModel } : {}),
     });
     if (reply.blockReason) notice("blocked", `The provider refused the prompt: ${reply.blockReason}.`);
+    lastShown = shown ? { requestId, mark, wrote: got.length > 0 } : undefined;
+    // A tool turn whose reply goes on to its tools wrote a remark, not the answer.
+    if (got && (kind.purpose === "turn" || kind.purpose === "nudge") && isRemark(reply)) remark(requestId, mark);
     return reply;
   };
   // What a model wrote before it was stopped by a refusal is not an answer.
@@ -1919,6 +2020,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     ...(markers !== "keep" ? sourcesOf() : {}),
     // R (0.99.17, E10): the documents the answer used, after the sources are settled. IDs only.
     usedDocumentIds: usedDocuments(),
+    // Listed whenever there is one, and always when `remarks` is given (E16).
+    ...(remarks.length > 0 || options.remarks !== undefined ? { remarks: remarks.map((one) => ({ ...one })) } : {}),
   });
   /** The documents of the evidence (files sent whole included) and of the sources, in that order. */
   const usedDocuments = (): string[] => [...new Set([
@@ -2367,6 +2470,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const closing = lookAhead(model);
       return spentTokens() + next + closing > ceiling;
     };
+    // For a cut request sent again (E24): the same ceiling, and the answer's request kept.
+    // With the default ceiling, as it counts: own work only (E2).
+    ceilingNow = () => ceiling;
+    closingNow = () => lookAhead(model);
+    spentNow = spentTokens;
+    historyNow = () => (ownWork ? historyTokens() : 0);
     /**
      * The whole-file reads of the question that sent requests, by document: those that returned, and
      * those that failed after they sent them. Counted from what the tool returned, before
@@ -3141,6 +3250,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (ceilingReached) {
           budgetReached();
         } else {
+          // The draft answer asked again for is a remark (E16).
+          if (lastShown?.wrote) remark(lastShown.requestId, lastShown.mark);
           nudges++;
           step(calledInstead ? "The model called a tool instead of answering: it was asked again for the answer" : "The model's answer was empty: it was asked again", "answer_again");
           reply = await send(model, answerRequest(ANSWER_AGAIN_NOTE), true, { role: "answer", purpose: "answer_again" });
