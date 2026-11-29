@@ -5,18 +5,14 @@
 // The passage's text is not changed.
 import { holdsTable } from "./plan.js";
 import { linesWithTerms } from "./search.js";
-import { SHEET_HEADING } from "./table-rows.js";
 import type { DocumentMeta } from "./types.js";
+import { rowNumberOf, SHEET_HEADING, SHEET_TITLE } from "./workbook-lines.js";
 
 /** A row of a workbook: its sheet's name, when it is known, and its row in Excel. */
 export type SheetRow = { sheet?: string; row: number };
 
-/** The start of a row line of a workbook, as stored ("Row 7: | … |", "Row 8 (hidden): …"), whole or the first piece of a split one. */
-const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: /;
 /** The label before a workbook row's cells ("Row 7: ", "Row 8 (hidden): "): no text of the file, so never a hit (since 0.99.16's review). */
 const ROW_LABEL = /^Row \d+(?: \((?:hidden|continued)\))?: /;
-/** A sheet heading of a workbook's outline ("Sheet 2: Sales", the heading without its "## "). */
-const OUTLINE_SHEET = /^Sheet \d+: (.*?)(?: \(hidden sheet\))?$/;
 
 /**
  * The rows of a passage (its `lines`, the first of them line `firstLine`, of the document `meta`)
@@ -38,8 +34,8 @@ export function rowsWithTerms(query: string, lines: readonly string[], firstLine
   let sheet: string | undefined;
   for (const entry of outline) {
     if (entry.line > firstLine) break;
-    const named = OUTLINE_SHEET.exec(entry.title);
-    if (named) sheet = named[1];
+    const named = SHEET_TITLE.exec(entry.title);
+    if (named) sheet = named[2];
   }
   const sheets: Array<string | undefined> = lines.map((line) => {
     const heading = SHEET_HEADING.exec(line);
@@ -48,9 +44,9 @@ export function rowsWithTerms(query: string, lines: readonly string[], firstLine
   });
   const rows: SheetRow[] = [];
   for (const line of found) {
-    const start = ROW_LINE.exec(lines[line - firstLine]!);
-    if (!start) continue;
-    const row = Number(start[1]);
+    // A row line, whole or the first piece of a split one.
+    const row = rowNumberOf(lines[line - firstLine]!);
+    if (row === undefined) continue;
     const name = sheets[line - firstLine];
     if (!rows.some((kept) => kept.row === row && kept.sheet === name)) rows.push({ ...(name !== undefined ? { sheet: name } : {}), row });
   }

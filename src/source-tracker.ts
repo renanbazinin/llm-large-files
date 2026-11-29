@@ -11,6 +11,7 @@ import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen }
 import { TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta } from "./types.js";
 import { versionToken } from "./version-token.js";
+import { ROW_PREFIX, rowNumberOf, SHEET_HEADING_START } from "./workbook-lines.js";
 import { showsRows, withoutContinuedMark } from "./workbook-view.js";
 
 /** The longest quote a source carries. */
@@ -44,12 +45,6 @@ type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number
 type SentLine = { text: string; redacted: boolean; placed?: true };
 
 const LINE_PREFIX = /^\s*(\d{1,9})\| ?(.*)$/;
-const ROW_PREFIX = /^Row \d+(?: \(hidden\))?: /;
-/** The Excel row a workbook line starts with ("Row 7: …", "Row 7 (hidden): …"), or undefined. */
-const rowNumberOf = (text: string): number | undefined => {
-  const found = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
-  return found ? Number(found[1]) : undefined;
-};
 
 export type SourceTrackerOptions = {
   documents: readonly DocumentMeta[];
@@ -528,7 +523,7 @@ export class SourceTracker {
     const lines = this.lines.get(documentId);
     if (!lines) return undefined;
     for (let index = line - 1; index >= 0; index--) {
-      const match = /^## Sheet (\d+): /.exec(lines[index] ?? "");
+      const match = SHEET_HEADING_START.exec(lines[index] ?? "");
       if (match) return Number(match[1]);
     }
     return undefined;

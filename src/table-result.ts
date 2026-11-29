@@ -13,12 +13,10 @@ import { topRowsResultFields } from "./table-top-rows.js";
 import { totalsResultFields } from "./table-totals.js";
 import { olderTextNote } from "./text-versions.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
+import { SHEET_TITLE } from "./workbook-lines.js";
 
 /** The most columns a result names; past them, "… N more". */
 const SHOWN_COLUMNS = 60;
-
-/** A workbook's table as `aggregateTable` names it: "Sheet 2: Sales", " (hidden sheet)" after a hidden one. */
-const SHEET_TABLE = /^Sheet \d+: (.*?)(?: \(hidden sheet\))?$/;
 
 /** The rows of `lines`, in their order, when every one is known; undefined otherwise. */
 function allRows(lines: readonly number[], rows: ReadonlyMap<number, number>): number[] | undefined {
@@ -98,7 +96,7 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
     };
   });
   // A workbook's sheet by its name, and the row of the header.
-  const sheet = meta.format === "xlsx" ? SHEET_TABLE.exec(result.table)?.[1] : undefined;
+  const sheet = meta.format === "xlsx" ? SHEET_TITLE.exec(result.table)?.[2] : undefined;
   const headerRow = rowsOf?.get(result.headerLine);
   const shownColumns = result.columns.slice(0, SHOWN_COLUMNS);
   const base = {
@@ -149,7 +147,7 @@ function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string
 
 /** The sheet a workbook's result names ("Sheet 2: Sales" gives "Sales"), or "Sheet 2" for a name a citation could not hold. */
 function sheetOfTable(table: string): string | undefined {
-  const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(table);
+  const sheet = SHEET_TITLE.exec(table);
   if (!sheet) return undefined;
   const name = sheet[2]!.trim();
   return name && name.length <= 60 && !/[()[\]\n]/.test(name) ? name : `Sheet ${sheet[1]}`;

@@ -9,6 +9,7 @@ import { scanSource, type DocumentSource, type LineMatch } from "./search.js";
 import { csvSeparator, filledCells, hasNumber, pipeCells, SEPARATOR_ROW, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
 import { sliceWhole } from "./text.js";
 import type { DocumentMeta, OutlineEntry } from "./types.js";
+import { SHEET_HEADING_START } from "./workbook-lines.js";
 
 /** The most tables whose header rows one search result gives. */
 const MAX_TABLE_HEADERS = 5;
@@ -54,7 +55,7 @@ export function headerSplit(rows: readonly HeaderRow[], kind: TableKind): { head
 
 /** A heading of a workbook's sheet or a deck's slide, as the extractors write them. */
 const PART_HEADINGS = {
-  xlsx: { marker: "## Sheet ", pattern: /^## Sheet (\d+): /, word: "Sheet" },
+  xlsx: { marker: "## Sheet ", pattern: SHEET_HEADING_START, word: "Sheet" },
   pptx: { marker: "## Slide ", pattern: /^## Slide (\d+)(?:\s|$)/, word: "Slide" },
 } as const;
 

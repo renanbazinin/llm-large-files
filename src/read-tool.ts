@@ -16,6 +16,7 @@ import { olderTextNote } from "./text-versions.js";
 import { documentId, integer } from "./tool-args.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, ToolCallLimits, ToolDeclaration, ToolResult } from "./types.js";
+import { ROW_PREFIX, SHEET_HEADING } from "./workbook-lines.js";
 import { isPiece, piecesOf, presentedLineList, showsRows } from "./workbook-view.js";
 
 /** The lines a `read_document` call reads when it names no end, and the most it may ask for. */
@@ -108,12 +109,12 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
     for (let local = 1; local <= count; local++) {
       const text = chunk.lines.line(local);
       const line = chunk.firstLine + local - 1;
-      const heading = /^## Sheet \d+: (.*?)(?: \(hidden sheet\))?$/.exec(text);
+      const heading = SHEET_HEADING.exec(text);
       if (heading) {
-        sheets.push({ name: heading[1]! });
+        sheets.push({ name: heading[2]! });
         continue;
       }
-      const row = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
+      const row = ROW_PREFIX.exec(text);
       const sheet = sheets.at(-1);
       if (!row || !sheet) continue;
       const number = Number(row[1]);
@@ -215,7 +216,7 @@ async function sheetSpans(document: DocumentSource, startRow: number | undefined
       const before = previous;
       previous = text;
       const piece = isPiece(line, text, pieces);
-      const heading = piece ? null : /^## Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(text);
+      const heading = piece ? null : SHEET_HEADING.exec(text);
       if (heading && Number(heading[1]) === sheets.length + 1 && (line === 1 || before === "")) {
         sheets.push({ name: heading[2]!, heading: line, last: line });
         continue;
@@ -224,7 +225,7 @@ async function sheetSpans(document: DocumentSource, startRow: number | undefined
       if (!sheet) continue;
       if (text !== "") sheet.last = line;
       if (piece) continue;
-      const row = /^Row (\d+)(?: \(hidden\))?: /.exec(text);
+      const row = ROW_PREFIX.exec(text);
       if (!row) continue;
       const number = Number(row[1]);
       sheet.rows = [sheet.rows?.[0] ?? number, number];
@@ -302,7 +303,7 @@ async function rowsRange(document: DocumentSource, args: Record<string, unknown>
 /** The first row that starts after line `to`, up to line `sheetEnd`, from the lines read and a few more: where the next read by rows starts. */
 async function nextRowOf(document: DocumentSource, read: readonly string[], start: number, to: number, sheetEnd: number): Promise<number | undefined> {
   const pieces = piecesOf(document.meta);
-  const rowAt = (line: number, text: string) => (isPiece(line, text, pieces) ? undefined : /^Row (\d+)(?: \(hidden\))?: /.exec(text)?.[1]);
+  const rowAt = (line: number, text: string) => (isPiece(line, text, pieces) ? undefined : ROW_PREFIX.exec(text)?.[1]);
   for (let line = to + 1; line < start + read.length && line <= sheetEnd; line++) {
     const row = rowAt(line, read[line - start]!);
     if (row) return Number(row);
@@ -407,7 +408,7 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
         to = rowStart - 1;
         body = bodyOf(to);
       } else {
-        const row = /^Row (\d+)(?: \(hidden\))?: /.exec(read[rowStart - start]!);
+        const row = ROW_PREFIX.exec(read[rowStart - start]!);
         if (row) goesOn = { row: Number(row[1]), line: to + 1 };
       }
     }

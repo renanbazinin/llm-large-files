@@ -9,9 +9,7 @@ import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS, pageLabelsKnownThro
 import { scanSource, type DocumentSource } from "./search.js";
 import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import type { DocumentMeta } from "./types.js";
-
-/** A workbook row line, as src/locators.ts reads it: "Row 7: |", "Row 7 (hidden): |", the start of a split row too. */
-const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: \|/;
+import { ROW_LINE } from "./workbook-lines.js";
 
 /** Whether the version of a document's text is one the locators know. */
 const knownText = (meta: DocumentMeta): boolean => (typeof meta.textVersion === "number" ? meta.textVersion : 1) <= (KNOWN_TEXT_VERSIONS[meta.format] ?? 1);

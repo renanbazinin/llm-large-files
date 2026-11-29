@@ -19,9 +19,10 @@ import { tableJoinsFor, type TableJoins } from "./table-joins.js";
 import { tableSplitterFor, type TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
 import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
 import { valueKey } from "./table-numbers.js";
-import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
+import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
 import { sliceWhole } from "./text.js";
 import type { DocumentFormat, DocumentMeta, TableProfile } from "./types.js";
+import { SHEET_HEADING } from "./workbook-lines.js";
 
 /** The rows held to decide a table's header, as `aggregate_table` holds them. */
 const HEADER_ROWS_HELD = 20;

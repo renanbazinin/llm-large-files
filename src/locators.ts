@@ -12,6 +12,7 @@ import type { SourceBasis, SourceLocator } from "./sources.js";
 import type { DocumentFormat, DocumentMeta } from "./types.js";
 import { csvSeparator } from "./table-rows.js";
 import { MAX_PAGE_LABELS } from "./meta-fields.js";
+import { HIDDEN_SHEET_MARK, ROW_LINE, ROW_PREFIX_NO_SPACE, SHEET_HEADING, SHEET_TITLE } from "./workbook-lines.js";
 
 /**
  * The newest version of the extractors' text this file knows, per format (`DocumentMeta.textVersion`).
@@ -78,8 +79,7 @@ function countBelow(sorted: readonly number[], value: number): number {
 }
 
 // The grammar of the stored text, as src/xlsx.ts, src/office.ts, src/extract.ts and src/analyze.ts write it.
-const SHEET_HEADING = /^## Sheet (\d+): (.*?)( \(hidden sheet\))?$/;
-const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: \|/;
+// A workbook's sheet headings and rows are read by the patterns of src/workbook-lines.ts.
 const COLUMNS_LINE = /^Columns: /;
 const NO_VALUES = "[No values on this sheet]";
 const SLIDE_HEADING = /^## Slide (\d+)(?:\s.*)?$/;
@@ -310,7 +310,7 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
       for (const entry of meta.outline) {
         const match = /^Sheet (\d+): (.*)$/.exec(entry.title);
         if (!match) continue;
-        t.sheets.push({ line: entry.line, index: Number(match[1]), name: match[2]!.replace(/ \(hidden sheet\)$/, ""), hidden: / \(hidden sheet\)$/.test(match[2]!) });
+        t.sheets.push({ line: entry.line, index: Number(match[1]), name: match[2]!.replace(HIDDEN_SHEET_MARK, ""), hidden: HIDDEN_SHEET_MARK.test(match[2]!) });
       }
     } else t.basis = "none";
   } else if (format === "pptx") {
@@ -406,7 +406,7 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
 /**
  * The lines the XLSX extractor writes after a sheet's rows since 0.99.15 (TXT-5, TXT-6): where its
  * rows stop being read ("[Not read: …]"), its hidden columns, its autoFilter, and its notes. Kept in
- * step with `isSheetLine` (src/table-rows.ts).
+ * step with `isSheetLine` (src/workbook-lines.ts).
  */
 const SHEET_TAIL_LINE = /^(?:\[Not read: |Hidden columns: |AutoFilter: |Notes:$|Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: )/;
 const isSheetOnlyLine = (line: string | undefined) => line === "" || line === undefined || COLUMNS_LINE.test(line) || line === NO_VALUES || SHEET_HEADING.test(line) || SHEET_TAIL_LINE.test(line);
@@ -648,7 +648,7 @@ const normalized = (text: string | undefined) => (text ?? "").normalize("NFC").r
 
 /** The cells of a line a claim can name: those with a number of 2 or more digits, or of several words. */
 function cellsOf(line: string | undefined): string[] {
-  return (line ?? "").replace(/^Row \d+(?: \(hidden\))?:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
+  return (line ?? "").replace(ROW_PREFIX_NO_SPACE, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
 }
 
 /** How many such cells of `lines` the claim holds. */
@@ -776,7 +776,7 @@ export function sheetNamesOf(meta: Pick<DocumentMeta, "format" | "outline" | "pa
   const count = typeof meta.pages === "number" && meta.pages > 0 ? Math.min(meta.pages, 10_000) : 0;
   const names: string[] = Array.from({ length: count }, () => "");
   for (const entry of Array.isArray(meta.outline) ? meta.outline : []) {
-    const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(entry.title);
+    const sheet = SHEET_TITLE.exec(entry.title);
     if (!sheet) continue;
     const index = Number(sheet[1]) - 1;
     if (index >= 0 && index < 10_000) names[index] = sheet[2]!;

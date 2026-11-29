@@ -4,14 +4,14 @@
 // shown as stored. Whole-file read parts and previews keep "N|". Also which stored result of an
 // earlier version is replaced by a stand-in (`needsStandIn`). New in 0.99.16.
 //
-// No runtime import but the tool names: model.ts reads this file, and the adapters read model.ts.
+// No runtime import but the tool names and the patterns of a workbook's lines
+// (src/workbook-lines.ts), which load no other file: model.ts reads this file, and the adapters
+// read model.ts.
 import type { ToolCall } from "./model.js";
 import type { DocumentSource } from "./search.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
-
-/** A row line of the stored text: "Row 7: | … |", "Row 7 (hidden): | … |". */
-const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: \|/;
+import { isSheetLine, ROW_LINE, SHEET_TITLE } from "./workbook-lines.js";
 
 /** The mark of a piece of a split row, as the model sees it. */
 export const CONTINUED_MARK = /^Row (\d+) \(continued\): /;
@@ -21,17 +21,6 @@ export const continuedMark = (row: number): string => `Row ${row} (continued): `
 
 /** A shown line without the mark of a piece: the stored line. */
 export const withoutContinuedMark = (text: string): string => text.replace(CONTINUED_MARK, "");
-
-/**
- * A line the XLSX extractor writes that is no piece of a row: a heading, the `Columns:` line, a
- * row, the lines after a sheet's rows, an empty line. Kept in step with `isSheetLine`
- * (src/table-rows.ts) and `isSheetOnlyLine` (src/locators.ts); copied, as those files read the store.
- */
-function isSheetLine(text: string): boolean {
-  return text === "" || text.startsWith("## Sheet ") || text.startsWith("Columns: ") || /^Row \d+(?: \(hidden\))?: /.test(text)
-    || text.startsWith("[No values on this sheet]") || text.startsWith("[Not read:") || text.startsWith("Hidden columns: ")
-    || text.startsWith("AutoFilter: ") || text === "Notes:" || /^Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: /.test(text);
-}
 
 /** Whether a document's lines are shown as rows, without "N|": a workbook. */
 export const showsRows = (meta: Pick<DocumentMeta, "format">): boolean => meta.format === "xlsx";
@@ -178,8 +167,6 @@ export function showsRowsText(text: unknown): boolean {
 const NUMBERED_WORKBOOK_LINE = /^\s*\d{1,9}\| (?:Row \d+(?: \(hidden\))?: \||## Sheet \d+: |Columns: \|)/m;
 /** A sheet in an overview's outline as 0.99.15 wrote it, with its line: "L12 Sheet 2: Sales". This version writes "Sheet 2: Sales". */
 const OLD_OUTLINE_SHEET = /^L\d+ Sheet \d+: /;
-/** The table of an `aggregate_table` result that is a workbook's sheet, as src/table-result.ts reads it: "Sheet 2: Sales". No other table is named so. */
-const SHEET_TABLE = /^Sheet \d+: (.*?)(?: \(hidden sheet\))?$/;
 
 /** Every string of a value, but the notes (the library's own words). */
 function strings(value: unknown, out: string[] = []): string[] {
@@ -214,7 +201,7 @@ export function needsStandIn(result: ToolResult, call: Pick<ToolCall, "name">): 
   if (call.name === TOOL_NAMES.overview && result.format !== "xlsx") return false;
   if (strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text))) return true;
   if (call.name === TOOL_NAMES.overview) return Array.isArray(result.outline) && result.outline.some((entry) => typeof entry === "string" && OLD_OUTLINE_SHEET.test(entry));
-  if (call.name === TOOL_NAMES.aggregate) return typeof result.cite === "string" && /\bL\d+\b/.test(result.cite) && typeof result.table === "string" && SHEET_TABLE.test(result.table) && result.sheet === undefined;
+  if (call.name === TOOL_NAMES.aggregate) return typeof result.cite === "string" && /\bL\d+\b/.test(result.cite) && typeof result.table === "string" && SHEET_TITLE.test(result.table) && result.sheet === undefined;
   return false;
 }
 

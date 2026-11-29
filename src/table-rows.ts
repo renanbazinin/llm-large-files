@@ -17,6 +17,10 @@ import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
 import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableJoins } from "./table-joins.js";
 import { splitResultFields, tableSplitterFor, type SplitReport, type SplitRow, type TableSplit } from "./table-splits.js";
+import { HIDDEN_SHEET_MARK, isSheetLine, ROW_PREFIX, SHEET_HEADING, SHEET_TITLE } from "./workbook-lines.js";
+
+// `isSheetLine` was written in this file before 0.99.17, and is still read from it.
+export { isSheetLine };
 
 /** Columns a row may have, at most: past it, the rest are left out. */
 export const MAX_COLUMNS = 1_024;
@@ -60,11 +64,6 @@ export function pipeCells(line: string): string[] {
 
 /** A Markdown separator row: `| --- | :---: |`. */
 export const SEPARATOR_ROW = /^\|(?:\s*:?-{3,}:?\s*\|)+\s*$/;
-
-/** A sheet's heading, as src/xlsx.ts writes it: `## Sheet 2: Sales`, with " (hidden sheet)" after a hidden one. */
-export const SHEET_HEADING = /^## Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/;
-/** The mark after a hidden sheet's heading or name. */
-const HIDDEN_SHEET = / \(hidden sheet\)$/;
 
 /**
  * A workbook row line, as src/xlsx.ts writes it: `Row 7: | a | b |`, or from 0.99.15
@@ -209,7 +208,7 @@ function sheetNamesOfOutline(meta: DocumentMeta): string[] | undefined {
   if (!Array.isArray(meta.outline) || typeof meta.pages !== "number" || meta.outline.length !== meta.pages) return undefined;
   const names: string[] = [];
   for (const [index, entry] of meta.outline.entries()) {
-    const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(entry.title);
+    const sheet = SHEET_TITLE.exec(entry.title);
     if (!sheet || Number(sheet[1]) !== index + 1) return undefined;
     names.push(sheet[2]!);
   }
@@ -270,18 +269,6 @@ export function joinHeaderRows(rows: string[][]): string[] {
 const MAX_PIECES = MAX_RECORD_LINES;
 /** A piece of a line split at 2,000 characters, before its last, has at least four fifths of them (`wrapLongLines`). */
 const LEAST_PIECE = Math.floor(MAX_LINE_CHARACTERS * 0.8);
-
-/**
- * A line the XLSX extractor writes that is no piece of a row: a heading, the `Columns:` line, a
- * row, the lines after a sheet's rows (hidden columns, autoFilter, notes, what was not read), an
- * empty line. Any other line of a workbook's text continues the line before it, when its split
- * lines were too many to record. Kept in step with `isSheetOnlyLine` (src/locators.ts).
- */
-export function isSheetLine(text: string): boolean {
-  return text === "" || text.startsWith("## Sheet ") || text.startsWith("Columns: ") || /^Row \d+(?: \(hidden\))?: /.test(text)
-    || text.startsWith("[No values on this sheet]") || text.startsWith("[Not read:") || text.startsWith("Hidden columns: ")
-    || text.startsWith("AutoFilter: ") || text === "Notes:" || /^Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: /.test(text);
-}
 
 /** The "|" of a `| cell |` row that separate cells (not `\|` inside one). */
 function pipeCount(text: string): number {
@@ -354,7 +341,7 @@ export class LineJoiner {
         return;
       }
       this.give(read);
-      if (/^Row \d+(?: \(hidden\))?: /.test(text)) this.held = { text, line, pieces: 1 };
+      if (ROW_PREFIX.test(text)) this.held = { text, line, pieces: 1 };
       else read(text, line);
     } else if (this.kind === "pipes") {
       this.pushPipe(text, line, read);
@@ -714,7 +701,7 @@ export async function readTableRows(source: DocumentSource, wanted: string | num
       tableNumber = Number(sheet[1]);
       // A hidden sheet keeps its mark in the result's table name (decision 45): with no sheet named,
       // the first is read, hidden or not, and the result says it is hidden.
-      const title = `Sheet ${tableNumber}: ${sheet[2]}${HIDDEN_SHEET.test(text) ? " (hidden sheet)" : ""}`;
+      const title = `Sheet ${tableNumber}: ${sheet[2]}${HIDDEN_SHEET_MARK.test(text) ? " (hidden sheet)" : ""}`;
       chosen = sink.open() && tableNumber === wantedSheet;
       if (chosen) {
         chosenTitle = title;

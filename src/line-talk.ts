@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import type { DocumentFormat } from "./types.js";
 import type { LineTalk } from "./sources.js";
+import { ROW_PREFIX_NO_SPACE, rowNumberOf } from "./workbook-lines.js";
 
 /** A file of the question as the count reads it: its line `n` from `lineAt`, or "" when its text is not in hand. */
 export type LineTalkFile = { id: string; name: string; format: DocumentFormat; lines: number; wrappedLines: number; lineAt?: (line: number) => string | undefined };
@@ -20,7 +21,7 @@ const FORMS: Array<{ word: "L" | "line" | "row" | "שורה" | "copy"; pattern: 
 ];
 const normalized = (text: string) => text.normalize("NFC").replace(/[‎‏‪-‮֑-ׇ]/g, "").replace(/(?<=\d),(?=\d{3})/g, "");
 /** The cells of a line that name something: a number of 2 digits or more, or several words. */
-const cellsOf = (line: string | undefined) => (line ?? "").replace(/^Row \d+(?: \(hidden\))?:/, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
+const cellsOf = (line: string | undefined) => (line ?? "").replace(ROW_PREFIX_NO_SPACE, "").split(/[|,]/).map((cell) => normalized(cell.trim())).filter((cell) => cell.length >= 2 && (/\d{2,}/.test(cell) || /\s/.test(cell)));
 
 type Kind = keyof LineTalk["left"]["harmless"] | keyof LineTalk["left"]["harmful"];
 
@@ -64,8 +65,7 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
     if (at !== undefined) return at;
     at = 0;
     for (let line = 1; line <= file.lines; line++) {
-      const found = /^Row (\d+)(?: \(hidden\))?: /.exec(lineAt(file, line));
-      if (found && Number(found[1]) === row) {
+      if (rowNumberOf(lineAt(file, line)) === row) {
         at = line;
         break;
       }
