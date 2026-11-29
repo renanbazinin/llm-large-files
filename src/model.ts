@@ -2,7 +2,7 @@
 // neutral request into the provider's own, sends it, and reads the reply back. Everything else
 // (planning, tools, limits, retries, usage, the forced answer) is the loop's, once, for every provider.
 import { brand, branded } from "./errors.js";
-import { rePresentStoredResult, storedStandIn } from "./workbook-view.js";
+import { needsStandIn, storedStandIn } from "./workbook-view.js";
 import type { DocumentsCapability, GenerateText, ToolDeclaration, ToolFile, ToolFileType, ToolResult } from "./types.js";
 
 /**
@@ -109,16 +109,14 @@ export function checkToolTurnVersion(turn: ToolTurn): void {
  * stored round passes here: `toMessages`, and `geminiToolTurns`, `openAiToolTurns` and
  * `anthropicToolTurns`.
  *
- * Since 0.99.16 (OLD-ROUNDS, decision 62), a workbook's read, passages and overview stored by an
- * earlier version are shown as this one shows them, without "N|", and an aggregate's "(file L7)"
- * cite sentence is left out, so that no request shows a workbook both with and without "N|". A
- * result of a workbook that still holds numbered lines in a shape that is not known is sent as a
- * stand-in (`storedStandIn`).
+ * A result that shows a workbook as the tools showed it until 0.99.15 (numbered lines "12| Row 7:
+ * | … |", an outline entry "L12 Sheet 2: Sales", an aggregate's cite sentence that names lines) is
+ * sent as a short stand-in (`needsStandIn`, `storedStandIn`), so that no request shows a workbook
+ * both with and without "N|". The model calls the tool again if it needs the result.
  */
 export function laterResult(result: ToolResult, call: Pick<ToolCall, "name" | "args">): ToolResult {
   if (result === null || typeof result !== "object") return result;
-  const again = rePresentStoredResult(result, call);
-  const shown = again === "unknown" ? storedStandIn(result) : again;
+  const shown = needsStandIn(result, call) ? storedStandIn(result) : result;
   if (!("tool_turns_left" in shown)) return shown;
   const { tool_turns_left: _left, ...rest } = shown;
   return rest;

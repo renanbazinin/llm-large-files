@@ -1,8 +1,8 @@
 // A workbook as the model sees it once "N|" is gone (CIT-11; decisions 57, 58, 62): the
 // stored text, one shown line per stored line, with no line number. A piece of a row split at 2,000
 // characters reads "Row R (continued): <piece>"; headings, `Columns:`, notes and blank lines are
-// shown as stored. Whole-file read parts and previews keep "N|". Also how a stored round of an
-// earlier version is shown again (OLD-ROUNDS). New in 0.99.16.
+// shown as stored. Whole-file read parts and previews keep "N|". Also which stored result of an
+// earlier version is replaced by a stand-in (`needsStandIn`). New in 0.99.16.
 //
 // No runtime import but the tool names: model.ts reads this file, and the adapters read model.ts.
 import type { ToolCall } from "./model.js";
@@ -172,48 +172,14 @@ export function showsRowsText(text: unknown): boolean {
   return /^(?:Row \d+(?: \((?:hidden|continued)\))?: |## Sheet \d+: )/m.test(text);
 }
 
-// Stored rounds (OLD-ROUNDS, decision 62).
+// Stored rounds of an earlier version.
 
-/** A line numbered as the tools number them ("12| text"), as the source tracker reads it. */
-const NUMBERED_LINE = /^\s*(\d{1,9})\| ?(.*)$/s;
-/** A numbered line of a workbook's text, of a kind no other file writes. */
+/** A numbered line of a workbook's text, of a kind no other file writes: how the tools showed a workbook until 0.99.15. */
 const NUMBERED_WORKBOOK_LINE = /^\s*\d{1,9}\| (?:Row \d+(?: \(hidden\))?: \||## Sheet \d+: |Columns: \|)/m;
-/** A numbered line anywhere in a text. */
-const ANY_NUMBERED_LINE = /^\s*\d{1,9}\| /m;
-/** The file name of a workbook. */
-const WORKBOOK_NAME = /\.(?:xlsx|xlsm|xltx|xltm)$/i;
-/**
- * The file name of a file that is no workbook: its extension names another format, and at ingest the
- * extension wins over the MIME type and the bytes. Kept in step with `EXTENSION_FORMATS`
- * (src/extract.ts); copied, as that file reads the extractors. Not ".txt": that extension names no
- * format there, so the MIME type decides ("export.txt" sent as xlsx is a workbook; review R3-workbook-1).
- */
-const OTHER_FORMAT_NAME = /\.(?:log|out|err|md|markdown|json|jsonl|ndjson|csv|tsv|pdf|docx|docm|pptx|pptm|html|htm|xhtml)$/i;
-/** An outline entry as the overview of 0.99.15 wrote it: "L12 Sheet 2: Sales". */
-const OUTLINE_LINE = /^L\d+ /;
-
-/** The stored lines of a text of numbered lines, when every line is numbered and the numbers run on by one; else undefined. */
-function numberedLines(text: string): { from: number; lines: string[] } | undefined {
-  if (text === "") return { from: 1, lines: [] };
-  const lines: string[] = [];
-  let from = 0;
-  for (const [index, line] of text.split("\n").entries()) {
-    const match = NUMBERED_LINE.exec(line);
-    if (!match) return undefined;
-    const number = Number(match[1]);
-    if (index === 0) from = number;
-    else if (number !== from + index) return undefined;
-    lines.push(match[2]!);
-  }
-  return { from, lines };
-}
-
-/** A text of numbered workbook lines shown as rows; undefined when it is not all numbered lines. */
-function rePresentText(text: string): string | undefined {
-  const numbered = numberedLines(text);
-  if (!numbered) return undefined;
-  return presentWorkbookLines(numbered.lines, numbered.from, { wrapped: true }).join("\n");
-}
+/** A sheet in an overview's outline as 0.99.15 wrote it, with its line: "L12 Sheet 2: Sales". This version writes "Sheet 2: Sales". */
+const OLD_OUTLINE_SHEET = /^L\d+ Sheet \d+: /;
+/** The table of an `aggregate_table` result that is a workbook's sheet, as src/table-result.ts reads it: "Sheet 2: Sales". No other table is named so. */
+const SHEET_TABLE = /^Sheet \d+: (.*?)(?: \(hidden sheet\))?$/;
 
 /** Every string of a value, but the notes (the library's own words). */
 function strings(value: unknown, out: string[] = []): string[] {
@@ -224,107 +190,39 @@ function strings(value: unknown, out: string[] = []): string[] {
 }
 
 /**
- * A stored match of an exact or regex search with the lines around it numbered ("12| text"), shown
- * as rows (`presentAround`, pieces by the text rule); the same match when none is numbered;
- * "unknown" when they are numbered in a way the search never wrote (not each its own line's number).
+ * Whether a stored result shows a workbook as the tools showed it until 0.99.15, which this version
+ * shows otherwise. Such a result is replaced by a stand-in, whatever its size, so that no request
+ * shows a workbook both ways. It holds one of three things:
+ * - a numbered workbook line ("12| Row 7: | East | 5 |", "3| ## Sheet 1: Sales", "4| Columns: | A |")
+ *   in a string that is no note: a read, the passages of a keyword search, the lines around a
+ *   match, the first and last lines of an overview;
+ * - in a workbook's overview (`format` "xlsx"), an outline entry with its line ("L12 Sheet 2: Sales");
+ * - in an `aggregate_table` result of a sheet, a `cite` sentence that names lines ("L3, L4") with no
+ *   `sheet` field next to its `table`. This version gives every result of a sheet its `sheet` and
+ *   0.99.15 gave none, so the result itself tells the two apart, and a CSV file's table is no sheet.
+ * Nothing is asked of the file's name: stored rounds carry no format, and a workbook's name need not
+ * end in ".xlsx". Errors, stand-ins, whole-file reads and page views are left as they are, and so is
+ * every result this version writes for a workbook, whose rows have no "N|". A numbered read or
+ * search of another file whose own lines are written as a workbook's (a Markdown heading
+ * "## Sheet 1: Inputs") is taken for an old one too, and the model reads it again; an overview is
+ * not, as it says its format. `laterResult` and `compactToolTurns` read it.
  */
-function aroundAgain(match: unknown): unknown {
-  if (match === null || typeof match !== "object" || Array.isArray(match)) return match;
-  const { line, text, before, after, row } = match as Record<string, unknown>;
-  const around = [...(Array.isArray(before) ? before : []), ...(Array.isArray(after) ? after : [])];
-  if (!around.some((one) => typeof one === "string" && ANY_NUMBERED_LINE.test(one))) return match;
-  if (typeof line !== "number" || !Number.isSafeInteger(line) || typeof text !== "string") return "unknown";
-  const stored = (lines: unknown, first: number): string[] | undefined => {
-    if (lines === undefined) return [];
-    if (!Array.isArray(lines)) return undefined;
-    const out: string[] = [];
-    for (const [index, one] of lines.entries()) {
-      const numbered = typeof one === "string" ? NUMBERED_LINE.exec(one) : null;
-      if (!numbered || Number(numbered[1]) !== first + index) return undefined;
-      out.push(numbered[2]!);
-    }
-    return out;
-  };
-  const shownBefore = stored(before, line - (Array.isArray(before) ? before.length : 0));
-  const shownAfter = stored(after, line + 1);
-  if (!shownBefore || !shownAfter) return "unknown";
-  const shown = presentAround({ line, text, row }, shownBefore, shownAfter, { wrapped: true });
-  return { ...(match as Record<string, unknown>), ...(before !== undefined ? { before: shown.before } : {}), ...(after !== undefined ? { after: shown.after } : {}) };
+export function needsStandIn(result: ToolResult, call: Pick<ToolCall, "name">): boolean {
+  if (result === null || typeof result !== "object" || Array.isArray(result)) return false;
+  if (typeof result.error === "string" || result.dropped === true || result.removed === true || call.name === TOOL_NAMES.analyze || call.name === TOOL_NAMES.view) return false;
+  // An overview says its file's format: one of a file that is no workbook is left as it is.
+  if (call.name === TOOL_NAMES.overview && result.format !== "xlsx") return false;
+  if (strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text))) return true;
+  if (call.name === TOOL_NAMES.overview) return Array.isArray(result.outline) && result.outline.some((entry) => typeof entry === "string" && OLD_OUTLINE_SHEET.test(entry));
+  if (call.name === TOOL_NAMES.aggregate) return typeof result.cite === "string" && /\bL\d+\b/.test(result.cite) && typeof result.table === "string" && SHEET_TABLE.test(result.table) && result.sheet === undefined;
+  return false;
 }
 
 /**
- * Whether a stored result is of a workbook: its file name says so, or its text holds numbered lines
- * only a workbook's text has. Stored rounds carry no format, and this runs before the question's
- * documents are looked up. A workbook's name need not end in ".xlsx": its format may come from its
- * MIME type or its bytes ("sales", "Budget Q3"; review F12 of 0.99.16). A name whose extension names
- * another format ("guide.md") is no workbook's, whatever its text holds (review R2-workbook-1).
- */
-function isWorkbookResult(result: ToolResult): boolean {
-  if (typeof result.document === "string" && WORKBOOK_NAME.test(result.document.trim())) return true;
-  if (typeof result.document === "string" && OTHER_FORMAT_NAME.test(result.document.trim())) return false;
-  return strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text));
-}
-
-/**
- * A stored result of a workbook as this version shows it (OLD-ROUNDS, decision 62): a read, the
- * passages of a keyword search and an overview without "N|" (a piece of a row marked by the text
- * rule, as the stored round has no metadata), the overview's outline without "L12", and an
- * `aggregate_table` result without its "(file L7)" cite sentence. The same result when it needs
- * nothing; "unknown" when it still holds numbered lines in a shape this does not know: the caller
- * sends a stand-in for it. Errors, stand-ins and whole-file reads are left as they are. Pure: no
- * field is added, nothing is read.
- */
-export function rePresentStoredResult(result: ToolResult, call: Pick<ToolCall, "name">): ToolResult | "unknown" {
-  if (result === null || typeof result !== "object" || Array.isArray(result)) return result;
-  // The removed stand-in of 0.99.17 (E11) is a stand-in too.
-  if (typeof result.error === "string" || result.dropped === true || result.removed === true || call.name === TOOL_NAMES.analyze || call.name === TOOL_NAMES.view) return result;
-  if (!isWorkbookResult(result)) return result;
-  let changed = false;
-  let unknown = false;
-  const again = (text: unknown): unknown => {
-    if (typeof text !== "string" || !ANY_NUMBERED_LINE.test(text)) return text;
-    const shown = rePresentText(text);
-    if (shown === undefined) {
-      unknown = true;
-      return text;
-    }
-    changed = true;
-    return shown;
-  };
-  const out: ToolResult = { ...result };
-  if (call.name === TOOL_NAMES.read) out.text = again(result.text);
-  else if (call.name === TOOL_NAMES.search && Array.isArray(result.passages)) {
-    out.passages = result.passages.map((passage) => (passage !== null && typeof passage === "object" && !Array.isArray(passage) ? { ...passage, text: again((passage as ToolResult).text) } : passage));
-  } else if (call.name === TOOL_NAMES.search && Array.isArray(result.matches)) {
-    // The lines around each match (`context_lines`), numbered as 0.99.15 wrote them (review F11).
-    out.matches = result.matches.map((match) => {
-      const shown = aroundAgain(match);
-      if (shown === "unknown") unknown = true;
-      else if (shown !== match) changed = true;
-      return shown === "unknown" ? match : shown;
-    });
-  } else if (call.name === TOOL_NAMES.overview) {
-    out.first_lines = again(result.first_lines);
-    out.last_lines = again(result.last_lines);
-    if (Array.isArray(result.outline) && result.outline.some((entry) => typeof entry === "string" && OUTLINE_LINE.test(entry))) {
-      out.outline = result.outline.map((entry) => (typeof entry === "string" ? entry.replace(OUTLINE_LINE, "") : entry));
-      changed = true;
-    }
-  } else if (call.name === TOOL_NAMES.aggregate && typeof result.cite === "string" && /\bL\d+\b/.test(result.cite)) {
-    delete out.cite;
-    changed = true;
-  }
-  // Fields that were left out above must not keep a key that was not there.
-  for (const key of ["text", "first_lines", "last_lines"]) if (out[key] === undefined && !(key in result)) delete out[key];
-  if (unknown || strings(out).some((text) => ANY_NUMBERED_LINE.test(text))) return "unknown";
-  return changed ? out : result;
-}
-
-/**
- * What `laterResult` sends for a stored result `rePresentStoredResult` calls "unknown": which
- * document and lines it showed, and that it is left out. `dropped`, as a stand-in of src/evidence.ts
- * is: no evidence, no pointer to it. Written here, not with those stand-ins: model.ts reads this
- * file, and src/evidence.ts reads the tools.
+ * What `laterResult` sends for a stored result that `needsStandIn`: which document and lines it
+ * showed, and that it is left out. `dropped`, as a stand-in of src/evidence.ts is: no evidence, no
+ * pointer to it. Written here, not with those stand-ins: model.ts reads this file, and
+ * src/evidence.ts reads the tools.
  */
 export function storedStandIn(result: ToolResult): ToolResult {
   return {
@@ -335,9 +233,3 @@ export function storedStandIn(result: ToolResult): ToolResult {
     note: "This result was shown to you in an earlier question, in a form that is no longer sent. Call the tool again if you need it.",
   };
 }
-
-/**
- * Whether a stored result must be replaced by its stand-in, whatever its size: one of a workbook that
- * holds numbered lines in a shape the re-render does not know (decision 62). `compactToolTurns` reads it.
- */
-export const needsStandIn = (result: ToolResult, call: Pick<ToolCall, "name">): boolean => rePresentStoredResult(result, call) === "unknown";

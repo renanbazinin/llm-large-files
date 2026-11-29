@@ -1,8 +1,8 @@
 // Removed files in a stored history (0.99.17, E11 and E12): the "removed" stand-in of a stored call
 // on a file that is not part of the conversation any more, `pruneToolTurns` and `pruneSources` (keep
 // the shape, drop the content), and the guards that keep the stand-in as it is: never pointed to,
-// never evidence, never shortened again, never re-rendered by OLD-ROUNDS, the same through the three
-// exporters.
+// never evidence, never shortened again, never replaced by the stand-in of a stored workbook result,
+// the same through the three exporters.
 import { describe, expect, it } from "vitest";
 import { compactToolTurns, evidenceOf, pruneSources, pruneToolTurns, stubResult, type CitedSource, type ToolTurn } from "llm-large-files";
 import { anthropicToolTurns } from "llm-large-files/anthropic";
@@ -11,7 +11,7 @@ import { openAiToolTurns } from "llm-large-files/openai";
 import { laterResult } from "../src/model.js";
 import { alreadyShown } from "../src/tools.js";
 import { isRemovedStandIn, REMOVED_NOTE, removedStandIn, unpointed } from "../src/history.js";
-import { needsStandIn, rePresentStoredResult } from "../src/workbook-view.js";
+import { needsStandIn } from "../src/workbook-view.js";
 
 const salaryRead = { id: "c1", name: "read_document", args: { document_id: "salary-1", start_line: 1 }, result: { document: "salary.txt", lines: "1-1", total_lines: 1, text: "1| Dana: 31,000 ILS a month." } };
 const memoRead = { id: "c2", name: "read_document", args: { document_id: "memo-1", start_line: 1 }, result: { document: "memo.txt", lines: "1-1", total_lines: 1, text: "1| The office opens at 9." } };
@@ -102,11 +102,14 @@ describe("the guards: a removed stand-in stays as it is (E11)", () => {
     expect(stubResult(salaryRead, standIn, true)).toBeUndefined();
   });
 
-  it("is left alone by OLD-ROUNDS' re-render and its forced stand-in, by laterResult and by compactToolTurns", () => {
+  it("is left alone by the stand-in of a stored workbook result, by laterResult and by compactToolTurns", () => {
     const workbook = { ...salaryRead, args: { document_id: "budget-1", start_line: 1 }, result: { document: "budget.xlsx", lines: "1-2", total_lines: 9, text: "1| ## Sheet 1: Budget\n2| Row 1: | a | b |" } };
+    // The read itself, as 0.99.15 stored it, would get that stand-in.
+    expect(needsStandIn(workbook.result, workbook)).toBe(true);
     const removed = removedStandIn(workbook.result);
-    expect(rePresentStoredResult(removed, workbook)).toBe(removed);
     expect(needsStandIn(removed, workbook)).toBe(false);
+    // Whatever a removed stand-in held, it stays as it is.
+    expect(needsStandIn({ ...removed, text: workbook.result.text }, workbook)).toBe(false);
     expect(laterResult(removed, workbook)).toBe(removed);
     const pruned = pruneToolTurns([{ role: "tools", version: 1, calls: [workbook, salaryRead] }], []);
     expect(compactToolTurns(pruned)).toEqual(pruned);

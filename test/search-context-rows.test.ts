@@ -1,11 +1,11 @@
 // The lines an exact or regex search shows around a match of a workbook (`context_lines`), with u2 on
 // (review F11 of 0.99.16): as the reads show them, without "N|", a piece of a split row marked
 // "Row R (continued): ". A stored round of such a search is sent again as it was, not as a stand-in;
-// one stored by 0.99.15, with numbered lines around its matches, is shown again without them.
+// one stored by 0.99.15, with numbered lines around its matches, is sent as a stand-in.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
+import { askWithFiles, compactToolTurns, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
 import { laterResult } from "../src/model.js";
-import { rePresentStoredResult } from "../src/workbook-view.js";
+import { needsStandIn } from "../src/workbook-view.js";
 import { calls, fakeModel, says } from "./fake-model.js";
 import { book, SALES_BOOK, STORED_0_99_15 } from "./workbook-fixtures.js";
 import { mixed, workbookForms } from "./workbook-scan.js";
@@ -59,20 +59,27 @@ describe("search context lines of a workbook", () => {
     expect(later).toEqual(result);
   });
 
-  it("a stored 0.99.15 exact search with numbered context is shown again as rows", () => {
+  it("a stored 0.99.15 exact search with numbered context becomes the stand-in, in laterResult and in compactToolTurns", () => {
     const stored = STORED_0_99_15["search-context"].result!;
     expect((stored.matches as Match[])[0]!.before).toEqual(["4| Row 2: | East | 1200 |", "5| Row 3: | West | 900 |"]);
-    const shown = rePresentStoredResult(stored, { name: "search_document" });
-    expect(shown).not.toBe("unknown");
-    const match = ((shown as Record<string, unknown>).matches as Match[])[0]!;
-    expect(match.before).toEqual(["Row 2: | East | 1200 |", "Row 3: | West | 900 |"]);
-    expect(match.after![1]).toMatch(/^Row 6 \(continued\): x/);
-    expect(workbookForms(shown).numbered).toBe(0);
+    const call = { name: "search_document", args: { document_id: "sales", query: "North", mode: "exact", context_lines: 2 } };
+    expect(needsStandIn(stored, call)).toBe(true);
+    expect(laterResult(stored, call)).toEqual({ document: "sales.xlsx", dropped: true, note: "This result was shown to you in an earlier question, in a form that is no longer sent. Call the tool again if you need it." });
+    const [compact] = compactToolTurns(STORED_0_99_15["search-context"].toolTurns);
+    // The stand-in of a search dropped to make room: its query, its count, and where its hit was.
+    expect(compact!.calls[0]!.result).toMatchObject({ document: "sales.xlsx", dropped: true, mode: "exact", query: "North", total_matching_lines: 1, lines_shown: ["4-8"] });
+    expect(workbookForms(compact).numbered).toBe(0);
   });
 
-  it("a stored search whose numbered context does not run on by one is unknown", () => {
+  it("a stored search whose numbered context does not run on by one becomes the stand-in too", () => {
     const stored = { document: "sales.xlsx", mode: "exact", total_matching_lines: 1, matches: [{ line: 6, text: "Row 5: | North | 300 |", before: ["2| Row 2: | East | 1200 |", "5| Row 3: | West | 900 |"], after: [] }] };
-    expect(rePresentStoredResult(stored, { name: "search_document" })).toBe("unknown");
+    expect(needsStandIn(stored, { name: "search_document" })).toBe(true);
+  });
+
+  it("a stored exact search with no line around its matches is left as it is: a match's text never had \"N|\"", () => {
+    const stored = { document: "sales.xlsx", mode: "exact", total_matching_lines: 1, table_headers: [{ line: 3, text: "Row 1: | Region | Amount | Notes |" }], matches: [{ line: 6, section: "Sheet 1: Sales", text: "Row 5: | North | 300 |" }] };
+    expect(needsStandIn(stored, { name: "search_document" })).toBe(false);
+    expect(laterResult(stored, { name: "search_document", args: {} })).toBe(stored);
   });
 
   it("question 2 resends question 1's exact search with context, not a stand-in", async () => {
@@ -89,7 +96,7 @@ describe("search context lines of a workbook", () => {
     for (const request of [...m1.requests, ...m2.requests]) expect(mixed(request)).toBe(false);
   });
 
-  it("a search with context stored on 0.99.15, asked again: no request is mixed", async () => {
+  it("a search with context stored on 0.99.15, asked again: it is sent as a stand-in, and no request is mixed", async () => {
     const { files, workbook } = await library();
     const ids = [workbook.id];
     const first = STORED_0_99_15["search-context"];
@@ -97,7 +104,8 @@ describe("search context lines of a workbook", () => {
     const m2 = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: workbook.id, sheet: "Sales", start_row: 2, end_row: 3 } }]), says("West is 900.")]);
     await askWithFiles({ files, model: m2, documentIds: ids, messages });
     const sent = JSON.stringify(m2.requests[0]!.messages);
-    expect(sent).not.toContain("in a form that is no longer sent");
+    expect(sent).toContain("in a form that is no longer sent");
+    expect(sent).not.toContain("4| Row 2: | East | 1200 |");
     for (const request of m2.requests) expect(mixed(request)).toBe(false);
   });
 });

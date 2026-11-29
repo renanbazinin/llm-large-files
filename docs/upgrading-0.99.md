@@ -322,7 +322,8 @@ and apps whose database gives `version` back as text.
 - **Workbook rounds** (0.99.16). A round stored by 0.99.16 holds a workbook's reads, passages and
   overviews without "N|". A 0.99.15 server that reads it sends it back as it is, next to numbered
   text of its own in the same request, as stored rounds of 0.10 were mixed in decision 42. A
-  0.99.16 server re-renders a round stored by 0.99.15 (OLD-ROUNDS). Documents stored by 0.99.16
+  0.99.16 server replaces each workbook result of a round stored by 0.99.15 by a short stand-in,
+  and the model calls the tool again if it needs it (OLD-ROUNDS). Documents stored by 0.99.16
   read on 0.99.15 as they are (it ignores `hasTable` and `pageLabels`). Finish the rollout before
   long chats over workbooks resume.
 - **Removed files** (0.99.17). `ToolTurn` keeps `version: 1`, so an older server accepts a round
@@ -689,8 +690,9 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   context lines hold `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
 - **The closing request says "with citations"** (`FINAL_ANSWER_REQUEST`), and the citation sentence
   of the system text follows the formats of the question's files.
-- **Stored rounds** of a workbook from before 0.99.16 are sent without "N|"; a result of a shape the
-  library does not know gets a stand-in, and `compactToolTurns` replaces it whatever its size.
+- **Stored rounds** of a workbook from before 0.99.16: each result with numbered lines is replaced
+  by a short stand-in, and the model calls the tool again if it needs it; `compactToolTurns`
+  replaces it whatever its size.
 - **`aggregate_table` is offered only when a file holds a table** (`DocumentMeta.hasTable`); a
   document stored before 0.99.16 keeps the format rule until it expires.
 - **The request bytes change** in most questions. Prompt caches miss once for each conversation.

@@ -1811,8 +1811,9 @@ declare function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[];
 New in 0.10.2. Stored tool rounds made small, for a database that keeps every question: each call's
 result is replaced by its [`stubResult`](#stubresultcall-result-hadfiles) stand-in when that is
 smaller, and errors and small results stay as they are. Since 0.99.16 one more result is replaced
-whatever its size: a workbook result stored with numbered lines (`12| Row 8: …`) in a shape that a
-later question cannot show without the numbers, as `askWithFiles` does with such a stored round. It returns copies, and makes the same
+whatever its size: a workbook result stored by an earlier version with numbered lines
+(`12| Row 8: …`), as `askWithFiles` does with such a stored round, so that the model calls the tool
+again if it needs it. It returns copies, and makes the same
 rounds that `storeRounds: "compact"` gives, from rounds stored in full (by 0.10.1 and earlier, or
 by `"full"`). A later question takes them as any stored round: the model sees that the results were
 dropped to make room, and reads again what it needs. A round of a newer version, or whose `version`

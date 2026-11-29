@@ -267,11 +267,11 @@ These changes in behavior may need a line in an application:
 - **`FINAL_ANSWER_REQUEST` says "with citations"**, where it said "with line citations" (the
   system text says in which form). **Who:** tests that pin the closing request.
 - **Stored rounds from before 0.99.16** (OLD-ROUNDS): `askWithFiles`, `geminiToolTurns`,
-  `openAiToolTurns` and `anthropicToolTurns` send a stored workbook read, passages, overview or
-  search context lines without "N|" (a workbook known by its format, or, when its name has no
-  other format's extension such as .md or .csv, by numbered lines only a workbook writes; .txt
-  names no format, so a .txt name is judged by its lines), leave out an old `aggregate_table` "(file L7)" cite sentence, and send a stand-in
-  for a workbook result with numbered lines in a shape they do not know. `compactToolTurns`
+  `openAiToolTurns` and `anthropicToolTurns` replace a stored workbook result of the old form by a
+  short stand-in, and the model calls the tool again if it needs it: a read, passages, an overview
+  or search context lines with numbered lines only a workbook writes (`12| Row 8: | … |`), an
+  overview's outline with line numbers, and an `aggregate_table` result with the old "(file L7)"
+  cite sentence. `compactToolTurns`
   replaces such a result with its stand-in whatever its size. `ToolTurn` keeps `version: 1`.
 - **During a rolling deploy**, a round stored by 0.99.16 and read by 0.99.15 goes back to the model
   without "N|", next to numbered text of 0.99.15 (as with decision 42). Documents stored by 0.99.16
