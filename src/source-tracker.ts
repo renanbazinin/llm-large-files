@@ -11,7 +11,8 @@ import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen }
 import { TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta } from "./types.js";
 import { versionToken } from "./version-token.js";
-import type { Units } from "./units.js";
+import { ALL_UNITS_ON, type Units } from "./units.js";
+import { showsRows, withoutContinuedMark } from "./workbook-view.js";
 
 /** The longest quote a source carries. */
 export const QUOTE_CHARACTERS = 300;
@@ -36,8 +37,12 @@ export function pageStartsOf(lines: readonly string[]): number[] {
 /** An anchor still waiting for its line to end (its claim and its file may come after it). */
 type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number };
 
-/** A line the model was sent, of a document: its text, and whether the result was one `onToolResult` replaced. */
-type SentLine = { text: string; redacted: boolean };
+/**
+ * A line the model was sent, of a document: its text, and whether the result was one `onToolResult`
+ * replaced. `placed`: a workbook line shown without "N|", whose line is known by its place in the
+ * result (u2, since 0.99.16).
+ */
+type SentLine = { text: string; redacted: boolean; placed?: true };
 
 const LINE_PREFIX = /^\s*(\d{1,9})\| ?(.*)$/;
 const ROW_PREFIX = /^Row \d+(?: \(hidden\))?: /;
@@ -59,7 +64,10 @@ export type SourceTrackerOptions = {
   /** How much of the answer was shown so far: a chip is told once the text that holds its place was. */
   shownLength: () => number;
   signal?: AbortSignal;
-  /** The question's prompt units (src/units.ts): how what the model was sent was presented. Not read yet (0.99.16). */
+  /**
+   * The question's prompt units (src/units.ts): with u2, a workbook's lines were sent without "N|",
+   * and are known by their place in a result. Every unit on when not given. New in 0.99.16.
+   */
   units?: Units;
 };
 
@@ -99,10 +107,33 @@ export class SourceTracker {
     this.reader ??= reader;
   }
 
+  /** Whether a document's lines were sent without "N|": a workbook, with u2 on (decision 57). */
+  private placed(id: string): boolean {
+    const format = this.formats[id];
+    return format !== undefined && showsRows({ format }, this.options.units ?? ALL_UNITS_ON);
+  }
+
+  /**
+   * Lines `from`, … of a document, as shown without "N|", known by their place: only when there are
+   * exactly `count` of them, the lines the result says it shows. A hook that dropped or added a line
+   * leaves no line to quote from that result (fail closed, decision 57).
+   */
+  private addPlaced(id: string, shown: string, from: number, count: number, redacted: boolean): void {
+    const texts = shown.split("\n");
+    if (!(count >= 1 && from >= 1 && texts.length === count)) return;
+    const lines = this.sentOf(id);
+    texts.forEach((text, index) => {
+      if (!lines.has(from + index)) lines.set(from + index, { text: withoutContinuedMark(text), redacted, placed: true });
+    });
+  }
+
   /** The text of a file sent whole, as the model had it: its lines can be quoted, and its locators derived from them when they are all there. */
   addWhole(meta: DocumentMeta, block: string): void {
     const lines = this.sentOf(meta.id);
-    for (const line of block.split("\n")) {
+    const inner = block.split("\n").slice(1, -1);
+    // A workbook without "N|": every line between the frame lines, in order (decision 57).
+    if (this.placed(meta.id) && !inner.every((line) => LINE_PREFIX.test(line))) this.addPlaced(meta.id, inner.join("\n"), 1, meta.lines, false);
+    else for (const line of block.split("\n")) {
       const match = LINE_PREFIX.exec(line);
       if (match) lines.set(Number(match[1]), { text: match[2]!, redacted: false });
     }
@@ -146,7 +177,8 @@ export class SourceTracker {
         if (side) this.aggregates.push(side);
         continue;
       }
-      this.collect(id, result, redacted);
+      if (this.placed(id)) this.collectPlaced(id, call.name, result as Record<string, unknown>, redacted);
+      else this.collect(id, result, redacted);
     }
     // The documents the round read: their tables are derived meanwhile, for the chips of the answer.
     for (const { call } of round.answers) if (typeof call.args.document_id === "string" && this.metas.has(call.args.document_id)) void this.load(call.args.document_id);
@@ -158,12 +190,56 @@ export class SourceTracker {
     return lines;
   }
 
-  /** Every line of a result the model was sent: "N| text" in its strings, and `{ line, text }` matches with their lines before and after. */
-  private collect(id: string, value: unknown, redacted: boolean): void {
+  /**
+   * The lines of a result of a workbook shown without "N|" (u2): a read's text and each passage's at
+   * the lines their `lines` give, an overview's first lines from line 1 and its last lines up to its
+   * `lines`, each only when it shows exactly that many lines; `{ line, text }` matches as before. A
+   * text still numbered (a round stored as it was) is read by its numbers.
+   */
+  private collectPlaced(id: string, tool: string, result: Record<string, unknown>, redacted: boolean): void {
+    const numbered = (text: string) => text.split("\n").every((line) => LINE_PREFIX.test(line));
+    const range = (value: unknown): [number, number] | undefined => {
+      const match = typeof value === "string" ? /^(\d+)-(\d+)$/.exec(value) : null;
+      return match && Number(match[2]) >= Number(match[1]) ? [Number(match[1]), Number(match[2])] : undefined;
+    };
+    const ranged = (lines: unknown, text: unknown) => {
+      if (typeof text !== "string" || text === "") return;
+      if (numbered(text)) return this.collect(id, text, redacted);
+      const shown = range(lines);
+      if (shown) this.addPlaced(id, text, shown[0], shown[1] - shown[0] + 1, redacted);
+    };
+    if (tool === TOOL_NAMES.read) ranged(result.lines, result.text);
+    else if (tool === TOOL_NAMES.search && Array.isArray(result.passages)) {
+      for (const passage of result.passages as Array<Record<string, unknown> | null>) if (passage && typeof passage === "object") ranged(passage.lines, passage.text);
+    } else if (tool === TOOL_NAMES.overview && typeof result.lines === "number" && Number.isInteger(result.lines)) {
+      // The overview shows its first 30 lines, or 10, and its last 20, or 5, when it has more than 30.
+      const total = result.lines;
+      const { first_lines: first, last_lines: last } = result;
+      if (typeof first === "string" && first !== "") {
+        if (numbered(first)) this.collect(id, first, redacted);
+        else {
+          const count = first.split("\n").length;
+          if (count === Math.min(30, total) || count === Math.min(10, total)) this.addPlaced(id, first, 1, count, redacted);
+        }
+      }
+      if (typeof last === "string" && last !== "" && total > 30) {
+        if (numbered(last)) this.collect(id, last, redacted);
+        else {
+          const count = last.split("\n").length;
+          if (count === 20 || count === 5) this.addPlaced(id, last, total - count + 1, count, redacted);
+        }
+      }
+    }
+    // Matches with their lines, which never had "N|"; no text is read by its numbers here.
+    this.collect(id, { ...result, text: undefined, passages: undefined, first_lines: undefined, last_lines: undefined }, redacted, false);
+  }
+
+  /** Every line of a result the model was sent: "N| text" in its strings (unless `numbers` is false), and `{ line, text }` matches with their lines before and after. */
+  private collect(id: string, value: unknown, redacted: boolean, numbers = true): void {
     const lines = this.sentOf(id);
     const walk = (item: unknown): void => {
       if (typeof item === "string") {
-        if (!item.includes("| ")) return;
+        if (!numbers || !item.includes("| ")) return;
         for (const line of item.split("\n")) {
           const match = LINE_PREFIX.exec(line);
           if (match && !lines.has(Number(match[1]))) lines.set(Number(match[1]), { text: match[2]!, redacted });
@@ -420,9 +496,15 @@ export class SourceTracker {
     if (!lines || to - from > 50) return undefined;
     const parts: string[] = [];
     let redacted = false;
+    const rows = this.tables.get(documentId)?.basis === "text" ? this.tables.get(documentId)!.rowOfLine : undefined;
     for (let line = from; line <= to; line++) {
       const found = lines.get(line);
       if (!found) return undefined;
+      // A line known by its place that says it is another row than the stored line there: none (fail closed).
+      if (found.placed && rows) {
+        const written = rowNumberOf(found.text);
+        if (written !== undefined && rows.get(line)?.row !== written) return undefined;
+      }
       redacted ||= found.redacted;
       // The first line without the library's "Row R: ": the quote stays a piece of what was sent.
       const text = (line === from ? found.text.replace(ROW_PREFIX, "") : found.text).trim();

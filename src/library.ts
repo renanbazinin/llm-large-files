@@ -1225,6 +1225,8 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
       // `aggregate_table` only when one may hold a table.
       tables: documents.some((meta) => TABLE_FORMATS.has(meta.format)),
+      // read_document's sheet and rows only when one is a workbook (u2, since 0.99.16).
+      workbooks: documents.some((meta) => meta.format === "xlsx"),
       dateOrder,
       ...rest,
       // The question's prompt units, from the internal option (src/units.ts, since 0.99.16).

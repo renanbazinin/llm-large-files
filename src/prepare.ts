@@ -11,8 +11,8 @@ import {
   CARD_LINES,
   documentToolsInstruction,
   inlineSize,
+  inlineText,
   isToolable,
-  numberedText,
   planDocuments,
   REQUEST_BYTES_MARGIN,
   renderCard,
@@ -96,7 +96,8 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
     try {
       if (whole) {
         const text = await document.readText();
-        const numbered = shape.numbered ? numberedText(text) : undefined;
+        // Numbered, or for a workbook with u2 on, its rows without "N|" (decision 57).
+        const numbered = shape.numbered ? inlineText(document.meta, text, shape.units) : undefined;
         // A table the tools count has its document_id in its frame: the tools take it.
         const toolable = shape.tables && isToolable(document.meta.format, text);
         rendered = {

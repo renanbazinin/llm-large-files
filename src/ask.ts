@@ -58,6 +58,7 @@ import {
 } from "./tools.js";
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, PageImageOptions, PreparedContext, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
 import { unitsOf, withUnits, type Units } from "./units.js";
+import { needsStandIn, showsRows } from "./workbook-view.js";
 import { wholeReadCost } from "./whole-cost.js";
 
 /** Sent (invisibly to the user) when the model must stop using tools and answer. */
@@ -609,7 +610,9 @@ function checkNativeDocuments(given: unknown): void {
  * lines or pages it showed, a search's query and total, the largest groups of a count, and a note
  * that it was dropped. Errors and small results stay as they are. Copies: the turns given are not
  * changed. For rounds stored by `storeRounds: "full"`, or by an earlier version. New in 0.10.2. A
- * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9).
+ * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9). Since 0.99.16 a
+ * result of a workbook that holds numbered lines ("12| …") where a later question could not show
+ * them without the numbers is replaced by its stand-in, however small (decision 62).
  */
 export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
   for (const turn of turns) checkToolTurnVersion(turn);
@@ -617,7 +620,9 @@ export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
     ...turn,
     calls: turn.calls.map((call) => {
       const { result, ...rest } = call;
-      return { ...rest, result: stubResult(rest, result) ?? result };
+      // A result of a workbook with numbered lines in a shape a later question cannot show without
+      // them: its stand-in, however small (OLD-ROUNDS, decision 62; since 0.99.16).
+      return { ...rest, result: stubResult(rest, result, needsStandIn(result, rest)) ?? result };
     }),
   }));
 }
@@ -647,6 +652,9 @@ const sentAsFile = (meta: DocumentMeta): Evidence => ({
   document: meta.name,
   ...(typeof meta.pages === "number" && Number.isFinite(meta.pages) && meta.pages >= 1 ? { pages: [[1, Math.trunc(meta.pages)]] } : {}),
 });
+
+/** The tools whose results show a workbook's lines without "N|" with u2 on (decision 61). */
+const ROWS_TOOLS = new Set<string>([TOOL_NAMES.read, TOOL_NAMES.search, TOOL_NAMES.overview]);
 
 /**
  * The evidence of a document sent whole (since 0.10.0): every line of it was shown. It comes from
@@ -1413,7 +1421,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const sentById = new Set(sentFiles.map((sent) => sent.meta.id));
   const evidence: Evidence[] = [...new Set(documentIds)].flatMap((id) => {
     const meta = inlineById.get(id);
-    return meta ? [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
+    // A workbook sent whole by this package's prepare with u2 on: its rows without "N|" (decision 61).
+    return meta ? [{ ...sentWhole(meta), ...(numbered && showsRows(meta, units) ? { presentation: "rows" as const } : {}) }, ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
   });
   // With `citationMarkers` "remove" or "token" (`showCitations: false`), what is shown is the text
   // without its citations: `text` is what the model wrote, which the citations are read from, and
@@ -2114,6 +2123,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const gone = new Set<string>();
     /** The file name of a document of the question, as the plan has it. */
     const metaOf = (id: unknown): DocumentMeta | undefined => (typeof id === "string" ? [...searchable, ...toolable, ...viewable].find((meta) => meta.id === id) : undefined);
+    const showsRowsOf = (meta: DocumentMeta | undefined) => meta !== undefined && showsRows(meta, units);
     const nameOf = (id: string): string | undefined => metaOf(id)?.name;
     // The requests that use the tools are the chat's own, or an explorer model's: the same
     // conversation, and a line that says what its part is.
@@ -2828,6 +2838,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
             if (typeof lines === "number" && Number.isFinite(lines) && lines >= 1) shown = { ...shown, lines: [[1, Math.trunc(lines)]] };
             if (!judged) tracker?.noteWholeRead(shown.documentId, readLinesOf(raw.result));
           }
+          // A workbook's read, search or overview, shown without "N|" (u2): an L-number the model writes is then read by decision 61.
+          if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shown = { ...shown, presentation: "rows" };
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
           const sent = { ...output.result, tool_turns_left: turnsLeft };
           answers.push({ call, result: sent, files: output.files });
