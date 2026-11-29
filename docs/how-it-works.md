@@ -445,7 +445,9 @@ New in 0.10.0. `askWithFiles` asks `prepare` for two things that 0.9 did not do,
 `files.prepare()` does only when asked (`PrepareOptions.numberInline`, `inlineTables`):
 
 - **Numbered lines** (always in `askWithFiles` since 0.99.9; `numberInline: true` in `prepare`).
-  Every line of a file sent whole carries its number, `12| `, as the tools show lines. The model can then cite it, "(report.docx L12)", and
+  Every line of a file sent whole carries its number, `12| `, as the tools show lines, but a
+  workbook's: since 0.99.16 its rows go as Excel's, `Row 8: | … |`, and the model cites the row it
+  sees, "(sales.xlsx, Sales, Row 8)". The model can then cite a line, "(report.docx L12)", and
   `result.citations` checks the citation against the file's lines. The plan counts each such file
   at its numbered size, about 1.2 tokens a digit of the numbers and 1.5 a line more: 8% to 16% more
   tokens (15.5% for a CSV of 3,000 short rows, 9.4% for a service log, 8.4% for Hebrew prose). It
@@ -454,6 +456,8 @@ New in 0.10.0. `askWithFiles` asks `prepare` for two things that 0.9 did not do,
   searched, no tool guide asks for citations, so the system text gets one fixed line:
   `Cite line numbers like (report.docx L12).` Its file name is an example, the same in every
   question, so the line does not change the start of the requests from one question to the next.
+  Since 0.99.16 the line follows the files: `Cite the Row number shown, like (sales.xlsx, Sales,
+  Row 8).` when they are all workbooks, and one sentence with both forms when some are.
 - **Tables that the tools still count** (always in `askWithFiles` since 0.99.9;
   `inlineTables: "tools"` in `prepare`). A file sent whole
   whose rows `aggregate_table` reads gets the tools: a CSV or an XLSX workbook always, and a DOCX,
