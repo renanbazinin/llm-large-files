@@ -77,7 +77,8 @@ const sticky = (pattern: RegExp, text: string, at: number): boolean => {
   return pattern.test(text);
 };
 
-type Item = { from: number; to: number; letter: boolean };
+/** A line or range of a run, and where it is written (with the separator before it, for a later number of a list). */
+type Item = { from: number; to: number; letter: boolean; start: number; end: number };
 type Run = { start: number; end: number; items: Item[]; prefix: string; word: string | undefined };
 
 /** The runs of line citations in `text`: a first line and the later numbers of its list. */
@@ -89,7 +90,7 @@ function runsIn(text: string): Run[] {
     const first = numberOf(word === undefined ? match[1]! : match[5]!);
     const secondText = word === undefined ? match[2] : match[6];
     const second = secondText === undefined ? first : numberOf(secondText);
-    const items: Item[] = [{ from: Math.min(first, second), to: Math.max(first, second), letter: word === undefined }];
+    const items: Item[] = [{ from: Math.min(first, second), to: Math.max(first, second), letter: word === undefined, start: match.index, end: match.index + match[0].length }];
     let end = match.index + match[0].length;
     for (;;) {
       NEXT.lastIndex = end;
@@ -101,7 +102,7 @@ function runsIn(text: string): Run[] {
       if (!letter && (sticky(TIME, text, at) || (word === undefined && !sticky(LIST_END, text, at)))) break;
       const a = numberOf(next[2]!);
       const b = next[3] === undefined ? a : numberOf(next[3]);
-      items.push({ from: Math.min(a, b), to: Math.max(a, b), letter });
+      items.push({ from: Math.min(a, b), to: Math.max(a, b), letter, start: next.index, end: at });
       end = next.index + next[0].length;
     }
     runs.push({ start: match.index, end, items, prefix: match[3] ?? "", word });
@@ -256,12 +257,18 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     return hebrew && scope.sheetRows === true && !(run.items.length === 1 && verdictOf(run.items[0]!) === "kept" && wholeParts(run.items[0]!) !== undefined);
   };
   /**
-   * The bracket opened at `openAt`, from the run `first` on, when the hider reads it as a citation
-   * group and a citation in it is taken out: its runs and where it closes. Undefined for a bracket
-   * not closed on its line, with a bracket inside it, with line words that stay, or with no
-   * citation taken out (R2-wholeread-1).
+   * A citation of a group as the hider reads it: a line of a run, a line the hider reads and the
+   * runs do not (a bare number after "and": "(L120 and 250)"), or a citation that names no line
+   * and stays as written ("Row 5"), in `text` (review round 3 of 0.99.16, R3-wholeread-1, R3-wholeread-2).
    */
-  const groupAt = (first: number, openAt: number, lineStart: number): { runs: Run[]; close: number } | undefined => {
+  type Entry = { start: number; end: number; item: Item; text?: undefined } | { start: number; end: number; item?: undefined; text: string };
+  /**
+   * The bracket opened at `openAt`, from the run `first` on, when the hider reads it as a citation
+   * group and a citation in it is taken out: its runs, its citations in order and where it closes.
+   * Undefined for a bracket not closed on its line, with a bracket inside it, with line words that
+   * stay, or with no citation taken out (R2-wholeread-1).
+   */
+  const groupAt = (first: number, openAt: number, lineStart: number): { runs: Run[]; entries: Entry[]; close: number } | undefined => {
     const lineEnd = text.indexOf("\n", openAt);
     const limit = Math.min(lineEnd === -1 ? text.length : lineEnd, openAt + 2_000);
     const closeAfter = text.slice(openAt + 1, limit).search(/[()[\]]/u);
@@ -273,8 +280,37 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
       if (runs[index]!.end > close || wordStays(runs[index]!, lineStart)) return undefined;
       inGroup.push(runs[index]!);
     }
-    if (!inGroup.some((one) => one.items.some((item) => verdictOf(item) !== "kept"))) return undefined;
-    return CitationHider.readsAsCitationGroup(text.slice(openAt + 1, close)) ? { runs: inGroup, close } : undefined;
+    const read = CitationHider.citationGroupItems(text.slice(openAt + 1, close));
+    if (!read) return undefined;
+    const runItems = inGroup.flatMap((one) => one.items);
+    const used = new Set<Item>();
+    const entries: Entry[] = [];
+    /** Whether the list read last is of lines, so that a bare number after it is a line too. */
+    let lines = false;
+    for (const one of read) {
+      const start = openAt + 1 + one.start;
+      const end = openAt + 1 + one.end;
+      const mine = runItems.find((item) => item.start < end && start < item.end);
+      if (mine) {
+        // Read otherwise by the two ("L100", a direction mark, "–200"): the bracket is read run by run.
+        if (mine.from !== one.from || mine.to !== one.to) return undefined;
+        if (!used.has(mine)) entries.push({ start: mine.start, end: mine.end, item: mine });
+        used.add(mine);
+        if (!one.listed) lines = true;
+        continue;
+      }
+      if (!one.listed) lines = one.form === "line";
+      if (lines) entries.push({ start, end, item: { from: one.from, to: one.to, letter: false, start, end } });
+      else {
+        // A row stays: as written, or a number of a row's list with its word ("Rows 5, 6" → "Row 6").
+        const range = one.from === one.to ? `${one.from}` : `${one.from}–${one.to}`;
+        entries.push({ start, end, text: one.listed ? `Row ${range}` : text.slice(start, end) });
+      }
+    }
+    for (const item of runItems) if (!used.has(item)) entries.push({ start: item.start, end: item.end, item });
+    entries.sort((left, right) => left.start - right.start);
+    if (!entries.some((entry) => entry.item !== undefined && verdictOf(entry.item) !== "kept")) return undefined;
+    return { runs: inGroup, entries, close };
   };
 
   for (const [runIndex, run] of runs.entries()) {
@@ -301,33 +337,40 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     if (!label && !enclosed && brackets.depth === 1 && openAt >= cursor && !(runIndex > 0 && runs[runIndex - 1]!.start > openAt)) {
       const group = groupAt(runIndex, openAt, brackets.lineStart);
       if (group) {
-        const kept: Item[] = [];
-        for (const one of group.runs) {
-          for (const item of one.items) {
-            const verdict = verdictOf(item);
-            if (verdict === "kept") {
-              checked.kept++;
-              kept.push(item);
-            } else checked.dropped[verdict]++;
+        const keptEntries: Entry[] = [];
+        for (const entry of group.entries) {
+          if (entry.item === undefined) {
+            keptEntries.push(entry);
+            continue;
           }
+          const verdict = verdictOf(entry.item);
+          if (verdict === "kept") {
+            checked.kept++;
+            keptEntries.push(entry);
+          } else checked.dropped[verdict]++;
         }
+        const kept = keptEntries.flatMap((entry) => (entry.item === undefined ? [] : [entry.item]));
         const nextAfter = runs[runIndex + group.runs.length]?.start;
-        if (kept.length === 0) {
+        if (keptEntries.length === 0) {
           // A Hebrew prefix letter on the bracket goes with it ("ו(L250 או L260)").
           out.push(text.slice(cursor, openAt).replace(/(?<![\p{L}\p{N}_])[בלמוהכש]{1,2}-?$/u, ""));
           cursor = spaceAround(group.close + 1, nextAfter);
           continue;
         }
-        const self = kept.length === 1 ? wholeParts(kept[0]!) : undefined;
+        const self = keptEntries.length === 1 && kept.length === 1 ? wholeParts(kept[0]!) : undefined;
         checked.converted += self !== undefined ? 1 : kept.filter((item) => !item.letter).length;
         let list: string;
         if (self) {
-          const word = group.runs.find((one) => one.items.includes(kept[0]!))!.word;
+          const word = group.runs.find((one) => one.items.includes(kept[0]!))?.word;
           const language = word !== undefined && /\p{Script=Hebrew}/u.test(word) ? "he" : (textLanguage ??= languageOf(text));
           list = await scope.words(self[0], self[1], language);
-        } else list = kept.map((item) => (item.from === item.to ? `L${item.from}` : `L${item.from}–${item.to}`)).join(", ");
+        } else {
+          list = keptEntries
+            .map(({ item, text: written }) => (item === undefined ? written : item.from === item.to ? `L${item.from}` : `L${item.from}–${item.to}`))
+            .join(", ");
+        }
         // The words before the first citation ("(see ") and after the last (" etc.)") stay.
-        out.push(text.slice(cursor, group.runs[0]!.start), list, text.slice(group.runs.at(-1)!.end, group.close + 1));
+        out.push(text.slice(cursor, group.entries[0]!.start), list, text.slice(group.entries.at(-1)!.end, group.close + 1));
         cursor = group.close + 1;
         continue;
       }
