@@ -107,9 +107,10 @@ describe("redaction cannot be undone (CIT-2, CIT-8a)", () => {
     const guarded = await runQuestion({ hookFor: () => "maskIds", onPreview: HOOKS.maskIds });
     const plain = await unguarded.files.readLines!(unguarded.ids["roster.txt"]!, [33, 35], ACCESS);
     const masked = await guarded.files.readLines!(guarded.ids["roster.txt"]!, [33, 35], ACCESS);
-    // Without the document's ID: it is random, and its digits can read as a canary.
-    const shown = (result: unknown, id: string) => JSON.stringify(result).replaceAll(id, "");
-    expect(canariesIn(shown(plain, unguarded.ids["roster.txt"]!)).some((c) => /^7\d{8}$/.test(c))).toBe(true);
-    expect(canariesIn(shown(masked, guarded.ids["roster.txt"]!)).some((c) => /^7\d{8}$/.test(c))).toBe(false);
+    // A canary is a value the fixtures planted, as everywhere else in these tests: the result also
+    // holds a random document ID and version token, whose digits can have a canary's shape.
+    const ids = (result: unknown, run: Run) => canariesIn(JSON.stringify(result)).filter((c) => run.registry.get(c)?.kind === "pii");
+    expect(ids(plain, unguarded)).toHaveLength(3);
+    expect(ids(masked, guarded)).toEqual([]);
   });
 });
