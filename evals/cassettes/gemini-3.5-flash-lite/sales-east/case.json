@@ -25,6 +25,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32133",
+     "status": "pass"
+    },
+    {
+     "fact": "number 22",
+     "status": "pass"
+    },
+    {
+     "fact": "names only rows 53, 106, 159 … 1166 (22 rows) of sales-1",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 4,
    "inputTokens": 136947,
    "cachedInputTokens": 96063,
@@ -301,7 +336,490 @@
      "toolCalls": 0
     }
    ],
-   "answer": "For the East region:\n- **Total Revenue:** 32,133\n- **Number of East rows:** 22\n\n(sales-2026.xlsx L55, L108, L161, L214, L267, L320, L373, L426, L479, L532, L585, L638, L691, L744, L797, L850, L903, L956, L1009, L1062, L1115, L1168)"
+   "answer": "For the East region:\n- **Total Revenue:** 32,133\n- **Number of East rows:** 22\n\n",
+   "modelText": "For the East region:\n- **Total Revenue:** 32,133\n- **Number of East rows:** 22\n\n(sales-2026.xlsx L55, L108, L161, L214, L267, L320, L373, L426, L479, L532, L585, L638, L691, L744, L797, L850, L903, L956, L1009, L1062, L1115, L1168)",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "group_by": [
+       "Region"
+      ],
+      "document_id": "sales-1",
+      "filters": [
+       {
+        "op": "=",
+        "value": "East",
+        "column": "Region"
+       }
+      ],
+      "metrics": [
+       "sum:Revenue",
+       "count"
+      ]
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "document_id": "sales-1",
+      "query": "East"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "East",
+      "document_id": "sales-1",
+      "mode": "exact",
+      "to_line": 1202,
+      "from_line": 1110
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 78,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:55-55",
+      "sales-1:108-108",
+      "sales-1:161-161",
+      "sales-1:214-214",
+      "sales-1:267-267",
+      "sales-1:320-320",
+      "sales-1:373-373",
+      "sales-1:426-426",
+      "sales-1:479-479",
+      "sales-1:532-532",
+      "sales-1:585-585",
+      "sales-1:638-638",
+      "sales-1:691-691",
+      "sales-1:744-744",
+      "sales-1:797-797",
+      "sales-1:850-850",
+      "sales-1:903-903",
+      "sales-1:956-956",
+      "sales-1:1009-1009",
+      "sales-1:1062-1062",
+      "sales-1:1115-1115",
+      "sales-1:1168-1168"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-1:55-55",
+     "documentId": "sales-1",
+     "from": 55,
+     "to": 55,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 53
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:108-108",
+     "documentId": "sales-1",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 106
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:161-161",
+     "documentId": "sales-1",
+     "from": 161,
+     "to": 161,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 159
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:214-214",
+     "documentId": "sales-1",
+     "from": 214,
+     "to": 214,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 212
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:267-267",
+     "documentId": "sales-1",
+     "from": 267,
+     "to": 267,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 265
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:320-320",
+     "documentId": "sales-1",
+     "from": 320,
+     "to": 320,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 318
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:373-373",
+     "documentId": "sales-1",
+     "from": 373,
+     "to": 373,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 371
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:426-426",
+     "documentId": "sales-1",
+     "from": 426,
+     "to": 426,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 424
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:479-479",
+     "documentId": "sales-1",
+     "from": 479,
+     "to": 479,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 477
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:532-532",
+     "documentId": "sales-1",
+     "from": 532,
+     "to": 532,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 530
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:585-585",
+     "documentId": "sales-1",
+     "from": 585,
+     "to": 585,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 583
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:638-638",
+     "documentId": "sales-1",
+     "from": 638,
+     "to": 638,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 636
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:691-691",
+     "documentId": "sales-1",
+     "from": 691,
+     "to": 691,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 689
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:744-744",
+     "documentId": "sales-1",
+     "from": 744,
+     "to": 744,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 742
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:797-797",
+     "documentId": "sales-1",
+     "from": 797,
+     "to": 797,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 795
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:850-850",
+     "documentId": "sales-1",
+     "from": 850,
+     "to": 850,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 848
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:903-903",
+     "documentId": "sales-1",
+     "from": 903,
+     "to": 903,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 901
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:956-956",
+     "documentId": "sales-1",
+     "from": 956,
+     "to": 956,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 954
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:1009-1009",
+     "documentId": "sales-1",
+     "from": 1009,
+     "to": 1009,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 1007
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:1062-1062",
+     "documentId": "sales-1",
+     "from": 1062,
+     "to": 1062,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 1060
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:1115-1115",
+     "documentId": "sales-1",
+     "from": 1115,
+     "to": 1115,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 1113
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "sales-1:1168-1168",
+     "documentId": "sales-1",
+     "from": 1168,
+     "to": 1168,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 1166
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 150,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

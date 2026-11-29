@@ -20,6 +20,37 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 2.35",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7522,
    "cachedInputTokens": 0,
@@ -67,7 +98,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת (מדיניות משאבי אנוש 2026.docx L47)."
+   "answer": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, החזר הוצאות נסיעה ברכב פרטי הוא **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת (מדיניות משאבי אנוש 2026.docx L47).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 111,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:47-47"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:47-47",
+     "documentId": "policy-1",
+     "from": 47,
+     "to": 47,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "6.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

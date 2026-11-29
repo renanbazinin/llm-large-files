@@ -22,6 +22,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 09:31",
+     "status": "pass"
+    },
+    {
+     "fact": "says 09:34",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 4,
+     "withChip": 2
+    }
+   },
    "requests": 3,
    "inputTokens": 13409,
    "cachedInputTokens": 3516,
@@ -119,7 +149,121 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the log entries from `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z`\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable` (Line 21880)\n\n* **Failover Completed:** `2026-11-12T09:34:52.000Z`\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary` (Line 22768)\n\nThe failover took **3 minutes and 42 seconds** to complete."
+   "answer": "Based on the log entries from `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z`\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable`\n\n* **Failover Completed:** `2026-11-12T09:34:52.000Z`\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary`\n\nThe failover took **3 minutes and 42 seconds** to complete.",
+   "modelText": "Based on the log entries from `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z`\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable` (Line 21880)\n\n* **Failover Completed:** `2026-11-12T09:34:52.000Z`\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary` (Line 22768)\n\nThe failover took **3 minutes and 42 seconds** to complete.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "failover",
+      "document_id": "log-1",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 21885,
+      "document_id": "log-1",
+      "start_line": 21875
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 22775,
+      "start_line": 22765,
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 206,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:21880-21880"
+     ]
+    },
+    {
+     "at": 358,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22768-22768"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:21880-21880",
+     "documentId": "log-1",
+     "from": 21880,
+     "to": 21880,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 21880,
+       "time": "2026-11-12T09:31:10.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22768-22768",
+     "documentId": "log-1",
+     "from": 22768,
+     "to": 22768,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22768,
+       "time": "2026-11-12T09:34:52.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 11,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -135,6 +279,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says warm-up",
+     "status": "pass"
+    },
+    {
+     "fact": "number 41",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 4,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 4,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 13755,
    "cachedInputTokens": 7546,
@@ -227,7 +401,168 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Right after the failover completed at `09:34:52.000Z`, the following events occurred:\n\n1. **Cache warm-up finished:**\n   * At `09:34:52.250Z`, the cache warm-up completed:  \n     `INFO [cache] cache warm-up finished in 41s after the failover` (Line 22769).\n\n2. **Normal payment request handling resumed:**\n   * Payment requests began processing on the workers starting at `09:34:52.500Z` (e.g., `worker-2` handled `req=a245e152 GET /api/v2/payments/2770 took 90ms`, Line 22770).\n\n3. **Subsequent warnings/errors shortly thereafter:**\n   * At `09:34:54.000Z` and `09:34:57.250Z`, workers logged slow queries on the `orders` table (`took 1312ms` and `took 1793ms`, Lines 22776, 22789).\n   * At `09:34:58.750Z`, an upstream error was logged:  \n     `ERROR [worker-3] upstream 502 from inventory-service req=15b0c39b` (Line 22795)."
+   "answer": "Right after the failover completed at `09:34:52.000Z`, the following events occurred:\n\n1. **Cache warm-up finished:**\n   * At `09:34:52.250Z`, the cache warm-up completed:  \n     `INFO [cache] cache warm-up finished in 41s after the failover`.\n\n2. **Normal payment request handling resumed:**\n   * Payment requests began processing on the workers starting at `09:34:52.500Z` (e.g., `worker-2` handled `req=a245e152 GET /api/v2/payments/2770 took 90ms`).\n\n3. **Subsequent warnings/errors shortly thereafter:**\n   * At `09:34:54.000Z` and `09:34:57.250Z`, workers logged slow queries on the `orders` table (`took 1312ms` and `took 1793ms`).\n   * At `09:34:58.750Z`, an upstream error was logged:  \n     `ERROR [worker-3] upstream 502 from inventory-service req=15b0c39b`.",
+   "modelText": "Right after the failover completed at `09:34:52.000Z`, the following events occurred:\n\n1. **Cache warm-up finished:**\n   * At `09:34:52.250Z`, the cache warm-up completed:  \n     `INFO [cache] cache warm-up finished in 41s after the failover` (Line 22769).\n\n2. **Normal payment request handling resumed:**\n   * Payment requests began processing on the workers starting at `09:34:52.500Z` (e.g., `worker-2` handled `req=a245e152 GET /api/v2/payments/2770 took 90ms`, Line 22770).\n\n3. **Subsequent warnings/errors shortly thereafter:**\n   * At `09:34:54.000Z` and `09:34:57.250Z`, workers logged slow queries on the `orders` table (`took 1312ms` and `took 1793ms`, Lines 22776, 22789).\n   * At `09:34:58.750Z`, an upstream error was logged:  \n     `ERROR [worker-3] upstream 502 from inventory-service req=15b0c39b` (Line 22795).",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 22768,
+      "document_id": "log-1",
+      "end_line": 22800
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 242,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22769-22769"
+     ]
+    },
+    {
+     "at": 451,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22770-22770"
+     ]
+    },
+    {
+     "at": 636,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22776-22776",
+      "log-1:22789-22789"
+     ]
+    },
+    {
+     "at": 768,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22795-22795"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:22769-22769",
+     "documentId": "log-1",
+     "from": 22769,
+     "to": 22769,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22769,
+       "time": "2026-11-12T09:34:52.250Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22770-22770",
+     "documentId": "log-1",
+     "from": 22770,
+     "to": 22770,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22770,
+       "time": "2026-11-12T09:34:52.500Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22776-22776",
+     "documentId": "log-1",
+     "from": 22776,
+     "to": 22776,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22776,
+       "time": "2026-11-12T09:34:54.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22789-22789",
+     "documentId": "log-1",
+     "from": 22789,
+     "to": 22789,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22789,
+       "time": "2026-11-12T09:34:57.250Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22795-22795",
+     "documentId": "log-1",
+     "from": 22795,
+     "to": 22795,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22795,
+       "time": "2026-11-12T09:34:58.750Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 20,
+     "times": 10
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

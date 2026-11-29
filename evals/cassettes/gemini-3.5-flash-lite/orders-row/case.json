@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says pending",
+     "status": "pass"
+    },
+    {
+     "fact": "number 93.7",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 140736,
    "cachedInputTokens": 67527,
@@ -89,7 +119,78 @@
      "toolCalls": 0
     }
    ],
-   "answer": "For order 41877 (found on line 1880 of orders.csv):\n\n* **Status:** pending\n* **Amount:** 93.70"
+   "answer": "For order 41877:\n\n* **Status:** pending\n* **Amount:** 93.70",
+   "modelText": "For order 41877 (found on line 1880 of orders.csv):\n\n* **Status:** pending\n* **Amount:** 93.70",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "orders-1",
+      "query": "41877",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 15,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "orders-1:1880-1880"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "orders-1:1880-1880",
+     "documentId": "orders-1",
+     "from": 1880,
+     "to": 1880,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1880
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

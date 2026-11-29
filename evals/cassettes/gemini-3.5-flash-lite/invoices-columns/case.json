@@ -37,6 +37,52 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says מספר",
+     "status": "pass"
+    },
+    {
+     "fact": "says לקוח",
+     "status": "pass"
+    },
+    {
+     "fact": "says סכום",
+     "status": "pass"
+    },
+    {
+     "fact": "says סטטוס",
+     "status": "pass"
+    },
+    {
+     "fact": "says תאריך",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 5,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 245110,
    "cachedInputTokens": 118726,
@@ -96,7 +142,52 @@
      "toolCalls": 0
     }
    ],
-   "answer": "העמודות בקובץ החשבוניות (`חשבוניות.csv`) הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)"
+   "answer": "העמודות בקובץ החשבוניות (`חשבוניות.csv`) הן:\n\n1. **מספר** (מספר החשבונית)\n2. **לקוח** (שם הלקוח)\n3. **סכום** (סכום החשבונית)\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח, בוטל, באיחור, שולם)\n5. **תאריך** (תאריך החשבונית)",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 2,
+      "start_line": 1,
+      "document_id": "invoices-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 15,
+     "times": 21
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

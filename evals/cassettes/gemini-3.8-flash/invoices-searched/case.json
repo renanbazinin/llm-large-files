@@ -25,6 +25,40 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 750",
+     "status": "pass"
+    },
+    {
+     "fact": "number 18714659.5 ±1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 8252,
    "cachedInputTokens": 1961,
@@ -84,7 +118,61 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי קובץ החשבוניות:\n\n* **מספר החשבוניות בסטטוס 'באיחור':** 750 חשבוניות.\n* **הסכום הכולל שלהן:** 18,714,659.5 ₪ (או יחידות מטבע)."
+   "answer": "על פי קובץ החשבוניות:\n\n* **מספר החשבוניות בסטטוס 'באיחור':** 750 חשבוניות.\n* **הסכום הכולל שלהן:** 18,714,659.5 ₪ (או יחידות מטבע).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "column": "סטטוס",
+        "value": "באיחור",
+        "op": "="
+       }
+      ],
+      "document_id": "invoices-1",
+      "metrics": [
+       "count",
+       "sum:סכום"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 5,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

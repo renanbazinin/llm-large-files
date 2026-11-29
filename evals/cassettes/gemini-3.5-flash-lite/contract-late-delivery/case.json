@@ -24,6 +24,40 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 5%",
+     "status": "pass"
+    },
+    {
+     "fact": "number 63",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 8602,
    "cachedInputTokens": 0,
@@ -71,7 +105,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הקנס על איחור באספקה של חלקי חילוף הוא 5% מערך ההזמנה לכל שבוע איחור, והוא מופיע בסעיף 63 (חוזה שירותי תחזוקה.docx L65)."
+   "answer": "הקנס על איחור באספקה של חלקי חילוף הוא 5% מערך ההזמנה לכל שבוע איחור, והוא מופיע בסעיף 63.",
+   "modelText": "הקנס על איחור באספקה של חלקי חילוף הוא 5% מערך ההזמנה לכל שבוע איחור, והוא מופיע בסעיף 63 (חוזה שירותי תחזוקה.docx L65).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 89,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:65-65"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "contract-1:65-65",
+     "documentId": "contract-1",
+     "from": 65,
+     "to": 65,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "63"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 28,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

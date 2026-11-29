@@ -26,6 +26,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 751250.75",
+     "status": "pass"
+    },
+    {
+     "fact": "number 250000.25",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 101250.5",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 8692,
    "cachedInputTokens": 2014,
@@ -95,7 +130,97 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the work orders file (`הזמנות עבודה.xlsx`):\n\n* **Total amount of all work orders:** 751,250.75 (work-orders-1)\n* **Amount of order 1004:** 250,000.25 (work-orders-1 L8)"
+   "answer": "Based on the work orders file (`הזמנות עבודה.xlsx`):\n\n* **Total amount of all work orders:** 751,250.75\n* **Amount of order 1004:** 250,000.25",
+   "modelText": "Based on the work orders file (`הזמנות עבודה.xlsx`):\n\n* **Total amount of all work orders:** 751,250.75 (work-orders-1)\n* **Amount of order 1004:** 250,000.25 (work-orders-1 L8)",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:סכום"
+      ],
+      "document_id": "work-orders-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:סכום"
+      ],
+      "filters": [
+       {
+        "value": "1004",
+        "op": "=",
+        "column": "מס' הזמנה"
+       }
+      ],
+      "document_id": "work-orders-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 142,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "work-orders-1:8-8"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "work-orders-1:8-8",
+     "documentId": "work-orders-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "הזמנות"
+      }
+     ],
+     "seen": "shown",
+     "reason": "computed_over_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 20,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

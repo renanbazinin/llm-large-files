@@ -29,6 +29,45 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 7300",
+     "status": "pass"
+    },
+    {
+     "fact": "number 7 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 29200",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 8,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 7,
+     "ambiguous": 1,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 5999,
    "cachedInputTokens": 0,
@@ -177,7 +216,301 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון ההוצאות מופיעות **7 חשבוניות**, והסכום הכולל שלהן הוא **7,300** (הוצאות ינואר 2026.xlsx L4–L6, L8–L10, L12, L14).\n\nפירוט החשבוניות:\n* **1001** (Total Energies) – 350 (הוצאות ינואר 2026.xlsx L4)\n* **1002** (Totally Spies) – 1,200 (הוצאות ינואר 2026.xlsx L5)\n* **1003** (חברת חשמל) – 800 (הוצאות ינואר 2026.xlsx L6)\n* **1004** (סה״כ הובלות בע\"מ) – 400 (הוצאות ינואר 2026.xlsx L8)\n* **1005** (Grand Total Cleaning) – 250 (הוצאות ינואר 2026.xlsx L9)\n* **1006** (סך הכל ציוד) – 650 (הוצאות ינואר 2026.xlsx L10)\n* **1007** (Subtotal Software) – 3,650 (הוצאות ינואר 2026.xlsx L12)\n\n*(שורות הסיכום הביניים והכללי בגיליון אינן נספרות כחשבוניות נפרדות).*"
+   "answer": "בגיליון ההוצאות מופיעות **7 חשבוניות**, והסכום הכולל שלהן הוא **7,300**.\n\nפירוט החשבוניות:\n* **1001** (Total Energies) – 350\n* **1002** (Totally Spies) – 1,200\n* **1003** (חברת חשמל) – 800\n* **1004** (סה״כ הובלות בע\"מ) – 400\n* **1005** (Grand Total Cleaning) – 250\n* **1006** (סך הכל ציוד) – 650\n* **1007** (Subtotal Software) – 3,650\n\n*(שורות הסיכום הביניים והכללי בגיליון אינן נספרות כחשבוניות נפרדות).*",
+   "modelText": "בגיליון ההוצאות מופיעות **7 חשבוניות**, והסכום הכולל שלהן הוא **7,300** (הוצאות ינואר 2026.xlsx L4–L6, L8–L10, L12, L14).\n\nפירוט החשבוניות:\n* **1001** (Total Energies) – 350 (הוצאות ינואר 2026.xlsx L4)\n* **1002** (Totally Spies) – 1,200 (הוצאות ינואר 2026.xlsx L5)\n* **1003** (חברת חשמל) – 800 (הוצאות ינואר 2026.xlsx L6)\n* **1004** (סה״כ הובלות בע\"מ) – 400 (הוצאות ינואר 2026.xlsx L8)\n* **1005** (Grand Total Cleaning) – 250 (הוצאות ינואר 2026.xlsx L9)\n* **1006** (סך הכל ציוד) – 650 (הוצאות ינואר 2026.xlsx L10)\n* **1007** (Subtotal Software) – 3,650 (הוצאות ינואר 2026.xlsx L12)\n\n*(שורות הסיכום הביניים והכללי בגיליון אינן נספרות כחשבוניות נפרדות).*",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "count",
+       "sum:סכום"
+      ],
+      "filters": [
+       {
+        "column": "מס' חשבונית",
+        "op": "not_empty"
+       }
+      ],
+      "document_id": "expenses-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 71,
+     "status": "ambiguous",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:4-6",
+      "expenses-1:8-10",
+      "expenses-1:12-12",
+      "expenses-1:14-14"
+     ]
+    },
+    {
+     "at": 124,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:4-4"
+     ]
+    },
+    {
+     "at": 159,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:5-5"
+     ]
+    },
+    {
+     "at": 188,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:6-6"
+     ]
+    },
+    {
+     "at": 224,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:8-8"
+     ]
+    },
+    {
+     "at": 264,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:9-9"
+     ]
+    },
+    {
+     "at": 295,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:10-10"
+     ]
+    },
+    {
+     "at": 334,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:12-12"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "expenses-1:4-6",
+     "documentId": "expenses-1",
+     "from": 4,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 2,
+       "toRow": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_range"
+    },
+    {
+     "key": "expenses-1:8-10",
+     "documentId": "expenses-1",
+     "from": 8,
+     "to": 10,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 6,
+       "toRow": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_range"
+    },
+    {
+     "key": "expenses-1:12-12",
+     "documentId": "expenses-1",
+     "from": 12,
+     "to": 12,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "הוצאות"
+      }
+     ],
+     "seen": "shown",
+     "reason": "l_number_contradicts_claim"
+    },
+    {
+     "key": "expenses-1:14-14",
+     "documentId": "expenses-1",
+     "from": 14,
+     "to": 14,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 12
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:4-4",
+     "documentId": "expenses-1",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:5-5",
+     "documentId": "expenses-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 3
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:6-6",
+     "documentId": "expenses-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:8-8",
+     "documentId": "expenses-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 6
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:9-9",
+     "documentId": "expenses-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    },
+    {
+     "key": "expenses-1:10-10",
+     "documentId": "expenses-1",
+     "from": 10,
+     "to": 10,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 47,
+     "times": 24
+    },
+    "ambiguous": {
+     "count": 1
+    }
+   }
   }
  ],
  "passed": true

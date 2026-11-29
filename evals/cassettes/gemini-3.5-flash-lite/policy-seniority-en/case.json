@@ -21,6 +21,37 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 24",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 3,
    "inputTokens": 14322,
    "cachedInputTokens": 4038,
@@ -109,7 +140,85 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the 2026 Human Resources Policy (מדיניות משאבי אנוש 2026, L31), an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day)."
+   "answer": "According to the 2026 Human Resources Policy, an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day).",
+   "modelText": "According to the 2026 Human Resources Policy (מדיניות משאבי אנוש 2026, L31), an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "וותק",
+      "document_id": "policy-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 32,
+      "document_id": "policy-1",
+      "start_line": 25
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 44,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:31-31"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:31-31",
+     "documentId": "policy-1",
+     "from": 31,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 29,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

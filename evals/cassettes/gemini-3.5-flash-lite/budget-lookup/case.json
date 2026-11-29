@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 261",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 3,
    "inputTokens": 13017,
    "cachedInputTokens": 4037,
@@ -109,7 +139,105 @@
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של \"כספים - צפון\" ברבעון 1 הוא 261 אלפי ש\"ח (תקציב מחלקות 2026.xlsx L9)."
+   "answer": "התקציב של \"כספים - צפון\" ברבעון 1 הוא 261 אלפי ש\"ח.",
+   "modelText": "התקציב של \"כספים - צפון\" ברבעון 1 הוא 261 אלפי ש\"ח (תקציב מחלקות 2026.xlsx L9).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:רבעון 1"
+      ],
+      "document_id": "budget-1",
+      "filters": [
+       {
+        "op": "=",
+        "column": "מחלקה",
+        "value": "כספים - צפון"
+       }
+      ]
+     },
+     "outcome": "error",
+     "error": "No column \"רבעון 1\" in this table. Its columns are: \"מחלקה\", \"רבעון 1 / תקציב\", \"רבעון 1 / ביצוע\", \"רבעון 2 / תקציב\", \"רבעון 2 / ביצוע\", \"סה\\\"כ / ביצוע\"."
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:רבעון 1 / תקציב"
+      ],
+      "filters": [
+       {
+        "column": "מחלקה",
+        "value": "כספים - צפון",
+        "op": "="
+       }
+      ],
+      "document_id": "budget-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 50,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:9-9"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:9-9",
+     "documentId": "budget-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "תקציב"
+      }
+     ],
+     "seen": "shown",
+     "reason": "computed_over_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 26,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

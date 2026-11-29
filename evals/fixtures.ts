@@ -4,7 +4,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
-import { createLargeFiles, MemoryDocumentStore, type DocumentFormat, type LargeFiles } from "../src/index.js";
+import { createLargeFiles, MemoryDocumentStore, type DocumentFormat, type LargeFiles, type SourceLocator } from "../src/index.js";
+import { deriveLocatorTables, locatorOfLine, type LocatorTables } from "../src/locators.js";
+import { pageStartsOf } from "../src/source-tracker.js";
 
 /** The clock of the library and its store: no date of a run reaches a request. */
 export const CLOCK = () => new Date("2026-11-20T08:00:00.000Z");
@@ -283,6 +285,8 @@ function orders() {
   const refunded = { n: 0, sum: 0 };
   let pending = 0;
   let order41877 = { status: "", amount: 0 };
+  // Looked up by a keyword search on the file searched (0.99.16, D25: rows marked by the search).
+  let order40130 = { status: "", amount: 0 };
   for (let i = 0; i < 3000; i++) {
     const id = 40000 + i;
     const status = statuses[(i * 7) % statuses.length]!;
@@ -293,10 +297,11 @@ function orders() {
     }
     if (status === "pending") pending++;
     if (id === 41877) order41877 = { status, amount };
+    if (id === 40130) order40130 = { status, amount };
     lines.push(`${id},${REGIONS[i % 4]},${status},${amount.toFixed(2)}`);
   }
   refunded.sum = Math.round(refunded.sum * 100) / 100;
-  return { bytes: utf8(lines.join("\n")), facts: { refunded, pending, order41877 } };
+  return { bytes: utf8(lines.join("\n")), facts: { refunded, pending, order41877, order40130 } };
 }
 
 // The invoices of probe4, saved by Excel in windows-1255: 3,000 rows, a quarter of them late.
@@ -831,6 +836,8 @@ export type EvalLibrary = {
   linesWith(id: string, phrase: string): number[];
   /** The line of the budget's "which row" department in the text the model sees. */
   budgetRowLine: number;
+  /** Where a line of a document is, as a chip says it (0.99.16): what `mustCite` and the citation score compare sources with. */
+  locatorOf?(id: string, line: number): SourceLocator | undefined;
 };
 
 /**
@@ -846,14 +853,21 @@ export async function evalLibrary(): Promise<EvalLibrary> {
   const names: Record<string, string> = {};
   const formats: Record<string, DocumentFormat> = {};
   const texts = new Map<string, string[]>();
+  const tables = new Map<string, LocatorTables>();
   for (const fixture of fixtures) {
     const meta = await files.ingest({ name: fixture.name, bytes: fixture.bytes, id: fixture.id });
     names[meta.id] = meta.name;
     formats[meta.id] = meta.format;
-    texts.set(meta.id, (await store.get(meta.id))!.text.split("\n"));
+    const stored = (await store.get(meta.id))!;
+    texts.set(meta.id, stored.text.split("\n"));
+    tables.set(meta.id, deriveLocatorTables({ meta: stored.meta, text: stored.text, pageStarts: pageStartsOf(stored.text.split("\n")) }));
   }
   await files.delete("old-policy-1");
   const linesWith = (id: string, phrase: string) => (texts.get(id) ?? []).flatMap((line, index) => (line.includes(phrase) ? [index + 1] : []));
   const budgetRowLine = linesWith("budget-1", `Row ${facts.budget.whichRow.row}:`)[0] ?? 0;
-  return { files, facts, names, formats, linesWith, budgetRowLine };
+  const locatorOf = (id: string, line: number) => {
+    const table = tables.get(id);
+    return table ? locatorOfLine(table, line).locator : undefined;
+  };
+  return { files, facts, names, formats, linesWith, budgetRowLine, locatorOf };
 }

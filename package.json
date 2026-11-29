@@ -110,6 +110,7 @@
     "eval:record": "node evals/cli.mjs record",
     "eval:live": "node evals/cli.mjs live",
     "eval:recheck": "node evals/cli.mjs recheck",
+    "eval:size": "node evals/cli.mjs size",
     "perf": "npm run build && node scripts/perf.ts",
     "prepublishOnly": "npm run check"
   },

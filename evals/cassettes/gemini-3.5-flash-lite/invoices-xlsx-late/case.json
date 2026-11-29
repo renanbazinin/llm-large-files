@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 750",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 308386,
    "cachedInputTokens": 147399,
@@ -80,7 +110,60 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ישנן 750 חשבוניות בסטטוס 'באיחור' בגיליון."
+   "answer": "ישנן 750 חשבוניות בסטטוס 'באיחור' בגיליון.",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "value": "באיחור",
+        "column": "סטטוס",
+        "op": "="
+       }
+      ],
+      "document_id": "invoices-xlsx-1",
+      "metrics": [
+       "count"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 0,
+     "times": 0
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

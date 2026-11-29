@@ -17,6 +17,32 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 3,
    "inputTokens": 21395,
    "cachedInputTokens": 11832,
@@ -113,7 +139,64 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** PAY-5031 errors in `payments-service.log` (spanning line 17280 to line 25680), each reporting:\n`ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=<order_id>`"
+   "answer": "There are **37** PAY-5031 errors in `payments-service.log` (spanning line 17280 to line 25680), each reporting:\n`ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=<order_id>`",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "mode": "exact",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "ERROR.*PAY-5031",
+      "document_id": "log-1",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 2,
+     "numbers": 2,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 2,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "790a5eeb8a0cb99b",
+      "60cc277932ef550b"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 10,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -125,6 +208,32 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 17535,
    "cachedInputTokens": 9421,
@@ -184,7 +293,60 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** orders with the status `pending` in `orders.csv`."
+   "answer": "There are **500** orders with the status `pending` in `orders.csv`.",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "count"
+      ],
+      "document_id": "orders-1",
+      "filters": [
+       {
+        "op": "=",
+        "column": "Status",
+        "value": "pending"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 0,
+     "times": 0
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

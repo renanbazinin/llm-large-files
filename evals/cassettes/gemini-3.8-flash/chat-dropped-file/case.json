@@ -29,6 +29,45 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 18",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim /12 ימי/",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7546,
    "cachedInputTokens": 4069,
@@ -84,7 +123,91 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בשנה קלנדרית כבסיס (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה (מדיניות משאבי אנוש 2026.docx L25–31):\n* **שנים 1–4:** 18 ימים\n* **שנה 5:** 19 ימים\n* **שנים 6–7:** 21 ימים (כולל יום בחירה אחד)\n* **שנה 8 ומעלה:** 24 ימים (כולל יום בחירה אחד)"
+   "answer": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בשנה קלנדרית כבסיס.\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה:\n* **שנים 1–4:** 18 ימים\n* **שנה 5:** 19 ימים\n* **שנים 6–7:** 21 ימים (כולל יום בחירה אחד)\n* **שנה 8 ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בשנה קלנדרית כבסיס (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה (מדיניות משאבי אנוש 2026.docx L25–31):\n* **שנים 1–4:** 18 ימים\n* **שנה 5:** 19 ימים\n* **שנים 6–7:** 21 ימים (כולל יום בחירה אחד)\n* **שנה 8 ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 83,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:17-17"
+     ]
+    },
+    {
+     "at": 133,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:25-31"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:17-17",
+     "documentId": "policy-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:25-31",
+     "documentId": "policy-1",
+     "from": 25,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.5"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 36,
+     "times": 7
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -104,6 +227,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 6",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 1,
    "inputTokens": 7751,
    "cachedInputTokens": 3728,
@@ -151,7 +309,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3.4, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (מדיניות משאבי אנוש 2026.docx L23)."
+   "answer": "לפי סעיף 3.4, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "לפי סעיף 3.4, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (מדיניות משאבי אנוש 2026.docx L23).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 103,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:23-23"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:23-23",
+     "documentId": "policy-1",
+     "from": 23,
+     "to": 23,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

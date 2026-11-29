@@ -430,7 +430,9 @@ describe("the facts of the eval cases", () => {
   it("does not take a cited line for a number of the answer", () => {
     const context = { evidence: [], names: {}, formats: {}, linesWith: () => [] };
     expect(checkFact({ number: 750 }, "יש 749 חשבוניות (חשבוניות.csv L750)", context).status).toBe("fail");
-    expect(checkFact({ number: 32 }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
+    // A row is an answer only to a fact of kind "row" (0.99.16, D28).
+    expect(checkFact({ number: 32, kind: "row" }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
+    expect(checkFact({ number: 32 }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("fail");
     expect(checkFact({ mustNotClaim: { number: 34 } }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
   });
 
@@ -577,9 +579,11 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     // The recheck writes the facts checked on the recorded answer, and its answer.
     const rechecked = await runCase({ ...shared, mode: "replay", evalCase: stricter, rewriteFacts: true });
     expect(rechecked.replayProblems).toEqual([]);
-    const kept = JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { questions: Array<{ answer: string; facts: Array<{ fact: string; status: string }> }> };
+    const kept = JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string; facts: Array<{ fact: string; status: string }> }> };
     expect(kept.questions[0]!.facts).toEqual([{ fact: "says heron", status: "pass" }, { fact: "says code word", status: "pass" }]);
-    expect(kept.questions[0]!.answer).toBe("The code word is heron (notes.md L3).");
+    // The text shown, its citation taken out (0.99.16), and what the model wrote.
+    expect(kept.questions[0]!.answer).toBe("The code word is heron.");
+    expect(kept.questions[0]!.modelText).toBe("The code word is heron (notes.md L3).");
     expect(await runCase({ ...shared, mode: "replay", evalCase: stricter })).toMatchObject({ replayProblems: [] });
   });
 

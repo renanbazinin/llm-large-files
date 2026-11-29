@@ -39,7 +39,8 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
       const folder = path.join(CASSETTES, model, evalCase.id);
       if (!existsSync(path.join(folder, "case.json"))) continue;
       recordings++;
-      const recorded = JSON.parse(readFileSync(path.join(folder, "case.json"), "utf8")) as { questions: Array<{ answer: string }> };
+      // The recorded answer with its citations: `modelText` when the recheck of 0.99.16 kept the text shown in `answer`.
+      const recorded = JSON.parse(readFileSync(path.join(folder, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string }> };
       const replay = replayFetch(folder, { label: `${model}/${evalCase.id}` });
       const endpoint = geminiApi({ apiKey: "replay", model });
       // Each recording with its own memory of output limits, as the eval runner gives it (0.99.15).
@@ -49,7 +50,7 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
       for (const [index, turn] of evalCase.turns.entries()) {
         messages.push({ role: "user", text: turn.question });
         const before = replay.misses.length;
-        const entry: Turn = { id: `${model}/${evalCase.id}#${index + 1}`, turn: index + 1, misses: 0, recorded: recorded.questions[index]!.answer, notices: [] };
+        const entry: Turn = { id: `${model}/${evalCase.id}#${index + 1}`, turn: index + 1, misses: 0, recorded: recorded.questions[index]!.modelText ?? recorded.questions[index]!.answer, notices: [] };
         try {
           const result = await askWithFiles({
             files: library.files, model: adapter, documentIds: turn.documentIds, messages: [...messages], system: SYSTEM,

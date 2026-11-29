@@ -24,6 +24,41 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 90",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 3,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 3,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7525,
    "cachedInputTokens": 0,
@@ -87,7 +122,114 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים (L33).\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה (L39)."
+   "answer": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים.\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי.\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה.",
+   "modelText": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים (L33).\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה (L39).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 169,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:33-33"
+     ]
+    },
+    {
+     "at": 241,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:35-35"
+     ]
+    },
+    {
+     "at": 296,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:39-39"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:33-33",
+     "documentId": "policy-1",
+     "from": 33,
+     "to": 33,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:35-35",
+     "documentId": "policy-1",
+     "from": 35,
+     "to": 35,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:39-39",
+     "documentId": "policy-1",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 17,
+     "times": 8
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

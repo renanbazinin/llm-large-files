@@ -37,6 +37,53 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 175 for צפון",
+     "status": "pass"
+    },
+    {
+     "fact": "says 100 for דרום",
+     "status": "pass"
+    },
+    {
+     "fact": "says נהריה in צפון",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 105",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 380",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 3,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 1,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": true,
+    "wrongWorkbookRows": 1,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 2
+    }
+   },
    "requests": 2,
    "inputTokens": 5380,
    "cachedInputTokens": 0,
@@ -121,7 +168,106 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון המכירות בקובץ (שורה 4):\n\n* **סניף נהריה** שייך לאזור **צפון**.\n* **סך המכירות בכל אזור:**\n  * **צפון:** 175 (שורה 7)\n  * **דרום:** 100 (שורה 10)"
+   "answer": "על פי גיליון המכירות בקובץ (שורה 4):\n\n* **סניף נהריה** שייך לאזור **צפון**.\n* **סך המכירות בכל אזור:**\n  * **צפון:** 175\n  * **דרום:** 100",
+   "modelText": "על פי גיליון המכירות בקובץ (שורה 4):\n\n* **סניף נהריה** שייך לאזור **צפון**.\n* **סך המכירות בכל אזור:**\n  * **צפון:** 175 (שורה 7)\n  * **דרום:** 100 (שורה 10)",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "branches-1",
+      "query": "נהריה"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 120,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:7-7"
+     ]
+    },
+    {
+     "at": 138,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:10-10"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "branches-1:7-7",
+     "documentId": "branches-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 5
+      }
+     ],
+     "seen": "shown",
+     "reason": "hebrew_row_cells_match_text_line+row_prefix"
+    },
+    {
+     "key": "branches-1:10-10",
+     "documentId": "branches-1",
+     "from": 10,
+     "to": 10,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "hebrew_row_cells_match_text_line+row_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmful",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 1,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 1,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "9b7cf4e21fcf542d"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 8,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

@@ -21,6 +21,37 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 24",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 9772,
    "cachedInputTokens": 3431,
@@ -89,7 +120,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the company's HR policy (Section 3.5, lines 27–31), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה)."
+   "answer": "According to the company's HR policy (Section 3.5), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה).",
+   "modelText": "According to the company's HR policy (Section 3.5, lines 27–31), an employee with 8 years of seniority is entitled to **24 vacation days** per year (including one optional choice day / יום בחירה).",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "policy-1",
+      "start_line": 25,
+      "end_line": 60
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 49,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:27-31"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:27-31",
+     "documentId": "policy-1",
+     "from": 27,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_common_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 13,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

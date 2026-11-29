@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 87",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
    "inputTokens": 5019,
    "cachedInputTokens": 0,
@@ -89,7 +119,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "אחוז העמידה ביעד באזור הדרום ברבעון 3 היה **87%** (סקירה רבעונית.pptx L11)."
+   "answer": "אחוז העמידה ביעד באזור הדרום ברבעון 3 היה **87%**.",
+   "modelText": "אחוז העמידה ביעד באזור הדרום ברבעון 3 היה **87%** (סקירה רבעונית.pptx L11).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "דרום",
+      "document_id": "deck-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 49,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:11-11"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "deck-1:11-11",
+     "documentId": "deck-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 23,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

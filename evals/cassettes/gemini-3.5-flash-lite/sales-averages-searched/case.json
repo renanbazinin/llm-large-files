@@ -33,6 +33,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 1447.31 ±0.06 next to West",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1446.93 ±0.06 next to Center",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1445.22 ±0.06 next to North",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1447.91 ±0.06 next to South",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1460.59 ±0.06 next to East",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 5,
+     "withChip": 0
+    }
+   },
    "requests": 2,
    "inputTokens": 7340,
    "cachedInputTokens": 0,
@@ -92,7 +134,57 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Here is the average revenue per region, listed from highest to lowest average:\n\n1. **East**: 1,460.59 (22 rows)\n2. **South**: 1,447.91 (293 rows)\n3. **West**: 1,447.31 (294 rows)\n4. **Center**: 1,446.93 (295 rows)\n5. **North**: 1,445.22 (295 rows)"
+   "answer": "Here is the average revenue per region, listed from highest to lowest average:\n\n1. **East**: 1,460.59 (22 rows)\n2. **South**: 1,447.91 (293 rows)\n3. **West**: 1,447.31 (294 rows)\n4. **Center**: 1,446.93 (295 rows)\n5. **North**: 1,445.22 (295 rows)",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "group_by": [
+       "Region"
+      ],
+      "document_id": "sales-1",
+      "metrics": [
+       "avg:Revenue",
+       "count"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 5,
+     "times": 7
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

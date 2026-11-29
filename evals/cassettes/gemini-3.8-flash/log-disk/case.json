@@ -21,6 +21,36 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 4,
+     "withChip": 1
+    }
+   },
    "requests": 3,
    "inputTokens": 13841,
    "cachedInputTokens": 4710,
@@ -109,7 +139,88 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the log, node **`db-2`** reported high disk usage:\n\n* **Node:** `db-2` (`/var/lib/postgres`)\n* **Disk Usage:** **95%** full\n\n*(payments-service.log L11340: `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`)*"
+   "answer": "According to the log, node **`db-2`** reported high disk usage:\n\n* **Node:** `db-2` (`/var/lib/postgres`)\n* **Disk Usage:** **95%** full\n\n*(`2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`)*",
+   "modelText": "According to the log, node **`db-2`** reported high disk usage:\n\n* **Node:** `db-2` (`/var/lib/postgres`)\n* **Disk Usage:** **95%** full\n\n*(payments-service.log L11340: `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`)*",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "query": "disk usage",
+      "mode": "keywords"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "query": "disk",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 139,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:11340-11340"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:11340-11340",
+     "documentId": "log-1",
+     "from": 11340,
+     "to": 11340,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 11340,
+       "time": "2026-11-12T08:47:15.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 42,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true
