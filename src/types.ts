@@ -889,12 +889,14 @@ export type PreparedContext = {
 export type HistoryOptions = {
   /**
    * How many earlier questions keep their tool rounds whole (a user turn starts a question): the
-   * rounds of older ones go back as their stand-ins.
+   * rounds of older ones go back as their stand-ins. 2 when only `wholeReads` is given. With
+   * neither count, nothing is bounded. A whole number from 0, or Infinity.
    */
   fullQuestions?: number;
   /**
-   * How many whole-file read results of the conversation, the newest first, stay whole whatever
-   * `fullQuestions` says; older ones go back as the stand-in of a whole-file read.
+   * How many whole-file read results of the conversation, the newest first, stay whole in older
+   * questions too; the others there go back as the stand-in of a whole-file read. 2 when only
+   * `fullQuestions` is given. A whole number from 0, or Infinity.
    */
   wholeReads?: number;
   /**
