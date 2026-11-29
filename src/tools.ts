@@ -661,11 +661,12 @@ export function toolResultSummary(label: string, result: ToolResult): string {
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
   // A read by sheet and rows (u2, since 0.99.16): its label names rows, and its `lines` are stored
-  // lines, never its rows. It says only that it was cut short of the rows asked (review F50).
+  // lines, never its rows. It says only that it was cut short of the rows asked (review F50), or
+  // stopped inside a row that does not fit one read (`row_note`, review R2-workbook-3).
   const rowRead = typeof result.lines === "string" && typeof result.total_lines === "number" ? ROW_READ_LABEL.exec(label) : null;
   if (rowRead) {
     const last = rowRead[1] ?? rowRead[2];
-    return result.text_cut === true || (last !== undefined && typeof result.next_start_row === "number" && result.next_start_row <= Number(last)) ? " — cut short" : "";
+    return result.text_cut === true || typeof result.row_note === "string" || (last !== undefined && typeof result.next_start_row === "number" && result.next_start_row <= Number(last)) ? " — cut short" : "";
   }
   // A read reports its range only when it was cut short of what was asked.
   if (typeof result.lines === "string" && typeof result.total_lines === "number") return label.endsWith(result.lines) ? "" : ` — got ${result.lines}`;
