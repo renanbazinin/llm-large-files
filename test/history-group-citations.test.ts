@@ -111,3 +111,17 @@ describe("R3-1-1: a two-file group whose name comes after the number", () => {
     expect(text).not.toMatch(/budget\.xlsx.*budget\.xlsx/);
   });
 });
+
+// Round 3 review: a name after a number counts as its own only when nothing parts them (no comma,
+// semicolon or sentence end): in "(budget.xlsx L8, L9; memo.txt L3)" L9 is budget.xlsx's, as its
+// stored source says, though the hider's nearer-name rule reads memo.txt for it.
+describe("R3-review: a name after a separator is not the number's own", () => {
+  for (const [answer, expected] of [
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9; memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7; memo.txt L3)."],
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8 and L9; memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7; memo.txt L3)."],
+    ["Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9, memo.txt L3).", "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx, Budget, Row 6, Row 7, memo.txt L3)."],
+  ]) it(`keeps the group: ${answer}`, async () => {
+    const { result, live } = await ask(answer!);
+    expect(assistantTurnOf(result, live, "keep")!.text).toBe(expected);
+  });
+});
