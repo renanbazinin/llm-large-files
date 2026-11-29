@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { aggregateTable, csvSeparator, parseNumber, pipeCells } from "../src/aggregate.js";
 import { SearchableDocument } from "../src/search.js";
 import type { DocumentFormat } from "../src/types.js";
+import type { ToolOptions } from "../src/library.js";
+import { ALL_UNITS_ON, withUnits } from "../src/units.js";
 
 const doc = (format: DocumentFormat, text: string) => new SearchableDocument({ meta: { id: "doc_a", name: `t.${format}`, format } as never, text });
 
@@ -118,7 +120,7 @@ describe("a filter whose value names a column (0.10.0)", () => {
     // 48 rows by eye, and missed one.
     const named = await aggregateTable(doc("xlsx", BUDGET), { filters: [{ column: "רבעון 1 / ביצוע", op: ">", value: "רבעון 1 / תקציב" }] });
     expect(named.rowsMatched).toBe(2);
-    expect(named.groups).toEqual([{ key: {}, count: 2, values: { count: 2 }, lines: [7, 8] }]);
+    expect(named.groups).toEqual([{ key: {}, count: 2, values: { count: 2 }, lines: [7, 8], sheetRows: [5, 6] }]);
     expect(named.compared).toEqual([{ column: "רבעון 1 / ביצוע", op: ">", with: "רבעון 1 / תקציב" }]);
     // Letters for both: "C" is the column, "B" the other one.
     expect((await aggregateTable(doc("xlsx", BUDGET), { filters: [{ column: "C", op: ">", value: "B" }] })).compared).toEqual([{ column: "רבעון 1 / ביצוע", op: ">", with: "רבעון 1 / תקציב" }]);
@@ -222,8 +224,10 @@ describe("the aggregate_table tool", () => {
     // A grouped result: the first group's lines.
     const grouped = await files.tools([meta], { inline: [meta.id] }).execute("aggregate_table", { document_id: meta.id, group_by: ["Region"] });
     expect(grouped.cite).toBe(`Cite the lines listed in your answer, like (sales.csv ${(grouped.groups as Array<{ lines: number[] }>)[0]!.lines.map((line) => `L${line}`).join(", ")}).`);
-    // Searched, the guide asks for citations already; and no row matched, there is no line to cite.
-    expect((await files.tools([meta]).execute("aggregate_table", east)).cite).toBeUndefined();
+    // Searched, the guide asks for citations already: no cite with u1 off; with u1 (0.99.16, D14) the same line.
+    expect((await files.tools([meta], withUnits<ToolOptions>({}, { ...ALL_UNITS_ON, u1: false, u2: false })).execute("aggregate_table", east)).cite).toBeUndefined();
+    expect((await files.tools([meta]).execute("aggregate_table", east)).cite).toBe("Cite the lines listed in your answer, like (sales.csv L2, L5, L8).");
+    // No row matched: there is no line to cite.
     expect((await files.tools([meta], { inline: [meta.id] }).execute("aggregate_table", { document_id: meta.id, filters: [{ column: "Region", op: "=", value: "South" }] })).cite).toBeUndefined();
   });
 

@@ -12,6 +12,7 @@ import { evidenceOf, stubResult, stubResultFor, type Evidence } from "./evidence
 import { isCutReply, until } from "./http.js";
 import { TOUCH_ON_USE, type AccessOptions, type LargeFiles, type PrepareOptions, type ToolOptions, type TouchOnUse } from "./library.js";
 import { Limiter } from "./limiter.js";
+import { sheetNamesOf } from "./locators.js";
 import {
   checkToolTurnVersion,
   DocumentsNotFoundError,
@@ -60,14 +61,20 @@ import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope,
 import { unitsOf, withUnits, type Units } from "./units.js";
 import { wholeReadCost } from "./whole-cost.js";
 
-/** Sent (invisibly to the user) when the model must stop using tools and answer. */
-export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+/**
+ * Sent (invisibly to the user) when the model must stop using tools and answer. Since 0.99.16 it
+ * asks "with citations", no longer "with line citations": the system text says in which form (u1).
+ */
+export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
 /**
  * The same, when files were also sent whole and the tools can read them or their lines are
  * numbered: what they say is part of the answer too, not only what the tools returned. New in
  * 0.10.0. Not exported from the package.
  */
-export const FINAL_ANSWER_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+export const FINAL_ANSWER_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
+/** The two closings of 0.99.15, sent with u1 off (src/units.ts; deleted after the A/B). */
+const FINAL_ANSWER_REQUEST_LINES = FINAL_ANSWER_REQUEST.replace("with citations", "with line citations");
+const FINAL_ANSWER_WITH_FILES_LINES = FINAL_ANSWER_WITH_FILES.replace("with citations", "with line citations");
 /** The same, when the only tool was `view_pages`: the text of the files is in the prompt, not in tool results. */
 export const FINAL_ANSWER_AFTER_PAGES = "Stop using tools now. Answer my question from the text of the files and the pages you looked at. Say plainly what you could not see or find. Answer in the language of my question.";
 /**
@@ -1440,7 +1447,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       units,
     })
     : undefined;
-  const hider = hides ? new CitationHider(Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name])), [], { describe: tracker!.describe, wholeAnswer: false }) : undefined;
+  // The sheets of each workbook, so that a sheet written in a citation goes with it (0.99.16, D13).
+  const sheets = Object.fromEntries(citedFiles.flatMap((meta) => {
+    const names = sheetNamesOf(meta);
+    return names ? [[meta.id, names] as const] : [];
+  }));
+  const hider = hides ? new CitationHider(Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name])), [], { describe: tracker!.describe, wholeAnswer: false, sheets }) : undefined;
   /**
    * What the model read of the files, for the hider: a citation form written there ("L4-L5" of a
    * medical report) is a word of the file, and stays. The results of a round, but a whole-file
@@ -2869,7 +2881,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // their lines can be cited or their tables were counted: a model told "only what the tools
       // returned" said that a fact of a file shown in full was not there.
       const fromFiles = prepared.plan.inline.length > 0 && (numbered || toolable.length > 0);
-      let closing = searchable.length === 0 && toolable.length === 0 ? FINAL_ANSWER_AFTER_PAGES : fromFiles ? FINAL_ANSWER_WITH_FILES : FINAL_ANSWER_REQUEST;
+      let closing = searchable.length === 0 && toolable.length === 0 ? FINAL_ANSWER_AFTER_PAGES : fromFiles ? (units.u1 ? FINAL_ANSWER_WITH_FILES : FINAL_ANSWER_WITH_FILES_LINES) : units.u1 ? FINAL_ANSWER_REQUEST : FINAL_ANSWER_REQUEST_LINES;
       // No tool ran (the explorer needed none, the first reply was empty, or no turn was left for
       // tools): there is no tool result to answer from. The answering model gets the explorer's
       // calls and what they returned, and nothing else of it.

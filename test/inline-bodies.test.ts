@@ -26,6 +26,7 @@ import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { calls, fakeFetch, fakeModel, says, serviceLog, utf8, type FakeModel, type FakeReply } from "llm-large-files/testing";
+import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
 import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
 import { withPrepareOf09 } from "./prepare-of-09.js";
 import { p, word } from "./word-fixtures.js";
@@ -88,7 +89,9 @@ async function cases(of09 = false): Promise<Case[]> {
     const log: Sent[] = [];
     const model = recorded(fakeModel(script, { id: "fake-answer" }), log);
     const explorer = explorerScript ? recorded(fakeModel(explorerScript, { id: "fake-explorer" }), log) : undefined;
-    await askWithFiles({ files, model, ...(explorer ? { explorer } : {}), system: "Be brief.", ...options });
+    // The bodies of 0.9.0 are compared with every 0.99.16 prompt unit off (src/units.ts): what they
+    // were is what those units take back.
+    await askWithFiles({ files, model, ...(explorer ? { explorer } : {}), system: "Be brief.", ...options, ...(of09 ? withUnits({}, ALL_UNITS_OFF) : {}) });
     out.push({ name, requests: log });
   };
   const count = { id: "c1", name: "aggregate_table", args: { document_id: "invoices-1", metrics: ["count"], filters: [{ column: "סטטוס", op: "=", value: "באיחור" }] } };
@@ -108,7 +111,7 @@ async function cases(of09 = false): Promise<Case[]> {
       geminiText("31 errors."),
     ], log);
     const model = gemini(geminiApi({ apiKey: "test-key", model: "gemini-test" }), { fetch });
-    await askWithFiles({ files, model, documentIds: ["notes-1", "invoices-1", "log-1"], system: "Be brief.", messages: [question("How many errors?")] });
+    await askWithFiles({ files, model, documentIds: ["notes-1", "invoices-1", "log-1"], system: "Be brief.", messages: [question("How many errors?")], ...(of09 ? withUnits({}, ALL_UNITS_OFF) : {}) });
     out.push({ name: "gemini(): a note and a CSV sent whole beside a searched log", requests: log });
   }
   {
@@ -120,7 +123,7 @@ async function cases(of09 = false): Promise<Case[]> {
       geminiText("15 late."),
     ], log);
     const model = gemini(geminiApi({ apiKey: "test-key", model: "gemini-test" }), { fetch });
-    await askWithFiles({ files, model, documentIds: ["invoices-1"], system: "Be brief.", messages: [question("How many invoices are late?")] });
+    await askWithFiles({ files, model, documentIds: ["invoices-1"], system: "Be brief.", messages: [question("How many invoices are late?")], ...(of09 ? withUnits({}, ALL_UNITS_OFF) : {}) });
     out.push({ name: "gemini(): a CSV sent whole, a count", requests: log });
   }
   return out;

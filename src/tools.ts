@@ -153,6 +153,11 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   },
 };
 
+// u1 (0.99.16, D14): aggregate_table's last sentence when a workbook is among the files: where the
+// groups' rows are, not their lines. Other questions keep 0.99.15's.
+const AGGREGATE_LINES_SENTENCE = "Each group lists the lines of its first rows, to cite.";
+const AGGREGATE_FOR_WORKBOOKS: ToolDeclaration = { ...DECLARATIONS.aggregate, description: DECLARATIONS.aggregate.description.replace(AGGREGATE_LINES_SENTENCE, "Each group lists where its first rows are, to cite.") };
+
 /** The keys of `DECLARATIONS` in the order a tool set declares them. */
 const DECLARATION_ORDER = ["search", "read", "overview", "aggregate", "analyze", "view"] as const satisfies ReadonlyArray<keyof typeof TOOL_NAMES>;
 
@@ -762,8 +767,10 @@ export function createDocumentTools(options: {
    * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
    */
   dateOrder?: DateOrder;
-  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16; not read yet. */
+  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16. */
   units?: Units;
+  /** True when a document is a workbook: with u1, aggregate_table's description says where the rows of its groups are (D14). New in 0.99.16. */
+  workbooks?: boolean;
 }): ToolSet {
   const units = options.units ?? ALL_UNITS_ON;
   const allowed = new Set(options.documentIds);
@@ -773,10 +780,12 @@ export function createDocumentTools(options: {
   const declared = options.declare ? new Set<string>(options.declare) : undefined;
   // The text tools are left out only when there are pages to look at and no document to search.
   const textTools = allowed.size > 0 || viewable.size === 0;
-  const declarations = options.declare ? declarationsFor(options.declare) : [
+  const declaredTools = options.declare ? declarationsFor(options.declare) : [
     ...(textTools ? [DECLARATIONS.search, DECLARATIONS.read, DECLARATIONS.overview, ...(options.tables ? [DECLARATIONS.aggregate] : []), ...(options.generate && options.wholeReads !== false ? [DECLARATIONS.analyze] : [])] : []),
     ...(viewable.size > 0 ? [DECLARATIONS.view] : []),
   ];
+  // u1: aggregate_table's last sentence over a workbook (D14).
+  const declarations = units.u1 && options.workbooks ? declaredTools.map((declaration) => (declaration === DECLARATIONS.aggregate ? AGGREGATE_FOR_WORKBOOKS : declaration)) : declaredTools;
   const known = new Set(declarations.map((declaration) => declaration.name));
   // With `declare`, the tool set answers the tools it declares and no other: a call of one it does
   // not declare (a whole-file read, many requests) is not run.

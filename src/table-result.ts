@@ -40,10 +40,11 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
 /**
  * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
  * "groups"). `inline` is true for a document sent whole, whose result says how to cite its lines.
- * `units` are the question's prompt units (src/units.ts, 0.99.16; not read yet: u1 owns the `cite`
- * field, u3 the groups' sheet and row).
+ * `units` are the question's prompt units (src/units.ts, 0.99.16): with u1 the `cite` field is given
+ * for a searched document too, and for a workbook names its sheet and Excel rows (`citeField`); u3
+ * owns the groups' sheet and row.
  */
-export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean, _units: Units = ALL_UNITS_ON): ToolResult {
+export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean, units: Units = ALL_UNITS_ON): ToolResult {
   const groups = result.groups.map((group) => ({
     ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
     ...group.values,
@@ -78,9 +79,29 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
     : {};
   // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
   // result says how to cite the lines it lists, with the file's name (since 0.10.0).
-  const firstLines = groups[0]?.lines ?? [];
-  const cite = inline && firstLines.length > 0
-    ? { cite: `Cite the lines listed in your answer, like (${meta.name} ${firstLines.map((line) => `L${line}`).join(", ")}).` }
-    : {};
+  const cite = citeField(result, meta, inline, units);
   return { ...base, ...note, groups, ...cite };
+}
+
+/**
+ * How the result says to cite it, from its first group. With u1 off, 0.99.15's: the lines, for a
+ * document sent whole only. With u1 (0.99.16, D14), for a searched document too, and for a
+ * workbook its sheet and Excel rows ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
+ */
+function citeField(result: AggregateResult, meta: DocumentMeta, inline: boolean, units: Units): { cite?: string } {
+  const first = result.groups[0];
+  const lines = first?.lines ?? [];
+  if (lines.length === 0 || !(inline || units.u1)) return {};
+  const rows = first?.sheetRows;
+  const sheet = units.u1 && meta.format === "xlsx" ? sheetOfTable(result.table) : undefined;
+  if (sheet !== undefined && rows && rows.length === lines.length) return { cite: `Cite the rows in your answer by sheet and Row number, like (${meta.name}, ${sheet}, ${rows.map((row) => `Row ${row}`).join(", ")}).` };
+  return { cite: `Cite the lines listed in your answer, like (${meta.name} ${lines.map((line) => `L${line}`).join(", ")}).` };
+}
+
+/** The sheet a workbook's result names ("Sheet 2: Sales" gives "Sales"), or "Sheet 2" for a name a citation could not hold. */
+function sheetOfTable(table: string): string | undefined {
+  const sheet = /^Sheet (\d+): (.*?)(?: \(hidden sheet\))?$/.exec(table);
+  if (!sheet) return undefined;
+  const name = sheet[2]!.trim();
+  return name && name.length <= 60 && !/[()[\]\n]/.test(name) ? name : `Sheet ${sheet[1]}`;
 }

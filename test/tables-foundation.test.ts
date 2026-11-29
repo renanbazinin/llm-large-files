@@ -97,7 +97,7 @@ describe("the hooks of src/table-*.ts", () => {
     const sheet = ["## Sheet 1: Pay", "Columns: | A | B |", "Row 1: | Name | Pay |", "Row 2: | Dana | 12000 |", "Row 3 (hidden): | Ron | 14000 |", "Row 4: | Avi | 26000 |"].join("\n");
     const result = await aggregateTable(doc("xlsx", sheet), { metrics: ["sum:Pay", "count"] });
     expect(result.rowsRead).toBe(3);
-    expect(result.groups[0]).toEqual({ key: {}, count: 3, values: { "sum:Pay": 52000, count: 3 }, lines: [4, 5, 6] });
+    expect(result.groups[0]).toEqual({ key: {}, count: 3, values: { "sum:Pay": 52000, count: 3 }, lines: [4, 5, 6], sheetRows: [2, 3, 4] });
   });
 
   it("gives the decimals of a cell, and sums as 0.99.14 did", () => {
