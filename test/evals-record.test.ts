@@ -652,7 +652,8 @@ describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report
     expect(report).toContain("## Gates");
     expect(report).toContain("| Facts lost against the baseline | none | 1 ✗ |");
     expect(report).toContain("- **m/count**, question 1: number 9, in 1 of 1 runs.");
-    expect(report).toMatch(/\| table \| he \| lookup, inline-table \| 1 of 1 \| 2\.0, 2 \| 50% \| 1\.0 \| 0 \|/);
+    // A case of two questions: its row gives each question's passes after its own (0.99.17).
+    expect(report).toMatch(/\| table \| he \| lookup, inline-table \| 1 of 1 \(by question: 1\/1, 1\/1\) \| 2\.0, 2 \| 50% \| 1\.0 \| 0 \|/);
   });
 });
 

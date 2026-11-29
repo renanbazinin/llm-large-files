@@ -1,5 +1,7 @@
 // The report of the evals: for each model and case, the pass rate over its runs and pass^k (every
-// run passed), with requests (mean and median), reads and whole reads, input tokens, the cached
+// run passed), for a chat of several questions the pass rate of each question too (a chat passes
+// only when every question does, so one hard question hides the others), with requests (mean and
+// median), reads and whole reads, input tokens, the cached
 // share, latency, the ceiling reached and the citations checked per answer; the release gates of
 // the plan, figured for each model; and the facts lost against the baseline. Written as JSON (every
 // run with its answers, for the next gate to compare with) and as Markdown. The arms of an A/B in
@@ -24,6 +26,8 @@ export type CaseSummary = {
   passes: number;
   /** Every run passed (pass^k for k runs). */
   passAll: boolean;
+  /** Each question of the case, in order: the runs that hold it, and those of them where it passed. */
+  turns: TurnRate[];
   questions: number;
   requestsPerQuestion: number;
   /** The median requests of a question, and the share of questions answered in one request. */
@@ -45,10 +49,47 @@ export type CaseSummary = {
   /** Citations inside what the tools showed, of those checked; null while none is checked. */
   supportedShare: number | null;
   wholeReads: number;
-  /** Each fact that failed in some run: how many runs, and the detail of the last. */
-  failed: Array<{ question: number; fact: string; runs: number; detail?: string; excerpt?: string }>;
+  /**
+   * Each fact that failed in some run: how many runs, and, of the last of them (`run`), the fact's
+   * detail and that question's answer (`answerEnds`).
+   */
+  failed: Array<{ question: number; fact: string; runs: number; run: number; detail?: string; excerpt?: string }>;
   errors: string[];
 };
+
+/** One question of a case over its runs: the runs that hold it, and those of them where it passed. */
+export type TurnRate = { turn: number; passes: number; runs: number };
+
+/** The pass rate of each question of one case over these runs, in the order of the questions. A question not asked did not pass. */
+export function turnRates(runs: CaseRun[]): TurnRate[] {
+  const rates = new Map<number, TurnRate>();
+  for (const run of runs) {
+    for (const question of run.questions) {
+      const rate = rates.get(question.turn) ?? { turn: question.turn, passes: 0, runs: 0 };
+      rate.runs++;
+      if (question.passed) rate.passes++;
+      rates.set(question.turn, rate);
+    }
+  }
+  return [...rates.values()].sort((left, right) => left.turn - right.turn);
+}
+
+/** The questions' rates as a row shows them: "3/3, 3/3, 0/3". */
+export const byQuestion = (turns: TurnRate[]) => turns.map((rate) => `${rate.passes}/${rate.runs}`).join(", ");
+
+/** A case's passes as its row shows them: "2 of 3", and for a chat of several questions "0 of 3 (by question: 3/3, 0/3)". */
+export const passesOf = (passes: number, runs: number, turns: TurnRate[], mark = "") => `${passes} of ${runs}${mark}${turns.length > 1 ? ` (by question: ${byQuestion(turns)})` : ""}`;
+
+/**
+ * The two ends of an answer, for the report of a failed fact: the answer whole when it has at most
+ * 400 characters, else its first 200 and its last 200, where a total given after its rows stands.
+ * A run of an earlier version kept only the start of the answer (`excerpt`): its first 200.
+ */
+export function answerEnds(question: Pick<QuestionRun, "answer" | "excerpt">): string | undefined {
+  const answer = question.answer?.trim();
+  if (!answer) return question.excerpt ? `began: “${question.excerpt.slice(0, 200)}”` : undefined;
+  return answer.length <= 400 ? `was: “${answer}”` : `began: “${answer.slice(0, 200)}” and ended: “${answer.slice(-200)}”`;
+}
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const mean = (values: number[]) => (values.length ? sum(values) / values.length : 0);
@@ -87,15 +128,17 @@ export function summarize(runs: CaseRun[], order: string[] = []): CaseSummary[] 
       const asked = questions.filter((question) => !question.error?.startsWith("not asked"));
       const checked = asked.filter((question) => question.citations !== null);
       const failed = new Map<string, CaseSummary["failed"][number]>();
-      for (const question of asked) {
-        for (const fact of question.facts) {
-          if (fact.status !== "fail") continue;
-          const key = `${question.turn}\u0000${fact.fact}`;
-          const entry = failed.get(key) ?? { question: question.turn, fact: fact.fact, runs: 0 };
-          entry.runs++;
-          if (fact.detail) entry.detail = fact.detail;
-          if (question.excerpt) entry.excerpt = question.excerpt;
-          failed.set(key, entry);
+      for (const run of group) {
+        for (const question of run.questions) {
+          for (const fact of question.facts) {
+            if (fact.status !== "fail") continue;
+            // The detail and the answer are those of this question in this run: the last one that failed.
+            const ends = answerEnds(question);
+            failed.set(`${question.turn}\u0000${fact.fact}`, {
+              question: question.turn, fact: fact.fact, runs: (failed.get(`${question.turn}\u0000${fact.fact}`)?.runs ?? 0) + 1, run: run.run,
+              ...(fact.detail ? { detail: fact.detail } : {}), ...(ends ? { excerpt: ends } : {}),
+            });
+          }
         }
       }
       const input = sum(asked.map((question) => question.inputTokens));
@@ -108,6 +151,7 @@ export function summarize(runs: CaseRun[], order: string[] = []): CaseSummary[] 
         runs: group.length,
         passes: group.filter((run) => run.passed).length,
         passAll: group.every((run) => run.passed),
+        turns: turnRates(group),
         questions: asked.length,
         requestsPerQuestion: mean(asked.map((question) => question.requests)),
         medianRequests: median(asked.map((question) => question.requests)),
@@ -243,14 +287,14 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
     lines.push("| Case | Language | Kinds | Passed | Requests per question (mean, median) | Answered in one request | Reads per question | Whole reads | Input tokens per question | Cached share | Median latency | Ceiling reached | Citations per answer | Answers with no citation |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const one of summariesOf(group)) {
-      lines.push(`| ${one.case} | ${one.language} | ${one.kinds.join(", ")} | ${one.passes} of ${one.runs}${one.passAll ? "" : " ✗"} | ${one.requestsPerQuestion.toFixed(1)}, ${one.medianRequests} | ${percent(one.oneRequestShare)} | ${one.readsPerQuestion.toFixed(1)} | ${one.wholeReads} | ${count(one.inputTokensPerQuestion)} | ${percent(one.cachedShare)} | ${seconds(one.medianMs)} | ${one.ceilingReached} | ${one.citationsPerAnswer === null ? "not checked yet" : one.citationsPerAnswer.toFixed(1)} | ${one.noCitationShare === null ? "not checked yet" : percent(one.noCitationShare)} |`);
+      lines.push(`| ${one.case} | ${one.language} | ${one.kinds.join(", ")} | ${passesOf(one.passes, one.runs, one.turns, one.passAll ? "" : " ✗")} | ${one.requestsPerQuestion.toFixed(1)}, ${one.medianRequests} | ${percent(one.oneRequestShare)} | ${one.readsPerQuestion.toFixed(1)} | ${one.wholeReads} | ${count(one.inputTokensPerQuestion)} | ${percent(one.cachedShare)} | ${seconds(one.medianMs)} | ${one.ceilingReached} | ${one.citationsPerAnswer === null ? "not checked yet" : one.citationsPerAnswer.toFixed(1)} | ${one.noCitationShare === null ? "not checked yet" : percent(one.noCitationShare)} |`);
     }
     const failing = summariesOf(group).filter((summary) => summary.failed.length || summary.errors.length);
     if (failing.length) {
       lines.push("", `### What failed on ${group.name}`, "");
       for (const one of failing) {
         for (const fact of one.failed) {
-          lines.push(`- **${one.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${one.runs} runs${fact.detail ? ` (${cell(fact.detail)})` : ""}.${fact.excerpt ? ` The answer began: “${cell(fact.excerpt.slice(0, 200))}”` : ""}`);
+          lines.push(`- **${one.case}**, question ${fact.question}: ${cell(fact.fact)}, in ${fact.runs} of ${one.runs} runs${fact.detail ? ` (${one.runs > 1 ? `run ${fact.run}: ` : ""}${cell(fact.detail)})` : ""}.${fact.excerpt ? ` The answer to question ${fact.question} in run ${fact.run} ${cell(fact.excerpt)}` : ""}`);
         }
         for (const error of one.errors) lines.push(`- **${one.case}**: ${cell(error)}`);
       }
