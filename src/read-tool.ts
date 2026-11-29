@@ -318,6 +318,25 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
     to = start + Math.max(0, Math.floor((to - start) * 0.7));
     body = bodyOf(to);
   }
+  // A read by rows that stops inside a row split at 2,000 characters (review F13 of 0.99.16): it
+  // stops before that row instead, so that next_start_row shows all of it; a row that starts the
+  // read and does not fit alone is said to go on, with the line its rest starts at.
+  let goesOn: { row: number; line: number } | undefined;
+  if (byRows && to < sheetEnd) {
+    const splits = piecesOf(document.meta);
+    const textOf = async (line: number) => (line - start < read.length ? read[line - start]! : (await document.readLines(line, line))[0] ?? "");
+    if (isPiece(to + 1, await textOf(to + 1), splits)) {
+      let rowStart = to;
+      while (rowStart > start && isPiece(rowStart, read[rowStart - start]!, splits)) rowStart--;
+      if (rowStart > start) {
+        to = rowStart - 1;
+        body = bodyOf(to);
+      } else {
+        const row = /^Row (\d+)(?: \(hidden\))?: /.exec(read[rowStart - start]!);
+        if (row) goesOn = { row: Number(row[1]), line: to + 1 };
+      }
+    }
+  }
   const pages = tool.viewable.has(document.meta.id) || (u3 && document.meta.format === "pdf") ? document.pagesOfLines(start, to) : undefined;
   const labels = u3 ? pageLabelsOf(document.meta, pages) : undefined;
   const pieces = splitPieces.filter((line) => line <= to);
@@ -336,7 +355,11 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
     // One line longer than the room: its text was cut, so the lines are not all shown.
     ...(cut ? { text_cut: true } : {}),
     ...(to < total
-      ? { next_start_line: to + 1, ...(nextRow !== undefined ? { next_start_row: nextRow } : byRows && to >= sheetEnd ? { note: "End of the sheet." } : {}) }
+      ? {
+        next_start_line: to + 1,
+        ...(nextRow !== undefined ? { next_start_row: nextRow } : byRows && to >= sheetEnd ? { note: "End of the sheet." } : {}),
+        ...(goesOn ? { row_note: `Row ${goesOn.row} goes on past what is shown, as it is longer than one read: read the rest of it with start_line ${goesOn.line}.` } : {}),
+      }
       : { note: partialEndNote(document.meta) ?? "End of file." }),
     // Read from the text an older version of the library wrote (decision 10, since 0.99.15).
     ...olderNote(document.meta),
