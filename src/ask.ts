@@ -323,8 +323,9 @@ export type AskOptions = {
    * Whether to ask the model for the answer as it is written (the adapter's streaming request).
    * Defaults to true when `onText` is given, false otherwise; `askStream` defaults it to true. With
    * it, a reply that fails after its first piece of text is sent again once a question at most,
-   * after an "answer_retried" notice with `discardText` takes that text back (since 0.99.17; until
-   * then never). New in 0.7.0.
+   * and only when `onEvent` (or `askStream`) can be told to take that text back, by an
+   * "answer_retried" notice with `discardText` (since 0.99.17; until then never). With `onText`
+   * alone it is not sent again. New in 0.7.0.
    */
   streamText?: boolean;
   /** Short-lived status, such as "Searching app.log for “timeout”…". */
@@ -1574,6 +1575,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
 
   let text = "";
+  /**
+   * Whether the model wrote text in this question, taken back since or not: a take-back (a hidden
+   * remark, a cut stream sent again) does not make the question one that may be planned again.
+   */
+  let wroteText = false;
   let turns = carried?.turns ?? 0;
   /** The last reply of the chat: its `finish` is the answer's (`AskResult.finish`). */
   let lastReply: ModelReply | undefined;
@@ -1714,6 +1720,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   };
   const emit = (delta: string, requestId: string) => {
     text += delta;
+    if (delta) wroteText = true;
     if (!hider) return show(delta, requestId);
     tracker?.pushRaw(delta);
     fromHider(hider.push(delta), requestId, false);
@@ -1924,8 +1931,10 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }), {
         retry: options.retry,
         signal,
-        // Text was shown: sent again once a question (E24), its text taken back first.
-        canRetry: () => got.length === 0 || mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter)),
+        // Text was shown: sent again once a question (E24), its text taken back first. Only when
+        // something listens to the events, which alone can take the cut text back: `onText` cannot,
+        // so with it alone the question fails as in 0.99.16 (G30).
+        canRetry: () => got.length === 0 || (events.active && mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter))),
         onRetry: (retried) => {
           live++;
           const cut = got.length > 0;
@@ -1989,9 +1998,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(typeof reply.responseModel === "string" ? { responseModel: reply.responseModel } : {}),
     });
     if (reply.blockReason) notice("blocked", `The provider refused the prompt: ${reply.blockReason}.`);
-    lastShown = shown ? { requestId, mark, wrote: got.length > 0 } : undefined;
+    // Text that is only white space is not a remark (G35).
+    const wroteWords = got.trim().length > 0;
+    lastShown = shown ? { requestId, mark, wrote: wroteWords } : undefined;
     // A tool turn whose reply goes on to its tools wrote a remark, not the answer.
-    if (got && (kind.purpose === "turn" || kind.purpose === "nudge") && isRemark(reply)) remark(requestId, mark);
+    if (wroteWords && (kind.purpose === "turn" || kind.purpose === "nudge") && isRemark(reply)) remark(requestId, mark);
     return reply;
   };
   // What a model wrote before it was stopped by a refusal is not an answer.
@@ -2373,7 +2384,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
             : "The request was larger than the model takes: older tool results were shortened, and it was sent again", "room_made");
           continue;
         }
-        if (carried === undefined && callsAnswered === 0 && !text) {
+        // Not once text was written, even if it was taken back since: `remarks: "hide"` sends what "show" sends (G38).
+        if (carried === undefined && callsAnswered === 0 && !wroteText) {
           const smaller = smallerWindow(adapter, body, error);
           throw new Replan({ usage, steps: [...steps], turns, answered: answeredRequests, nudges, recoveries, contextTokens: smaller.contextTokens, step: smaller.step, documentIds, missing, historySpent }, error, result(false));
         }

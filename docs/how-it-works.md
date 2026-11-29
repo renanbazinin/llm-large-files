@@ -992,8 +992,9 @@ Three more cases run the call again:
   `remarks: "hide"` takes it out of the text.
 - **A reply cut off on its way after its text began** (since 0.99.17) is sent again once a
   question, the same request, for an error the retry rule would retry: a tool turn, a second try or
-  the answer's request alike. The text it showed is taken back first (an `answer_retried` notice
-  with `discardText` and `keepChars`). It is one of the question's two second tries, and is not made
+  the answer's request alike, when something listens to the events. The text it showed is taken
+  back first (an `answer_retried` notice with `discardText` and `keepChars`); with `onText` alone
+  nothing could take it back, so the question fails as before. It is one of the question's two second tries, and is not made
   past `limits.requests` or the ceiling of input tokens, with the cut attempt counted. A second cut
   fails the question, as a cut did before.
 
@@ -1065,8 +1066,9 @@ were planned again to fit it".
   reply that keeps arriving has no limit. 0 turns a wait off.
 - **A stream that closes without saying why it ended** was cut off on its way, by a proxy or a
   dropped connection. It is not taken for a whole reply: it is sent again when none of it was shown,
-  and when some was, once a question at most, after an `answer_retried` notice takes that text back
-  (since 0.99.17; until then it was an error). So is a reply of HTTP 200 whose body is empty. `onActivity` then says
+  and when some was, once a question at most, when the events are listened to, after an
+  `answer_retried` notice takes that text back (since 0.99.17; until then, and with `onText`
+  alone, it is an error). So is a reply of HTTP 200 whose body is empty. `onActivity` then says
   "The model's reply was cut off on its way. Trying again…".
 - **A stream that said it is whole** (`[DONE]`, Claude's `message_stop`) returns its reply, though
   the server then leaves the connection open, or the connection breaks: its body is read for at

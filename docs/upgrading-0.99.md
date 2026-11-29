@@ -731,7 +731,8 @@ notes of a whole-file read are checked, and cards go through `onToolResult`. Wha
   `"forget"` by default): its stored calls go as "removed" stand-ins, and an assistant turn whose
   `usedDocumentIds` name it is withheld. Pass every document of the chat, or `history: { unplanned:
   "keep" }` or `"send"` ([Conversations](./guides/conversations.md)).
-- **A reply cut off after its text began is sent again** once a question, after a notice with
+- **A reply cut off after its text began is sent again** once a question, when the events are
+  listened to (`onEvent`, `askStream`; not with `onText` alone), after a notice with
   `discardText` and `keepChars` (UTF-16 code units): a page that only appends `text` deltas shows
   the cut text twice. Handle `discardText`, and show `result.text` at `run.finish`
   ([Taking text back](./guides/errors-and-reliability.md#taking-text-back-discardtext)).

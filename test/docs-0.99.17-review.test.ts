@@ -101,7 +101,7 @@ describe("G31: pages that show a cut retry", () => {
     expect(log.textContent).toBe(FULL);
   }, 20_000);
 
-  it("the web-app chat page and the getting-started route handle the take-back; onText is said to re-send", async () => {
+  it("the web-app chat page and the getting-started route handle the take-back; onText is said to re-send with the events", async () => {
     const guide = read("docs/guides/web-app.md");
     const chatPage = guide.slice(guide.indexOf("// chat-page.ts"), guide.indexOf("- **The page reads `data` alone.**"));
     expect(chatPage).toContain("discardText");
@@ -113,15 +113,19 @@ describe("G31: pages that show a cut retry", () => {
     const onTextRow = read("docs/reference/ask.md").split("\n").find((line) => line.startsWith("| `onText` |"))!;
     expect(onTextRow).toMatch(/discardText/);
 
-    // What the rows say: onText's pieces hold the cut text, and result.text does not.
+    // What the rows say: with the events listened to, onText's pieces hold the cut text, and
+    // result.text does not. With onText alone the cut request is not sent again (G30).
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const log = await files.ingest({ name: "app.log", bytes: utf8("ERROR one\nERROR two\n") });
     const model = fakeModel([cutter(HALF), says(FULL)]);
     const pieces: string[] = [];
-    const result = await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "How many errors?" }], onText: (d) => pieces.push(d), retry: { sleep: async () => {} } });
+    const result = await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "How many errors?" }], onText: (d) => pieces.push(d), onEvent: () => {}, retry: { sleep: async () => {} } });
     expect(result.text).toBe(FULL);
     expect(model.requests).toHaveLength(2);
     expect(pieces.join("")).toBe(HALF + FULL);
+    const alone = fakeModel([cutter(HALF), says(FULL)]);
+    await expect(askWithFiles({ files, model: alone, documentIds: [log.id], messages: [{ role: "user", text: "How many errors?" }], onText: () => {}, retry: { sleep: async () => {} } })).rejects.toThrow();
+    expect(alone.requests).toHaveLength(1);
   });
 });
 

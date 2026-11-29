@@ -240,7 +240,8 @@ for a connection that failed, the request is sent again as one that got no answe
 
 **A cut stream sent again** (new in 0.99.17). A chat request whose reply was cut off after its text
 began to show is sent again once a question, with the same body, when the retry rule would send it
-again anyway and the question's limits leave room. Before its `retry` (`reason: "stream_cut"`), an
+again anyway, the question's limits leave room, and the events are listened to (`onEvent`,
+`askStream`: with `onText` alone it is not sent again). Before its `retry` (`reason: "stream_cut"`), an
 `answer_retried` notice says `discardText` and `keepChars`: the page takes back what that request
 showed. See [a stream cut off](../guides/errors-and-reliability.md#a-stream-cut-off).
 

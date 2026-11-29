@@ -108,8 +108,9 @@ error (Gemini's `error.status` and `details`, OpenAI's `error.code`, Claude's `e
 | `invalid` | Any other HTTP 4xx, or an error a Gemini reply reported after HTTP 200 without a status of its own (see [A stream cut off](#a-stream-cut-off)): the provider refused the request as it was. Also a reply of HTTP 200 that is not JSON (a gateway's page), and a streamed event longer than 64,000,000 characters, both with status 200. | Never, except HTTP 409, which is sent again like a 5xx. | A general error. Log it, with the model and its options. |
 
 Nothing is sent again after your `signal` aborted. A request whose reply had begun to show text is
-sent again once a question at most, after a notice that takes that text back (since 0.99.17; until
-then never): see [a stream cut off](#a-stream-cut-off).
+sent again once a question at most, and only when the events can take that text back: after an
+`answer_retried` notice with `discardText` (since 0.99.17; until then never, and still never with
+`onText` alone). See [a stream cut off](#a-stream-cut-off).
 
 The kind depends on the provider's wording. The wording of Gemini, Vertex AI, OpenAI, Claude, vLLM,
 Mistral and llama.cpp for a request too large is known, and so is that of Text Generation Inference
@@ -149,8 +150,8 @@ again by one rule (`withRetry`), each request on its own count:
   to send again (Claude's `x-should-retry: false` header), whatever its status; any other status
   (400, 401, 403, 404, 413…), among them a reply of HTTP 200 that is not JSON and a streamed event
   too long to read (kind `invalid`, status 200); a chat request whose error has no status; a
-  request once text of it was shown to the user, but once a question since 0.99.17 (see
-  [a stream cut off](#a-stream-cut-off)); anything after your `signal` aborted.
+  request once text of it was shown to the user, but once a question since 0.99.17 when the
+  events are listened to (see [a stream cut off](#a-stream-cut-off)); anything after your `signal` aborted.
 - **Part reads** of a whole-file read also try once more, at once, an error that has no status,
   their own time limit among them. A part that still fails is reported to the model as a part that
   could not be read, and the question goes on.
@@ -441,7 +442,7 @@ requests, plus up to three that the provider refused as too large and the loop r
 `firstByteTimeoutMs` twice and, with the default `retry`, be tried up to 8 times: 3 retries for
 errors of any kind and, counted apart since 0.99.17, up to 4 more for 429s that name no wait (with
 waits of up to 30 s in all); a reply cut off after its text began is one of them, once a question,
-and its text is taken back. A whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
+when the events are listened to, and its text is taken back. A whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
 joined with one that aborts when the user leaves:
 
 ```ts
@@ -631,13 +632,15 @@ What happens next depends on what your user saw:
   retry rule.
 - **Text of it was shown** (new in 0.99.17): it is sent again once a question, with the same body,
   when the retry rule would send it again (status 0, 408, 409, 429, 5xx; never after an abort,
-  and not with `retries: 0`). First an `answer_retried` notice says `discardText: true` and
+  and not with `retries: 0`), and when something listens to the events (`onEvent`, `askStream`,
+  or a handler that sends them on): only an event can take the cut text back. With `onText`
+  alone, nothing is sent again, as until 0.99.16. First an `answer_retried` notice says `discardText: true` and
   `keepChars`, the length of the text before that request: the page keeps that much and takes the
   rest back. Then a `retry` event with `reason: "stream_cut"`, and the new reply's text. `text`,
   the chips and `AskResult.remarks` of earlier requests stay; those of the cut attempt go. The
   retry covers every request whose text is shown: a turn of tools (most answers come from one), a
   second try, the request for the answer, and the one request of a question without tools.
-- **It is not sent again** when it was cut a second time, when the question already sent a cut
+- **It is not sent again** when nothing listens to the events, when it was cut a second time, when the question already sent a cut
   request again, when it has used both of its second tries (the retry is one of them, with the
   [empty or broken turns](#empty-or-broken-turns)), or when the retry would pass `limits.requests`
   or the ceiling of input tokens. The cut attempt counts as a request then, by its estimate, and a
@@ -851,7 +854,10 @@ With `remarks` unset or `"show"`, `text` and `modelText` keep the remark, as bef
 `remarks: "hide"` (the chatbot guide sets it), the notice says `discardText` and `keepChars`, and
 `text` and `modelText` hold the answer alone, without the line break before it, so the remark does
 not go back into the history as if it were the answer. Setting `remarks` (either value) also puts
-the request's `purpose` on each `text` event. What is sent to the model does not change.
+the request's `purpose` on each `text` event. What is sent to the model does not change. The
+take-back reaches only the events: with `onText` alone, `"hide"` leaves `onText` with text that
+`text` no longer holds, so a page that hides remarks listens to the events. White space alone is
+not a remark.
 
 ## Keeping what a failed question found
 

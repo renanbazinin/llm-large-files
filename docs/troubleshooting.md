@@ -1557,8 +1557,9 @@ Status 0, kind `unreachable`.
 
 **Cause.** A streamed reply closed without the event that says why it ended: a proxy or gateway
 between your server and the provider cut it. The request is sent again, and `onActivity` says `The model's reply was cut off on
-its way. Trying again…`. When some text was shown, it is sent again once a question, after an
-`answer_retried` notice with `discardText` takes that text back (since 0.99.17); a second cut
+its way. Trying again…`. When some text was shown, it is sent again once a question, when the
+events are listened to, after an `answer_retried` notice with `discardText` takes that text back
+(since 0.99.17; with `onText` alone it is not); a second cut
 reaches you as the error, after the user saw part of an answer.
 
 Two kinds of reply are not cut off, and are read whole. A Gemini stream URL that a gateway answers

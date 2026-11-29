@@ -1624,7 +1624,8 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
   first word, or an answer that had no text even when it was asked for once more. Show your own
   message in its place, as above, and do not store it as the assistant's turn (the route does not).
 - **`discardText`** on a notice takes text back: a reply cut off on its way after its text began
-  is sent again once a question (since 0.99.17), and the text it showed would show twice. Keep the
+  is sent again once a question when the events are listened to (since 0.99.17), and the text it
+  showed would show twice. Keep the
   first `keepChars` characters, none without it, and show `result.text` at `run.finish`
   ([Taking text back](./errors-and-reliability.md#taking-text-back-discardtext)).
 - **`run.error` after some text** leaves the text that arrived. Keep it, mark it as cut off, and let
@@ -1643,8 +1644,9 @@ Whether the model is asked for the answer as it is written is `streamText`. It d
 the model is asked. When the text does not stream, each reply reaches `onText` and the `text`
 events once it is in: in one piece with `streamText` off, and with it on but an endpoint that
 cannot stream, in one piece too, or from Gemini, one piece for each text part. When it does,
-a reply that fails after its first piece of text is sent again once a question (since 0.99.17;
-until then never), after a notice with `discardText` that takes that text back; when it fails
+a reply that fails after its first piece of text is sent again once a question when the events
+are listened to (since 0.99.17; until then never, and with `onText` alone still never), after a
+notice with `discardText` that takes that text back; when it fails
 again, or cannot be sent again, the question throws, and `partialResultOf(error).text` holds what
 was shown ([A stream cut off](./errors-and-reliability.md#a-stream-cut-off)).
 
@@ -1725,8 +1727,9 @@ page, use [the event stream](#the-event-stream), which says the same and more, a
 | `onStep(text)` | A step that is done. | A list that grows. The same lines are in `result.steps`. |
 
 **`onText`.** The pieces add up to `result.text`, unless text was taken back: a reply cut off on its
-way after its text began is sent again once a question (since 0.99.17), and its text then comes
-again, which `onText` cannot take back; only the events can (`discardText`). Show `result.text`
+way after its text began is sent again once a question when `onEvent` is given too (since
+0.99.17), and its text then comes again, which `onText` cannot take back; only the events can
+(`discardText`). With `onText` alone it is not sent again. Show `result.text`
 once the question ends. They hold:
 
 - the answer;
