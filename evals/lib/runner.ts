@@ -94,7 +94,10 @@ export type CaseRun = {
   unitsOff?: UnitName[];
   /** The tool turns each question was given (`--close-after`, the forced-closing variant, D33): absent for the case's own limits. */
   closeAfter?: number;
-  /** The history was built the chatbot guide's way (0.99.17, E30; `guideHistory`): absent when it was the plain one. */
+  /**
+   * The history was built the chatbot guide's way (0.99.17, E30; `guideHistory`): absent when it was
+   * the plain one. In a case.json, a recording made so: its replay builds the history so too.
+   */
   guideHistory?: true;
 };
 
@@ -143,7 +146,8 @@ export type RunCaseOptions = {
   closeAfter?: number;
   /**
    * Builds the history the chatbot guide's way (0.99.17, E30) for every case, not only those that
-   * ask for it (`EvalCase.guideHistory`): to measure which cassettes a unit of 0.99.17 changes.
+   * ask for it (`EvalCase.guideHistory`): to measure which cassettes a unit of 0.99.17 changes. A
+   * replay of a recording made so (its case.json's `guideHistory`) builds it so without this.
    */
   guideHistory?: boolean;
 };
@@ -287,7 +291,8 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   const context: Omit<FactContext, "evidence"> = { names: library.names, formats: library.formats, linesWith: library.linesWith, ...(library.locatorOf ? { locatorOf: library.locatorOf } : {}) };
 
   const messages: ChatMessage[] = [];
-  const guide = options.guideHistory === true || evalCase.guideHistory === true;
+  // A replay builds the history the way its recording did: case.json says when that was the guide's.
+  const guide = options.guideHistory === true || evalCase.guideHistory === true || (mode === "replay" && recorded?.guideHistory === true);
   const asked: Asked[] = [];
   const questions: QuestionRun[] = [];
   let stopped: string | undefined;
@@ -407,7 +412,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     ...(guide ? { guideHistory: true as const } : {}),
   };
   if (mode === "record") {
-    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff, unitsOn: UNIT_NAMES.filter((name) => units[name]) };
+    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff, unitsOn: UNIT_NAMES.filter((name) => units[name]), ...(guide ? { guideHistory: true as const } : {}) };
     writeFileSync(caseFile, `${JSON.stringify(kept, null, 1)}\n`);
   }
   if (mode === "replay" && options.lenient && recorded) {
