@@ -654,6 +654,23 @@ export type CitationToResolve = {
   sheet?: string;
 };
 
+/** A Hebrew letter: a form word with one is Hebrew ("שורה", "שורות"). */
+const HEBREW_LETTER = /[\u05d0-\u05ea]/u;
+
+/**
+ * The head of a list a citation is a later number of: the nearest citation before it in `group`
+ * written with a form word ("Rows 2" for the "3" of "Rows 2, 3"), or undefined.
+ */
+function listHeadOf(group: readonly CitationToResolve[], citation: CitationToResolve): CitationToResolve | undefined {
+  let index = group.indexOf(citation);
+  if (index < 0) index = group.findIndex((one) => one.from === citation.from && one.to === citation.to && one.written === citation.written);
+  for (let at = index - 1; at >= 0; at--) {
+    const written = group[at]!.written;
+    if (written !== undefined && !/^\s*\d/.test(written)) return group[at];
+  }
+  return undefined;
+}
+
 /** A sheet's name as `sheetIndexOf` compares it: no marks, one space, lower case. */
 const sheetKey = (name: string) => normalized(name).replace(/\s+/g, " ").trim().toLocaleLowerCase();
 
@@ -1019,8 +1036,10 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
   };
   if (citation.form === "row" && t.format === "xlsx") {
     // "Row N" is Excel's row N; so is a row named with its sheet in no words ("Sales!2", a list's
-    // later number after a sheet).
-    if (english || (writtenSheet !== undefined && citation.written === undefined)) {
+    // later number after a sheet: the "3" of "Costs, Rows 2, 3", F3 of 0.99.16's review). A later
+    // number after a Hebrew head ("Costs, שורות 2, 3") is read by the cells, as its head is.
+    const listed = citation.written !== undefined && /^\s*\d/.test(citation.written);
+    if (english || (writtenSheet !== undefined && (citation.written === undefined || (listed && !HEBREW_LETTER.test(listHeadOf(group, citation)?.written ?? ""))))) {
       const asRows = rowsInSheets(t, citation.from, citation.to).filter((one) => inWrittenSheet(one.locator));
       if (asRows.length === 1) return out({ locators: [asRows[0]!.locator], reason: writtenSheet !== undefined ? "row_in_written_sheet" : "english_row_is_excel_row", basis: "text" });
       if (asRows.length > 1) {
