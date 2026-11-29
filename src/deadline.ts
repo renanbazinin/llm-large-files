@@ -51,6 +51,9 @@ export type Deadline = {
   readonly signal: AbortSignal;
 };
 
+/** The longest wait a timer takes: past it, `setTimeout` fires after 1 ms. */
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
 /** The deadlines of the questions under way, by question, so that a question planned again keeps its own. */
 const started = new WeakMap<object, Deadline>();
 
@@ -75,10 +78,14 @@ export function deadlineOf(question: object, answerWithinMs: number | undefined,
       if (!signal) {
         const controller = new AbortController();
         signal = controller.signal;
-        const stop = () => controller.abort(new TimeUpError());
-        const left = cutoff - clock.now();
-        if (left <= 0) stop();
-        else clock.after(left, stop);
+        // A timer of more than 2^31-1 ms fires at once (Node, browsers): a far cut-off is waited
+        // for in steps of at most that, each looking at the time again.
+        const arm = () => {
+          const left = cutoff - clock.now();
+          if (left <= 0) controller.abort(new TimeUpError());
+          else clock.after(Math.min(left, LONGEST_TIMER_MS), arm);
+        };
+        arm();
       }
       return signal;
     },

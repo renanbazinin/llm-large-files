@@ -187,6 +187,18 @@ export function inTurn<T>(slot: ModelSlot | undefined, owner: object, signal: Ab
   return typeof turn === "function" ? held(turn) : turn.then(held);
 }
 
+/**
+ * Marks the part reader `askWithFiles` hands its whole-file reads when the library limits its model
+ * requests: each attempt waits for a turn first. A read then tells of a request (`onRequest`) only
+ * once its first attempt has one (`TURN_TAKEN`), so a part that gives up waiting was never a
+ * request. Internal: neither symbol reaches a part reader of your own.
+ */
+export const WAITS_FOR_TURN = Symbol("llm-large-files.waitsForTurn");
+/** On the request to such a part reader: called by each attempt once it has its turn, before it is sent. */
+export const TURN_TAKEN = Symbol("llm-large-files.turnTaken");
+/** Whether a part reader waits for a turn of the library's model requests (`WAITS_FOR_TURN`). */
+export const waitsForTurn = (generate: object): boolean => (generate as { [WAITS_FOR_TURN]?: unknown })[WAITS_FOR_TURN] === true;
+
 /** A number of things to do at once, as an option gives it: left out, or a number of 1 or more (`Infinity` too). */
 export function checkConcurrency(name: string, value: unknown): void {
   if (value === undefined) return;

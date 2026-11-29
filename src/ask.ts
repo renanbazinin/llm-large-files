@@ -11,7 +11,7 @@ import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMod
 import { evidenceOf, stubResult, stubResultFor, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
 import { GIVEN_BUDGET, TOUCH_ON_USE, type AccessOptions, type LargeFiles, type PrepareOptions, type ToolOptions, type TouchOnUse } from "./library.js";
-import { checkConcurrency, inTurn, Limiter, modelSlotOf } from "./limiter.js";
+import { checkConcurrency, inTurn, Limiter, modelSlotOf, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
 import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
 import { sheetNamesOf } from "./locators.js";
 import {
@@ -1857,7 +1857,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     turns++;
     const requestId = `req_${++state.requests}`;
     purposeOf.set(requestId, kind.purpose);
-    const began = Date.now();
+    let began = Date.now();
     let separated = text.length === 0;
     let got = "";
     /** Where the text stood when the request began: a take-back of its text goes back here. */
@@ -1878,13 +1878,22 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     };
     const estimated = meter.estimate(body.messages).tokens;
     let reply: ModelReply;
+    /** Whether `request.start` was told: with the library's turns, once the first attempt has one, not while it waits. */
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      began = Date.now();
+      events.emit({ type: "request.start", requestId, role: kind.role, purpose: kind.purpose, model: adapter.id, turn: turns, estimatedInputTokens: estimated });
+    };
     try {
       // In the try: a listener that throws on the start still gets its end.
-      events.emit({ type: "request.start", requestId, role: kind.role, purpose: kind.purpose, model: adapter.id, turn: turns, estimatedInputTokens: estimated });
+      if (!modelSlot) start();
       // Each attempt takes a turn of the library's model requests, when it limits them (E18-E20).
       reply = await withRetry(() => inTurn(modelSlot, state, signal, () => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
+        start();
         const attempt = live;
         const sending = adapter.send(body, {
           ...(signal ? { signal } : {}),
@@ -1933,7 +1942,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }
       // Told as the model's, in this event and in `run.error`, even with no kind of its own (0.99.13).
       if (!signal?.aborted) noteModelFailure(error);
-      if (events.active) events.emit({ type: "request.end", requestId, ms: Date.now() - began, outcome: "error", error: eventErrorOf(error) });
+      // A request that never had its turn was not sent, and was not told of.
+      if (events.active && started) events.emit({ type: "request.end", requestId, ms: Date.now() - began, outcome: "error", error: eventErrorOf(error) });
       throw error;
     }
     // Text the adapter did not pass on as it came (no streaming was asked for, or it cannot). Not
@@ -2371,25 +2381,33 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // Reading a whole file in parts is exploring too: the explorer model's work, when there is one.
     // Bound to its adapter: a class with a `generateText` method that uses `this` keeps it.
     const partReader = options.wholeDocumentAnalysis === false ? undefined : toolModel.generateText?.bind(toolModel);
-    const generate: GenerateText | undefined = partReader && (async (part) => {
+    const generate: GenerateText | undefined = partReader && Object.assign(async (whole: Parameters<GenerateText>[0]) => {
+      // The read's hook for an attempt that has its turn (with the library's limit): not the part reader's.
+      const { [TURN_TAKEN]: taken, ...part } = whole as Parameters<GenerateText>[0] & { [TURN_TAKEN]?: () => void };
       let reported = false;
       // What the request sends, in the reader's tokens: counted for a request whose usage does not
       // give its input, so that `limits.inputTokens` sees it. Worked out only then.
       const estimate = () => (estimateTokens(part.system) + estimateTokens(part.prompt)) * scaleOf(toolModel);
       // A turn of the library's model requests for each attempt; one still waited for at the cut-off gives up (E23).
-      const text = await inTurn(modelSlot, state, part.signal, () => partReader({
-        ...part,
-        onUsage: (used) => {
-          reported = true;
-          usage.add(toolModel.id, used, reportsInput(used) ? undefined : estimate());
-          part.onUsage?.(used);
-        },
-      }), modelSlot && deadline ? deadline.signal : undefined);
+      const reading = () => {
+        taken?.();
+        return partReader({
+          ...part,
+          onUsage: (used) => {
+            reported = true;
+            usage.add(toolModel.id, used, reportsInput(used) ? undefined : estimate());
+            part.onUsage?.(used);
+          },
+        });
+      };
+      // In a turn, the attempt ends when the read's signal aborts, whether the part reader stops or
+      // not (the signal is optional to it): the turn is given back then, as a chat request's is.
+      const text = await inTurn(modelSlot, state, part.signal, modelSlot ? () => until(reading(), part.signal) : reading, modelSlot && deadline ? deadline.signal : undefined);
       // A part reader that does not report its usage (`onUsage` is optional) still made a request,
       // and `limits.requests` counts it.
       if (!reported) usage.add(toolModel.id, undefined, estimate());
       return text;
-    });
+    }, modelSlot ? { [WAITS_FOR_TURN]: true } : {});
     // The tables sent whole are read by the tools too. Their question declares exactly the tools it
     // needs (`questionTools`): search_document, read_document and aggregate_table for them, never
     // get_document_overview or analyze_whole_document, which refuses a file sent whole if it is

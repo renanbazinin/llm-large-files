@@ -214,6 +214,11 @@ A request that the provider refused as too large, and that is made smaller and s
 requests: the first ends with `outcome: "error"` and `error.kind: "context_overflow"`, then a
 `room_made` notice, then a new `request.start`.
 
+On a library with `maxConcurrentModelRequests`, `request.start` comes once the request's first
+attempt has its turn, not while it waits for one, so `request.end`'s `ms` leaves out that wait. A
+request that never had a turn (its question was stopped, or a part read gave up at the
+`answerWithinMs` cut-off) was not sent, and has neither event. New in 0.99.17.
+
 #### `retry`
 
 | Field | Type | What it holds |

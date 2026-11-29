@@ -180,3 +180,29 @@ async function vi_waitFor(check: () => boolean, ms = 5_000) {
     await wait(2);
   }
 }
+
+// Review round 1 of 0.99.17 (G40): a part reader that never looks at its signal.
+describe("maxConcurrentModelRequests and a part reader that ignores its signal", () => {
+  it("gives the turns of a stopped question back, and the next question is answered (G40)", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { contextTokens: 200_000, inlineTokens: 1_000, mapChunkTokens: 15_000 }, maxConcurrentModelRequests: 2 });
+    const log = await files.ingest({ name: "a.log", bytes: utf8(serviceLog(3_000)) });
+    // Never settles and never looks at its signal (the type makes the signal optional).
+    const generateText: GenerateText = () => new Promise<string>(() => {});
+    const model: ModelAdapter = fakeModel([
+      calls([{ id: "1", name: "analyze_whole_document", args: { document_id: log.id, task: "List every error." } }]),
+      says("Done."),
+    ], { generateText, id: "m1" });
+    const stop = new AbortController();
+    const first = askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Errors?" }], signal: stop.signal });
+    first.catch(() => {});
+    await vi_waitFor(() => files.stats().modelRequests!.active === 2);
+    stop.abort(new Error("the user left"));
+    await expect(first).rejects.toThrow("the user left");
+    await wait(20);
+    expect(files.stats().modelRequests).toMatchObject({ active: 0, waiting: 0 });
+    const note = await files.ingest({ name: "note.txt", bytes: utf8("The meeting moved to Tuesday.\n") });
+    const second = askWithFiles({ files, model: fakeModel([says("Tuesday.")]), documentIds: [note.id], messages: [{ role: "user", text: "When?" }] });
+    const outcome = await Promise.race([second.then((result) => result.text), wait(1_000).then(() => "STUCK")]);
+    expect(outcome).toBe("Tuesday.");
+  });
+});
