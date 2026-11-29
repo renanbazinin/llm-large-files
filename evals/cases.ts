@@ -413,15 +413,19 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
 
     // 0.99.17 (E30): cases for the history cost area, which no recorded chat exercises. Each awaits
     // its first recording at the live A/B: a replay skips it until then.
-    // A tight window (128K): four follow-ups over the searched log, every round sent full, so that
-    // the requests pass half of the token limit and the tool results say room_left (u10), and the
-    // shrink order and batch (u9) can show.
+    // A tight window: four follow-ups over the searched log, every round sent full, so that the
+    // requests pass half of the token limit and the tool results say room_left (u10), and the
+    // shrink order and batch (u9) can show. The window is 14,000 tokens (a token limit of 12,250):
+    // these questions' recorded requests (Flash) grow from about 3,500 to 7,500-8,500 tokens over the
+    // four, which a 128K window (half: 56,000) never nears (G58 of the 0.99.17 review); a window of
+    // 16,000 shows room_left but sends u9's requests unchanged. A tool result gets 1,680 characters.
+    // test/evals-tight-window.test.ts drives it with the recorded model turns.
     chat("log-tight-window", "en", ["lookup", "searched", "follow-up"], [
       ask("When did the database failover start, and when did it complete?", ["log-1"], [saysAs(log.failover.started.slice(0, 5), time(log.failover.started)), saysAs(log.failover.completed.slice(0, 5), time(log.failover.completed))]),
       ask("Which version of the payments service was deployed, and when did that deploy start?", ["log-1"], [saysAs(log.deploy.version, exact(log.deploy.version)), saysAs(log.deploy.started.slice(0, 5), time(log.deploy.started))]),
       ask("Which node reported high disk usage, and how full was its disk?", ["log-1"], [saysAs(log.disk.node, exact(log.disk.node)), number(log.disk.percent)]),
       ask("How many PAY-5031 errors are in the log, and which worker logged them?", ["log-1"], [number(log.pay5031.count), saysAs(log.pay5031.worker, worker(log.pay5031.worker))]),
-    ], { budget: { ...SEARCHED, contextTokens: 128_000 }, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17." }),
+    ], { budget: { ...SEARCHED, contextTokens: 14_000 }, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17." }),
     // Five questions, a whole read of the diary in the first and a follow-up in the fifth on what it
     // read, which the first answer does not need to say: the first asks how many incidents and which
     // was the shortest, the fifth about the month's last one (G56 of the 0.99.17 review). The second

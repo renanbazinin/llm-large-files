@@ -10,7 +10,8 @@ describe("the history cost cases (E30)", () => {
     const { facts } = await buildFixtures();
     const byId = new Map(evalCases(facts as EvalFacts).map((evalCase) => [evalCase.id, evalCase]));
     const tight = byId.get("log-tight-window")!;
-    expect(tight.budget).toEqual({ inlineTokens: 2_000, contextTokens: 128_000 });
+    // G58: a window its requests pass half of (test/evals-tight-window.test.ts).
+    expect(tight.budget).toEqual({ inlineTokens: 2_000, contextTokens: 14_000 });
     expect(tight.turns).toHaveLength(4);
     expect(tight.history).toBeUndefined();
     const control = byId.get("chat-five-questions")!;
