@@ -1427,10 +1427,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const unbound = historyBound ? [...messages] : undefined;
   if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
   const meter = new RequestMeter(pageTokens);
-  const asText = textSize(messages, options.system);
-  // E2 (since 0.99.17): the turns of text before the question asked, which every request sends again.
-  const historyTextOf = () => textSize(messages.slice(0, -1), undefined).tokens - textSize([], undefined).tokens;
-  let historyText = historyTextOf();
+  // Measured again once the documents found missing are swapped (below): planning needs it first.
+  let asText = textSize(messages, options.system);
   /** The whole-file read results the history policy keeps whole, as the messages are now (E1). */
   const kept = (): ReadonlySet<ToolResult> => (historyBound ? newestWholeReads(messages, historyBound.wholeReads) : new Set());
   // u9 (E3, since 0.99.17): stored rounds are planned at their stand-ins' size, the whole reads the
@@ -1475,7 +1473,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (unbound) messages.splice(0, messages.length, ...unbound);
     swapUnplanned((id) => gone.has(id));
     if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
-    historyText = historyTextOf();
+    // What is sent now: the answers that used them go as E9's stand-in (G9). E2's history part is
+    // measured further down, once the attachments lines are in.
+    asText = textSize(messages, options.system);
   }
   // Tools are needed for a file that is too large to send whole, for a PDF whose pages can be
   // looked at (that one may have its whole text in the prompt and still hide a chart from the
@@ -1523,6 +1523,10 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       attachmentsSize.bytes += jsonBytes(line);
     }
   }
+  // E2 (since 0.99.17): the turns of text before the question asked, which every request sends
+  // again, as they are sent: after the missing documents' swap and with their attachments lines
+  // (G9), before the documents go into the first turn.
+  const historyText = textSize(messages.slice(0, -1), undefined).tokens - textSize([], undefined).tokens;
   const blocks = [...new Set(documentIds)].map((id) => prepared.blocks.get(id)).filter((block): block is string => Boolean(block));
   if (blocks.length) {
     const block = { text: blocks.join("\n\n") };
