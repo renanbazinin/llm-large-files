@@ -624,6 +624,7 @@ on a result that `AskResult` does not declare is left out of every event:
 | `steps`, `evidence`, `usage`, `missing` | yes | yes | yes |
 | `anchors` (0.99.14) | yes | yes | no |
 | `remarks` (0.99.17): model text as it was shown, already sent in `text` events | yes | yes | no |
+| `usedDocumentIds` (0.99.17): document IDs only | yes | yes | no |
 | `sources` (0.99.14) | without `quote`, or with it under `eventResults: true` | yes, never with `quote` | no |
 | `modelText`, `lineTalk` (0.99.14), `budget`, `lastUsage` | yes | no | no |
 | `toolTurns` | only with `eventResults: true` | no | no |

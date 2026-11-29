@@ -274,11 +274,13 @@ citation score.
 
 **Prompt units (0.99.16, until the A/B is done).** Each change to what the model is sent belongs to
 a unit (`src/units.ts`: u1 the citation request, u2 workbook rows, u3 locators in results, u4
-whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` only with tables).
+whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` only with tables;
+0.99.17: u8 read sizing, u9 planning and shrinking, u10 `room_left`, u11 removed files, u12 history
+citations, u13 the attachments line).
 `--units-off=<list>` (or `EVAL_UNITS_OFF`: `all`, `none`, or names such as `u2,u6`) turns some off in
 any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOff`; every unit off for
-a cassette recorded before 0.99.16), so `npm run eval:replay` checks that every unit off sends
-0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
+a cassette recorded before 0.99.16, u8-u13 off for one of 0.99.16), so `npm run eval:replay` checks
+that every unit off sends 0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
 changes.
 
 ```bash
@@ -294,8 +296,17 @@ and measures each request's estimated input. It fails when a model's total is ov
 when a case errors, or when the control drifts from the recorded hashes; cases over +3% are listed
 to explain. Output in `evals/results/size.json` and `size.md` (not committed). The baseline is
 `evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by `evals/merge-results.mjs`
-(its 6 tables cases have 1 run each). A case marked `awaitsRecording` (`orders-row-searched`) is
-skipped by replay, recheck, size and hybrids until it is recorded.
+(its 6 tables cases have 1 run each). A case marked `awaitsRecording` (`orders-row-searched`, and
+0.99.17's `log-tight-window`, `chat-five-questions`, `chat-five-questions-history` and
+`budget-chat-rows`) is skipped by replay, recheck, size and hybrids until it is recorded.
+
+**History the guide's way (0.99.17).** A case with `history` asks every question with that policy
+(`chat-five-questions-history` against `chat-five-questions`: decision 2's A/B). A case with
+`guideHistory: true` builds its history as the chatbot guide does: remove mode, `pruneToolTurns`,
+`assistantTurnOf` with the run's units, `history: { fullQuestions: 2, wholeReads: 2 }`, and the files
+new with a question (never the first) as its `attachments`. `--guide-history on` (or
+`EVAL_GUIDE_HISTORY`) does that for every case, to name the cassettes u12 and u13 change; the runs
+then say `guideHistory: true`.
 
 The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add

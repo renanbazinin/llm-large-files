@@ -767,7 +767,12 @@ U+FFFD. `meta.replacedCharacters` counts the U+FFFD, and the model is told of th
   excerpts of the files word for word, up to `toolResultCharacters` each, and are sent again with
   later questions. Neither reaches the answers, steps and evidence you stored, your logs, or what
   your model provider keeps. To forget a document, also drop the tool rounds that name it from the
-  stored conversation ([Conversations](./guides/conversations.md)).
+  stored conversation ([Conversations](./guides/conversations.md)). Since 0.99.17,
+  `pruneToolTurns(turns, liveIds)` and `pruneSources(sources, liveIds)`, written back, keep the
+  shape and drop the content: no tool output, quote or locator of the removed file stays in the
+  stored questions; the answers' own words stay, and `assistantTurnOf` withholds from the model
+  each answer that used the file. `askWithFiles` itself sends the stored calls of a document it
+  does not plan as a short stand-in (`history.unplanned`).
 - **`FileDocumentStore` writes plain files** in one directory, or with `scopes` in a folder per
   scope (`<directory>/<userId>/<chatId>/.llm-large-files/`): `<id>.txt`, the text; `<id>.json`,
   the metadata (owner, scope, file name, MIME type, sizes, dates, outline headings and, for a log,
@@ -1386,7 +1391,8 @@ question, whatever the model:
 - **Ceilings:** `limits.inputTokens` and `limits.requests` cover the whole question, part reads
   included. A whole-file read that would pass one is refused before it starts. Since 0.10.0
   `inputTokens` has a default: the larger of 1,000,000 and `toolTurns` times the first request,
-  with room for the whole-file reads the question may make (`Infinity` for none). It is checked
+  with room for the whole-file reads the question may make (`Infinity` for none); since 0.99.17 it
+  counts the question's own work, each chat request less the history it sends again. It is checked
   before each tool request, looking ahead: when the next tool request and the answer would pass it,
   no more tools run. So a question passes it by about one request at most, the answer. A request
   that reports no usage counts by the library's estimate. `requests`, unset by default, counts

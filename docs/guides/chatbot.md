@@ -53,6 +53,7 @@ export const DOCUMENTS_DIR = process.env.DOCUMENTS_DIR!; // a volume that every 
 export const files = createLargeFiles({
   store: new FileDocumentStore(DOCUMENTS_DIR, { scopes: { depth: 2 } }),
   requireScope: true, // every call names its chat; that it names its owner is the default
+  maxConcurrentModelRequests: Number(process.env.MODEL_REQUESTS_AT_ONCE ?? 6), // this server's share of the model's quota
 });
 
 const auth = new GoogleAuth({ scopes: "https://www.googleapis.com/auth/cloud-platform" });
@@ -76,6 +77,11 @@ export const endpoint = vertexAi({
   `budget.contextTokens` ([Costs and limits](./costs-and-limits.md#the-budget)).
 - Tokens, a token the server refused, and quotas on Vertex AI:
   [Gemini and Vertex AI](./vertex-and-gemini.md#access-tokens-for-vertex-ai).
+- `maxConcurrentModelRequests` (new in 0.99.17): every model request of every question of this
+  server waits for a turn, chat requests and the parts of whole-file reads alike, and the questions
+  are served in turn, so a light question is not stuck behind two heavy ones. Set it to the
+  provider's requests at once for the model, divided by the number of servers
+  ([Model requests at once](./deployment.md#model-requests-at-once)).
 - These servers do not sweep expired documents: a scheduled job does, in step 6.
 - Dates such as 03/04/2026 are read day first when no cell of the file shows the order. For users
   who write month first, add `dateOrder: "month-first"` to `createLargeFiles`; a file whose order
@@ -203,6 +209,10 @@ export async function deleteChat(userId: string, chatId: string): Promise<void> 
   and count, and keeps the two newest whole-file reads' answers whole. `storeRounds: "compact"`
   would cut every stored whole-file read's answer to 6,000 characters for good, the last two
   questions' too ([Keeping the history inside the window](./conversations.md#what-your-application-does)).
+  On a scripted chat of 15 questions over one log, with a whole-file read every third question,
+  the first request of question 15 is 1.55 times question 3's (5.96 times with every round sent
+  whole), and the 15 questions cost 0.45 of sending every round; with reads only, 0.90 times and
+  0.37 (measured offline, `test/gate15.test.ts`).
 - Show `text`, and send the model's own words back as the assistant's turn: `assistantTurnOf`
   (new in 0.99.17) gives `modelText` with each citation it can tie to a stored source on a file
   still there as written, a workbook row in the form the model is asked for now ("(sales.xlsx,
@@ -332,6 +342,8 @@ app.post("/api/chat", express.json(), async (req, res) => {
       touchOnUse: true, // a file the chat still uses is kept: see step 6
       citationMarkers: "remove", // line citations become chips: see below
       history: { fullQuestions: 2, wholeReads: 2 }, // older questions' rounds go as stand-ins: see step 3
+      remarks: "hide", // "I'll check again…" before a tool call leaves the answer: see below
+      limits: { answerWithinMs: 60_000 }, // near a minute, the answer is written from what was found
       messages,
       streamText: true,
       onEvent,
@@ -374,6 +386,16 @@ app.post("/api/chat", express.json(), async (req, res) => {
   I just uploaded" has an answer; the files' text stays where it is. Once such a file is removed,
   the line says it is no longer available, which changes that turn: one miss of the prompt cache
   from there, as the removed file's stand-ins cause anyway.
+- `remarks: "hide"` (new in 0.99.17): text the model writes before it calls a tool ("יש 51
+  שגיאות… אבדוק שוב.") is shown as it streams, then taken back when the request ends, with a
+  `remark` notice that has `discardText` and `keepChars`; `text` and `modelText` hold the answer
+  alone, so the history does not carry an unchecked claim. A reply cut off on its way is sent again
+  once, with an `answer_retried` notice of the same shape. The page handles both by the field
+  ([Taking text back](./errors-and-reliability.md#taking-text-back-discardtext)).
+- `limits.answerWithinMs` (new in 0.99.17) is a soft deadline: past three quarters of it no tool
+  turn, whole-file read or part read starts, a read answers from the notes it has and names the
+  parts it did not read, and the answer is written. The stream's `AbortSignal.timeout` stays the
+  hard limit.
 - `result.usedDocumentIds` (new in 0.99.17) is what the answer was shown, files sent whole
   included, and what it cites. Kept with the turn, it is what `assistantTurnOf` withholds the
   answer by. A turn stored by an earlier version of this guide holds every file of the chat there:
@@ -386,7 +408,7 @@ The page reads the events and shows them:
 | `tool.start`, `tool.end` | What the model is doing: `label`, then `step` ("Search app.log (exact) for “timeout” — 12 matching lines"). |
 | `text` | The answer, growing: add each `delta`. |
 | `citation` | A chip (new in 0.99.14): at `anchor.at` in the text shown so far, opening `sources` (the file, and a sheet and row, a page, a slide or a clause). See "Chips" below. |
-| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. |
+| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. Any notice with `discardText` (`remark`, `answer_retried`, new in 0.99.17): keep the first `keepChars` characters of the text shown (all of it gone when there is no `keepChars`) and drop the chips of its `requestId`. |
 | `run.finish` | The end. `result.answered` is `false` when no answer came: show your own message. |
 | `run.error` | `error.message`, which is safe to show, or your own words for `error.kind`. |
 

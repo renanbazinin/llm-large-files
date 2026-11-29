@@ -116,8 +116,16 @@ requests and about 6.9 million input tokens with no ceiling. A default bounds wh
 cost when nobody set a ceiling. It is the larger of these two, with room for whole-file reads added:
 
 - [`DEFAULT_INPUT_TOKENS`](../reference/ask.md#default_input_tokens): 1,000,000;
-- `toolTurns` times the estimate of the question's first request. A long conversation makes the
-  first request large, and every tool request carries it again: the ceiling grows with it.
+- `toolTurns` times the estimate of the question's first request without its history (since
+  0.99.17): the question's own work.
+
+**It counts the question's own work** (since 0.99.17). Each chat request is counted less its history
+part (the turns before the question, as they are sent then, recomputed after any shortening), so
+the ceiling no longer grows with the chat: a question with heavy own work stops at the same turn
+after a long conversation as at its start. Until 0.99.16 the first request's history raised the
+ceiling (3.9 to 8.3 million at question 15 of the scripted chats), and it never bound. What the
+history costs is bounded by [`history`](../reference/ask.md#historyoptions) instead. With
+`limits.inputTokens` set, everything counts, as before; `usage` counts everything either way.
 
 **The room for whole-file reads** is as many reads as the question may make (`wholeReadsPerQuestion`,
 and `wholeDocumentReads` of each document that can be read whole), each at the price of the dearest
@@ -278,9 +286,15 @@ second log of 80,000 tokens, and the 80,000 go whole while the 150,000 are searc
 together are more than 200,000.
 
 The sizes are the library's estimate of tokens (`estimatedTokens` of each document) and the text's
-size in JSON. As the conversation grows, the room for documents shrinks, so a document that went
-whole in the first question of a chat can be searched in a later one. `result.plan` says what
-happened:
+size in JSON. Since 0.99.17 the stored tool rounds count at the size of their stand-ins (but the
+whole-file reads [`history`](../reference/ask.md#historyoptions) keeps), and the first request is
+then shortened to fit: a document sent whole in the first question of a chat stays whole as the
+chat grows. On a 128K window a 37,654-token contract stayed whole in every one of 15 questions,
+where it became a card from the fourth. The cards of the searched files, the tool guide and the
+tool declarations are counted too: when the cards do not fit, they are shortened in steps (first
+lines 25, 10, then 5; outline 40, 10, then none), and when even the shortest do not, the question
+fails before any request: "60 files' cards need about N tokens even at their shortest, and the
+request has room for M: ask about fewer files at once." `result.plan` says what happened:
 
 ```ts
 // result: what askWithFiles or askGemini returned.
@@ -671,6 +685,10 @@ whole-file read of each document searched. Since 0.10.0 the default ceiling stop
 may make). A question of a few searches and reads is far from either: [measurements](../measurements.md)
 has live numbers.
 
+Since 0.99.17 a request past 80% of that limit has its older results shortened to 60% in one step
+(those a later read covers first, then the oldest, the whole-file reads `history` keeps last), and
+past half of it each tool result says `room_left`, the tokens left, rounded down to 1,000.
+
 What bounds it: `limits.toolTurns` and `limits.callsPerTurn`; `limits.inputTokens`, by default
 since 0.10.0;
 `budget.toolResultCharacters` (smaller results, though the model may then need more reads); and an
@@ -800,8 +818,8 @@ What you keep the same:
 
 What the library changes:
 
-- A document that went whole can become a card as the history grows (above). The tool guide, which
-  names the files that are searched, changes with it.
+- A document that went whole could become a card as the history grew, until 0.99.16 (above). The
+  tool guide, which names the files that are searched, changes with it.
 - The tools declared follow the files of the question. Since 0.10.0 a table sent whole gets three
   of them and a line of the system text ([Tables sent whole](#tables-sent-whole)), so a table
   added to a chat whose files were all sent whole adds tools to its requests.

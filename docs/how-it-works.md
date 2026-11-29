@@ -981,6 +981,14 @@ Three more cases run the call again:
   be read (`finish: "malformed_call"`) counts as one without text here too, whatever it wrote
   before the call: the remark ("Let me look at the errors.") is not the answer, the reply is asked
   for once more, and `answered` is false when it comes again. Before, the remark was the answer.
+  Since 0.99.17 such a remark is also named by a `remark` notice and in `result.remarks`, and
+  `remarks: "hide"` takes it out of the text.
+- **A reply cut off on its way after its text began** (since 0.99.17) is sent again once a
+  question, the same request, for an error the retry rule would retry: a tool turn, a second try or
+  the answer's request alike. The text it showed is taken back first (an `answer_retried` notice
+  with `discardText` and `keepChars`). It is one of the question's two second tries, and is not made
+  past `limits.requests` or the ceiling of input tokens, with the cut attempt counted. A second cut
+  fails the question, as a cut did before.
 
 Gemini is the one adapter that reports a broken call as a turn of its own (`finish:
 "malformed_call"`). The OpenAI-compatible and Claude adapters mark the call itself, which the

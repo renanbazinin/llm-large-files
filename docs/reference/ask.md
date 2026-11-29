@@ -319,7 +319,8 @@ The options of `askWithFiles`.
 | `questionId` | `string` | none | A stable ID of this question, made by the client for the turn, such as a UUID, and the same when the request is sent again: 1 to 128 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or a digit ([`QUESTION_ID_PATTERN`](#question-ids)). Every event of the question (`EventBase.questionId`) and its result carry it. On its own it only labels the question: [`createQuestionRegistry()`](#question-ids) runs questions by it. It is never sent to the model: the requests are the same with and without it. Another value is a `TypeError` before any request. New in 0.99.9. |
 | `eventResults` | `boolean` | `false` | Put each tool result in its `tool.end` event (`result`), and `toolTurns` in the result that `run.finish` and `run.error` carry. Off by default: results hold the text of the documents, and events are often sent on to a browser. The result `askWithFiles` returns always has `toolTurns`. Either way, since 0.99.13, a tool error that quotes the document (the column names of a table, the sheet names of a workbook) reaches `tool.end.error` and the steps in the library's words, with a count; the model, and `result` with `eventResults`, get it whole ([what events carry](./events.md#tool-errors-that-quote-the-document)). New in 0.7.0. |
 | `storeRounds` | `"full" \| "compact"` | `"full"` | How `result.toolTurns` holds the results of the question's calls. `"full"`: as the model had them. `"compact"`: each large result replaced by its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), as [`compactToolTurns`](#compacttoolturnsturns) makes it, so a stored question takes a few hundred bytes for most calls instead of up to 24,000 characters (the stand-in of a whole-file read keeps its notes, up to 6,000 characters). A later question sends the stand-ins, and the model reads again what it needs, at the price of a tool call. The requests of this question are the same either way. Another value is a `TypeError`. New in 0.10.2. |
-| `history` | [`HistoryOptions`](#historyoptions) | none | How much of the stored tool rounds goes back to the model whole. `{ fullQuestions: 2, wholeReads: 2 }`: the rounds of the last 2 earlier questions as stored, and the newest 2 whole-file read results of the chat whole; every other result of an older question as its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), so a long chat's requests stop growing with it. Worked out from `messages` alone on every question; what you store stays full. Left out (or with neither count), every stored round goes back as stored. See [`HistoryOptions`](#historyoptions). New in 0.99.17. |
+| `history` | [`HistoryOptions`](#historyoptions) | none | How much of the stored tool rounds goes back to the model whole. `{ fullQuestions: 2, wholeReads: 2 }`: the rounds of the last 2 earlier questions as stored, and the newest 2 whole-file read results of the chat whole; every other result of an older question as its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), so a long chat's requests stop growing with it. Worked out from `messages` alone on every question; what you store stays full. Left out (or with neither count), every stored round goes back as stored. Its `unplanned` says what becomes of the history of a document this question does not plan: by default its stored calls go as a "removed" stand-in, and an assistant turn whose `usedDocumentIds` name it goes as a stand-in too. See [`HistoryOptions`](#historyoptions). New in 0.99.17. |
+| `remarks` | `"show" \| "hide"` | `"show"` | Text the model writes in a request that goes on to call tools (or whose tool call could not be read, or a draft answer asked for again) is a remark: a `remark` notice names its request, and `result.remarks` lists it. `"show"` keeps it in `text` and `modelText`, as before. `"hide"` takes it out of both once its request ends: the notice then has `discardText: true` and `keepChars` (keep that many characters of the shown text), and the remark's chips and the sources only they open are dropped. Given (either value), `text` events carry their request's `purpose` and `result.remarks` is there even when empty. What is sent to the model does not change. A `TypeError` for another value. See [Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). New in 0.99.17. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
 | `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`, unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)). New in 0.10.0. |
@@ -384,7 +385,7 @@ question that failed.
 
 | Field | Type | What it holds |
 |---|---|---|
-| `text` | `string` | Everything the answering model wrote, as `onText` got it: a remark made before a tool call, then `"\n\n"` and the answer. With an explorer, only what `model` wrote. `""` when nothing was written. With `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12). |
+| `text` | `string` | Everything the answering model wrote, as `onText` got it: a remark made before a tool call, then `"\n\n"` and the answer; with `remarks: "hide"`, the answer alone. Text a `discardText` notice took back is not in it (since 0.99.17). With an explorer, only what `model` wrote. `""` when nothing was written. With `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12). |
 | `modelText` | `string` | What the model wrote, as it wrote it: `text` with its citations, whatever `showCitations` says. Equal to `text` with `showCitations: true`, the default. Store it with the conversation and send it back as the assistant turn of a later question, and show `text`: the requests of that question are then the ones they would be with citations shown. Replayed over 16 recorded follow-ups with `showCitations: false`, history built from `modelText` sends the same requests in 16 of 16, and history built from `text` in 7 of 16. In the result of `run.finish`, in the `partial` of `run.error` and in what `partialResultOf` gives; never in what [`sseMessageOf`](./events.md#ssemessageofevent) sends to a browser, since it holds the citations that were hidden. Required: an `AskResult` you build by hand, such as a mock in a test, needs it. New in 0.99.13. |
 | `answered` | `boolean` | True when the last reply had text that is not blank, and the provider did not refuse the prompt. False when the prompt was refused (`blockReason`), or the last reply had no text: it was cut off or filtered before any text, or the request for the answer came back without text, and so did its second try. A turn whose tool call could not be read is not the answer, even with a remark in it: the answer is asked for (since 0.10.0; before, the remark was the answer). With `filteredAnswer: "drop"`, false for a filtered answer. `text` may then be empty, or hold a remark made before a tool call, or the start of a reply that was refused: show your own message ([`answerInfoOf`](#answerinfo) says which). |
 | `blockReason` | `string`, optional | Why the provider refused the prompt, in the adapter's words. Set only then. Nothing more is asked after a refusal. |
@@ -403,6 +404,8 @@ question that failed.
 | `questionId` | `string`, optional | `AskOptions.questionId`, when the question had one. Also in the result of `run.finish`, in the `partial` of `run.error`, and in what `partialResultOf` gives. New in 0.99.9. |
 | `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation `citationMarkers` `"remove"` or `"token"` took out or put in words. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
 | `sources` | [`CitedSource[]`](#citedsource), optional | What the chips open, one per distinct citation (a file and its lines), in the order first cited: the file, where the lines are in it ([`SourceLocator`](#sourcelocator)), its `version`, and a `quote` cut from what the model was sent. Empty with `sources: "off"`, absent with `"keep"`. In events without quotes unless `eventResults` is true; never with quotes in what `sseMessageOf` sends. New in 0.99.14. |
+| `remarks` | `Array<{ requestId: string; text: string }>`, optional | The remarks of the answer (see `AskOptions.remarks`): the request each was written in, and its text as it was shown, without the `"\n\n"` before it. Present when there is one, and always when `remarks` was given. In `run.finish` and in what `sseMessageOf` sends: model text the page was already sent in `text` events. New in 0.99.17. |
+| `usedDocumentIds` | `string[]`, optional (always set by `askWithFiles`) | The documents the answer used: those of `evidence` (files sent whole included) and of `sources`, in that order. Store it with the answer and pass it back as the assistant turn's [`usedDocumentIds`](#chatturn): when one of them is removed, the answer is not sent again (decision 3). IDs only, in `run.finish` and SSE. New in 0.99.17. |
 | `lineTalk` | [`LineTalk`](#linetalk), optional | What talk of lines is left in `text` once the citations were taken out: counts and hashes, for your logs. With `"remove"` or `"token"`. In `run.finish` and the `partial` of `run.error` for `onEvent`; never in what `sseMessageOf` sends. New in 0.99.14. |
 
 Guides: [conversations](../guides/conversations.md) (`toolTurns`),
@@ -921,6 +924,7 @@ type SourceLocator =
 | `candidates` | `Array<{ documentId?, locator }>`, optional | The places it may be, for an `ambiguous` chip. |
 | `quote` | `string`, optional | The cited lines as the model was sent them, at most 300 characters. Not in events unless `eventResults`; never in SSE. |
 | `redacted` | `true`, optional | The quote is cut from a result `onToolResult` replaced. |
+| `removed` | `true`, optional | Set by [`pruneSources`](#prunesourcessources-liveids) on the source of a file that was removed: only `key`, `documentId`, `name`, `from`, `to` and `form` are kept. The library never sets it on a new answer. New in 0.99.17. |
 
 #### `CitationAnchor`
 
@@ -1221,10 +1225,23 @@ Guide: [conversations](../guides/conversations.md).
 ### `ChatTurn`
 
 ```ts
-type ChatTurn = { role: "user" | "assistant" | "model"; text: string };
+type ChatTurn = { role: "user" | "assistant" | "model"; text: string; attachments?: string[]; usedDocumentIds?: string[] };
 ```
 
 A plain turn of the user or of the model. `"model"` is taken as `"assistant"`.
+
+- `attachments` (a user turn; new in 0.99.17): the documents uploaded with this message, IDs of
+  `documentIds`. The turn then starts with `[Attached with this message: "invoice.txt"]`, so "the
+  file I just uploaded" has an answer; the document's `document_id` is added when two files of the
+  question share the name, and a file no longer planned reads `"invoice.txt", no longer available`.
+  The documents' text stays where it is. The turns before it are byte for byte as they were; a
+  removal rewrites the line of its turn, one prompt-cache miss from that turn on.
+- `usedDocumentIds` (an assistant turn; new in 0.99.17): the documents the answer used, from
+  `result.usedDocumentIds`. When one of them is not planned in this question, the turn goes back as
+  `[This answer is not shown: it used a file that was removed ("salary.txt").]` in place of its
+  text, unless `history.unplanned` is `"keep"` or `"send"`. A turn without it is sent as it is.
+
+Each, where given, must be an array of strings: anything else is a `TypeError` before any request.
 
 ### `ToolTurn`
 
@@ -1835,6 +1852,71 @@ messages as they are. New in 0.99.17.
 ```ts
 const sent = boundHistory([...stored, { role: "user", text: question }], { fullQuestions: 2, wholeReads: 2 });
 const turns = sent.filter((message): message is ToolTurn => message.role === "tools");
+```
+
+### pruneToolTurns(turns, liveIds)
+
+```ts
+declare function pruneToolTurns(turns: readonly ToolTurn[], liveIds: Iterable<string>): ToolTurn[];
+```
+
+Stored tool rounds with every call on a document not in `liveIds` answered by the removed stand-in,
+`{ document: "salary.txt", removed: true, note: "This file is not part of the conversation any
+more: …" }`: the call stays, so every round is still a call with its answer, and nothing the file
+showed stays. Errors stay as they are. Write it back to storage when a file is deleted, and the
+history no longer holds its text. `askWithFiles` makes the same stand-ins by itself for documents
+it does not plan (`history.unplanned`). Pure: it returns copies. A round of a newer version is a
+`TypeError`. New in 0.99.17.
+
+### pruneSources(sources, liveIds)
+
+```ts
+declare function pruneSources<S extends Partial<CitedSource>>(sources: readonly S[], liveIds: Iterable<string>): Array<S | RemovedSource>;
+type RemovedSource = Pick<CitedSource, "key" | "documentId" | "name" | "from" | "to" | "form"> & { removed: true };
+```
+
+The stored sources of an answer with those of files not in `liveIds` kept as their key, file and
+lines, `removed: true`; their `locators`, `quote` and `candidates` are dropped (sheet names,
+headings and quotes are text of the file). Stored anchors still find their key, and the chip can
+say the file was removed. A source with no document keeps the candidates of files still there.
+Pure. New in 0.99.17.
+
+### assistantTurnOf(record, liveIds, mode?, options?)
+
+```ts
+declare function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<string>, mode?: "forget" | "keep", options?: AssistantTurnOptions): ChatTurn | undefined;
+type AssistantTurnRecord = { modelText?: string; text?: string; usedDocumentIds?: readonly string[]; sources?: ReadonlyArray<Partial<CitedSource>>; anchors?: ReadonlyArray<Pick<CitationAnchor, "sources" | "status">>; toolTurns?: readonly ToolTurn[] };
+type AssistantTurnOptions = { names?: Readonly<Record<string, string>> | ReadonlyMap<string, string>; sheets?: Readonly<Record<string, readonly string[]>> };
+```
+
+The assistant turn to send back for a stored question (its `modelText`, else `text`), or undefined
+when it has none. New in 0.99.17.
+
+- `"forget"` (the default, decision 3): when `usedDocumentIds` names a file not in `liveIds`, the
+  turn is `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Otherwise
+  it carries `usedDocumentIds`, so `askWithFiles` withholds it too if it finds one of them missing.
+- `"keep"`: the answer is sent, without the citations of removed files.
+- The citations in the text: one whose numbers a stored source resolves on a live file stays as
+  written; a workbook's line citation goes back in the current form, `(budget.xlsx, Budget, Row 32)`;
+  any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
+  the words the user saw when the sentence needed the place. Never guessed. A record with no
+  `sources` (stored before 0.99.14) goes as stored, less the citations of removed files whose name
+  is known.
+- `names`: file names by document ID for files the record does not name, removed files above all:
+  keep a removed file's name with the chat. `sheets`: a workbook's sheet names, for citations that
+  name a sheet.
+
+```ts
+import { assistantTurnOf, pruneToolTurns, type ChatMessage, type ChatTurn } from "llm-large-files";
+
+// stored: the chat's questions as your database keeps them; files: its files, removed ones marked.
+const live = new Set<string>(files.filter((file: { removedAt?: Date }) => !file.removedAt).map((file: { documentId: string }) => file.documentId));
+const names = Object.fromEntries(files.map((file) => [file.documentId, file.name]));
+const messages: ChatMessage[] = stored.flatMap((turn) => [
+  { role: "user" as const, text: turn.question },
+  ...pruneToolTurns(turn.toolTurns, live),
+  ...[assistantTurnOf(turn, live, "forget", { names })].filter((one): one is ChatTurn => one !== undefined),
+]);
 ```
 
 ### stubResult(call, result, hadFiles?)

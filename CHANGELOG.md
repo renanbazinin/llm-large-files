@@ -36,6 +36,176 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
+## 0.99.17 — not released yet
+
+A chat that stays cheap and honest. A long conversation no longer grows every request with it: an
+opt-in history policy keeps the last two questions and the two newest whole-file reads whole, and
+the default ceiling counts each question's own work. A file that was removed leaves the history:
+its tool rounds go as a short stand-in, and the answers that used it are not sent again. Text the
+model writes before a tool call can be kept apart from the answer, a reply cut off on its way is
+sent again once, and a library can share the provider's quota fairly between questions.
+
+### Upgrading: what you need to change
+
+Code written for 0.99.16 compiles, with one exception:
+
+- **Some types have more optional keys:** `AskOptions` has `history`, `remarks` and
+  `wholeReadConcurrency`; `AskLimits` has `answerWithinMs`; `ChatTurn` has `attachments` and
+  `usedDocumentIds`; `AskResult` has `usedDocumentIds` and `remarks`; `Evidence` has
+  `skippedParts`; `CitedSource` has `removed`; `RetryOptions` has `rateLimitRetries` and
+  `rateLimitBaseDelayMs`; `ToolOptions` has `wholeReadConcurrency`; the library options have
+  `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a notice has `keepChars`; a
+  `retry` event's `reason` can be `"stream_cut"`; a `text` event has `purpose`. A
+  `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
+  built by hand needs none of them: they are optional. `askWithFiles` always sets
+  `usedDocumentIds`, so a test that compares a result whole must expect it.
+
+These changes in behavior may need a line in an application:
+
+- **Breaking: the stored tool rounds of a document a question does not plan go as a stand-in**
+  (LOOP-4, decisions 3 and 100). A document left out of `documentIds`, or found missing with
+  `onMissingDocuments: "drop"`, has each of its stored calls answered with
+  `{ document: "salary.txt", removed: true, note: "This file is not part of the conversation any
+  more: …" }`; errors stay. An assistant turn whose `usedDocumentIds` name such a document goes as
+  `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Until 0.99.16 the
+  rounds went as stored, so a follow-up still quoted a deleted file's figures. **Who:** an app that
+  scopes `documentIds` per question on purpose. **What to do:** pass every document of the chat on
+  every question, as the guides say, or `history: { unplanned: "send" }` to keep 0.99.16's
+  behavior; `"keep"` sends the answers and stand-ins for the rounds
+  ([Conversations](docs/guides/conversations.md)).
+- **A cut stream is sent again** (LOOP-6, decisions 113-114). Until 0.99.16 a request whose text
+  had begun to show was never sent again. Now it is sent again once a question, after an
+  `answer_retried` notice with `discardText: true` and `keepChars`, so the shown text can shrink.
+  **What to do:** handle `discardText` by the field, not by `code === "answer_filtered"`: keep the
+  first `keepChars` characters (all gone without it) and drop the chips of the notice's
+  `requestId`. A page that clears everything on `discardText` is safe
+  ([Taking text back](docs/guides/errors-and-reliability.md#taking-text-back-discardtext)).
+- **A 429 that names no wait is sent again 4 times from 2 s, 15 to 30 s in all** (RETRY-1,
+  decision 111), when `retries` is not given (it was 3 times from 500 ms, 1.75 to 3.5 s). A test
+  that throws such a 429 with no `retry.sleep` of its own now waits up to 30 s. **What to do:**
+  pass `retry: { retries: 0 }` or a `sleep` that records the waits. `retries: 0` still sends nothing
+  again; `retries` given alone applies to such a 429 as before.
+- **A negative `start_line` counts from the end** (OQ-2, decision 115): -50 reads the last 50
+  lines, where it read from line 1. A negative `end_line`, `start_row` and `end_row` do the same.
+- **`files.stats()` has a `modelRequests` key** (zeros without the limit): a `toEqual` on the whole
+  object needs it.
+- **The default input ceiling no longer grows with the chat** (decision 91): it counts each chat
+  request less its history part. A long-chat question with heavy own work now stops where the same
+  question would at the start of a chat; before, the history raised the ceiling and spent it.
+- **With `limits.requests`, a whole-file read is priced** as its token price counts it
+  (`wholeReadCost(...).requests + 1`, was parts + 3): a read may be refused a little sooner
+  (decision 95).
+- **The request bytes change** where a window runs tight, a read is cut by `toolResultCharacters`
+  or a chat holds a removed file or an attachment (below). Over the 108 recorded eval questions the
+  estimated input changes by 0 on Flash-Lite and +0.03% on Flash against 0.99.16 (three questions
+  whose reads `toolResultCharacters: 2_000` cuts now fit more lines in each, about +0.5% each), and
+  the recorded chat with an upload marked (`attachments`) gains 85 tokens in all. Record again the request bodies
+  your tests pin that exercise these paths.
+
+### New: what you can add
+
+- **`AskOptions.history`** (`{ fullQuestions, wholeReads, unplanned }`, `HistoryOptions`) and
+  **`boundHistory(messages, history)`** (LOOP-1, DX-2, decision 90): the tool rounds of the last
+  `fullQuestions` earlier questions and the newest `wholeReads` whole-file read results go back
+  whole, every other result of an older question as its stand-in, with a pointer to one made a
+  "Not run then" note. Opt-in; the chatbot guide sets `{ fullQuestions: 2, wholeReads: 2 }`. On a
+  scripted 15-question chat with a whole-file read every third question, question 15's first
+  request is 1.55 times question 3's (5.96 with every round whole) and the chat costs 0.45 of full
+  rounds ([`HistoryOptions`](docs/reference/ask.md#historyoptions)).
+- **`pruneToolTurns(turns, liveIds)`, `pruneSources(sources, liveIds)`** (decision 101): keep the
+  shape, drop the content of removed files (`RemovedSource`, `CitedSource.removed`); and
+  **`assistantTurnOf(record, liveIds, "forget" | "keep", { names, sheets })`** (decisions 102-104):
+  the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
+  citations it can tie to a stored source on a live file as written, a workbook's line citation in
+  the current form `(file, Sheet, Row R)`, and the others deleted or put in words
+  ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
+- **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
+  included) and of the sources; IDs only, in `run.finish` and SSE. **`ChatTurn.usedDocumentIds`**:
+  pass it back on the assistant turn and `askWithFiles` withholds that answer itself once one of
+  them is not planned.
+- **`ChatTurn.attachments`** (DX-3, decision 106): a user turn with the IDs uploaded with it starts
+  with `[Attached with this message: "invoice.txt"]`.
+- **`AskOptions.remarks`** (`"show" | "hide"`, LOOP-2, decision 105) and **`AskResult.remarks`**:
+  text written in a request that goes on to call tools is a remark, named by a `remark` notice;
+  `"hide"` takes it out of `text` and `modelText` (`discardText`, `keepChars`; its chips go). Given
+  (either value), `text` events carry their request's `purpose`
+  ([Taking text back](docs/guides/errors-and-reliability.md#taking-text-back-discardtext)).
+- **`createLargeFiles({ maxConcurrentModelRequests })`** and **`files.stats().modelRequests`**
+  (LOOP-8, decisions 107-109): every model request of every question of a library waits for a turn
+  (chat requests and whole-file part reads), questions served in turn; a request waiting out a
+  retry holds none. Two questions with two whole-file reads each against a provider that takes 6 at
+  once: 64 requests, none refused, every part read (0.99.16: about 150 sent, 106-111 refused, 22-24
+  of 60 parts lost) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
+- **`AskOptions.wholeReadConcurrency`, `ToolOptions.wholeReadConcurrency`** (S7, decision 110):
+  parts of a whole-file read at once, 4 by default.
+- **`limits.answerWithinMs`** (LOOP-7, decision 112): a soft deadline. At the deadline less a
+  reserve (a quarter, at least 5 s, at most half) no tool turn, whole-file read, part or merge
+  starts; a read answers from its notes and names the parts it did not read ("not read: no time
+  left", `parts_not_read`, `Evidence.skippedParts`, never failed); the answer's request runs,
+  bounded by `signal` ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
+- **`RetryOptions.rateLimitRetries`, `rateLimitBaseDelayMs`** (decision 111).
+- **`read_document` reads from the end:** a negative `start_line`/`end_line` (decisions 115, 117),
+  and `start_row`/`end_row` per sheet in Excel row numbers. The call key, the twin check and the
+  pointer resolve them.
+
+### Changed: what works differently
+
+- **The default input ceiling counts the question's own work** (E2, decision 91), and the history
+  policy bounds what the history costs. `limits.inputTokens` counts everything, as before.
+- **Planning counts what the request holds** (L3, L2, decisions 92-93): stored rounds at their
+  stand-ins' size (the whole-file reads the policy keeps whole), so a file sent whole does not turn
+  into a card as a chat grows; the cards of searched files, the tool guide and the declarations
+  too. Cards that do not fit are shortened in steps (first lines 25, 10, 5; outline 40, 10, 0), and
+  when even the shortest do not fit the question fails before any request with "N files' cards need
+  about X tokens even at their shortest, and the request has room for Y: ask about fewer files at
+  once." A card hook is called once per card, as before.
+- **Older results are shortened in an order** (M11b, decision 94): those a later read in the
+  conversation covers, then the oldest, the whole-file reads the policy keeps last; a request past
+  80% of the token limit is shortened to 60% in one step, judged from the provider's last reported
+  count. The estimate's safety factor never goes below 1.
+- **`room_left`** next to `tool_turns_left` in tool results once a question passes half of its
+  token limit (S2, decision 94): the tokens left, rounded down to 1,000. On Claude 4.5 models it
+  sits beside the API's own token warning, and counts against this library's limit.
+- **`read_document` shows the most lines that fit** (decision 96), found exactly where it was cut
+  in steps of 0.7, and its cap grows to an eighth of the room left, at most 64,000 characters,
+  when neither the question nor the library gave `toolResultCharacters`. A long Hebrew section
+  takes 3 reads where it took 7. The declaration is unchanged.
+- **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
+  start_line counts from the end: -50 reads the last 50 lines." (decision 116).
+- **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
+
+The prompt units behind the changes to the request bytes (read sizing, planning and shrinking,
+`room_left`, removed files, history citations, the attachments line: an internal switch used by
+the evals to compare each with 0.99.16's bytes) are not part of the API, and are taken out after
+the live A/B. `history`, `remarks`, `answerWithinMs`, `wholeReadConcurrency`,
+`maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing unless set.
+
+### Fixed
+
+- **History**
+  - A follow-up quoted the salary of a file the user had deleted: the stored rounds and the answer
+    that used it went back as stored. On the expiry probe, "31,000" was in the next question's
+    request in every flow of the 0.99.12 guide; with `pruneToolTurns` and `assistantTurnOf`, or
+    with `ChatTurn.usedDocumentIds` passed to `askWithFiles`, it is in none (decision 3).
+  - A workbook citation in an earlier answer ("(budget.xlsx L34)") went back in the line form the
+    model is no longer asked for; `assistantTurnOf` rewrites it as the row
+    ("(budget.xlsx, תקציב, Row 32)").
+  - On a 128K window, a contract sent whole became a card from the fourth question of a chat, and
+    stayed one.
+  - 60 searched logs on a 128K window sent a request the provider refused, twice, and then threw;
+    their cards are now counted and shortened.
+- **Under load**
+  - Two questions with whole-file reads met 106-111 refusals out of about 150 requests against a
+    provider that takes 6 at once, and lost 22-24 of 60 parts as "0 relevant, incomplete";
+    `maxConcurrentModelRequests` sends 64, none refused.
+  - A 429 with no wait reached the user after 1.75-3.5 s.
+  - An app's `AbortSignal.timeout(4000)` on a 30-part read paid for 16 part requests and ended
+    with no text; `answerWithinMs` answers from the parts read.
+  - A reply cut off after its text began failed the question (and its paid input).
+- **Tools**
+  - `start_line: -50` read lines 1-200, with no error; `-50, -1` read line 1. In one turn with a
+    read of 1-200 it was not run, as "the same call".
+
 ## 0.99.16 — not released yet
 
 What the model sees. A workbook goes to the model as Excel's rows ("Row 8: | … |") with no line
