@@ -14,7 +14,7 @@ question ─► plan the documents for the room left in the request, smallest fi
               └─ too big ──► its card in the first user turn
                              + the tool guide in the system instruction
                              + tools: search · read · overview
-                                      · aggregate (when a file may hold a table)
+                                      · aggregate (when a file holds a table)
                                       · analyze-all (when the exploring model can read parts
                                         and a file is within maxMapChunks)
               a kept PDF, in either branch, when every model can be sent a file

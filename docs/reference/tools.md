@@ -86,8 +86,8 @@ Through `files.tools(documents, options)` (a loop of your own, see [`ToolSet`](#
 - The three text tools are declared unless `documents` is empty and there are PDFs to look at.
   With no documents and no PDFs they are still declared, and every call answers that no attached
   file is read with this tool.
-- `aggregate_table` is declared when at least one of `documents` may hold a table (the formats
-  above); a call of it is answered for any document, with "This file has no table to aggregate"
+- `aggregate_table` is declared when at least one of `documents` holds a table (`hasTable` since
+  0.99.16, the formats above for a document stored before); a call of it is answered for any document, with "This file has no table to aggregate"
   when it has none.
 - `analyze_whole_document` is declared when `options.generate` is given and at least one of
   `documents` is estimated within `maxMapChunks` parts (5% leeway). With `generate` and no such
@@ -1734,7 +1734,7 @@ your own adds it to its system prompt). In short, it tells the model:
 - since 0.8.0, what to search for: "Search for the bare form of a word: a search matches inside
   longer words, so "timeout" also finds "timeouts", and a Hebrew word without its prefix letters
   (חוזה, not בחוזה) finds every form of it.";
-- since 0.8.1, when a searchable file may hold a table: "To add up, average, count or group the
+- since 0.8.1, when a searchable file holds a table (by `hasTable` since 0.99.16): "To add up, average, count or group the
   rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every
   row it has, and its numbers are exact. Do not add numbers up from rows you read." (until 0.99.15
   "it reads every row");
