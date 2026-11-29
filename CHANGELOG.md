@@ -81,8 +81,8 @@ These changes in behavior may need a line in an application:
   system text says in which form). **Who:** tests that pin the closing request.
 - **Stored rounds from before 0.99.16** (OLD-ROUNDS): `askWithFiles`, `geminiToolTurns`,
   `openAiToolTurns` and `anthropicToolTurns` send a stored workbook read, passages, overview or
-  search context lines without "N|" (a workbook known by its format, or by numbered lines only a
-  workbook writes), leave out an old `aggregate_table` "(file L7)" cite sentence, and send a stand-in
+  search context lines without "N|" (a workbook known by its format, or, when its name has no
+  other format's extension such as .md or .txt, by numbered lines only a workbook writes), leave out an old `aggregate_table` "(file L7)" cite sentence, and send a stand-in
   for a workbook result with numbered lines in a shape they do not know. `compactToolTurns`
   replaces such a result with its stand-in whatever its size. `ToolTurn` keeps `version: 1`.
 - **During a rolling deploy**, a round stored by 0.99.16 and read by 0.99.15 goes back to the model
@@ -123,7 +123,9 @@ These changes in behavior may need a line in an application:
   `row_numbers` and `extreme_rows`, and `row` in its lists of total and top rows.
 - **`rows_with_terms`** on the passages of a keyword search over a file with a table: the rows that
   hold the whole phrase or every word, phrase first (words matched at a word's start, a column's
-  name counted as held by every row, a header row never marked); a workbook's as `{ sheet, row }`, other files'
+  name counted as held by every row, a header row never marked: the line that holds every real
+  column name as a whole name, so a sheet with no header row, whose columns are A, B, C, has none);
+  a workbook's as `{ sheet, row }`, other files'
   as line numbers. The passage text is unchanged (decision 81).
 - **PDF page labels** (decision 72): the built-in PDF extractor returns `pageLabels`
   (`DocumentMeta.pageLabels`: the printed labels that differ from the page's number, cut to 16
@@ -195,9 +197,12 @@ These changes in behavior may need a line in an application:
   sheet are as before.
 - **`checkCitations` and `attributedCitations` read lists** ("שורות 96, 106, 116", "lines 96, 106",
   "(x L96, 106)") as one citation per number; `result.citations.cited` can count more citations
-  than before. Inside brackets without a plural head, a later number counts only when the list
-  ends there (at the bracket, another citation, a file name or "etc."), so "(app.log L1203, 3
-  times)" reads one citation; parts of dates are never list numbers.
+  than before. Inside brackets without a plural head, a later number counts only when a comma, a
+  colon, the bracket, "…", another number, "etc."/"וכו׳", another citation or a file name follows
+  it, as the hider reads it, so "(app.log L1203, 3 times)" reads one citation and "(app.log L1203,
+  1209, etc.)" two. A number with a leading zero, or followed by a date or time part ("2024-03",
+  "2024-03-01", "10:30"), is never a list number, after a plural head too: "(app.log L1203,
+  2024-03)" shows "(2024-03)" and cites L1203 only.
 
 ### Fixed
 
@@ -206,7 +211,9 @@ These changes in behavior may need a line in an application:
     בגיליון (שורה 34 בקובץ)"). Workbooks now show the row alone, and the request asks for it.
   - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name, "Sales!8") left the
     citation whole in the text, or "(file, Sales)" behind: it is now hidden with the citation, and
-    the chip opens the row in that sheet. The recorded "(Sheet 1 L4–L12)" and "(Sheet 1 L8)" now
+    the chip opens the row in that sheet. A sheet written before a citation carries on to the next
+    ones in the brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2,
+    Costs; Row 3, Sales)" gives row 2 of Costs and row 3 of Sales). The recorded "(Sheet 1 L4–L12)" and "(Sheet 1 L8)" now
     resolve to rows 2–6 and row 5 and leave nothing in the text.
   - A markdown link around a citation ("[(report.xlsx Row 8)](report.xlsx)") left "[]" or
     "[](file)": it goes whole.
