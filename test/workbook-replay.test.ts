@@ -122,6 +122,8 @@ const hashes = (run: Run) => run.requests.map((body) => createHash("sha256").upd
 describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("u2 over a lenient replay of the 108 recordings", { timeout: 1_800_000 }, async () => {
   const withU2 = await replayArm(OFF_BUT("u1", "u2"));
   const without = await replayArm(OFF_BUT("u1"));
+  // Every unit on, as 0.99.16 ships: the other units' fields and marks must not bring "N|" back.
+  const allOn = await replayArm(OFF_BUT("u1", "u2", "u3", "u4", "u6", "u7"));
 
   it("replays every recording in both arms", () => {
     expect(withU2).toHaveLength(108);
@@ -148,5 +150,16 @@ describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("u2 over a lenient repla
     const workbook = (runs: Run[]) => runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
     expect(workbook(withU2)).toBeGreaterThanOrEqual(workbook(without));
     console.log(`quotes in the 30 workbook recordings: u2 on ${workbook(withU2)}, off ${workbook(without)}`);
+  });
+
+  it("holds the scanner and G9 with every unit on", () => {
+    expect(allOn.filter((run) => run.errors.length > 0).map((run) => `${run.id}: ${run.errors[0]}`)).toEqual([]);
+    const found = allOn.flatMap((run) => run.requests.flatMap((body, index) => (mixed(JSON.parse(body)) ? [`${run.id} request ${index + 1} ${JSON.stringify(workbookForms(JSON.parse(body)))}`] : [])));
+    expect(found).toEqual([]);
+    expect(allOn.filter((run) => run.requests.some((body) => workbookForms(JSON.parse(body)).numbered > 0)).map((run) => run.id)).toEqual([]);
+    expect(allOn.flatMap((run) => run.uncovered.map((key) => `${run.id} ${key}`))).toEqual([]);
+    const workbook = (runs: Run[]) => runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
+    expect(workbook(allOn)).toBeGreaterThanOrEqual(workbook(without));
+    console.log(`quotes in the 30 workbook recordings, every unit on: ${workbook(allOn)}; all quotes: ${allOn.reduce((sum, run) => sum + run.quotes, 0)}`);
   });
 });
