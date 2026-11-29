@@ -107,7 +107,9 @@ describe("redaction cannot be undone (CIT-2, CIT-8a)", () => {
     const guarded = await runQuestion({ hookFor: () => "maskIds", onPreview: HOOKS.maskIds });
     const plain = await unguarded.files.readLines!(unguarded.ids["roster.txt"]!, [33, 35], ACCESS);
     const masked = await guarded.files.readLines!(guarded.ids["roster.txt"]!, [33, 35], ACCESS);
-    expect(canariesIn(JSON.stringify(plain)).some((c) => /^7\d{8}$/.test(c))).toBe(true);
-    expect(canariesIn(JSON.stringify(masked)).some((c) => /^7\d{8}$/.test(c))).toBe(false);
+    // Without the document's ID: it is random, and its digits can read as a canary.
+    const shown = (result: unknown, id: string) => JSON.stringify(result).replaceAll(id, "");
+    expect(canariesIn(shown(plain, unguarded.ids["roster.txt"]!)).some((c) => /^7\d{8}$/.test(c))).toBe(true);
+    expect(canariesIn(shown(masked, guarded.ids["roster.txt"]!)).some((c) => /^7\d{8}$/.test(c))).toBe(false);
   });
 });
