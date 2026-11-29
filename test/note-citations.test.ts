@@ -167,3 +167,73 @@ describe("noteCitations", () => {
     expect(noteCitations("(L12) שורות 96, 106, 116; lines 3-5 [L7, L9-10] L20, 21")).toEqual([[12, 12], [96, 96], [106, 106], [116, 116], [3, 5], [7, 7], [9, 10], [20, 20], [21, 21]]);
   });
 });
+
+// Review round 1 of 0.99.16 (F28): words that are not file-line citations stay in the notes. In
+// 0.99.15 these notes reached the merge model unchanged.
+describe("F28: words that are not file-line citations stay in the notes", () => {
+  const part = (from: number, to: number, lineCount = 300, over: Partial<NoteScope> = {}): NoteScope => ({
+    parts: [{ from, to }],
+    failed: [],
+    lineCount,
+    words: (a, b, language) => (language === "he" ? `<מקום ${a}-${b}>` : `<place ${a}-${b}>`),
+    ...over,
+  });
+
+  it("a workbook row in Hebrew (שורה) is neither deleted nor turned into a line", async () => {
+    const workbook = part(88, 126, 200, { sheetRows: true }); // a workbook part: lines 88-126 show Rows 89-131
+    const a = "הלקוח הגדול ביותר נמצא בשורה 128 בגיליון, סכום 1250.";
+    expect((await convertNoteCitations(a, workbook)).text).toBe(a);
+    const b = "סכום חריג בשורה 100 (Row 100).";
+    expect((await convertNoteCitations(b, workbook)).text).toBe(b);
+    // Not counted: they are not citations of the file's lines.
+    expect((await convertNoteCitations(b, workbook)).checked).toEqual({ kept: 0, dropped: { otherPart: 0, failedPart: 0, pastEnd: 0 }, converted: 0 });
+    // A row named with its sheet stays without the scope saying so too.
+    expect((await convertNoteCitations(a, part(88, 126, 200))).text).toBe(a);
+    // The part's own whole lines are still its place; L forms and English lines are still lines.
+    expect((await convertNoteCitations("לקוחות (שורות 88–126).", workbook)).text).toBe("לקוחות (<מקום 88-126>).");
+    expect((await convertNoteCitations("A sum (line 100). Another (L130).", workbook)).text).toBe("A sum (L100). Another.");
+  });
+
+  it("a form's line, an L2 cache and cell L12 stay", async () => {
+    const scope100 = part(100, 200);
+    for (const text of [
+      "Form 1040, line 11 (L150) is the adjusted gross income.",
+      "The L2 cache size is 4MB (L120).",
+      "Cell L12 holds the total (L130).",
+      "Line 12 of the contract says so (L130).",
+      "בטופס 106 בשורה 158 (L120) מופיע השכר.",
+      "The fee (tier L2) applies (L120).",
+    ]) {
+      expect((await convertNoteCitations(text, scope100)).text).toBe(text);
+    }
+  });
+});
+
+// Review round 1 of 0.99.16 (F29): a citation taken out leaves no broken text behind.
+describe("F29: a dropped citation leaves no broken text", () => {
+  it("between commas", async () => {
+    expect((await convert("A (L150), (L250), B.")).text).toBe("A (L150), B.");
+  });
+  it("a bold bullet label", async () => {
+    expect((await convert("- **L250:** late fee 5%")).text).toBe("- late fee 5%");
+  });
+  it("a plain bullet label", async () => {
+    expect((await convert("- L250: late fee 5%")).text).toBe("- late fee 5%");
+  });
+  it("a bracket with other words", async () => {
+    expect((await convert("Fee 5% (see L250).")).text).toBe("Fee 5%.");
+    expect((await convert("קנס (ראו שורה 250).")).text).toBe("קנס.");
+    expect((await convert("(כגון 84% ב-L250)")).text).toBe("(כגון 84%)");
+  });
+  it("at a bracket's start before a colon, or inside one with other words", async () => {
+    expect((await convert("(L250: קנס יומי)")).text).toBe("(קנס יומי)");
+    expect((await convert("(סעיף 27 בשורה 250 קובע)")).text).toBe("(סעיף 27 קובע)");
+  });
+  it("a Hebrew prefix letter", async () => {
+    expect((await convert("השוכר (שורה 120) ו(שורה 250) משלם")).text).toBe("השוכר (L120) משלם");
+  });
+  it("Hebrew list from the finding", async () => {
+    expect((await convert("מוזג (L7), (L250), שורות 3, 4.")).text).toBe("מוזג.");
+    expect((await convert("מוזג (L7), (L150), שורות 3, 4.")).text).toBe("מוזג (L150).");
+  });
+});

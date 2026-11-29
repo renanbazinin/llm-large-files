@@ -13,6 +13,12 @@ export type NoteScope = {
   lineCount: number;
   /** The words for lines `from` to `to`, a run of whole parts, in the note's language. */
   words: (from: number, to: number, language: "he" | "en") => string | Promise<string>;
+  /**
+   * The file is a workbook or a CSV file: there "שורה" is the word for a row of the sheet, and the
+   * part's words are rows too. A Hebrew "שורה N" is then left as written, unless it names a run of
+   * whole parts (the lines the part was sent as). Review round 1 of 0.99.16 (F27, F28).
+   */
+  sheetRows?: boolean;
 };
 
 /** What became of the citations of some notes: as `Evidence.notesChecked`. */
@@ -46,6 +52,19 @@ const NEXT = new RegExp(String.raw`\s*,\s*(${LETTER})?${NUMBER}(?:${RANGE_END}(?
 const LABEL_TAIL = /^ \(((?:סעיף|סעיפים|clauses?|sections?)\s+[\d.]+(?:\s*[-–]\s*[\d.]+)?)\)(:?)\*\*(:?)/u;
 /** Words in Hebrew that a prefix letter of "בשורה" can stand before. */
 const HEBREW_NOUN = /^(?:סעיף|סעיפים|שורה|שורות|עמוד|עמודים|גיליון|שקופית|שקופיות|חלק|חלקים|פרק)(?![\p{L}])/u;
+
+/**
+ * After a line word, what makes it no line of the file (review round 1 of 0.99.16, F27, F28): a row
+ * of a sheet ("שורה 128 בגיליון", the converter's own "שורות 44–88 בגיליון מכירות"), a line of
+ * something else ("line 12 of the contract").
+ */
+const NOT_A_FILE_LINE_AFTER = /^[ \t]+(?:[בלמוהכש]{0,2}גיליון|של[ \t]+ה?גיליון|of[ \t])/u;
+/** Before a line word, a form's line: "Form 1040, line 11", "בטופס 106 בשורה 158". */
+const FORM_BEFORE = /(?:(?<![\p{L}\p{N}_])(?:[Ff]orm|[Ss]chedule)|(?<!\p{L})[בלמוהכש]{0,2}טופס)[ \t]+[\p{L}\p{N}-]+,?[ \t]*$/u;
+/** The words a bracket may hold with a citation and nothing else: "(see L250)", "(ראו שורה 250)". */
+const LEAD_IN = /^(?:see(?: also)?|cf\.?|at|in|on|from|per|source:?|found in|ראו|ראה|ר['׳]|מקור:?|לפי|עיינו)$/iu;
+/** A list item or a line that starts with a citation and a colon: "- L250: …", "L250: …". */
+const LINE_LABEL_BEFORE = /^[ \t]*(?:(?:[-*+•]|\d+[.)])[ \t]+)?$/u;
 
 const numberOf = (written: string) => Number(written.replaceAll(",", ""));
 /** After a number: a time or a decimal ("13:00", "2.5"); the end of a list (a bracket, a comma, the end of a sentence or a line). */
@@ -170,10 +189,27 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     pattern.lastIndex = at;
     return pattern.exec(text) ? pattern.lastIndex : at;
   };
-  /** Takes spaces off the end of what is written; at the start of a line, the spaces after `at` instead. */
-  const spaceAround = (at: number): number => {
+  /** A separator at a place, with the spaces before it; the end of a sentence, a bracket or a line. */
+  const SEPARATOR_AHEAD = /[ \t]*[,;]/uy;
+  const SENTENCE_END = /[ \t]*(?:[.!?)\]\n]|$)/uy;
+  const BRACKET_AHEAD = /[ \t]*[,;][ \t]*[([][ \t]*/uy;
+  /**
+   * After a citation taken out, up to `at`: takes spaces off the end of what is written, and leaves
+   * one separator where there were two (review round 1 of 0.99.16, F29). At the start of a line,
+   * the spaces and a separator after `at` go; after a separator, a separator after `at` goes, or the
+   * one written at the end of a sentence; after words, a separator after `at` goes when the next
+   * citation follows it in its own bracket ("מוזג (L7), (L150)" → "מוזג (L150)").
+   */
+  const spaceAround = (at: number, nextStart?: number): number => {
     const last = trimEnd();
-    return last === "" || last.endsWith("\n") ? skip(SPACES, at) : at;
+    if (last === "" || last.endsWith("\n")) return skip(SEPARATOR, skip(SPACES, at));
+    if (/[,;]$/u.test(last)) {
+      if (sticky(SEPARATOR_AHEAD, text, at)) return skip(SEPARATOR_AHEAD, at);
+      if (sticky(SENTENCE_END, text, at)) out[out.length - 1] = last.slice(0, -1);
+      return at;
+    }
+    if (nextStart !== undefined && skip(BRACKET_AHEAD, at) === nextStart) return skip(SEPARATOR_AHEAD, at);
+    return at;
   };
   /** Takes a separator off the end of what is written, or skips the one after `at`. */
   const separatorAround = (at: number): number => {
@@ -207,10 +243,12 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     return { depth, open, lineStart };
   };
 
-  for (const run of runsIn(text)) {
+  const runs = runsIn(text);
+  for (const [runIndex, run] of runs.entries()) {
     if (run.start < cursor) continue;
     const brackets = bracketsAt(run.start);
     const before = text.slice(Math.max(brackets.lineStart, run.start - 8), run.start);
+    const lineBefore = text.slice(Math.max(brackets.lineStart, run.start - 60), run.start);
     const after = text.slice(run.end, run.end + 80).split("\n", 1)[0]!;
     const label = before.endsWith("**") ? LABEL_TAIL.exec(after) : null;
     const opening = /[([][ \t]*$/u.exec(before);
@@ -218,9 +256,55 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     const enclosed = !label && opening !== null && closing !== null;
     const openAt = enclosed ? run.start - before.length + opening!.index : brackets.open;
     const inside = !label && !enclosed && brackets.depth > 0;
+    const nextStart = runs[runIndex + 1]?.start;
+
+    // Line words that name no line of the file stay as written, and are not counted (F27, F28): a
+    // row of a sheet, a line of something else, a form's line; in a workbook, a Hebrew "שורה N"
+    // unless it names the part's own lines.
+    if (run.word !== undefined) {
+      const hebrew = /\p{Script=Hebrew}/u.test(run.word);
+      if (NOT_A_FILE_LINE_AFTER.test(after) || FORM_BEFORE.test(lineBefore)) continue;
+      if (hebrew && scope.sheetRows && !(run.items.length === 1 && verdictOf(run.items[0]!) === "kept" && wholeParts(run.items[0]!))) continue;
+    }
 
     const verdicts = run.items.map(verdictOf);
     const keptItems = run.items.filter((_, index) => verdicts[index] === "kept");
+    /** How a run whose every number is taken out goes, when it is not enclosed in its own bracket (F29). */
+    let drop: "boldLabel" | "lineLabel" | "colon" | "separator" | "prefix" | "bracket" | "cut" | "leave" | undefined;
+    let dropEnd = run.end;
+    if (keptItems.length === 0 && !label && !enclosed) {
+      const boldTail = before.endsWith("**") ? /^(?::\*\*|\*\*:)[ \t]*/u.exec(after) : null;
+      const colonTail = /^[ \t]*:[ \t]*/u.exec(after);
+      if (boldTail) {
+        drop = "boldLabel";
+        dropEnd = run.end + boldTail[0].length;
+      } else if (colonTail && run.start - brackets.lineStart <= 16 && LINE_LABEL_BEFORE.test(text.slice(brackets.lineStart, run.start))) {
+        drop = "lineLabel";
+        dropEnd = run.end + colonTail[0].length;
+      } else if (inside) {
+        // Bounded, so that a long answer on one line stays one pass.
+        const bracket = text.slice(openAt, Math.max(run.end, openAt + 2_000)).split("\n", 1)[0]!;
+        const closeAfter = bracket.slice(run.end - openAt).search(/[)\]]/u);
+        const closeAt = closeAfter === -1 ? -1 : run.end - openAt + closeAfter;
+        const bracketText = closeAt === -1 ? bracket : bracket.slice(0, closeAt + 1);
+        const rest = (bracketText.slice(1, run.start - openAt) + bracketText.slice(run.end - openAt, closeAt === -1 ? undefined : -1)).trim();
+        const atStart = /^[([][ \t]*$/u.test(text.slice(openAt, run.start));
+        if (atStart && colonTail) {
+          // At the bracket's start before a colon: "(L8: קנס יומי)" → "(קנס יומי)".
+          drop = "colon";
+          dropEnd = run.end + colonTail[0].length;
+        } else if (/[,;][ \t]*$/u.test(text.slice(openAt, run.start)) || /^[ \t]*[,;]/u.test(after)) drop = "separator";
+        else if (/(?<![\p{L}\p{N}_])[בלמוהכש]{1,2}-$/u.test(before)) drop = "prefix";
+        else if (closeAt !== -1 && LEAD_IN.test(rest)) {
+          drop = "bracket";
+          dropEnd = openAt + closeAt + 1;
+        } else drop = run.word === undefined ? "leave" : "cut";
+      } else {
+        // An L with no bracket in a sentence is no citation, as the hider reads it ("the L2 cache", "cell L12").
+        drop = run.word === undefined ? "leave" : "cut";
+      }
+      if (drop === "leave") continue;
+    }
     for (const verdict of verdicts) {
       if (verdict === "kept") checked.kept++;
       else checked.dropped[verdict]++;
@@ -263,14 +347,27 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
     }
     // Every number of the run is taken out.
     if (enclosed) {
-      out.push(text.slice(cursor, openAt));
-      cursor = spaceAround(run.end + closing![0].length);
-    } else if (inside) {
+      // A Hebrew prefix letter on the bracket goes with it ("ו(שורה 250)").
+      out.push(text.slice(cursor, openAt).replace(/(?<![\p{L}\p{N}_])[בלמוהכש]{1,2}-?$/u, ""));
+      cursor = spaceAround(run.end + closing![0].length, nextStart);
+    } else if (drop === "boldLabel") {
+      out.push(text.slice(cursor, run.start - 2));
+      cursor = dropEnd;
+    } else if (drop === "lineLabel" || drop === "colon") {
+      out.push(text.slice(cursor, run.start));
+      cursor = dropEnd;
+    } else if (drop === "bracket") {
+      out.push(text.slice(cursor, openAt).replace(/(?<![\p{L}\p{N}_])[בלמוהכש]{1,2}-?$/u, ""));
+      cursor = spaceAround(dropEnd, nextStart);
+    } else if (drop === "prefix") {
+      out.push(text.slice(cursor, run.start).replace(/[ \t]*[בלמוהכש]{1,2}-$/u, ""));
+      cursor = run.end;
+    } else if (drop === "separator") {
       out.push(text.slice(cursor, run.start));
       cursor = separatorAround(run.end);
     } else {
       out.push(text.slice(cursor, run.start));
-      cursor = spaceAround(run.end);
+      cursor = spaceAround(run.end, nextStart);
     }
   }
   out.push(text.slice(cursor));
