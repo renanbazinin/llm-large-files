@@ -6,6 +6,7 @@ import { checkToolTurnVersion, type ChatMessage, type ChatTurn, type ModelMessag
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "./tools.js";
 import { CitationHider, type HiderEntry, type HiderPlace } from "./citations.js";
 import { locatorInWords } from "./describe-locator.js";
+import { sheetIndexOf } from "./locators.js";
 import type { CitationAnchor, CitedSource, SourceLocator } from "./sources.js";
 import type { ToolResult } from "./types.js";
 import { ALL_UNITS_ON, rewritesWorkbookRows, unitsOf, type Units } from "./units.js";
@@ -383,22 +384,44 @@ function rowsForm(name: string, locators: readonly SourceLocator[]): string | un
  */
 function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySet<string>, names: ReadonlyMap<string, string>, givenSheets: AssistantTurnOptions["sheets"], rewriteRows: boolean): string {
   const sources = Array.isArray(record.sources) ? record.sources : undefined;
-  const byKey = new Map<string, Partial<CitedSource>>();
-  for (const source of sources ?? []) if (typeof source?.key === "string") byKey.set(source.key, source);
   // A key is resolved when every anchor that opens it is; with no anchors, when it has no candidates.
   const status = new Map<string, boolean>();
   for (const anchor of record.anchors ?? []) for (const key of anchor.sources ?? []) status.set(key, (status.get(key) ?? true) && anchor.status === "resolved");
   const resolved = (source: Partial<CitedSource>): boolean => source.removed !== true && (status.get(source.key!) ?? (record.anchors === undefined && !source.candidates));
   // With no file named, the one stored source of those lines when only one file has one: the
   // answer's tracker decided the file (by what the files hold), and the key says which.
-  const sourceOf = (id: string | undefined, number: { from: number; to: number; form: "line" | "row" }) => {
+  const sheetLists = sheetsOf(sources, givenSheets);
+  // The sheet a key names after its lines ("budget-1:6-6@Costs": 0.99.16's key of a citation that
+  // names a sheet of the workbook, F1 of its review), or undefined for a key with none.
+  const keySheet = (source: Partial<CitedSource>, id: string, number: { from: number; to: number }): string | undefined => {
+    const plain = `${id}:${number.from}-${number.to}`;
+    return typeof source.key === "string" && source.key.startsWith(`${plain}@`) ? source.key.slice(plain.length + 1) : undefined;
+  };
+  // Whether a source of those lines is of the sheet the citation names: a key with a sheet, of that
+  // sheet; a key with none, when the citation names no sheet, or its locator is of that sheet (or says none).
+  const sheetFits = (source: Partial<CitedSource>, id: string, number: { from: number; to: number; sheet?: string }): boolean => {
+    const ofKey = keySheet(source, id, number);
+    if (number.sheet === undefined) return ofKey === undefined;
+    const list = sheetLists[id] ?? [];
+    const index = sheetIndexOf(list, number.sheet);
+    if (ofKey !== undefined) return index !== undefined ? sheetIndexOf(list, ofKey) === index : ofKey.trim().toLowerCase() === number.sheet.trim().toLowerCase();
+    const located = Array.isArray(source.locators) ? source.locators.find((locator) => (locator.kind === "row" || locator.kind === "sheet") && typeof locator.sheetIndex === "number") : undefined;
+    return located === undefined || index === undefined || (located as { sheetIndex: number }).sheetIndex === index;
+  };
+  // The stored sources of a file's lines, of the sheet the citation names: one whose key names it first.
+  const sourcesOf = (id: string, number: { from: number; to: number; sheet?: string }): Array<Partial<CitedSource>> => {
+    const plain = `${id}:${number.from}-${number.to}`;
+    const found = (sources ?? []).filter((source) => typeof source?.key === "string" && (source.key === plain || source.key.startsWith(`${plain}@`)) && sheetFits(source, id, number));
+    return found.sort((left, right) => Number(left.key === plain) - Number(right.key === plain));
+  };
+  const sourceOf = (id: string | undefined, number: { from: number; to: number; form: "line" | "row"; sheet?: string }) => {
     // Outside a workbook a row form names text lines ("שורה 1" is "L1"): the form is told apart in workbooks only.
     const fits = (source: Partial<CitedSource> | undefined) => source !== undefined && ((source.form ?? "line") === number.form || !inWorkbook(source));
     if (id !== undefined) {
-      const source = byKey.get(`${id}:${number.from}-${number.to}`);
+      const source = sourcesOf(id, number)[0];
       return fits(source) ? source : undefined;
     }
-    const found = (sources ?? []).filter((source) => typeof source?.documentId === "string" && source.from === number.from && source.to === number.to && fits(source));
+    const found = (sources ?? []).filter((source) => typeof source?.documentId === "string" && source.from === number.from && source.to === number.to && sheetFits(source, source.documentId, number) && fits(source));
     return new Set(found.map((source) => source.documentId)).size === 1 ? found[0] : undefined;
   };
   // The words of a needed place, as the page put them: the stored places of a resolved citation, else its numbers (the hider's own).
@@ -415,7 +438,7 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
   // known (E14 does not guess): a name no text holds keeps the hider from taking it as the question's one document.
   const hiderNames = Object.fromEntries(names);
   if (!sources && names.size === 1) hiderNames[NO_FILE] = "";
-  const hider = new CitationHider(hiderNames, [], { wholeAnswer: false, sheets: sheetsOf(sources, givenSheets), describe });
+  const hider = new CitationHider(hiderNames, [], { wholeAnswer: false, sheets: sheetLists, describe });
   // What the question's tools showed, as askWithFiles gave it to its hider: a citation form written
   // there is a word of the file. A whole-file read's notes hold the model's own citations: left out.
   for (const turn of record.toolTurns ?? []) for (const call of turn.calls ?? []) if (call.name !== TOOL_NAMES.analyze) hider.addToolResult(call.result);
