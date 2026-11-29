@@ -679,8 +679,10 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     return first === last ? `part ${first} of ${parts.length}` : `parts ${first}–${last} of ${parts.length}`;
   };
   type Covered = NoteScope["parts"];
+  /** A workbook or CSV file: a Hebrew "שורה" in its notes names a row of the sheet (F27, F28). */
+  const sheetRows = document.meta.format === "xlsx" || document.meta.format === "csv";
   const converted = async (text: string, covered: Covered): Promise<string> => {
-    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords });
+    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords, ...(sheetRows ? { sheetRows } : {}) });
     countInto(checked, result.checked);
     return result.text;
   };
