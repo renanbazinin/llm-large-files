@@ -12,7 +12,8 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 /** The text with every run of white space made one space, so a sentence is found across line breaks. */
 const flat = (path: string) => read(path).replace(/\s+/g, " ");
 const changelog = read("CHANGELOG.md");
-const entry = changelog.slice(changelog.indexOf("## 0.99.17"), changelog.indexOf("\n## 0.99.16"));
+// One entry holds what was written as 0.99.16 and 0.99.17: it ends where the entry of 0.99.15 starts.
+const entry = changelog.slice(changelog.indexOf("## 0.99.17"), changelog.indexOf("\n## 0.99.15"));
 const upgrading = entry.slice(entry.indexOf("### Upgrading"), entry.indexOf("### New"));
 
 describe("G26: a record with no sources", () => {

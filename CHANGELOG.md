@@ -38,25 +38,37 @@ matter.
 
 ## 0.99.17 — not released yet
 
-A chat that stays cheap and honest. A long conversation no longer grows every request with it: an
-opt-in history policy keeps the last two questions and the two newest whole-file reads whole, and
-the default ceiling counts each question's own work. A file that was removed leaves the history:
-its tool rounds go as a short stand-in, and the answers that used it are not sent again. Text the
-model writes before a tool call can be kept apart from the answer, and a library can share the
-provider's quota fairly between questions.
+What the model sees, and a chat that stays cheap and honest. A workbook goes to the model as
+Excel's rows ("Row 8: | … |") with no line number, and the model is asked to cite the row it
+sees, so it no longer has a line number and a row number for the same row; tool results name where
+they are (a sheet's row, a page and its printed label, a section), the notes of a search name what
+they leave out in the user's units, and the notes of a whole-file read are checked against the
+parts they cover. Cards of searched files go through `onToolResult` and carry the frame mark, and
+`aggregate_table` is offered only for a file that holds a table. A long conversation no longer
+grows every request with it: an opt-in history policy keeps the last two questions and the two
+newest whole-file reads whole, the default ceiling counts each question's own work, and a file
+that was removed leaves the history (its tool rounds go as a short stand-in, and the answers that
+used it are not sent again); text the model writes before a tool call can be kept apart from the
+answer, and a library can share the provider's quota fairly between questions.
 
 ### Upgrading: what you need to change
 
-Code written for 0.99.16 compiles, with two exceptions:
+Code written for 0.99.15 compiles, with two exceptions:
 
 - **Some types have more optional keys:** `AskOptions` has `history` and `remarks`; `AskLimits`
   has `answerWithinMs`; `ChatTurn` has `attachments` and `usedDocumentIds`; `AskResult` has
-  `usedDocumentIds` and `remarks`; `Evidence` has `skippedParts`; `CitedSource` has `removed`; the
-  library options have `maxConcurrentModelRequests` and `files.stats()` has `modelRequests`; a
-  notice has `keepChars` and `requestId`; a `text` event has `purpose`. A
-  `Record<keyof AskResult, …>` fails with TS2740 or TS2741. **What to do:** add the keys. A value
-  built by hand needs none of them: they are optional. `askWithFiles` always sets
-  `usedDocumentIds`, so a test that compares a result whole must expect it.
+  `usedDocumentIds` and `remarks`; `Evidence` has `failedParts` and `skippedParts`; `CitedSource`
+  has `removed`; `DocumentMeta` has `hasTable` and `pageLabels`; `ExtractedText` has `pageLabels`;
+  `PrepareOptions` has `onCard`; `ToolResultContext` has `card`; `CitationHiderOptions` has
+  `sheets` and `HiderNumber` has `sheet`; a page `SourceLocator` has `pageLabel` and
+  `toPageLabel`; the library options have `maxConcurrentModelRequests` and `files.stats()` has
+  `modelRequests`; a notice has `keepChars` and `requestId`; a `text` event has `purpose`. A
+  `Record<keyof DocumentMeta, …>` fails with TS2739, as does one of the other types with two keys
+  more (`AskOptions`, `ChatTurn`, `AskResult`, `Evidence`), and one of a type with one key more
+  (`AskLimits`, `CitedSource`, `ExtractedText`, `PrepareOptions`, `ToolResultContext`) with
+  TS2741. **What to do:** add the keys. A value built by hand needs none of them: they are
+  optional. `askWithFiles` always sets `usedDocumentIds`, so a test that compares a result whole
+  must expect it.
 - **`NoticeCode` has one more member, `"remark"`.** A switch over every code that ends in a
   `never` check fails with TS2322, and a `Record<NoticeCode, …>` fails with TS2741. **What to
   do:** add the case; a `remark` notice has `display: "none"`, and may carry `discardText`
@@ -64,39 +76,67 @@ Code written for 0.99.16 compiles, with two exceptions:
 
 These changes in behavior may need a line in an application:
 
-- **`AskResult.remarks` and a `remark` notice come whenever the model wrote a remark**, with
-  `remarks` unset (LOOP-2, decision 105): text written in a request that goes on to call tools
-  ("Let me check.") is listed in `result.remarks` (`[{ requestId: "req_1", text: "Let me check." }]`),
-  in `run.finish` and in what `sseMessageOf` sends, and named by a `remark` notice
-  (`display: "none"`). `text` and `modelText` keep it, as before, unless `remarks: "hide"`. **What
-  to do:** a test that compares a result, a `run.finish` payload or the list of events whole must
-  expect them.
-- **A turn field of another shape is a `TypeError`:** `ChatTurn.attachments` and
-  `ChatTurn.usedDocumentIds`, where a turn carries them, must be arrays of document IDs, or the
-  question throws "messages[3].attachments must be an array of document IDs." before any request.
-  **Who:** an app that already put keys of these names on its stored turns for its own use.
-  **What to do:** rename them.
-
+- **Breaking for hooks: cards go through `onToolResult`** (decision 79). The card of each searched
+  file is passed to your hook before the model gets it, shaped like a `get_document_overview`
+  result: `{ document, format, first_lines, outline, log_profile?, table_profile? }`, with
+  `call.id` `"card"`, `call.name` `"get_document_overview"` and `card: true`. The first lines are
+  `"N| text"`, but a workbook's `first_lines` are its rows without "N|" (`## Sheet 1: Sales`,
+  `Columns: | A | B |`, `Row 1: | Region | Amount |`), as the card shows them. `table_profile` is a
+  field `get_document_overview` does not have (it holds cell values): a hook that masks by field
+  name must add it; one that maps every string masks it as it is. A hook that throws on a shape it
+  does not know now fails the question; one that counts, bills or logs calls sees one context per
+  card per question that the model never made. **What to do:** return undefined for `card: true`
+  to keep 0.99.15's cards ([Cards](docs/security.md#cards)).
+- **Breaking for hooks: `onToolResult` gets a workbook's reads, passages, overviews and the context
+  lines of an exact or regex search without "N|"** (CIT-11). `text` holds `Row 8: | East | 1200 |`
+  where it held `12| Row 8: | East | 1200 |`; `lines` still says which lines they are. Previews
+  (`readLines`, `onPreview`) and whole-file read parts keep "N| text". CSV is unchanged. **Who:** a
+  hook that parses "N|" out of a workbook's text.
 - **Breaking: the stored tool rounds of a document a question does not plan go as a stand-in**
   (LOOP-4, decisions 3 and 100). A document left out of `documentIds`, or found missing with
   `onMissingDocuments: "drop"`, has each of its stored calls answered with
   `{ document: "salary.txt", removed: true, note: "This file is not part of the conversation any
   more: …" }`; errors stay. An assistant turn whose `usedDocumentIds` name such a document goes as
-  `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Until 0.99.16 the
-  rounds went as stored, so a follow-up still quoted a deleted file's figures. **Who:** an app that
-  scopes `documentIds` per question on purpose. **What to do:** pass every document of the chat on
-  every question, as the guides say, or `history: { unplanned: "send" }` to keep 0.99.16's
-  behavior; `"keep"` sends the answers and stand-ins for the rounds
+  `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Until this
+  version the rounds went as stored, so a follow-up still quoted a deleted file's figures.
+  **Who:** an app that scopes `documentIds` per question on purpose. **What to do:** pass every
+  document of the chat on every question, as the guides say, or `history: { unplanned: "send" }`
+  to keep 0.99.15's behavior; `"keep"` sends the answers and stand-ins for the rounds
   ([Conversations](docs/guides/conversations.md)).
+- **Stored rounds from before 0.99.17** (OLD-ROUNDS): `askWithFiles`, `geminiToolTurns`,
+  `openAiToolTurns` and `anthropicToolTurns` replace a stored workbook result of the old form by a
+  short stand-in, and the model calls the tool again if it needs it: a read, passages, an overview
+  or search context lines with numbered lines only a workbook writes (`12| Row 8: | … |`), an
+  overview's outline with line numbers, and an `aggregate_table` result with the old "(file L7)"
+  cite sentence. `compactToolTurns` replaces such a result with its stand-in whatever its size.
+  `ToolTurn` keeps `version: 1`.
+- **A turn field of another shape is a `TypeError`:** `ChatTurn.attachments` and
+  `ChatTurn.usedDocumentIds`, where a turn carries them, must be arrays of document IDs, or the
+  question throws "messages[3].attachments must be an array of document IDs." before any request.
+  **Who:** an app that already put keys of these names on its stored turns for its own use.
+  **What to do:** rename them.
+- **During a rolling deploy**, a round stored by 0.99.17 and read by 0.99.15 goes back to the model
+  without "N|", next to numbered text of 0.99.15 (as with decision 42). Documents stored by 0.99.17
+  read on 0.99.15 as they are: it ignores `hasTable` and `pageLabels`. **What to do:** finish the
+  rollout before long chats over workbooks resume
+  ([Rolling deploys](docs/upgrading-0.99.md#rolling-deploys)).
+- **`AskResult.remarks` and a `remark` notice come whenever the model wrote a remark**, with
+  `remarks` unset (LOOP-2, decision 105): text written in a request that goes on to call tools ("Let
+  me check.") is listed in `result.remarks` (`[{ requestId: "req_1", text: "Let me check." }]`), in
+  `run.finish` and in what `sseMessageOf` sends, and named by a `remark` notice (`display: "none"`).
+  `text` and `modelText` keep it, as before, unless `remarks: "hide"`. **What to do:** a test that
+  compares a result, a `run.finish` payload or the list of events whole must expect them.
+- **`files.stats()` has a `modelRequests` key** (zeros without the limit): a `toEqual` on the whole
+  object needs it.
+- **`FINAL_ANSWER_REQUEST` says "with citations"**, where it said "with line citations" (the
+  system text says in which form). **Who:** tests that pin the closing request.
+- **A negative `start_line` counts from the end** (OQ-2, decision 115): -50 reads the last 50
+  lines, where it read from line 1. A negative `end_line`, `start_row` and `end_row` do the same.
 - **A 429 that names no wait is sent again 4 times from 2 s, 15 to 30 s in all** (RETRY-1,
   decision 111), when `retries` is not given (it was 3 times from 500 ms, 1.75 to 3.5 s). A test
   that throws such a 429 with no `retry.sleep` of its own now waits up to 30 s. **What to do:**
   pass `retry: { retries: 0 }` or a `sleep` that records the waits. `retries: 0` still sends nothing
   again; `retries`, when given, applies to such a 429 as before.
-- **A negative `start_line` counts from the end** (OQ-2, decision 115): -50 reads the last 50
-  lines, where it read from line 1. A negative `end_line`, `start_row` and `end_row` do the same.
-- **`files.stats()` has a `modelRequests` key** (zeros without the limit): a `toEqual` on the whole
-  object needs it.
 - **The default input ceiling no longer grows with the chat** (decision 91): it counts each chat
   request less its history part. A long-chat question with heavy own work now stops where the same
   question would at the start of a chat; before, the history raised the ceiling and spent it. This
@@ -105,15 +145,70 @@ These changes in behavior may need a line in an application:
 - **With `limits.requests`, a whole-file read is priced** as its token price counts it
   (`wholeReadCost(...).requests + 1`, was parts + 3): a read may be refused a little sooner
   (decision 95).
-- **The request bytes change** where a window runs tight, a read is cut by `toolResultCharacters`
-  or a chat holds a removed file or an attachment (below). Over the 108 recorded eval questions the
-  estimated input changes by 0 on Flash-Lite and +0.03% on Flash against 0.99.16 (three questions
-  whose reads `toolResultCharacters: 2_000` cuts now fit more lines in each, about +0.5% each), and
-  the recorded chat with an upload marked (`attachments`) gains 85 tokens in all. Record again the request bodies
-  your tests pin that exercise these paths.
+- **The request bytes change** in most questions: the citation sentences, the closing, a
+  workbook's text, `read_document`'s arguments over a workbook, new fields in tool results, the
+  frame mark of cards and whole-file read parts, and `aggregate_table` left out for files without
+  a table. Over the 108 recorded eval questions these take the estimated input down 2.2%
+  (Flash-Lite) and 2.3% (Flash); small searched workbook questions go up 3 to 5%. The bytes also
+  change where a window runs tight, a read is cut by `toolResultCharacters` or a chat holds a
+  removed file or an attachment (below): over the same questions these move the estimated input by
+  0 on Flash-Lite and +0.03% on Flash (three questions whose reads `toolResultCharacters: 2_000`
+  cuts now fit more lines in each, about +0.5% each), and the recorded chat with an upload marked
+  (`attachments`) gains 85 tokens in all. Prompt caches miss once for each conversation. Record
+  again the request bodies your tests pin.
 
 ### New: what you can add
 
+- **`read_document` reads a workbook by `sheet`, `start_row` and `end_row`**, declared only when a
+  workbook is in the question (where `start_line` is then not required). They win over
+  `start_line`/`end_line`, which are then ignored, with `arguments_note`. A missing row starts at
+  the next one; the read stops at the sheet's end (`note: "End of the sheet."`); the result gives
+  `next_start_row`. `start_row` without `sheet` on a workbook of several sheets is an error that
+  lists the sheets to the model (events get a count). A read never stops inside a row split at
+  2,000 characters: it stops before it, or, for a row too long for one read, says so in `row_note`
+  with the `start_line` of the rest. On a workbook read in part, a row or sheet that was not read is
+  answered as not read ([`read_document`](docs/reference/tools.md#read_document)).
+- **`read_document` reads from the end:** a negative `start_line`/`end_line` (decisions 115, 117),
+  and `start_row`/`end_row` per sheet in Excel row numbers. The call key, the twin check and the
+  pointer resolve them, the next question's pointer rule too. The steps say "the last 50 lines",
+  "the last 10 rows" or "from line -50, counted from the end, to line 900".
+- **Locators in tool results** (CIT-12): a workbook hit gives its `row`; `read_document` and
+  keyword passages give the `section` they start in and the `table_headers` of the table they start
+  inside; every PDF hit, read and passage gives its `page`/`pages`, with `page_label`/`page_labels`
+  where the printed label is not the page's number; a line split at 2,000 characters says so
+  (`continued_lines`, `continued_note`, a hit's `continues_line`; a workbook's piece reads
+  `Row R (continued): …`); `aggregate_table` gives `sheet`, `header_row`, each group's
+  `row_numbers` and `extreme_rows`, and `row` in its lists of total and top rows.
+- **`rows_with_terms`** on the passages of a keyword search over a file with a table: the rows that
+  hold the whole phrase or every word, phrase first (words matched at a word's start, a column's
+  name counted as held by every row, a header row never marked: the line that holds every real
+  column name as a whole name, so a sheet with no header row, whose columns are A, B, C, has none);
+  a workbook's as `{ sheet, row }`, other files' as line numbers. The passage text is unchanged
+  (decision 81).
+- **PDF page labels** (decision 72): the built-in PDF extractor returns `pageLabels`
+  (`DocumentMeta.pageLabels`: the printed labels that differ from the page's number, cut to 16
+  characters, control characters and direction marks removed, at most 4,096; a page past the last
+  one kept is named by its number only). A page source's locator gains `pageLabel`/`toPageLabel`,
+  and `describeLocator` reads "page iv (PDF page 4)" / "עמוד iv (עמוד 4 בקובץ)". The physical page
+  stays the address (`view_pages`, "--- Page N ---"). Documents stored before 0.99.17 have no
+  labels.
+- **`DocumentMeta.hasTable`**, set at ingest by the rule of tables sent whole (decision 78).
+- **`declarationsFor(names, { workbooks })`**: pass `workbooks: true` when a workbook is among the
+  documents, and it gives the declarations of `files.tools(documents, { declare: names })` byte for
+  byte again (`read_document` with `sheet`, `start_row` and `end_row`, and `aggregate_table`'s
+  workbook sentence). `declarationsFor(names)` alone gives the declarations of a question without a
+  workbook, as before: over a workbook it undercounts by about 500 characters
+  ([declarationsFor](docs/reference/tools.md#declarationsfornames)).
+- **`CitationHiderOptions.sheets`, `HiderNumber.sheet`**: a sheet written in a citation is read
+  with it (below).
+- **`PrepareOptions.onCard`**, with the exported type `CardContext`: the hook the cards of
+  `files.prepare` go through, where `askWithFiles` passes its `onToolResult`. `{ result }` writes
+  the card from the fields returned, with no more lines or values than it had, each string cut to
+  the cap a value of the file has at that place (a first line 300 characters, a column's name 32),
+  so a mask longer than the value it hides is kept whole; `{ reject }` keeps the frame,
+  `document_id`, sizes, how to read it and the metadata lines, and says why. A changed card marks
+  its document redacted for the answer's sources. No event, step or evidence for the call
+  ([Cards](docs/security.md#cards)).
 - **`AskOptions.history`** (`{ fullQuestions, wholeReads, unplanned }`, `HistoryOptions`) and
   **`boundHistory(messages, history)`** (LOOP-1, DX-2, decision 90): the tool rounds of the last
   `fullQuestions` earlier questions and the newest `wholeReads` whole-file read results go back
@@ -127,13 +222,14 @@ These changes in behavior may need a line in an application:
   **`assistantTurnOf(record, liveIds, "forget" | "keep", { names, sheets })`** (decisions 102-104):
   the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
   citations it can tie to a stored source on a live file as written, a workbook's line citation in
-  the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation
-  that names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)`
-  goes back as written, also when another sheet's Row 6 is cited too. A citation
-  that names two files, `(budget.xlsx L8; memo.txt L3)`, is kept as written when each of its numbers
-  ties to a resolved stored source on a live file it names, and deleted otherwise: which file each
-  number is of is not worked out, so no part of it is written in the current form. One that names a removed file's name that a live file shares, or no file, is kept in
-  `"keep"` with no sources; a number written in a second form (`שורה 1` after `L1`) still ties
+  the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation that
+  names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)` goes back
+  as written, also when another sheet's Row 6 is cited too. A citation that names two files,
+  `(budget.xlsx L8; memo.txt L3)`, is kept as written when each of its numbers ties to a resolved
+  stored source on a live file it names, and deleted otherwise: which file each number is of is not
+  worked out, so no part of it is written in the current form. One that names a removed file's name
+  that a live file shares, or no file, is kept in `"keep"` with no sources; a number written in a
+  second form (`שורה 1` after `L1`) still ties
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
 - **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
   included) and of the sources; IDs only, in `run.finish` and SSE. **`ChatTurn.usedDocumentIds`**:
@@ -145,31 +241,73 @@ These changes in behavior may need a line in an application:
 - **`AskOptions.remarks`** (`"show" | "hide"`, LOOP-2, decision 105) and **`AskResult.remarks`**:
   text written in a request that goes on to call tools is a remark, named by a `remark` notice;
   `"hide"` takes it out of `text` and `modelText` (`discardText`, `keepChars`; its chips go), and
-  sends the model what `"show"` sends. White space alone is not a remark. Given
-  (either value), `text` events carry their request's `purpose`
+  sends the model what `"show"` sends. White space alone is not a remark. Given (either value),
+  `text` events carry their request's `purpose`
   ([Taking text back](docs/guides/errors-and-reliability.md#taking-text-back-discardtext)).
 - **`createLargeFiles({ maxConcurrentModelRequests })`** and **`files.stats().modelRequests`**
   (LOOP-8, decisions 107-109): every model request of every question of a library waits for a turn
   (chat requests and whole-file part reads), questions served in turn; a request waiting out a
   retry holds none. Two questions with two whole-file reads each against a provider that takes 6 at
   once: 64 requests, none refused, every part read (0.99.15: about 150 sent, 106-111 refused, 22-24
-  of 60 parts lost; 0.99.16 reads parts the same way) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
+  of 60 parts lost) ([Model requests at once](docs/guides/deployment.md#model-requests-at-once)).
   With the limit, a request's `request.start` comes once it holds a turn and its `request.end`
   `ms` leaves out the wait; a part that gave up waiting is not counted as a request. A part reader
   of your own that ignores the abort gives its turn back when the question stops.
 - **`limits.answerWithinMs`** (LOOP-7, decision 112): a soft deadline. At the deadline less a
   reserve (a quarter, at least 5 s, at most half) no tool turn, whole-file read, part or merge
   starts; a read answers from its notes and names the parts it did not read ("not read: no time
-  left", `parts_not_read`, `Evidence.skippedParts`, never failed), each merge checked as it
-  starts; the answer's request runs, bounded by `signal`. A cut-off more than 24.8 days away
-  works too ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
-- **`read_document` reads from the end:** a negative `start_line`/`end_line` (decisions 115, 117),
-  and `start_row`/`end_row` per sheet in Excel row numbers. The call key, the twin check and the
-  pointer resolve them, the next question's pointer rule too. The steps say "the last 50 lines",
-  "the last 10 rows" or "from line -50, counted from the end, to line 900".
+  left", `parts_not_read`, `Evidence.skippedParts`, never failed), each merge checked as it starts;
+  the answer's request runs, bounded by `signal`. A cut-off more than 24.8 days away works too
+  ([A deadline for the answer](docs/guides/errors-and-reliability.md#a-deadline-for-the-answer)).
+- **`Evidence.failedParts`**: the line ranges of the parts a whole-file read could not read. It
+  reaches `run.finish`, `run.error` and SSE with the rest of `evidence`: line ranges, never
+  document text.
 
 ### Changed: what works differently
 
+- **The citation request follows the formats of the question's files** (U1, decisions 66-70). A
+  question over workbooks asks for "the Row number shown, like (sales.xlsx, Sales, Row 8)"; one
+  with workbooks and other files gets one sentence with both forms; other questions keep their
+  sentence. The tables line's row sentence is said once.
+- **Workbooks, as the model sees them** (CIT-11, decisions 57-65): rows as "Row R: | … |" with no
+  line number in files sent whole, cards, `read_document`, keyword passages and
+  `get_document_overview`; headings, `Columns:` and notes as stored. Frames and cards count sheets
+  ("xlsx, 3 sheets"), not lines or pages; the overview gives `sheets` in place of `pages`, and its
+  outline and the card's have no line numbers. A `start_line` past the end of a workbook is
+  answered in rows. A dropped read of a workbook's rows says "These rows were shown to you earlier".
+- **`aggregate_table` over a workbook** ends its description "Each group lists where its first
+  rows are, to cite."; its result's `cite` names the sheet and Excel rows ("(budget.xlsx, Sales,
+  Row 5, Row 9)"), and `cite` is given over searched files too (D14).
+- **`aggregate_table` and its guide line are offered only when a file of the question holds a
+  table** (decision 78), by `hasTable`; documents stored before 0.99.17 keep the format rule until
+  they expire. A call made anyway still gets "This file has no table to aggregate".
+- **Cards and the parts of a whole-file read carry the frame mark** of a file sent whole
+  (SEC-FRAME-CARDS, decision 80): `--- Large attached file [mark M]: "<name>" (it ends only at the
+  line with mark M) ---` … `--- End large attached file [mark M] ---`, and `<part mark=M>` …
+  `</part mark=M>`, with the reading model's system sentence about file content changed to match.
+  A whole read's price counts the mark (60 tokens a part).
+- **Search notes name what they leave out in the user's units** (NOT-READ-WORDS, decision 71):
+  clauses or headings, a sheet's rows, rows, pages, slides, never by line; the next call's
+  `from_line`/`to_line` stay. An order-"last" result gives `first_match_line`. A log's, a text's
+  and a JSON file's notes are unchanged. The `whole_file` hint of a cut read no longer counts the
+  file's lines.
+- **`read_document` shows the most lines that fit** (decision 96), found exactly where it was cut
+  in steps of 0.7, and its cap grows to an eighth of the room left, at most 64,000 characters,
+  when neither the question nor the library gave `toolResultCharacters`. A long Hebrew section
+  takes 3 reads where it took 7. The declaration is unchanged.
+- **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
+  start_line counts from the end: -50 reads the last 50 lines." (decision 116).
+- **Whole-file reads check their notes** (CIT-13, decisions 73-77): the citations in each part's
+  notes, in each merge and in the read's answer are put in one form ("(L49)", "(L49–52)", "(L96,
+  L106, L116)") and checked against the parts those notes cover; one into another part, a part that
+  could not be read, or past the end of the file is taken out. A note that cites its own whole part
+  gets the part's place in words (inside a bracket group the range stays as lines). A part that
+  could not be read is named by its place in the merge ("### A part that could not be read: clauses
+  93–137") and in the result's `note`; a heading alone is not a place, and when no place is certain
+  the note keeps the count only and a part is "part k of n". Words that name no line of the file (a
+  row with its sheet, a form's line, "the L2 cache") are left as written, and a citation taken out
+  leaves no broken text. The part, merge and final prompts are unchanged.
+- **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
 - **The default input ceiling counts the question's own work** (E2, decision 91), and the history
   policy bounds what the history costs. `limits.inputTokens` counts everything, as before.
 - **Planning counts what the request holds** (L3, L2, decisions 92-93): stored rounds at their
@@ -179,27 +317,88 @@ These changes in behavior may need a line in an application:
   when even the shortest do not fit the question fails before any request with "N files' cards need
   about X tokens even at their shortest, and the request has room for Y: ask about fewer files at
   once." `errorInfoOf` gives it code "context_overflow", status 413, as the provider's refusal was.
-  A card hook is called once per card, as before.
+  A card's hook is called once per card, however often its card is shortened.
 - **Older results are shortened in an order** (M11b, decision 94): those a later read in the
   conversation covers, then the oldest, the whole-file reads the policy keeps last. As before,
   they are shortened only when a request does not fit, and only until it fits. The results of the
   round the model has not seen yet (after a refusal, the results the refused request carried) are
   shortened last.
-- **`read_document` shows the most lines that fit** (decision 96), found exactly where it was cut
-  in steps of 0.7, and its cap grows to an eighth of the room left, at most 64,000 characters,
-  when neither the question nor the library gave `toolResultCharacters`. A long Hebrew section
-  takes 3 reads where it took 7. The declaration is unchanged.
-- **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
-  start_line counts from the end: -50 reads the last 50 lines." (decision 116).
-- **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
+- **Stand-ins of dropped results** keep pages, page labels, the section and a workbook's rows (read;
+  `rows_shown` by sheet when the read crosses sheets), `pages_shown`/`rows_shown`/`sections_shown`
+  (search), and `sheet`/`header_row` (aggregate).
+- **Sources over a workbook shown as rows** are cut by the line's place in the result, only when the
+  result shows exactly the lines it says: a hook that drops or adds a line leaves no quote from that
+  result. On such a workbook, an L-number no tool result gave in a field is read by the cells of
+  the claim (decision 61). A source's `key` gains `@<sheet>` when its citation names a sheet
+  ("book.xlsx:2-2@Costs"), so the same row number of two sheets gives two sources; keys without a
+  sheet are as before.
+- **`checkCitations` and `attributedCitations` read lists** ("שורות 96, 106, 116", "lines 96, 106",
+  "(x L96, 106)") as one citation per number; `result.citations.cited` can count more citations than
+  before. Inside brackets without a plural head, a later number counts only when a comma, a colon,
+  the bracket (with a sentence's "." before it or not), "…", another number, "etc."/"וכו׳", another
+  citation or a file name follows it, as the hider reads it, so "(app.log L1203, 3 times)" reads one
+  citation and "(app.log L1203, 1209, etc.)" two. A number with a leading zero, or followed by a
+  date or time part ("2024-03", "2024-03-01", "10:30"), is never a list number, after a plural head
+  too: "(app.log L1203, 2024-03)" shows "(2024-03)" and cites L1203 only.
 
-`history`, `answerWithinMs`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change
-nothing unless set. The `remarks` option changes `text` and
-`modelText` only when `"hide"`, and puts `purpose` on `text` events when given; `AskResult.remarks`
-and the `remark` notice come without it (Upgrading, above).
+`history`, `answerWithinMs`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing
+unless set. The `remarks` option changes `text` and `modelText` only when `"hide"`, and puts
+`purpose` on `text` events when given; `AskResult.remarks` and the `remark` notice come without it
+(Upgrading, above).
 
 ### Fixed
 
+- **Citations**
+  - A workbook's row was shown as "34| Row 32: …": Flash-Lite answered with both numbers ("שורה 32
+    בגיליון (שורה 34 בקובץ)"). Workbooks now show the row alone, and the request asks for it.
+  - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name) left the citation whole
+    in the text, or "(file, Sales)" behind: it is now hidden with the citation, and the chip opens
+    the row in that sheet. A sheet written before a citation carries on to the next ones in the
+    brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2, Costs; Row
+    3, Sales)" gives row 2 of Costs and row 3 of Sales), and so is one joined to the citation before
+    it by a word ("Row 2 in Costs and Row 3 in Sales", "שורה 2 בגיליון Costs"). The recorded "(Sheet
+    1 L4–L12)" and "(Sheet 1 L8)" now resolve to rows 2–6 and row 5 and leave nothing in the text.
+  - A markdown link around a citation ("[(report.xlsx Row 8)](report.xlsx)") left "[]" or
+    "[](file)": it goes whole.
+  - A list in one parenthesis whose later entries are ranges written with a word,
+    "(שורות 2 עד 4, 6 עד 8, ו-10 בגיליון)" or "(rows 2 to 4, 6 to 8, and 10)", was shown cut,
+    "(6 עד 8, ו-10 בגיליון)", in 0.99.15 too. It is now taken out whole, and each range is a source.
+  - A citation in doubled parentheses, "((policy-1 L28))", left "()" in the text (8 of 237 Gemini
+    3.5 Flash-Lite answers of a live run). It now goes whole.
+  - A list after words that stay, "(יומן L138, L140, L149)", was shown with its first number
+    alone, "(יומן L138)". It now stays as written.
+  - "Row R (continued):" is the library's marker, never taken for a citation of the file.
+  - A source quoted from a search's context lines kept its "N| " prefix in the quote.
+  - A sheet's row cited in an answer counted as shown when the same row number of another sheet
+    had been shown.
+  - The citation hider took seconds on a long run of spaces after a citation head; it is linear
+    now, also with workbooks of many sheets.
+- **Sources**
+  - A follow-up question that the model answered with no tool call, from what an earlier question
+    read, got an unresolved chip (`document_not_in_hand`) for a citation that was right, or a
+    `lineTalk` verdict of a wrong workbook row (`wrongWorkbookRow`) for a right one. The file's
+    text is now read for such a question before its citations are placed, and `lineTalk` does not
+    call a row wrong when it has no text of the file, or when the sentence names no cell of the
+    row.
+- **Tables**
+  - A header of several rows that is repeated inside a table (a PDF table that goes on to the next
+    page) was counted as data rows by the card's table profile and by `get_document_overview`: 4
+    rows where `aggregate_table` read 3, with the number columns typed "mixed". All three now read
+    the same rows.
+  - `aggregate_table` decided a table's header at the first row that held a number, so a title
+    above a header of years, and a title that is a number, were read otherwise than on the card
+    and in the overview. All three now read the same header.
+  - The card's table profile and the overview name a hidden sheet with "(hidden sheet)", as
+    `aggregate_table` does.
+- **`aggregate_table` on files with no table**: 0.99.15's larger declaration, sent for a log with
+  no table, turned Flash-Lite's first turn from a whole read to searches (the known effect of
+  0.99.15's changelog, decision 56); it is no longer sent there.
+- **Tools**
+  - `start_line: -50` read lines 1-200, with no error; `-50, -1` read line 1. In one turn with a
+    read of 1-200 it was not run, as "the same call".
+- **Whole-file reads**: a part's notes could cite lines of another part or of a part that failed,
+  and the merge passed them on; they are taken out.
+- **PDFs**: a PDF whose original is not kept now gets the pages of its hits and reads (FMT-07).
 - **History**
   - A follow-up quoted the salary of a file the user had deleted: the stored rounds and the answer
     that used it went back as stored. On the expiry probe, "31,000" was in the next question's
@@ -220,197 +419,6 @@ and the `remark` notice come without it (Upgrading, above).
   - A 429 with no wait reached the user after 1.75-3.5 s.
   - An app's `AbortSignal.timeout(4000)` on a 29-part read paid for 16 part requests and ended
     with no text; `answerWithinMs` answers from the parts read.
-- **Tools**
-  - `start_line: -50` read lines 1-200, with no error; `-50, -1` read line 1. In one turn with a
-    read of 1-200 it was not run, as "the same call".
-
-## 0.99.16 — not released yet
-
-What the model sees. A workbook goes to the model as Excel's rows ("Row 8: | … |") with no line
-number, and the model is asked to cite the row it sees, so it no longer has a line number and a row
-number for the same row. Tool results name where they are (a sheet's row, a page and its printed
-label, a section), the notes of a search name what they leave out in the user's units, and the
-notes of a whole-file read are checked against the parts they cover. Cards of searched files go
-through `onToolResult` and carry the frame mark, and `aggregate_table` is offered only for a file
-that holds a table.
-
-### Upgrading: what you need to change
-
-Code written for 0.99.15 compiles, with one exception:
-
-- **Some types have more optional keys:** `DocumentMeta` has `hasTable` and `pageLabels`,
-  `ExtractedText` has `pageLabels`, `Evidence` has `failedParts`, `PrepareOptions` has `onCard`,
-  `CitationHiderOptions` has `sheets`, `HiderNumber` has `sheet`, `ToolResultContext` has `card`,
-  and a page `SourceLocator` has `pageLabel` and `toPageLabel`. A `Record<keyof DocumentMeta, …>`
-  fails with TS2739, and one of a type with one key more (`ExtractedText`, `Evidence`,
-  `PrepareOptions`, `ToolResultContext`) with TS2741. **What
-  to do:** add the keys. A value built by hand needs none of them: they are optional.
-
-These changes in behavior may need a line in an application:
-
-- **Breaking for hooks: cards go through `onToolResult`** (decision 79). The card of each searched
-  file is passed to your hook before the model gets it, shaped like a `get_document_overview`
-  result: `{ document, format, first_lines, outline, log_profile?, table_profile? }`, with
-  `call.id` `"card"`, `call.name` `"get_document_overview"` and `card: true`. The first lines are
-  `"N| text"`, but a workbook's `first_lines` are its rows without "N|" (`## Sheet 1: Sales`,
-  `Columns: | A | B |`, `Row 1: | Region | Amount |`), as the card shows them. `table_profile` is a
-  field `get_document_overview` does not have (it holds cell values): a hook that masks by field
-  name must add it; one that maps every string masks it as it is. A hook that throws on a shape it
-  does not know now fails the question; one that counts, bills or logs calls sees one context per
-  card per question that the model never made. **What to do:** return undefined for `card: true`
-  to keep 0.99.15's cards ([Cards](docs/security.md#cards)).
-- **Breaking for hooks: `onToolResult` gets a workbook's reads, passages, overviews and the context
-  lines of an exact or regex search without "N|"** (CIT-11). `text` holds `Row 8: | East | 1200 |` where it held `12| Row 8: | East | 1200 |`;
-  `lines` still says which lines they are. Previews (`readLines`, `onPreview`) and whole-file read
-  parts keep "N| text". CSV is unchanged. **Who:** a hook that parses "N|" out of a workbook's text.
-- **`FINAL_ANSWER_REQUEST` says "with citations"**, where it said "with line citations" (the
-  system text says in which form). **Who:** tests that pin the closing request.
-- **Stored rounds from before 0.99.16** (OLD-ROUNDS): `askWithFiles`, `geminiToolTurns`,
-  `openAiToolTurns` and `anthropicToolTurns` replace a stored workbook result of the old form by a
-  short stand-in, and the model calls the tool again if it needs it: a read, passages, an overview
-  or search context lines with numbered lines only a workbook writes (`12| Row 8: | … |`), an
-  overview's outline with line numbers, and an `aggregate_table` result with the old "(file L7)"
-  cite sentence. `compactToolTurns`
-  replaces such a result with its stand-in whatever its size. `ToolTurn` keeps `version: 1`.
-- **During a rolling deploy**, a round stored by 0.99.16 and read by 0.99.15 goes back to the model
-  without "N|", next to numbered text of 0.99.15 (as with decision 42). Documents stored by 0.99.16
-  read on 0.99.15 as they are: it ignores `hasTable` and `pageLabels`. **What to do:** finish the
-  rollout before long chats over workbooks resume
-  ([Rolling deploys](docs/upgrading-0.99.md#rolling-deploys)).
-- **The request bytes change** in most questions: the citation sentences, the closing, a
-  workbook's text, `read_document`'s arguments over a workbook, new fields in tool results, the
-  frame mark of cards and whole-file read parts, and `aggregate_table` left out for files without
-  a table. Over the 108 recorded eval questions the estimated input goes down 2.2% (Flash-Lite) and
-  2.3% (Flash); small searched workbook questions go up 3 to 5%. Prompt caches miss once for each
-  conversation. Record again the request bodies your tests pin.
-
-### New: what you can add
-
-- **`PrepareOptions.onCard`**, with the exported type `CardContext`: the hook the cards of
-  `files.prepare` go through, where `askWithFiles` passes its `onToolResult`. `{ result }` writes
-  the card from the fields returned, with no more lines or values than it had, each string cut to
-  the cap a value of the file has at that place (a first line 300 characters, a column's name 32),
-  so a mask longer than the value it hides is kept whole; `{ reject }` keeps the frame,
-  `document_id`, sizes, how to read it and the metadata lines, and says why. A changed card marks
-  its document redacted for the answer's sources. No event, step or evidence for the call
-  ([Cards](docs/security.md#cards)).
-- **`read_document` reads a workbook by `sheet`, `start_row` and `end_row`**, declared only when a
-  workbook is in the question (where `start_line` is then not required). They win over
-  `start_line`/`end_line`, which are then ignored, with `arguments_note`. A missing row starts at
-  the next one; the read stops at the sheet's end (`note: "End of the sheet."`); the result gives
-  `next_start_row`. `start_row` without `sheet` on a workbook of several sheets is an error that
-  lists the sheets to the model (events get a count). A read never stops inside a row split at
-  2,000 characters: it stops before it, or, for a row too long for one read, says so in `row_note`
-  with the `start_line` of the rest. On a workbook read in part, a row or sheet that was not read is
-  answered as not read ([`read_document`](docs/reference/tools.md#read_document)).
-- **Locators in tool results** (CIT-12): a workbook hit gives its `row`; `read_document` and
-  keyword passages give the `section` they start in and the `table_headers` of the table they start
-  inside; every PDF hit, read and passage gives its `page`/`pages`, with `page_label`/`page_labels`
-  where the printed label is not the page's number; a line split at 2,000 characters says so
-  (`continued_lines`, `continued_note`, a hit's `continues_line`; a workbook's piece reads
-  `Row R (continued): …`); `aggregate_table` gives `sheet`, `header_row`, each group's
-  `row_numbers` and `extreme_rows`, and `row` in its lists of total and top rows.
-- **`rows_with_terms`** on the passages of a keyword search over a file with a table: the rows that
-  hold the whole phrase or every word, phrase first (words matched at a word's start, a column's
-  name counted as held by every row, a header row never marked: the line that holds every real
-  column name as a whole name, so a sheet with no header row, whose columns are A, B, C, has none);
-  a workbook's as `{ sheet, row }`, other files'
-  as line numbers. The passage text is unchanged (decision 81).
-- **PDF page labels** (decision 72): the built-in PDF extractor returns `pageLabels`
-  (`DocumentMeta.pageLabels`: the printed labels that differ from the page's number, cut to 16
-  characters, control characters and direction marks removed, at most 4,096; a page past the last
-  one kept is named by its number only). A page source's locator gains
-  `pageLabel`/`toPageLabel`, and `describeLocator` reads "page iv (PDF page 4)" / "עמוד iv (עמוד 4
-  בקובץ)". The physical page stays the address (`view_pages`, "--- Page N ---"). Documents stored
-  before 0.99.16 have no labels.
-- **`DocumentMeta.hasTable`**, set at ingest by the rule of tables sent whole (decision 78).
-- **`Evidence.failedParts`**: the line ranges of the parts a whole-file read could not read. It
-  reaches `run.finish`, `run.error` and SSE with the rest of `evidence`: line ranges, never
-  document text.
-- **`CitationHiderOptions.sheets`, `HiderNumber.sheet`**: a sheet written in a citation is read
-  with it (below).
-- **`declarationsFor(names, { workbooks })`**: pass `workbooks: true` when a workbook is among the
-  documents, and it gives the declarations of `files.tools(documents, { declare: names })` byte for
-  byte again (`read_document` with `sheet`, `start_row` and `end_row`, and `aggregate_table`'s
-  workbook sentence). `declarationsFor(names)` alone gives the declarations of a question without a
-  workbook, as before: over a workbook it undercounts by about 500 characters
-  ([declarationsFor](docs/reference/tools.md#declarationsfornames)).
-
-### Changed: what works differently
-
-- **The citation request follows the formats of the question's files** (U1, decisions 66-70). A
-  question over workbooks asks for "the Row number shown, like (sales.xlsx, Sales, Row 8)"; one
-  with workbooks and other files gets one sentence with both forms; other questions keep their
-  sentence. The tables line's row sentence is said once.
-- **`aggregate_table` over a workbook** ends its description "Each group lists where its first
-  rows are, to cite."; its result's `cite` names the sheet and Excel rows ("(budget.xlsx, Sales,
-  Row 5, Row 9)"), and `cite` is given over searched files too (D14).
-- **Workbooks, as the model sees them** (CIT-11, decisions 57-65): rows as "Row R: | … |" with no
-  line number in files sent whole, cards, `read_document`, keyword passages and
-  `get_document_overview`; headings, `Columns:` and notes as stored. Frames and cards count sheets
-  ("xlsx, 3 sheets"), not lines or pages; the overview gives `sheets` in place of `pages`, and its
-  outline and the card's have no line numbers. A `start_line` past the end of a workbook is
-  answered in rows. A dropped read of a workbook's rows says "These rows were shown to you earlier".
-- **Search notes name what they leave out in the user's units** (NOT-READ-WORDS, decision 71):
-  clauses or headings, a sheet's rows, rows, pages, slides, never by line; the next call's
-  `from_line`/`to_line` stay. An order-"last" result gives `first_match_line`. A log's, a text's
-  and a JSON file's notes are unchanged. The `whole_file` hint of a cut read no longer counts the
-  file's lines.
-- **Whole-file reads check their notes** (CIT-13, decisions 73-77): the citations in each part's
-  notes, in each merge and in the read's answer are put in one form ("(L49)", "(L49–52)", "(L96,
-  L106, L116)") and checked against the parts those notes cover; one into another part, a part that
-  could not be read, or past the end of the file is taken out. A note that cites its own whole part
-  gets the part's place in words (inside a bracket group the range stays as lines). A part that could not be read is named by its place in the merge
-  ("### A part that could not be read: clauses 93–137") and in the result's `note`; a heading alone
-  is not a place, and when no place is certain the note keeps the count only and a part is "part k
-  of n". Words that name no line of the file (a row with its sheet, a form's line, "the L2 cache")
-  are left as written, and a citation taken out leaves no broken text. The part, merge and final prompts are unchanged.
-- **`aggregate_table` and its guide line are offered only when a file of the question holds a
-  table** (decision 78), by `hasTable`; documents stored before 0.99.16 keep the format rule until
-  they expire. A call made anyway still gets "This file has no table to aggregate".
-- **Cards and the parts of a whole-file read carry the frame mark** of a file sent whole
-  (SEC-FRAME-CARDS, decision 80): `--- Large attached file [mark M]: "<name>" (it ends only at the
-  line with mark M) ---` … `--- End large attached file [mark M] ---`, and `<part mark=M>` …
-  `</part mark=M>`, with the reading model's system sentence about file content changed to match.
-  A whole read's price counts the mark (60 tokens a part).
-- **Stand-ins of dropped results** keep pages, page labels, the section and a workbook's rows
-  (read; `rows_shown` by sheet when the read crosses sheets), `pages_shown`/`rows_shown`/`sections_shown` (search), and `sheet`/`header_row`
-  (aggregate).
-- **Sources over a workbook shown as rows** are cut by the line's place in the result, only when the
-  result shows exactly the lines it says: a hook that drops or adds a line leaves no quote from that
-  result. On such a workbook, an L-number no tool result gave in a field is read by the cells of
-  the claim (decision 61). A source's `key` gains `@<sheet>` when its citation names a sheet
-  ("book.xlsx:2-2@Costs"), so the same row number of two sheets gives two sources; keys without a
-  sheet are as before.
-- **`checkCitations` and `attributedCitations` read lists** ("שורות 96, 106, 116", "lines 96, 106",
-  "(x L96, 106)") as one citation per number; `result.citations.cited` can count more citations
-  than before. Inside brackets without a plural head, a later number counts only when a comma, a
-  colon, the bracket (with a sentence's "." before it or not), "…", another number, "etc."/"וכו׳", another citation or a file name follows
-  it, as the hider reads it, so "(app.log L1203, 3 times)" reads one citation and "(app.log L1203,
-  1209, etc.)" two. A number with a leading zero, or followed by a date or time part ("2024-03",
-  "2024-03-01", "10:30"), is never a list number, after a plural head too: "(app.log L1203,
-  2024-03)" shows "(2024-03)" and cites L1203 only.
-
-### Fixed
-
-- **Citations**
-  - A workbook's row was shown as "34| Row 32: …": Flash-Lite answered with both numbers ("שורה 32
-    בגיליון (שורה 34 בקובץ)"). Workbooks now show the row alone, and the request asks for it.
-  - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name) left the
-    citation whole in the text, or "(file, Sales)" behind: it is now hidden with the citation, and
-    the chip opens the row in that sheet. A sheet written before a citation carries on to the next
-    ones in the brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2,
-    Costs; Row 3, Sales)" gives row 2 of Costs and row 3 of Sales), and so is one joined to the
-    citation before it by a word ("Row 2 in Costs and Row 3 in Sales", "שורה 2 בגיליון Costs"). The recorded "(Sheet 1 L4–L12)" and "(Sheet 1 L8)" now
-    resolve to rows 2–6 and row 5 and leave nothing in the text.
-  - A markdown link around a citation ("[(report.xlsx Row 8)](report.xlsx)") left "[]" or
-    "[](file)": it goes whole.
-  - "Row R (continued):" is the library's marker, never taken for a citation of the file.
-  - A source quoted from a search's context lines kept its "N| " prefix in the quote.
-  - A sheet's row cited in an answer counted as shown when the same row number of another sheet
-    had been shown.
-  - The citation hider took seconds on a long run of spaces after a citation head; it is linear
-    now, also with workbooks of many sheets.
 - **Data loss prevention**: masked text reached the model through cards, which skipped
   `onToolResult` (1,523 masked canaries in 60 of 81 runs of the spec-03 probe). A card's own hook
   now removes it: 0 canaries a card's hook removed reach the model in that card. An `onToolResult`
@@ -420,12 +428,6 @@ These changes in behavior may need a line in an application:
   per card per question, also when the question is planned again.
 - **Frames**: a line of a file with U+2028 or U+2029 inside could end a card early with no visible
   difference; with the mark, no line of a file can equal a card's or a part's end line.
-- **PDFs**: a PDF whose original is not kept now gets the pages of its hits and reads (FMT-07).
-- **Whole-file reads**: a part's notes could cite lines of another part or of a part that failed,
-  and the merge passed them on; they are taken out.
-- **`aggregate_table` on files with no table**: 0.99.15's larger declaration, sent for a log with
-  no table, turned Flash-Lite's first turn from a whole read to searches (the known effect of
-  0.99.15's changelog, decision 56); it is no longer sent there.
 
 ## 0.99.15 — 2026-11-28
 

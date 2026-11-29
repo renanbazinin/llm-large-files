@@ -222,6 +222,9 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
         `export const b: Record<keyof Evidence, 1> = e;`,
         `declare const x: Record<keyof Omit<ExtractedText, "pageLabels">, 1>;`,
         `export const c: Record<keyof ExtractedText, 1> = x;`,
+        // From 0.99.15 to 0.99.17, as the changelog's one entry counts them: Evidence has two keys more.
+        `declare const f: Record<keyof Omit<Evidence, "failedParts" | "skippedParts">, 1>;`,
+        `export const d: Record<keyof Evidence, 1> = f;`,
       ].join("\n"));
       let out = "";
       try {
@@ -231,7 +234,7 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
         out = String((error as { stdout?: unknown }).stdout);
       }
       const code = (line: number) => out.split("\n").find((text) => text.includes(`case.ts(${line},`))?.match(/TS\d+/)?.[0];
-      expect([code(3), code(5), code(7)]).toEqual(["TS2739", "TS2741", "TS2741"]);
+      expect([code(3), code(5), code(7), code(9)]).toEqual(["TS2739", "TS2741", "TS2741", "TS2739"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -240,8 +243,9 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
     expect(row("DocumentMeta")).toContain("| TS2739:");
     expect(row("Evidence")).toContain("| TS2741:");
     expect(row("ExtractedText")).toContain("| TS2741:");
-    const entry = between(changelog, "## 0.99.16", "### New: what you can add");
-    expect(flat(entry)).toContain("A `Record<keyof DocumentMeta, …>` fails with TS2739, and one of a type with one key more (`ExtractedText`, `Evidence`, `PrepareOptions`, `ToolResultContext`) with TS2741");
+    // The changelog has one entry for 0.99.16 and 0.99.17, read from 0.99.15: there Evidence has two keys more.
+    const entry = between(changelog, "## 0.99.17", "### New: what you can add");
+    expect(flat(entry)).toContain("A `Record<keyof DocumentMeta, …>` fails with TS2739, as does one of the other types with two keys more (`AskOptions`, `ChatTurn`, `AskResult`, `Evidence`), and one of a type with one key more (`AskLimits`, `CitedSource`, `ExtractedText`, `PrepareOptions`, `ToolResultContext`) with TS2741");
     expect(entry).not.toContain("TS2740");
   }, 300_000);
 });
