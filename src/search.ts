@@ -1610,10 +1610,18 @@ function holdsWord(finders: ReadonlyArray<{ variant: string; finder: Finder }>, 
 const SYNTHESISED_NAME = /^Column \d+$/;
 /** A column name the profile makes up for a sheet with no header: its letter ("A", "AB"). */
 const SHEET_LETTER_NAME = /^[A-Z]{1,3}$/;
-/** Whether `names` are a headerless sheet's letters, in the order of its columns ("A", "C", "AA"). */
-function isSheetLetters(names: readonly string[]): boolean {
+/**
+ * Whether `names` may be a headerless sheet's letters, in the order of its columns ("A", "C",
+ * "AA"). A real header of short codes may look the same ("ID", "QTY", "SKU"), so such names name
+ * a header only as whole cells of it (`cellsOf`), never left out (since 0.99.16's review round 3).
+ */
+function mayBeSheetLetters(names: readonly string[]): boolean {
   const order = (name: string) => [...name].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
   return names.every((name, index) => SHEET_LETTER_NAME.test(name) && (index === 0 || order(name) > order(names[index - 1]!)));
+}
+/** The cells of the folded line `lower`: split at a pipe, comma, semicolon or tab, trimmed, a quote around a cell dropped. */
+function cellsOf(lower: string): string[] {
+  return lower.split(/[|,;\t]/).map((cell) => cell.trim().replace(/^"(.*)"$/s, "$1").trim()).filter((cell) => cell !== "");
 }
 /** The length the table profile cuts a column name to (`MAX_PROFILE_TEXT` of src/table-profile.ts). */
 const PROFILE_NAME_LENGTH = 32;
@@ -1662,16 +1670,23 @@ export function linesWithTerms(query: string, lines: readonly string[], firstLin
   const phrase = terms.length > 1 && bare.length <= 200 ? new Finder(bare, hebrew ? pointedPattern(bare) : undefined) : undefined;
   const tables = columns.map((names) => names.map((name) => foldCase(composed(String(name).trim()))).filter((name) => name !== "")).filter((names) => names.length > 0);
   // The header of a table: a line that holds every name its header gives, each as a name (not
-  // inside a word). The names the profile makes up for a column with no name are left out: a
-  // headerless sheet's letters ("A", "B") and "Column N" (an empty header cell, a pandas index),
-  // so a sheet with no header has none (since 0.99.16's review round 2).
+  // inside a word). "Column N" (an empty header cell, a pandas index), a name the profile makes up,
+  // is left out (since 0.99.16's review round 2). Names that may be a headerless sheet's letters
+  // ("A", "B"; or a real "ID", "QTY", "SKU") must each be a whole cell of the line, so a data row
+  // holding the letters a, b, c is no header, and a real header of short codes is (round 3).
   const headers = columns.flatMap((given) => {
     const names = given.map((name) => String(name).trim()).filter((name) => name !== "");
-    if (names.length === 0 || isSheetLetters(names)) return [];
+    if (names.length === 0) return [];
     const real = names.filter((name) => !SYNTHESISED_NAME.test(name)).map((name) => foldCase(composed(name)));
-    return real.length > 0 ? [{ real, single: names.length === 1 }] : [];
+    return real.length > 0 ? [{ real, single: names.length === 1, cells: mayBeSheetLetters(names) }] : [];
   });
-  const isHeader = (lower: string) => headers.some(({ real, single }) => (single ? lower.trim() === real[0] : real.every((name) => holdsName(lower, name))));
+  const isHeader = (lower: string) => headers.some(({ real, single, cells }) => {
+    if (cells) {
+      const held = cellsOf(lower);
+      return real.every((name) => held.includes(name));
+    }
+    return single ? lower.trim() === real[0] : real.every((name) => holdsName(lower, name));
+  });
   const rows: Array<{ line: number; lower: string }> = [];
   lines.forEach((line, index) => {
     const lower = foldCase(line);
