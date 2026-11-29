@@ -66,7 +66,7 @@ and 26, on Ubuntu and on Windows, where a rename can fail for a moment while ano
 the file open, and `FileDocumentStore` retries it (`EPERM`, `EACCES`, `EBUSY`); and on Ubuntu, Node
 22.12.0 (the floor of `engines`) and 22.13.0. Each job runs `npm ci`, the typecheck, the tests, the
 build and `npm pack --dry-run`. Six more jobs run on Ubuntu: `docs` (Node 24) runs
-`npm run typecheck:docs`, `unpdf-versions` runs the tests with
+`npm run typecheck:docs` and `npm run check:budget`, `unpdf-versions` runs the tests with
 other versions of the optional peer `unpdf` (its rows of unpdf 2 with `@napi-rs/canvas` 1.1.0, so
 that real pages are drawn), `package` (Node 22.12.0, the newest 22, and 26) runs
 `scripts/check-tarball.mjs` on the packed tarball, `coverage` (Node 24) runs `npm run coverage`,
@@ -102,6 +102,45 @@ that no run of three met fails it. Files use LF line endings (`.gitattributes`).
   any change to them makes the provider's prompt cache miss once. Change them on purpose, and say
   so in the changelog. What else is public is listed under "Versioning" in
   [docs/publishing.md](docs/publishing.md).
+
+## Before a change grows the code
+
+0.99.16 and 0.99.17 were built with 12 internal switches, three review rounds each, and rules for
+citation shapes that no model had written. Before the release the switches were deleted, and so
+were the rules no recorded answer reached. These rules are what that cost taught.
+
+- **Agree on the design first.** Before a release is built, its architecture choices (3 to 6 of
+  them) and its non-goals are written down and agreed with the maintainer: a new parser, a stored
+  field, a tool field or argument, a public option, prompt text. The build decides only what is
+  inside them.
+- **A parser rule needs a recorded shape.** The code that reads what a model writes (citations,
+  notes, remarks) gets a new rule only for a shape that a recorded answer holds.
+  `test/citation-readers-recorded.test.ts` reads every answer of `evals/cassettes`, and grows when
+  they are recorded again. A shape that nobody recorded fails open: the text stays as the model
+  wrote it, and the docs list it once as a limit.
+- **Two kinds of finding.** Wrong data (a number tied to the wrong file, text of a removed file
+  kept), a leak, a crash or unbounded work is always fixed. A miss of text-guessing code is fixed
+  only under the rule above.
+- **Stop when fixes undo fixes.** When most findings of a review round in one module are
+  regressions of the round before, the rounds stop there and the module's design is discussed. A
+  reviewer may also answer "the decision is wrong" or "this module needs a redesign".
+- **Compare releases, not switches.** The control of a live comparison is a checkout of the
+  previous tag that runs its own evals. No switch in `src/` rebuilds the requests of an older
+  version.
+- **Delete first.** A new module or abstraction is proposed after the dead code around it is
+  deleted, not before: what is left is often small enough to need none.
+- **A refactor proves itself.** `npm run eval:fingerprint` stays unchanged, or the commit names
+  the cassettes that moved and why. A test is deleted only with the feature it tests.
+- **Tests say what the code does.** A new test file is named for a behavior. The finding that
+  asked for a case is a short tag on the case, not the file's name.
+
+**The budget.** `npm run check:budget` (part of `npm run check`, and of the `docs` job) measures
+four numbers of `src/` and compares them with `scripts/budget.json`: the registered symbols
+(`Symbol.for`, a side channel between modules), the functions of more than 150 lines, the lines of
+the longest function, and the lines of the largest file. A pull request that raises one fails:
+make the change smaller, or raise the budget in the same pull request and say why in its
+description. One that lowers a number lowers the budget too
+(`node scripts/check-budget.mjs --write`), so that the gain is kept.
 
 ## Tests
 

@@ -118,6 +118,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run typecheck:docs
+      # The complexity budget of src/ (scripts/check-budget.mjs, scripts/budget.json): registered
+      # symbols, functions over 150 lines, the longest function and the largest file may go down,
+      # and go up only with the budget raised in the same pull request.
+      - run: npm run check:budget
 
   coverage:
     # What the unit tests cover of src/ (npm run coverage). A failing test, or a total under its

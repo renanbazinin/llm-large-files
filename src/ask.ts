@@ -656,8 +656,8 @@ function checkNativeDocuments(given: unknown): void {
  * that it was dropped. Errors and small results stay as they are. Copies: the turns given are not
  * changed. For rounds stored by `storeRounds: "full"`, or by an earlier version. New in 0.10.2. A
  * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9). Since 0.99.16 a
- * result of a workbook that holds numbered lines ("12| …") where a later question could not show
- * them without the numbers is replaced by its stand-in, however small (decision 62).
+ * result that shows a workbook as the tools showed it until 0.99.15, with numbered row lines
+ * ("12| Row 7: | East |"), is replaced by its stand-in, however small (`needsStandIn`).
  */
 export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
   for (const turn of turns) checkToolTurnVersion(turn);
@@ -665,8 +665,7 @@ export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
     ...turn,
     calls: turn.calls.map((call) => {
       const { result, ...rest } = call;
-      // A result of a workbook with numbered lines in a shape a later question cannot show without
-      // them: its stand-in, however small (OLD-ROUNDS, decision 62; since 0.99.16).
+      // A result that shows a workbook as the tools did until 0.99.15: its stand-in, however small.
       return { ...rest, result: stubResult(rest, result, needsStandIn(result, rest)) ?? result };
     }),
   }));

@@ -130,10 +130,9 @@ These changes in behavior may need a line in an application:
   the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation
   that names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)`
   goes back as written, also when another sheet's Row 6 is cited too. A citation
-  that names two files is kept when each of its numbers ties to a stored source on the live file
-  written beside it (before it, or right after it: `line 8 of budget.xlsx`, `L8 budget.xlsx`,
-  `שורה 8 בקובץ budget.xlsx`), with a workbook's part in the current form, `(budget.xlsx, Budget, Row 6;
-  memo.txt L3)`; one that names a removed file's name that a live file shares, or no file, is kept in
+  that names two files, `(budget.xlsx L8; memo.txt L3)`, is kept as written when each of its numbers
+  ties to a resolved stored source on a live file it names, and deleted otherwise: which file each
+  number is of is not worked out, so no part of it is written in the current form. One that names a removed file's name that a live file shares, or no file, is kept in
   `"keep"` with no sources; a number written in a second form (`שורה 1` after `L1`) still ties
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
 - **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
@@ -361,7 +360,7 @@ These changes in behavior may need a line in an application:
   notes, in each merge and in the read's answer are put in one form ("(L49)", "(L49–52)", "(L96,
   L106, L116)") and checked against the parts those notes cover; one into another part, a part that
   could not be read, or past the end of the file is taken out. A note that cites its own whole part
-  gets the part's place in words. A part that could not be read is named by its place in the merge
+  gets the part's place in words (inside a bracket group the range stays as lines). A part that could not be read is named by its place in the merge
   ("### A part that could not be read: clauses 93–137") and in the result's `note`; a heading alone
   is not a place, and when no place is certain the note keeps the count only and a part is "part k
   of n". Words that name no line of the file (a row with its sheet, a form's line, "the L2 cache")
