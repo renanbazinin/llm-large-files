@@ -188,7 +188,7 @@ describe("gemini() as a model of askWithFiles", () => {
     const sent = viaMessages.sent[0]!.body.contents as Body[];
     expect(sent.map((content) => content.role)).toEqual(["user", "model", "user", "model", "user"]);
     expect(sent.slice(1, 3)).toEqual(asContents);
-    expect(sent[0]!.parts[0].text).toMatch(/^--- Large attached file: app\.log ---/);
+    expect(sent[0]!.parts[0].text).toMatch(/^--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
     // The same request either way.
     expect(viaContents.sent[0]!.body).toEqual(viaMessages.sent[0]!.body);
     expect(fromGeminiContents([{ role: "model", parts: [{ text: "Hi", thoughtSignature: "s" }, { inlineData: { mimeType: "image/png", data: "x" } }] }]))

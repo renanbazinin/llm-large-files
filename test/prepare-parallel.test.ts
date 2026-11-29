@@ -7,9 +7,13 @@
 // tick store of specs/05-quick-fixes, probe 07-loop9.mjs).
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type DocumentStore } from "llm-large-files";
+import { askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, type DocumentStore } from "llm-large-files";
 import { fakeModel, says, serviceLog, utf8 } from "llm-large-files/testing";
 import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
+import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
+// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
+// these bytes (decision 82). The units' own bytes are tested by their own tests.
+const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
 
 const CLOCK = () => new Date("2026-11-20T08:00:00.000Z");
 /** The SHA-256 of the first request of the question below, as 0.99.12 sent it (93,283 bytes). */

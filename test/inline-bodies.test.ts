@@ -23,7 +23,7 @@
 // over the CSV alone.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
+import { askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { calls, fakeFetch, fakeModel, says, serviceLog, utf8, type FakeModel, type FakeReply } from "llm-large-files/testing";
 import { ALL_UNITS_OFF, withUnits } from "../src/units.js";
@@ -84,6 +84,9 @@ const geminiText = (text: string) => Response.json({ candidates: [{ content: { r
 /** The questions, asked of the library of this package, or of one whose `prepare` is that of 0.9. */
 async function cases(of09 = false): Promise<Case[]> {
   const files = of09 ? withPrepareOf09(await library()) : await library();
+  // The bodies of 0.9.0 were sent before the prompt units of 0.99.16 (src/units.ts): with every
+  // unit off, a question sends them (decision 82). The defaults are recorded with every unit on.
+  const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(of09 ? withUnits(options, ALL_UNITS_OFF) : options);
   const out: Case[] = [];
   const ask = async (name: string, script: Parameters<typeof fakeModel>[0], options: Omit<AskOptions, "files" | "model">, explorerScript?: Parameters<typeof fakeModel>[0]) => {
     const log: Sent[] = [];

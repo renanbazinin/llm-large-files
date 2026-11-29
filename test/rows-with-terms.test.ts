@@ -1,0 +1,92 @@
+// U6's rows marked by a keyword search (D25, decision 81): each passage of a keyword search gets
+// `rows_with_terms`, the rows (a workbook's sheet and row) or the lines that hold the whole phrase
+// or every word of the query, phrase first. The passage's text stays as it was.
+import { describe, expect, it } from "vitest";
+import { createLargeFiles, MemoryDocumentStore, type ToolOptions } from "../src/index.js";
+import { linesWithTerms } from "../src/search.js";
+import { ALL_UNITS_ON, UNITS } from "../src/units.js";
+import { utf8 } from "./fake-model.js";
+import { REL, RELS, S, zip } from "./xlsx-fixtures.js";
+
+const U6_OFF = { ...ALL_UNITS_ON, u6: false };
+type Passage = { lines: string; text: string; rows_with_terms?: unknown };
+
+describe("linesWithTerms", () => {
+  it("gives the lines that hold a one-word query, in any case", () => {
+    expect(linesWithTerms("refund", ["Order 1 REFUND", "Order 2 paid", "order 3 refunded", "refund"], 41)).toEqual([41, 43, 44]);
+    expect(linesWithTerms("refund", ["paid", "paid"], 1)).toEqual([]);
+    expect(linesWithTerms("the", ["the end"], 1)).toEqual([]);
+  });
+
+  it("gives the lines with the whole phrase first, then those with every word, and leaves out those with some", () => {
+    const lines = ["center of quality", "quality control center", "control", "center quality control", "quality control"];
+    expect(linesWithTerms("quality control center", lines, 1)).toEqual([2, 4]);
+    // No line holds every word: the lines with the most words, when they hold two or more.
+    expect(linesWithTerms("quality control audit", lines, 1)).toEqual([2, 4, 5]);
+    expect(linesWithTerms("quality audit", ["quality", "audit"], 1)).toEqual([]);
+  });
+
+  it("finds a Hebrew word with its prefix letters, and the phrase of the budget's which-row question first", () => {
+    const lines = [
+      "Row 30: | בקרת איכות - צפון | 120 |",
+      "Row 31: | מרכז שירות | 80 |",
+      "Row 32: | בקרת איכות - מרכז | 250 |",
+      "Row 33: | מרכז הפצה, בקרת איכות | 90 |",
+      "Row 34: | במרכז: איכות הבקרה | 10 |",
+    ];
+    // Row 34 has מרכז (as במרכז) and איכות, but not בקרת: left out.
+    expect(linesWithTerms("בקרת איכות - מרכז", lines, 10)).toEqual([12, 13]);
+    expect(linesWithTerms("איכות במרכז", lines, 10)).toEqual([12, 13, 14]);
+  });
+});
+
+/** A CSV of orders, searched with the tools, with "refund" on every seventh row. */
+async function orders() {
+  const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+  const rows = Array.from({ length: 400 }, (_, index) => `${40_000 + index},${index % 7 === 3 ? "refund" : "paid"},${(index * 37) % 500}`);
+  const meta = await files.ingest({ name: "orders.csv", bytes: utf8(["Order,Status,Amount", ...rows].join("\n")) });
+  return { files, meta };
+}
+
+describe("a keyword search's passages (u6)", () => {
+  it("say which lines hold the terms, and keep their text as it was", async () => {
+    const { files, meta } = await orders();
+    const args = { document_id: meta.id, query: "refund", mode: "keywords", max_results: 3 };
+    const on = await files.tools([meta]).execute("search_document", args) as { passages: Passage[] };
+    const off = await files.tools([meta], { [UNITS]: U6_OFF } as ToolOptions).execute("search_document", args) as { passages: Passage[] };
+    expect(on.passages.length).toBe(3);
+    expect(off.passages.map(({ lines, text }) => ({ lines, text }))).toEqual(on.passages.map(({ lines, text }) => ({ lines, text })));
+    expect(off.passages.every((passage) => !("rows_with_terms" in passage))).toBe(true);
+    for (const passage of on.passages) {
+      const expected = passage.text.split("\n").flatMap((line) => (/^\d+\| \d+,refund,/.test(line) ? [Number(line.split("|")[0])] : []));
+      expect(expected.length).toBeGreaterThan(0);
+      expect(passage.rows_with_terms).toEqual(expected);
+      expect(Object.keys(passage).at(-1)).toBe("rows_with_terms");
+    }
+  });
+
+  it("say nothing for a file without a table, such as a log", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const meta = await files.ingest({ name: "app.log", bytes: utf8(Array.from({ length: 400 }, (_, index) => `2026-03-01T10:00:00Z INFO order ${index} ${index % 9 ? "paid" : "refund"}`).join("\n")) });
+    const result = await files.tools([meta]).execute("search_document", { document_id: meta.id, query: "refund", mode: "keywords" }) as { passages: Passage[] };
+    expect(result.passages.length).toBeGreaterThan(0);
+    expect(result.passages.every((passage) => !("rows_with_terms" in passage))).toBe(true);
+  });
+
+  it("give a workbook's rows as sheet and row", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const cell = (row: number, values: string[]) => `<row r="${row}">${values.map((value, at) => `<c r="${String.fromCharCode(65 + at)}${row}" t="inlineStr"><is><t>${value}</t></is></c>`).join("")}</row>`;
+    const sheet = (rows: string[][]) => `<worksheet ${S}><sheetData>${rows.map((values, index) => cell(index + 1, values)).join("")}</sheetData></worksheet>`;
+    const first = [["Region", "Status"], ...Array.from({ length: 300 }, (_, index) => [`North ${index}`, "paid"])];
+    const second = [["Region", "Status"], ...Array.from({ length: 300 }, (_, index) => [`South ${index}`, index === 7 || index === 9 ? "late refund" : "paid"])];
+    const bytes = await zip({
+      "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/><sheet name="2025" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": `<Relationships ${RELS}><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`,
+      "xl/worksheets/sheet1.xml": sheet(first),
+      "xl/worksheets/sheet2.xml": sheet(second),
+    });
+    const meta = await files.ingest({ name: "sales.xlsx", bytes });
+    const result = await files.tools([meta]).execute("search_document", { document_id: meta.id, query: "late refund", mode: "keywords", max_results: 1 }) as { passages: Passage[] };
+    expect(result.passages[0]!.rows_with_terms).toEqual([{ sheet: "2025", row: 9 }, { sheet: "2025", row: 11 }]);
+  });
+});

@@ -294,7 +294,7 @@ describe("a request larger than the model takes", () => {
     }]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("?"), onStep: (line) => steps.push(line) });
     expect(model.requests).toHaveLength(2);
-    expect(textOf(model.requests[1]!.messages[0])).toContain("--- Large attached file: app.log");
+    expect(textOf(model.requests[1]!.messages[0])).toMatch(/--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
     expect(result.plan.searchable.map((document) => document.id)).toEqual([meta.id]);
     expect(result.steps[0]).toBe("The first request was larger than the model's window of 8,192 tokens: the files were planned again to fit it");
     expect(steps[0]).toBe(result.steps[0]);

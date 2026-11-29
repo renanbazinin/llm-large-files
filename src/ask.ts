@@ -60,6 +60,7 @@ import {
 import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, PageImageOptions, PreparedContext, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
 import { unitsOf, withUnits, type Units } from "./units.js";
 import { needsStandIn, showsRows } from "./workbook-view.js";
+import { cardsRedactedOf, checkedCardHook } from "./card-hook.js";
 import { wholeReadCost } from "./whole-cost.js";
 
 /**
@@ -181,7 +182,8 @@ export type AskOptions = {
    * a value of another shape, ends the question. Each call's hook is called as soon as its result
    * is in, so those of one turn may run at the same time; the verdicts are applied in call order,
    * and what they let through is then fitted to the room in the request. The parts of a whole-file
-   * read go to the model that reads them, not through this. New in 0.10.0.
+   * read go to the model that reads them, not through this. Since 0.99.16 the cards of searched
+   * files go through it too, with `card: true`, unless `onCard` is given (see `onCard`). New in 0.10.0.
    */
   onToolResult?: (context: ToolResultContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
   /**
@@ -190,8 +192,10 @@ export type AskOptions = {
    * Left out, cards go through `onToolResult` when that is given; a function goes in its place, and
    * `null` sends the cards as they are. Its context is shaped like that of a `get_document_overview`
    * call (`CardContext`). `{ result }` writes the card again from the fields returned, within the
-   * card's caps; `{ reject }` keeps only its header, document_id, sizes and how to read it; what it
-   * throws ends the question. New in 0.99.16.
+   * card's caps and with no more lines or entries than it had; `{ reject }` keeps only its header,
+   * document_id, sizes, how to read it and the lines made from metadata, and says why; what it
+   * throws ends the question. A card it changed marks the document redacted for its sources. The
+   * call has no event, step or evidence. New in 0.99.16.
    */
   onCard?: CardHook | null;
   /**
@@ -1271,6 +1275,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   checkShowCitations(options.showCitations);
   markersOf(options);
   checkTouchOnUse(options.touchOnUse);
+  // The hook the cards go through (CARD-HOOK, since 0.99.16): onCard, else onToolResult; null for none.
+  const givenCardHook = checkedCardHook(options.onCard);
+  const cardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
   // The prompt units of 0.99.16 (src/units.ts): an internal option, every unit on unless the evals
   // turn some off. Passed by hand to everything that builds what the model is sent.
   const units = unitsOf(options);
@@ -1336,6 +1343,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     inlineTables: "tools",
     // Only when every model reads files as they are: otherwise the options of 0.10.2, as they were.
     ...(sharedNative ? { nativeDocuments: { ...sharedNative, pageTokens } } : {}),
+    ...(cardHook ? { onCard: cardHook } : {}),
   }, units)), signal));
   const { prepared, documentIds } = planned;
   // The documents the question uses are kept, when they near their end (since 0.99.13).
@@ -1456,6 +1464,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       units,
     })
     : undefined;
+  // The documents whose card the hook changed: their sources are marked redacted (CARD-HOOK).
+  for (const id of cardsRedactedOf(prepared)) tracker?.markRedacted(id);
   // The sheets of each workbook, so that a sheet written in a citation goes with it (0.99.16, D13).
   const sheets = Object.fromEntries(citedFiles.flatMap((meta) => {
     const names = sheetNamesOf(meta);
@@ -2155,7 +2165,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
      * requests: a read that lists items (`output: "items"`) is its parts alone; any other, its
      * parts, the merges of their notes and its answer.
      */
-    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output);
+    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output, units);
     /**
      * The ceiling on the input tokens of the question: `limits.inputTokens`, or by default the larger
      * of `DEFAULT_INPUT_TOKENS` and `toolTurns` times the first request, plus room for the

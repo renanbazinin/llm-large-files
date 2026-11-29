@@ -9,6 +9,9 @@ import { fitAnswer } from "../src/tools.js";
 import { wholeReadCost } from "../src/whole-cost.js";
 import { utf8 } from "./fake-model.js";
 
+/** The text inside a part's frame, marked (u6, since 0.99.16) or not. */
+const partBody = (prompt: string) => /<part[^>\n]*>\n([\s\S]*?)\n<\/part[^>\n]*>/.exec(prompt)?.[1] ?? "";
+
 const BREACHES = ["איחור בתגובה לקריאת שירות דחופה", "אי הגשת דוח תחזוקה חודשי במועד", "החלפת טכנאי ללא הודעה מוקדמת", "שימוש בחלקי חילוף שאינם מקוריים", "הפרת הוראות הבטיחות באתר"];
 
 /** A Hebrew service contract: a title, the parties, and 200 numbered clauses, 37 of which set a fine (קנס), the word in no other line. */
@@ -37,7 +40,7 @@ async function library(budget: Record<string, number> = {}) {
 
 /** The numbered lines of a part read's prompt, by number. */
 function partLines(prompt: string): Array<[number, string]> {
-  const body = prompt.slice(prompt.indexOf("<part>\n") + "<part>\n".length, prompt.indexOf("\n</part>"));
+  const body = partBody(prompt);
   return body.split("\n").map((line) => {
     const bar = line.indexOf("| ");
     return [Number(line.slice(0, bar)), line.slice(bar + 2)];
@@ -80,7 +83,7 @@ describe("a read that lists items", () => {
     // No merge, no answer of the read: a request for each part, and each part read once.
     expect(sent.length).toBe(result.parts_read);
     expect(sent.length).toBeGreaterThan(2);
-    expect(sent.every((request) => request.prompt.includes("<part>"))).toBe(true);
+    expect(sent.every((request) => request.prompt.includes("<part"))).toBe(true);
     expect(result.answer).toBeUndefined();
   });
 
@@ -96,7 +99,7 @@ describe("a read that lists items", () => {
     // The numbered lines are priced near what they take; the rest of each part, within the room
     // ITEMS_FRAME_TOKENS keeps for 12 labels and a task of a few lines. In these parts of 1,500
     // tokens, the frames are a third of the price.
-    const lines = sent.reduce((sum, request) => sum + estimateTokens(request.prompt.slice(request.prompt.indexOf("<part>\n") + 7, request.prompt.indexOf("\n</part>"))), 0);
+    const lines = sent.reduce((sum, request) => sum + estimateTokens(partBody(request.prompt)), 0);
     expect(Math.abs(price.inputTokens - price.parts * ITEMS_FRAME_TOKENS - lines)).toBeLessThanOrEqual(lines * 0.1);
     expect(tokens - lines).toBeLessThanOrEqual(price.parts * ITEMS_FRAME_TOKENS);
     // Less than a read that answers, which merges and answers too.
@@ -131,7 +134,7 @@ describe("a read that lists items", () => {
     const { files, meta, penaltyLines } = await library();
     // The lines of the contract start with their clause's number ("7| 5. …"), two below its line:
     // the model names the clause, not the line.
-    const generate = lister([], (items, prompt) => items.map((item) => JSON.stringify({ ...item, line: item.line - 2 })).join("\n") + (prompt.includes("<part>\n1| ") ? `\n${JSON.stringify({ line: 3, label: "penalty", value: "1", quote: "ישלם הספק למזמין" })}` : ""));
+    const generate = lister([], (items, prompt) => items.map((item) => JSON.stringify({ ...item, line: item.line - 2 })).join("\n") + (/<part[^>\n]*>\n1\| /.test(prompt) ? `\n${JSON.stringify({ line: 3, label: "penalty", value: "1", quote: "ישלם הספק למזמין" })}` : ""));
     const result = await files.tools([meta], { generate }).execute("analyze_whole_document", { document_id: meta.id, task: TASK, output: "items", labels: ["penalty"] });
     expect(result).toMatchObject({ total_items: 37, unverified_items: 1 });
     expect((result.items as Array<{ line: number }>).map((item) => item.line)).toEqual(penaltyLines);

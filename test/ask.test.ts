@@ -611,7 +611,7 @@ describe("what a question read", () => {
     const { tool_turns_left: _left, ...stored } = first.toolTurns[1]!.calls[0]!.result;
     expect(earlier!.answers[0]!.result).toEqual(stored);
     // The card of the file is still at the start of the first user turn.
-    expect(textOf(sent[0])).toMatch(/^--- Large attached file: app\.log ---/);
+    expect(textOf(sent[0])).toMatch(/^--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
   });
 
   it("goes to an answering model of another kind without the explorer's own turns", async () => {

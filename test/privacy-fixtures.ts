@@ -10,6 +10,9 @@ import { askStream, createLargeFiles, createQuestionRegistry, MemoryDocumentStor
 import { writeSseEvents } from "llm-large-files/node";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 
+/** The text inside a part's frame, marked (u6, since 0.99.16) or not. */
+const partBody = (prompt: string) => /<part[^>\n]*>\n([\s\S]*?)\n<\/part[^>\n]*>/.exec(prompt)?.[1] ?? "";
+
 export const ACCESS = { owner: "alice", scope: ["alice", "chat-1"] };
 export const TEXT_CANARY = /QZ[A-Z]{5}/g;
 export const PII_CANARY = /(?<!\d)7\d{8}(?!\d)/g;
@@ -125,7 +128,7 @@ export async function runQuestion(options: { hookFor: (callId: string) => string
   const ids: Record<string, string> = {};
   for (const file of fixtures.files) ids[file.name] = (await files.ingest({ name: file.name, bytes: file.bytes, ...ACCESS })).id;
   const reader = async ({ prompt }: { prompt: string }) => {
-    const part = prompt.includes("<part>") ? prompt.slice(prompt.indexOf("<part>\n") + 7, prompt.indexOf("\n</part>")) : "";
+    const part = partBody(prompt);
     const lines = part.split("\n").map((l) => /^(\d+)\| (.*)$/.exec(l)).filter((m): m is RegExpExecArray => m !== null).map((m) => [Number(m[1]), m[2]!] as const);
     if (part && prompt.includes("- quote:")) return lines.filter(([, t]) => t.includes("קנס")).map(([line, t]) => JSON.stringify({ line, label: "penalty", quote: t.slice(t.indexOf("קנס"), t.indexOf("קנס") + 70).trim() })).join("\n") || "NOTHING RELEVANT";
     if (part) return lines.slice(1, 3).map(([line, t]) => `(L${line}) ${t}`).join("\n") || "NOTHING RELEVANT";

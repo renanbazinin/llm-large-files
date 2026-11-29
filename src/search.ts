@@ -1562,6 +1562,41 @@ class PassageRank {
   }
 }
 
+/**
+ * The lines of a passage that hold what a keyword search of `query` looks for (U6, decision 81):
+ * those that hold its whole phrase first, then those that hold every word of it, each in the
+ * order of the text; when no line holds every word, those that hold the most words, if that is two
+ * or more. A word is held when it, or one of its stems without prefix letters (`searchTerms`), is
+ * found, by the finders the ranking uses. `lines` are the passage's lines, the first of them line
+ * `firstLine`. New in 0.99.16.
+ */
+export function linesWithTerms(query: string, lines: readonly string[], firstLine: number): number[] {
+  const terms = searchTerms(query);
+  if (terms.length === 0) return [];
+  const finderOf = ({ variants, hebrew }: QueryTerm) => variants.map((variant) => new Finder(variant, hebrew ? pointedPattern(variant) : undefined));
+  // A stem goes with the word it was taken from: the word's letters before it are prefix letters (or a quote).
+  const stemOf = (stem: string, word: string) => word.length > stem.length && word.endsWith(stem) && [...word.slice(0, word.length - stem.length)].every((letter) => HEBREW_PREFIXES.includes(letter) || letter === "\"" || letter === "'");
+  const words = terms.filter(({ term }) => !terms.some((other) => stemOf(term, other.term)));
+  const groups = words.map((word) => [word, ...terms.filter(({ term }) => stemOf(term, word.term))].flatMap(finderOf));
+  const phraseText = foldCase(composed(query.trim()));
+  const hebrew = HAS_HEBREW_LETTER.test(phraseText);
+  const bare = hebrew ? phraseText.replace(HEBREW_POINTS, "") : phraseText;
+  const phrase = terms.length > 1 && bare.length <= 200 ? new Finder(bare, hebrew ? pointedPattern(bare) : undefined) : undefined;
+  const phraseLines: number[] = [];
+  const held = new Map<number, number>();
+  lines.forEach((line, index) => {
+    const lower = foldCase(line);
+    if (phrase && phrase.find(lower, 0) !== -1) phraseLines.push(firstLine + index);
+    const count = groups.filter((finders) => finders.some((finder) => finder.find(lower, 0) !== -1)).length;
+    if (count > 0) held.set(firstLine + index, count);
+  });
+  const most = Math.max(0, ...held.values());
+  const wanted = most === groups.length ? most : most >= 2 ? most : Number.POSITIVE_INFINITY;
+  const out = [...phraseLines];
+  for (const [line, count] of held) if (count >= wanted && !out.includes(line)) out.push(line);
+  return out;
+}
+
 /** BM25 passage ranking over a document held in memory. `range`: only passages with lines in it. */
 export function rankPassages(document: SearchableDocument, query: string, topK: number, range?: { from: number; to: number }, common?: CommonTerms): RankedPassage[] {
   const rank = new PassageRank(query, document, range);

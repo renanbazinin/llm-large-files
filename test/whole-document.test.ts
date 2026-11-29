@@ -157,7 +157,7 @@ describe("the reply of a part that found nothing", () => {
   it("does not count as a part with something relevant", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { mapChunkTokens: 3_000 } });
     const meta = await files.ingest({ name: "novel.txt", bytes: bytes(book(4)) });
-    const generate: GenerateText = async ({ prompt }) => (prompt.includes("<part>") ? "**NOTHING RELEVANT**" : "An invented summary");
+    const generate: GenerateText = async ({ prompt }) => (prompt.includes("<part") ? "**NOTHING RELEVANT**" : "An invented summary");
     const result = await files.tools([meta], { generate }).execute("analyze_whole_document", { document_id: meta.id, task: "Find a refund" });
     expect(result.parts_with_relevant_content).toBe(0);
     expect(result.answer).toMatch(/^No part of novel\.txt contained anything relevant/);
@@ -171,7 +171,7 @@ describe("a merge of notes that fails", () => {
     let merges = 0;
     let finalPrompt = "";
     const generate: GenerateText = async ({ system, prompt }) => {
-      if (prompt.includes("<part>")) return `The ledger moved (L${/lines (\d+)-/.exec(prompt)![1]}). ${"It was heavy. ".repeat(120)}`;
+      if (prompt.includes("<part")) return `The ledger moved (L${/lines (\d+)-/.exec(prompt)![1]}). ${"It was heavy. ".repeat(120)}`;
       if (system.startsWith("You merge")) {
         merges++;
         throw new Error("quota");
@@ -444,7 +444,7 @@ describe("the progress of a whole-document read (LP-7, since 0.99.13)", () => {
     const writing = async (relevant: (from: number) => boolean) => {
       const messages: string[] = [];
       const generate: GenerateText = async ({ prompt }) => {
-        if (!prompt.includes("<part>")) return "FINAL";
+        if (!prompt.includes("<part")) return "FINAL";
         const from = Number(/lines (\d+)-/.exec(prompt)![1]);
         return relevant(from) ? `The ledger moved (L${from}).` : "NOTHING RELEVANT";
       };

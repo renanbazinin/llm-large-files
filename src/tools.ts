@@ -12,6 +12,7 @@ import { cutPdfPages, type PageCut } from "./pdf-pages.js";
 import type { Limiter } from "./limiter.js";
 import { DocumentGoneError } from "./ranged.js";
 import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, type DocumentSource, type LineMatch } from "./search.js";
+import { rowsWithTermsField } from "./rows-with-terms.js";
 import { formsResultFields, NumberNeedle } from "./search-forms.js";
 import { csvSeparatorOf, locationsOf } from "./search-sections.js";
 import { overviewTables } from "./table-profile.js";
@@ -1012,6 +1013,8 @@ export function createDocumentTools(options: {
               // A workbook with u2 on: its rows without "N|" (decision 57).
               text: rows ? await presentedLines(document, texts[index]!, passage.from) : numberLines(texts[index]!, passage.from),
               ...(continued.length > 0 ? { continued_lines: continued } : {}),
+              // The rows of the passage that hold the query (U6, decision 81): the text is not changed.
+              ...(units.u6 ? rowsWithTermsField(query, texts[index]!, passage.from, document.meta) : {}),
             };
           })),
           ...(pieces?.some((lines) => lines.length > 0) ? { continued_note: CONTINUED_NOTE } : {}),

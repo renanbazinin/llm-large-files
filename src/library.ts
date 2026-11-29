@@ -9,7 +9,7 @@ import type { IngestEvent } from "./events.js";
 import { until } from "./http.js";
 import { checkAppData, expiryAfter, ingestDocument, LONGEST_TIMER_MS, type IngestContext } from "./ingest.js";
 import { Limiter } from "./limiter.js";
-import { canBeReadWhole, TABLE_FORMATS } from "./plan.js";
+import { canBeReadWhole, offersAggregate } from "./plan.js";
 import { prepareDocuments, type PrepareContext } from "./prepare.js";
 import { openRangedDocument, pieceKey, RangedDocument, type CachedPiece, type RangeStore, type ScanSettings } from "./ranged.js";
 import { numberLines, SearchableDocument, type DocumentSource } from "./search.js";
@@ -480,8 +480,10 @@ export type PrepareOptions = AccessOptions & {
    * a card's first lines, outline and profiles are text of the document. Left out or `null`, the
    * cards are as they are; `askWithFiles` passes its `onCard`, or its `onToolResult` in its place.
    * Its context is shaped like that of a `get_document_overview` call (`CardContext`). `{ result }`
-   * writes the card again from the fields returned, within the card's caps; `{ reject }` keeps only
-   * its header, document_id, sizes and how to read it; what it throws fails the call. New in 0.99.16.
+   * writes the card again from the fields returned, within the card's caps and with no more lines or
+   * entries than it had; `{ reject }` keeps only its header, document_id, sizes, how to read it and
+   * the lines made from metadata, and says why; what it throws fails the call. Another value than a
+   * function or null is a TypeError. New in 0.99.16.
    */
   onCard?: CardHook | null;
 };
@@ -1183,6 +1185,8 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
     const signal = access?.signal ?? toolOptions.signal;
     const asker = access !== undefined ? withSignal(callerOf(access, rules), signal) : undefined;
     const budget = budgetFor(overrides);
+    // The question's prompt units (src/units.ts, since 0.99.16): a bad value throws here.
+    const units = unitsOf(toolOptions);
     // Which PDFs can be looked at, by the metadata handed in: each look reads the metadata the
     // store holds, and the file it names, not the one handed in.
     const viewable = (viewPages === true ? documents : viewPages || []).filter(viewableMeta);
@@ -1223,14 +1227,14 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       ...(checkedOriginal && viewable.length > 0 ? { viewableIds: viewable.map((meta) => meta.id), loadOriginal: checkedOriginal, pageLooks } : {}),
       // `analyze_whole_document` is declared only when it can read at least one of the documents.
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
-      // `aggregate_table` only when one may hold a table.
-      tables: documents.some((meta) => TABLE_FORMATS.has(meta.format)),
+      // `aggregate_table` only when one may hold a table: by `hasTable` with u7 (decision 78), by format without.
+      tables: documents.some((meta) => offersAggregate(meta, units)),
       // Its description over a workbook (u1) and read_document's sheet and rows (u2), since 0.99.16.
       workbooks: documents.some((meta) => meta.format === "xlsx"),
       dateOrder,
       ...rest,
       // The question's prompt units, from the internal option (src/units.ts, since 0.99.16).
-      units: unitsOf(toolOptions),
+      units,
     });
   }
 

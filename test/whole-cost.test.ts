@@ -3,7 +3,8 @@
 // the line numbers, the prompts and the merges of notes: about 9% under what probe5's read sends.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, estimateTokens, MemoryDocumentStore, resolveBudget, type DocumentMeta, type GenerateText, type LargeFiles } from "llm-large-files";
-import { ITEMS_FRAME_TOKENS, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, PART_HEADING_TOKENS, PART_OUTPUT_TOKENS, REQUEST_FRAME_TOKENS } from "../src/map-reduce.js";
+import { ALL_UNITS_ON } from "../src/units.js";
+import { ITEMS_FRAME_TOKENS, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, PART_HEADING_TOKENS, PART_MARK_TOKENS, PART_OUTPUT_TOKENS, REQUEST_FRAME_TOKENS } from "../src/map-reduce.js";
 import { numberLines } from "../src/search.js";
 import { estimateMerges, lineNumberDigits, wholeReadCost } from "../src/whole-cost.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
@@ -71,8 +72,10 @@ describe("wholeReadCost", () => {
     const budget = resolveBudget({ mapChunkTokens: 60_000 });
     const meta = { estimatedTokens: 1_000, lines: 99, textBytes: 4_000 };
     // 99 lines: 189 digits of line numbers. One part with its prompt, then the read's answer from its notes.
-    const tokens = 1_000 + 1.2 * 189 + 1.5 * 99 + REQUEST_FRAME_TOKENS + PART_OUTPUT_TOKENS + 25 + REQUEST_FRAME_TOKENS;
+    // With the part mark of 0.99.16 (u6), PART_MARK_TOKENS more for the part; without it, the price of 0.99.15.
+    const tokens = 1_000 + 1.2 * 189 + 1.5 * 99 + REQUEST_FRAME_TOKENS + PART_MARK_TOKENS + PART_OUTPUT_TOKENS + 25 + REQUEST_FRAME_TOKENS;
     expect(wholeReadCost(meta, budget, 1)).toEqual({ inputTokens: Math.ceil(tokens), requests: 2, parts: 1, merges: 0 });
+    expect(wholeReadCost(meta, budget, 1, "answer", { ...ALL_UNITS_ON, u6: false })).toEqual({ inputTokens: Math.ceil(tokens - PART_MARK_TOKENS), requests: 2, parts: 1, merges: 0 });
     expect(wholeReadCost(meta, budget, 1.35).inputTokens).toBe(Math.ceil(tokens * 1.35));
     expect(Number.isNaN(wholeReadCost({ estimatedTokens: Number.NaN, lines: 1, textBytes: 1 }, budget, 1).inputTokens)).toBe(true);
   });
@@ -81,7 +84,7 @@ describe("wholeReadCost", () => {
     const budget = resolveBudget({ mapChunkTokens: 60_000 });
     const meta = { estimatedTokens: 1_000, lines: 99, textBytes: 4_000 };
     // One part: its numbered lines and its prompt. No merge, no answer of the read.
-    const tokens = 1_000 + 1.2 * 189 + 1.5 * 99 + ITEMS_FRAME_TOKENS;
+    const tokens = 1_000 + 1.2 * 189 + 1.5 * 99 + ITEMS_FRAME_TOKENS + PART_MARK_TOKENS;
     expect(wholeReadCost(meta, budget, 1, "items")).toEqual({ inputTokens: Math.ceil(tokens), requests: 1, parts: 1, merges: 0 });
     expect(wholeReadCost(meta, budget, 2, "items").inputTokens).toBe(Math.ceil(tokens * 2));
   });
@@ -123,9 +126,10 @@ describe("the frame of a part read, which a price counts for each part", () => {
     const { frames: [items] } = await frames("הסכם ניקיון.txt", "שורה אחת.\nשורה שנייה.", { task: TASK, output: "items", labels: LABELS });
     // 0.10.0 before this fix: 400, under what this part sends.
     expect(items).toBeGreaterThan(550);
-    expect(items).toBeLessThanOrEqual(ITEMS_FRAME_TOKENS);
+    // With the part mark of 0.99.16 (u6), PART_MARK_TOKENS more.
+    expect(items).toBeLessThanOrEqual(ITEMS_FRAME_TOKENS + PART_MARK_TOKENS);
     const { frames: [notes] } = await frames("הסכם ניקיון.txt", "שורה אחת.\nשורה שנייה.", { task: TASK });
-    expect(notes).toBeLessThanOrEqual(REQUEST_FRAME_TOKENS);
+    expect(notes).toBeLessThanOrEqual(REQUEST_FRAME_TOKENS + PART_MARK_TOKENS);
   });
 
   it("is within REQUEST_FRAME_TOKENS for a read of notes with a Hebrew task of a few lines", async () => {
@@ -134,7 +138,7 @@ describe("the frame of a part read, which a price counts for each part", () => {
     const { frames: [notes] } = await frames("הסכם ניקיון.txt", "שורה אחת.\nשורה שנייה.", { task });
     // 0.10.0 before this fix: 200, under what this part sends.
     expect(notes).toBeGreaterThan(200);
-    expect(notes).toBeLessThanOrEqual(REQUEST_FRAME_TOKENS);
+    expect(notes).toBeLessThanOrEqual(REQUEST_FRAME_TOKENS + PART_MARK_TOKENS);
   });
 
   it("counts the heading a part starts under, cut to 120 characters, for each part after the first of a file with an outline", async () => {

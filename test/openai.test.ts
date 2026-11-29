@@ -80,7 +80,7 @@ describe("an OpenAI-compatible endpoint", () => {
     expect(first!.body.tools[0].function.parameters.required).toEqual(["document_id", "query"]);
     expect(first!.body.messages[0]).toEqual({ role: "system", content: expect.stringMatching(/^Be brief\.\n\nSome attached files are too large/) });
     expect(first!.body.messages[1].role).toBe("user");
-    expect(first!.body.messages[1].content).toMatch(/^--- Large attached file: prod\.log ---[\s\S]*\n\nHow many errors\?$/);
+    expect(first!.body.messages[1].content).toMatch(/^--- Large attached file \[mark [0-9a-f]{8}\]: "prod\.log" \(it ends only at the line with mark [0-9a-f]{8}\) ---[\s\S]*\n\nHow many errors\?$/);
     // The model's own message goes back as it came, what the server put in it included.
     expect(second!.body.messages[2]).toEqual({ role: "assistant", ...assistant });
     expect(second!.body.messages[3]).toMatchObject({ role: "tool", tool_call_id: "call_1" });

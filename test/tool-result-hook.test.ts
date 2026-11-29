@@ -3,8 +3,12 @@
 // `redacted: true` (outcome "redacted"); `{ reject }` sends an error (outcome "refused"); undefined
 // keeps it; a throw, or a value of another shape, ends the question.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
+import { askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, type AskEvent, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
+
+// Since 0.99.16 the cards go through onToolResult too (CARD-HOOK, test/card-hook.test.ts): these
+// tests are of tool results, so their questions send the cards as they are.
+const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow({ onCard: null, ...options });
 
 const question = (text: string) => [{ role: "user" as const, text }];
 const roundsOf = (messages: ModelMessage[]) => messages.filter((message): message is ModelToolRound => message.role === "tools");
@@ -47,7 +51,7 @@ describe("onToolResult", () => {
     expect(String(seen[0]!.result.text)).toContain("4580-1234-5678-1000");
     const sent = roundsOf(model.requests[1]!.messages)[0]!.answers[0]!.result;
     expect(sent).toMatchObject({ redacted: true, lines: "1-3" });
-    // (The card's first lines are no tool result: a file that must not reach the model is redacted at ingest.)
+    // (The card's first lines go through the hook too since 0.99.16, unless onCard is null: test/card-hook.test.ts.)
     expect(JSON.stringify(roundsOf(model.requests[1]!.messages))).not.toContain("4580-1234-5678");
     expect(JSON.stringify(sent)).toContain("####-####-####-####");
     // What is kept is what the model saw.

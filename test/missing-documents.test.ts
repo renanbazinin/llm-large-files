@@ -174,7 +174,7 @@ describe("onMissingDocuments", () => {
     // In the place of the old one, before the log's card.
     const first = textOf(model.requests[0]!.messages[0]);
     expect(first.indexOf("The old total was 7.")).toBeGreaterThan(first.indexOf("The total is 42."));
-    expect(first.indexOf("The old total was 7.")).toBeLessThan(first.indexOf("--- Large attached file: app.log"));
+    expect(first.indexOf("The old total was 7.")).toBeLessThan(first.indexOf('"app.log" (it ends only at the line with mark'));
     // A replace that names an ID still missing fails the question.
     const failed = await askWithFiles({ files, model: fakeModel([says("never")]), documentIds: [old.id], messages: question("?"), onMissingDocuments: () => ({ replace: { [old.id]: "old-3" } }) }).catch((caught: unknown) => caught);
     expect(failed).toMatchObject({ name: "DocumentsNotFoundError", ids: ["old-3"] });
