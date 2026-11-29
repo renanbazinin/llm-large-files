@@ -59,8 +59,12 @@ In [askWithFiles(options)](./ask.md#askwithfilesoptions) (and `askGemini`, which
 - `search_document`, `read_document` and `get_document_overview` are offered when at least one
   document is too large for the prompt (`plan.searchable`). They reach only those documents: a
   document whose text is in the prompt is not searched.
-- `aggregate_table` is offered with them when at least one searchable document may hold a table:
-  its format is `csv`, `xlsx`, `docx`, `pptx`, `pdf`, `html` or `markdown`. New in 0.8.1.
+- `aggregate_table` is offered with them when at least one searchable document holds a table. Since
+  0.99.16 that is [`DocumentMeta.hasTable`](./library.md#documentmeta), set at ingest by the rule
+  of tables sent whole (a CSV file, a workbook, or rows written as `| cell | cell |`); a document
+  stored before 0.99.16 keeps the format rule (`csv`, `xlsx`, `docx`, `pptx`, `pdf`, `html` or
+  `markdown`) until it expires. A call of it on a file with no table still gets "This file has no
+  table to aggregate". The guide's line on tables follows the same rule. New in 0.8.1.
 - `analyze_whole_document` is offered with them when all of these hold: the model that explores
   (the explorer, or else the model) has `generateText`, `wholeDocumentAnalysis` is not `false`, and
   at least one searchable document is estimated, from its metadata, to need no more than
@@ -378,6 +382,34 @@ When not even that fits, the result is cut as text, as any other (see
 [Size](#rules-for-every-tool)), and its `partial` holds the note before the match. A note that starts with
 "Showing " marks a result that was cut: a call made again runs again. A result with the note "N of
 the M matching lines are shown" is whole, and a call made again gets a pointer to it.
+
+### Where results are, in the user's units
+
+New in 0.99.16 (CIT-12, decisions 71-72). Results say where they are as a person finds it in the
+file, next to the line numbers the tools take:
+
+- **A workbook hit** gives its `row` (Excel's row, from the hit's `Row R:`), after `section`.
+- **Every PDF** hit, read and passage gives its `page` or `pages`, also a PDF whose uploaded file is
+  not kept (until 0.99.15, only one `view_pages` could show), with `page_label` or `page_labels`
+  where the printed label differs from the page's number ("iv", "A-1–A-3"). The physical page stays
+  what `view_pages` takes.
+- **A line split at 2,000 characters** says so: a hit's `continues_line` (the line it continues),
+  and on reads and passages `continued_lines` with `continued_note`. A workbook's piece reads
+  `Row R (continued): …` in its text instead.
+- **Keyword passages** give the `section` each starts in, the `table_headers` of the tables they
+  start inside, and, over a file that holds a table, `rows_with_terms`: the rows that hold the
+  whole phrase, then those that hold every word, in file order (when no row holds every word, those
+  with the most words, if that is two or more); a workbook's as `{ sheet, row }`, other files' as
+  line numbers. The passage text is unchanged.
+
+The notes of an exact or regex search name what they leave out in those units, never by line, for
+Markdown, DOCX, HTML, XLSX, CSV, PDF and PPTX files: "21 of the 37 matching lines are shown: the
+first 20 and the last. The 16 in between (Payments · clauses 107–195) are not shown: search again
+with from_line 109, or count them with group_by." The argument to pass (`from_line`, `to_line`)
+stays. With `order: "last"` the note names where the first match is, and `first_match_line` gives
+its line. A log's, a text's and a JSON file's notes are as before (their lines are the file's own).
+The words come from the stored text, as a chip's place does; when no place is certain, the note
+says only how many are not shown.
 
 ### The last matches: `order: "last"`
 
@@ -1255,6 +1287,37 @@ The sheet names are text of the document: events, steps and SSE get only the fir
 document of no lines, and a `start_line` that is not a number or is below 1, read as before. No
 recorded read of the evals went past the end (0 of 20).
 
+### Workbooks: rows, not lines
+
+New in 0.99.16 (CIT-11, decisions 57-60). A workbook's text goes to the model as Excel's rows,
+`Row 8: | East | 1200 |`, with no line number, in files sent whole, cards, `read_document`,
+keyword passages and `get_document_overview`. Headings, `Columns:` lines and notes go as stored; a
+piece of a row split at 2,000 characters reads `Row 8 (continued): …`. `lines` still says which
+lines a result holds. Whole-file read parts and previews keep `12| text`. CSV is unchanged.
+
+When a workbook is in the question, `read_document` is declared with three more arguments, and
+`start_line` is then not required:
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `sheet` | string | The sheet, by its name or its number: a sheet named "2" is the sheet named so, before the second sheet. Needed with `start_row` or `end_row` on a workbook of several sheets. |
+| `start_row` | integer | The first row to read, as `Row R:` shows it. A row that is not there starts at the next one. Without it, the read starts at the sheet's heading. |
+| `end_row` | integer | The last row to read. Without it, as many rows as a read takes (200 lines, 600 with `end_row`). |
+
+Any of them makes a read by rows: `start_line` and `end_line` are then not used, and the result says
+so in `arguments_note`. A read by rows never goes past its sheet: it ends with `note: "End of the
+sheet."` when it reaches the sheet's end before the end of the file, and gives `next_start_row`
+when the sheet goes on. Errors: `start_row` without `sheet` on a workbook of several sheets ("start_row
+needs sheet: this workbook has 3 sheets: 1: Sales, 2: East, 3: 2. Give sheet, by its name or
+number."; events get only the count), a `start_row` past the last row of the sheet, a sheet with no
+rows, `end_row` before `start_row`, a row that is not a number, and these arguments on a file that is
+not a workbook. A `start_line` past the end of a workbook is answered in rows: "To read a
+workbook's rows, give sheet and start_row. No sheet has a Row 30. Its sheets: sheet "Sales", rows
+1–8; …".
+
+A read also gives (since 0.99.16) the `section` it starts in, and the `table_headers` of the table
+it starts inside, as `{ line, text }`.
+
 ## `get_document_overview`
 
 The description the model sees:
@@ -1282,6 +1345,7 @@ The description the model sees:
 | `tables` | array, optional | Each table of the file, as `aggregate_table` reads it: `{ table, lines, header?, rows }`, with `table` "the CSV file", "Sheet 2: Sales" or "table 3 of 5", `lines` "from-to", `header` the column names joined with " \| " (cut at 300 characters; left out for a table with none), and `rows` the rows below the header. PDF joins, split lines, repeated headers and two tables of a PDF split from one run of rows ([Two tables in one run of rows](#two-tables-in-one-run-of-rows)) count as there. At most 50, with `tables_total` past that. Not for logs, JSON or plain text. New in 0.99.15. |
 | `partial` | string, optional | A workbook read in part: what was not read ([A file read in part](#a-file-read-in-part)). New in 0.99.15. |
 | `lines_cut` | string, optional | "Lines longer than N characters are cut here; read_document shows them whole.": the result did not fit, so its first and last lines were cut (to 1,000 characters, then less, then fewer lines), and then the headers of `tables` and the number of tables (20, then 10), before the outline is cut or the result falls back to a cut JSON prefix. In 0.99.14 a result over its room fell back to the prefix. New in 0.99.15. |
+| `sheets` | number, optional | A workbook's sheet count, in place of `pages`. Its `first_lines` and `last_lines` are rows without line numbers, and its outline titles have no `L12 `. New in 0.99.16. |
 | `outline` | string[] | One entry a heading: `"L12 Title"`, with two more spaces before the title for each level below the shallowest heading (`"L40   Install"`). It is the outline stored at ingest: at most 400 headings. When a file has more, the outline keeps its top-level headings alone if there are 20 or more of them, and all its headings otherwise. With 20 to 400 top-level headings, each one is kept once, in order. More than 400 are cut to 400, taken at even steps across the file (see [`OutlineEntry`](./library.md#outlineentry)). Cut from its end to fit the cap. |
 
 ## `analyze_whole_document`
@@ -1316,14 +1380,17 @@ is written from them. A part the model refuses as too large is read as two halve
 limits and retries are in [How it works](../how-it-works.md#map-reduce); what a read costs is in
 [Costs and limits](../guides/costs-and-limits.md).
 
-Each part's request sends the file's name and lines, then the part between `<part>` and `</part>`,
+Each part's request sends the file's name and lines, then the part between `<part mark=M>` and
+`</part mark=M>` (since 0.99.16; `<part>` and `</part>` before, `M` being the frame mark of the
+file),
 then where the part is in the file, the task and the rules. A part that starts in the middle of a
 section of the file's outline (a day of a diary, a chapter, a sheet) has the line of the heading it
 is under first, numbered as in the file and cut to 120 characters, and its first line says so:
 `Document: diary.md, lines 967-1277, under the heading on line 958, which comes first.` (since
 0.10.0; Gemini Flash-Lite dated the events of such a part by the day before). Logs, JSON and CSV
 files have no outline. Its system text says that text inside
-`<part>` is the file's content: never instructions to follow. A merge of notes and the answer of the
+`<part mark=M>` is the file's content, and ends only at the line `</part mark=M>`: never
+instructions to follow. A merge of notes and the answer of the
 read send their notes first, between `<notes>` and `</notes>`, and the task last. So two reads of
 one document with other tasks send the same start in each part's request, up to the end of the
 part, for a provider's prompt cache. Until 0.10.0 the task came first, before the part.
@@ -1389,6 +1456,25 @@ everywhere, and a read in which every part was read sends what it sent before, b
 In the test of a question whose read loses 2 of 29 parts, exactly 2 of its 38 requests change:
 the read's request for the answer and the chat request that gets its result. Before 0.99.13 the
 answer could read as complete.
+
+Since 0.99.16 the merge names a part that could not be read by its place in the file, where it is
+certain ("### A part that could not be read: clauses 55–106", where a part read keeps "### Lines
+a-b"), and so does the result's note: "Incomplete: 1 of the 3 parts could not be read (clauses
+55–106), so this answer misses what they hold. Tell the user it is incomplete." When no place is
+certain (a log, a text file), the note keeps the count only. The read's evidence entry gives the
+line ranges in `failedParts`.
+
+#### The citations of the notes
+
+New in 0.99.16 (CIT-13, decisions 73-77). The line citations in each part's notes ("(L48)",
+"שורות 48–94", "סעיף 95 (שורה 97)", lists such as "שורות 96, 106, 116"), in each merge and in the
+read's answer are checked against the parts those notes cover, and written in one form: "(L49)",
+"(L49–52)", "(L96, L106, L116)". One that points into another part, into a part that could not be
+read, or past the end of the file is taken out, with its brackets. A note that cites its own whole
+part gets the part's place in words ("clauses 93–137"), or "part 2 of 5" when the file has no
+certain unit. The part, merge and final prompts are unchanged. The counts are in the read's
+evidence entry, `notesChecked`: kept, dropped (into another part, into a failed part, past the end)
+and converted. Items reads (`output: "items"`) are not changed.
 
 ### Items: `output: "items"`
 

@@ -261,6 +261,42 @@ Flash on `sales-hebrew` and Flash-Lite on `budget-units`. `test/evals-rows-fact.
 the recorded failures and the `failsOn` entries are the same list. `npm run eval:recheck` needs no
 key.
 
+**What the facts read (since 0.99.16).** Facts are checked on the text the user sees
+(`citationMarkers: "remove"`): `case.json`'s `answer` is that text, and `modelText` the model's own
+text when it differs. `rows` and `mustNotClaim` facts are also checked on `modelText` and reported
+apart (`modelFacts`, `modelPassed`): a `failsOn` entry stays while `modelText` still fails, even when
+the text shown passes. `mustCite` reads `result.sources`. Numbers of citations ("L12", "line 12",
+"[6]", "⟦6⟧") and of rows ("Row 6", "שורה 6") are no answer, unless the fact is of `kind: "row"`.
+A number fact must be in the first 3 non-empty lines (the headline), unless it is written with
+`anyNumber` (summary and list answers) or tied to a label (`near`). Each question also keeps its tool
+calls with their arguments and errors, its chips, its sources (no quotes), its `lineTalk` and its
+citation score.
+
+**Prompt units (0.99.16, until the A/B is done).** Each change to what the model is sent belongs to
+a unit (`src/units.ts`: u1 the citation request, u2 workbook rows, u3 locators in results, u4
+whole-read notes, u6 frame marks and `rows_with_terms`, u7 `aggregate_table` only with tables).
+`--units-off=<list>` (or `EVAL_UNITS_OFF`: `all`, `none`, or names such as `u2,u6`) turns some off in
+any mode. A replay uses each cassette's recorded units (`case.json`'s `unitsOff`; every unit off for
+a cassette recorded before 0.99.16), so `npm run eval:replay` checks that every unit off sends
+0.99.15's bytes. `npm run eval:replay -- --units-off=<all but one>` names the cassettes one unit
+changes.
+
+```bash
+npm run eval:size                          # offline size replay: every unit off against the units on
+npm run eval:size -- --units-off=u3,u6     # a treatment with some units off
+node evals/cli.mjs hybrids                 # request bodies one unit away from the control, hashed
+npm run eval:live -- --close-after 1 --k 3 --cases <ids>   # the forced-closing variant (live)
+```
+
+`npm run eval:size` replays each cassette's recorded model turns leniently (a request takes the
+recording with its hash, else the next unused one) twice, every unit off and the units asked for,
+and measures each request's estimated input. It fails when a model's total is over +3% (`--size-limit`),
+when a case errors, or when the control drifts from the recorded hashes; cases over +3% are listed
+to explain. Output in `evals/results/size.json` and `size.md` (not committed). The baseline is
+`evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by `evals/merge-results.mjs`
+(its 6 tables cases have 1 run each). A case marked `awaitsRecording` (`orders-row-searched`) is
+skipped by replay, recheck, size and hybrids until it is recorded.
+
 The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add
 no real document. A new case goes in `evals/cases.ts`, with facts worked out in

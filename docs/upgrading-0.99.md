@@ -5,7 +5,8 @@ This page takes an application from 0.10.x to 0.99.9. Read [Requirements](#requi
 [Owner checks are on by default](#owner-checks-are-on-by-default) first: most applications change
 one line, or none. Every change is in the [changelog](../CHANGELOG.md). Later 0.99 versions are at
 the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913),
-[From 0.99.13 to 0.99.14](#from-09913-to-09914) and [From 0.99.14 to 0.99.15](#from-09914-to-09915).
+[From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915)
+and [From 0.99.15 to 0.99.16](#from-09915-to-09916).
 For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
@@ -28,6 +29,7 @@ kept for one version in 0.10.0 are removed. Everything else is new and optional.
 - [From 0.99.12 to 0.99.13](#from-09912-to-09913)
 - [From 0.99.13 to 0.99.14](#from-09913-to-09914)
 - [From 0.99.14 to 0.99.15](#from-09914-to-09915)
+- [From 0.99.15 to 0.99.16](#from-09915-to-09916)
 
 ## Requirements
 
@@ -316,6 +318,12 @@ and apps whose database gives `version` back as text.
   **Finish the rollout before new workbooks are uploaded**: a workbook uploaded by a 0.99.15
   server while 0.99.14 servers still answer questions can get those answers. A 0.99.15 server reads
   the documents of 0.99.14 as they are, and says that a new upload reads them better.
+- **Workbook rounds** (0.99.16). A round stored by 0.99.16 holds a workbook's reads, passages and
+  overviews without "N|". A 0.99.15 server that reads it sends it back as it is, next to numbered
+  text of its own in the same request, as stored rounds of 0.10 were mixed in decision 42. A
+  0.99.16 server re-renders a round stored by 0.99.15 (OLD-ROUNDS). Documents stored by 0.99.16
+  read on 0.99.15 as they are (it ignores `hasTable` and `pageLabels`). Finish the rollout before
+  long chats over workbooks resume.
 
 ## New and optional
 
@@ -635,3 +643,62 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
   fields of [`DocumentMeta`](./reference/library.md#documentmeta).
 - **`createOutputLimits()`**, for tests whose adapters must not share what part reads learned
   ([Testing](./guides/testing.md#part-reads-that-learn-a-limit)).
+
+## From 0.99.15 to 0.99.16
+
+0.99.16 changes what the model sees: a workbook goes as Excel's rows with no line number, the model
+is asked to cite in the form it sees, tool results say where they are in the user's units, the
+notes of a whole-file read are checked, and cards go through `onToolResult`. What is stored keeps
+`metaVersion: 1` and `ToolTurn` keeps `version: 1`. Every change is in the
+[changelog](../CHANGELOG.md).
+
+### Types that changed
+
+| Code of yours | The error | What to write |
+|---|---|---|
+| A `Record<keyof DocumentMeta, …>` | TS2741 or TS2740: `hasTable` and `pageLabels` are missing | Add the keys. A `DocumentMeta` built by hand needs neither: they are optional |
+| A `Record<keyof ExtractedText, …>` | TS2741: `pageLabels` is missing | Add the key |
+| A `Record<keyof Evidence, …>` | TS2740: `presentation`, `notesChecked` and `failedParts` are missing | Add the keys |
+| A `Record<keyof AskOptions, …>` or `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
+
+### Behavior to check in 0.99.16
+
+- **Cards go through `onToolResult`.** A hook sees one more call per searched file per question,
+  with `card: true` and `call.id` `"card"`, shaped like a `get_document_overview` result with a
+  `table_profile` field it does not have. A hook that throws on shapes it does not know now fails
+  the question; one that counts, bills or logs calls counts cards too. To keep 0.99.15's cards:
+
+  ```ts
+  import { askWithFiles, type AskOptions, type AskResult } from "llm-large-files";
+
+  // options are those of askWithFiles, with your onToolResult.
+  export function ask(options: AskOptions): Promise<AskResult> {
+    return askWithFiles({ ...options, onCard: null }); // or return undefined for context.card
+  }
+  ```
+
+  ([Cards: `onCard`](./security.md#cards-oncard)).
+- **A workbook's text in `onToolResult` has no "N|"**: reads, passages and overviews hold
+  `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
+- **The closing request says "with citations"** (`FINAL_ANSWER_REQUEST`), and the citation sentence
+  of the system text follows the formats of the question's files.
+- **Stored rounds** of a workbook from before 0.99.16 are sent without "N|"; a result of a shape the
+  library does not know gets a stand-in, and `compactToolTurns` replaces it whatever its size.
+- **`aggregate_table` is offered only when a file holds a table** (`DocumentMeta.hasTable`); a
+  document stored before 0.99.16 keeps the format rule until it expires.
+- **The request bytes change** in most questions. Prompt caches miss once for each conversation.
+  Record again the request bodies your tests pin.
+- **Rolling deploys:** a round stored by 0.99.16 and read by 0.99.15 goes back without "N|" next to
+  numbered text ([Rolling deploys](#rolling-deploys)).
+
+### New and optional in 0.99.16
+
+- **`onCard`** on `askWithFiles` and `files.prepare`, with the types `CardContext` and `CardHook`
+  ([`CardContext` and `CardHook`](./reference/ask.md#cardcontext-and-cardhook)).
+- **What the model can ask for:** `sheet`, `start_row` and `end_row` on `read_document` over a
+  workbook ([Workbooks: rows, not lines](./reference/tools.md#workbooks-rows-not-lines)).
+- **Metadata** an application may read: `DocumentMeta.hasTable` and `pageLabels`, a page
+  locator's `pageLabel`, and the evidence fields `presentation`, `notesChecked` and `failedParts`
+  ([`Evidence`](./reference/ask.md#evidence)).
+- **`CitationHiderOptions.sheets`** for a loop of your own that hides citations
+  ([Citations the user does not see](./reference/ask.md#citations-the-user-does-not-see)).

@@ -517,7 +517,12 @@ from showing what the model was not shown:
   path) is read from the stored text, as a card's head and the plan's outline are, and reaches
   `citation` events and `run.finish` (SSE too) without `eventResults`. `onToolResult` does not see
   it: a heading a hook masked in a tool result can still name a chip's place. It never holds a line
-  of the file. With DLP, mask at ingest, or ask with `sources: "off"`.
+  of the file. Since 0.99.16 a page locator of a PDF can hold its printed page label
+  (`pageLabel`, `toPageLabel`): text of the file, cut to 16 characters, with control characters and
+  direction marks taken out. With DLP, mask at ingest, or ask with `sources: "off"`.
+- **Evidence holds no document text.** The fields 0.99.16 adds to `evidence` (`presentation`,
+  `notesChecked`, `failedParts`) are one fixed word, counts and line ranges; they reach `run.finish`,
+  `run.error` and SSE with the rest of it.
 - **A chat with no sources.** `sources: "off"` keeps every file name, locator and quote of a
   source out of events and SSE; refuse previews for such a chat too
   ([A chat with files as knowledge](./guides/chatbot.md#a-chat-with-files-as-knowledge-and-no-chips)).

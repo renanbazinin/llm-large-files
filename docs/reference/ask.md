@@ -319,7 +319,8 @@ The options of `askWithFiles`.
 | `storeRounds` | `"full" \| "compact"` | `"full"` | How `result.toolTurns` holds the results of the question's calls. `"full"`: as the model had them. `"compact"`: each large result replaced by its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), as [`compactToolTurns`](#compacttoolturnsturns) makes it, so a stored question takes a few hundred bytes for most calls instead of up to 24,000 characters (the stand-in of a whole-file read keeps its notes, up to 6,000 characters). A later question sends the stand-ins, and the model reads again what it needs, at the price of a tool call. The requests of this question are the same either way. Another value is a `TypeError`. New in 0.10.2. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
-| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). New in 0.10.0. |
+| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`, unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)). New in 0.10.0. |
+| `onCard` | [`CardHook`](#cardcontext-and-cardhook) \| `null` | `onToolResult` | The hook the card of each searched file goes through before the model gets it. Left out, `onToolResult` (when given) is used; `null` sends the cards as they are, as before 0.99.16. Another value is a `TypeError` before any request. New in 0.99.16. |
 | `signal` | `AbortSignal` | none | Stops the question: the request under way is aborted through the adapter, tool calls stop, and nothing is sent again. `askWithFiles` then throws the signal's reason, at once: the loop does not wait for an adapter, or a part reader, that does not look at the signal. A request left running that way may be billed by the provider, and is not counted in the usage. Since 0.10.0 the loop does not wait either for `files.prepare`, a tool call or `onToolResult` once it aborts, and it passes the signal on with the access of the question (`PrepareOptions.signal`, `ToolOptions.access.signal`), for a library that ends its own waits for the store with it. |
 
 `inlineTables` and `numberInline` were removed in 0.99.9: a table sent whole always gets the tools
@@ -637,6 +638,40 @@ export function askMasked(options: AskOptions): Promise<AskResult> {
 }
 ```
 
+### `CardContext` and `CardHook`
+
+```ts
+type CardContext = ToolResultContext & { card: true };
+type CardHook = (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
+```
+
+What a hook on cards is given (`AskOptions.onCard`, `PrepareOptions.onCard`, or `onToolResult` in
+their place), and what it returns. New in 0.99.16.
+
+The card of a searched file is passed once per question, before the model gets it, shaped like a
+`get_document_overview` result: `result` is `{ document, format, first_lines, outline,
+log_profile?, table_profile? }`, `call` is `{ id: "card", name: "get_document_overview", args: {
+document_id } }`, and `card` is `true`. `table_profile` holds cell values (the commonest values of
+a table's columns): a hook that masks by field name must add it.
+
+| Verdict | The card the model is sent |
+|---|---|
+| `undefined` | The card as it is. |
+| `{ result }` | The card written from the fields returned: head lines, outline lines, profiles. Never larger than it was: no more lines or values than the card had, each cut to the length of the card's own. A changed card marks its document redacted for the answer's sources. |
+| `{ reject: "why" }` | The frame, `document_id`, sizes, how to read the file and the metadata lines, and "The first lines, outline and profiles of this file are not shown: why". |
+
+What the hook throws, or a value of another shape, ends the question. No event, step or evidence
+is made for a card. See [Cards: `onCard`](../security.md#cards-oncard).
+
+```ts
+import { askWithFiles, type AskOptions, type AskResult } from "llm-large-files";
+
+// options are those of askWithFiles. Cards are sent as they are; tool results go through the hook.
+export function askWithoutCardHook(options: AskOptions): Promise<AskResult> {
+  return askWithFiles({ ...options, onCard: null });
+}
+```
+
 ### `CitationCheck`
 
 ```ts
@@ -797,6 +832,16 @@ result is read but its outline, its hint on how to cite, its notes and its error
 gives it the files sent whole and every tool result, but a whole-file read's own notes (only the
 quotes of its items). Both are new in 0.99.12.
 
+Since 0.99.16 `CitationHider` takes a third argument, `{ sheets }`: the sheet names of each workbook,
+in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
+8)", "(sales.xlsx Sheet 2 Row 8)", "(sales.xlsx Sales!8)", "גיליון 2") then goes with it, and the
+number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
+counts only inside brackets that name the file and hold its citation, and only when it is one of
+the workbook's sheets; with no file named, only "Sheet N" or "גיליון N" counts, when the question has
+one workbook. `askWithFiles` passes it. A markdown link around a citation whose target is the file
+("[(report.xlsx Row 8)](report.xlsx)") goes whole. `checkCitations` reads a list ("שורות 96, 106,
+116", "lines 96, 106", "(x L96, 106)") as one citation per number.
+
 ### Sources and chips
 
 New in 0.99.14. With `citationMarkers: "remove"` (or `"token"`), every citation the model writes
@@ -839,7 +884,7 @@ type SourceLocator =
   | { kind: "row"; sheetIndex?: number; sheet?: string; row: number; toRow?: number } // a workbook's sheet and Excel row, or a CSV row
   | { kind: "cell"; sheetIndex: number; sheet?: string; row: number; column: string } // reserved: not given in 0.99.14
   | { kind: "sheet"; sheetIndex: number; sheet?: string }
-  | { kind: "page"; page: number; toPage?: number }
+  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string } // a PDF's printed label, since 0.99.16
   | { kind: "slide"; slide: number; toSlide?: number; notes?: true }
   | { kind: "section"; headings?: string[]; numbering?: string } // DOCX, HTML, Markdown: "3.1", "5.", "(ב)"
   | { kind: "line"; line?: number; toLine?: number; time?: string } // a log or text file
@@ -1091,14 +1136,17 @@ Guide: [explorer model](../guides/explorer-model.md).
 The user turn at the end of the request for the answer, when a document is reached through tools
 and tool calls were answered:
 
-> Stop using tools now. Answer my question using only what the tools returned above, with line
+> Stop using tools now. Answer my question using only what the tools returned above, with
 > citations. Say plainly what you could not find. Answer in the language of my question.
+
+Until 0.99.15 it said "with line citations"; since 0.99.16 the system text says in which form to
+cite (lines, or a workbook's rows).
 
 When files were also sent whole, with their lines numbered or tables the tools count, the line
 says to answer from them too (new in 0.10.0; it is not exported):
 
 > Stop using tools now. Answer my question using only the files shown in full and what the tools
-> returned above, with line citations. Say plainly what you could not find. Answer in the language
+> returned above, with citations. Say plainly what you could not find. Answer in the language
 > of my question.
 
 ### `FINAL_ANSWER_AFTER_PAGES`
@@ -1621,6 +1669,9 @@ type Evidence = {
   totalMatchingLines?: number;
   whole?: boolean;
   callId?: string;
+  presentation?: "rows";
+  notesChecked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
+  failedParts?: NumberRange[];
 };
 ```
 
@@ -1641,6 +1692,9 @@ true }`, with no `callId`, since no tool call showed it.
 | `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
+| `presentation` | `"rows"` on an entry of a workbook the model was shown without line numbers (as `Row 8:` lines): sent whole, read, searched or in an overview. New in 0.99.16. |
+| `notesChecked` | For a whole-file read: how many line citations of its notes, merges and answer were kept, taken out (into another part, into a part that could not be read, past the end of the file) and written in another form. New in 0.99.16. |
+| `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.16. |
 
 "Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
 that is the part read: `whole` and `totalMatchingLines` do not say so, the document's

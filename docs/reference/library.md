@@ -1060,6 +1060,7 @@ type PrepareOptions = AccessOptions & {
   numberInline?: boolean; // new in 0.10.0
   inlineTables?: "tools" | "text"; // new in 0.10.0
   nativeDocuments?: NativeDocumentsPlan; // new in 0.99.9
+  onCard?: CardHook | null; // new in 0.99.16
 };
 
 type NativeDocumentsPlan = {
@@ -1084,6 +1085,7 @@ for both (since 0.99.9, which removed `AskOptions.numberInline` and `inlineTable
 | `numberInline` | `boolean` | `false` | Numbers the lines of each document sent whole, as the tools number them: `12| ` before each line, from 1, a line ending at each newline and none after the last. The document is planned by its numbered size, about 8% to 16% more tokens (see below), so a document at the edge of `inlineTokens` may become a card. `instruction` asks for line citations only when a file is searched: when none is, add `Cite line numbers like (report.docx L12).` after it. `plan.inlineTokens` and `plan.inlineBytes` are the numbered sizes. The frame lines do not change. A value that is not a boolean throws a `TypeError`. New in 0.10.0. |
 | `inlineTables` | `"tools" \| "text"` | `"text"` | `"tools"`: `toolable` lists the documents sent whole whose tables the tools can count (see [`PreparedContext`](#preparedcontext)), and the block of each gives its document_id in its first frame line (`; document_id doc_…;`), for the tools. `instruction` does not say that they can be counted: add a line after it, such as the one `askWithFiles` adds, `Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines. In a spreadsheet, give the Row number when asked which row.` `"text"`: no `toolable`, and the blocks of 0.9. Another value throws a `TypeError`. New in 0.10.0. |
 | `nativeDocuments` | `NativeDocumentsPlan` | none | Plan the small visual files sent whole that go to the model as their uploaded file too, and list them in `native`, left out of `viewable` and of the view line of `instruction`. `formats`, `maxFileBytes` and `maxPages` are what every model shares (see [`DocumentsCapability`](./ask.md#toolfiletype-documentscapability-and-nativedocumentformat)), and `pageTokens` what a page costs, in the library's estimate of tokens. A file is listed when it is sent whole, its format is listed, its original is kept and can be read, it is visual (a PDF with a picture line or a page without text, or a deck), its text has no table the tools count, it is within `maxFileBytes` and `maxPages`, and its pages (`pages × pageTokens`) and its base64 fit in the room the plan leaves, in the order of `plan.inline`. `askWithFiles` passes what its models declare. A value that is not `{ formats, maxFileBytes, maxPages, pageTokens }` with numbers above 0 throws a `TypeError`. New in 0.99.9 ([The file itself](../guides/pdfs.md#the-file-itself-for-small-visual-files)). |
+| `onCard` | [`CardHook`](./ask.md#cardcontext-and-cardhook) \| `null` | none | A hook each card goes through before it is put in `blocks`, as `askWithFiles` passes `AskOptions.onCard` (or `onToolResult`) to it. Left out or `null`: the cards as they are. Another value throws a `TypeError`. New in 0.99.16. |
 
 `numberInline` counts a document as `estimatedTokens` + 1.2 tokens a digit of its line numbers + 1.5
 tokens a line, and its bytes as its JSON bytes + the digits + 4 a line: the formula of
@@ -1196,8 +1198,13 @@ In 0.5.0 the lines were `--- Attached file: app.log (log, 3,000 lines) ---` and
 request can look for `]: `, then `JSON.stringify(name)`, then ` (`; `--- Attached file [mark `
 starts every frame.
 
-A card starts with `--- Large attached file: <name> ---`, as before. Its third line is
-`<format> · <size> · <lines> lines · <pages> pages · about <tokens> tokens`, with `1 line` and
+A card starts with `--- Large attached file [mark M]: "<name>" (it ends only at the line with mark M) ---`
+and ends with `--- End large attached file [mark M] ---` since 0.99.16 (the mark of a file sent
+whole, the name quoted); until 0.99.15 they were `--- Large attached file: <name> ---` and `--- End
+large attached file: <name> ---`. Its third line is
+`<format> · <size> · <lines> lines · <pages> pages · about <tokens> tokens` (for a workbook since
+0.99.16, `xlsx · <size> · 3 sheets · about <tokens> tokens`, its first lines rows without line
+numbers, and its outline without them), with `1 line` and
 `1 page` for one. A size that rounds to 1,024 KB reads `1 MB`, and a count that rounds to 1,000K
 reads `1.0M` (since 0.10.0; `1024 KB` and `1000K` before). For a text file that was not valid UTF-8, a line after the way to read it says
 `This file is not in UTF-8. Its text was read as windows-1255: if its letters look wrong, ask the user to save it as UTF-8.`,
@@ -2069,6 +2076,7 @@ type ExtractedText = {
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
+  pageLabels?: Array<[page: number, label: string]>; // new in 0.99.16
 };
 ```
 
@@ -2084,6 +2092,7 @@ type ExtractedText = {
 | `notesLines` | `number[] \| undefined` | A deck's speaker-notes markers: the line of `text`, from 1, of each `[Speaker notes]` line the extractor wrote before a slide's notes. Kept as `DocumentMeta.notesLines` when the stored text has the same lines. Read for a PPTX only. New in 0.99.14. |
 | `partial`, `filledCells`, `totalHints`, `textNumberCells`, `formulaZeros`, `dateFormats` | see [`DocumentMeta`](#documentmeta) | What the built-in XLSX extractor finds besides the text (`filledCells` also the DOCX one): what was not read, the cells filled from a merge, the rows marked as totals, the numbers stored as text, the formula zeros, the date formats. New in 0.99.15. |
 | `tableJoins`, `runningLines`, `tableGaps` | see [`DocumentMeta`](#documentmeta) | What the built-in PDF extractor finds besides the text: the tables that run on across pages, the running headers and footers, and the table rows below a gap on their page. New in 0.99.15. |
+| `pageLabels` | see [`DocumentMeta`](#documentmeta) | A PDF's printed page labels that differ from the page's number, from pdf.js's `getPageLabels()`. Cleaned and kept as `DocumentMeta.pageLabels`; in another shape the field is left out whole. New in 0.99.16. |
 
 The fields of 0.99.15 give lines of `text`, from 1, and columns from 0 (the index of a cell in its
 row). `ingest` checks each (a field of another shape is dropped whole), caps it, and moves its lines
@@ -2317,6 +2326,9 @@ type DocumentMeta = {
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
   tableProfile?: TableProfile;
+  // New in 0.99.16:
+  hasTable?: boolean;
+  pageLabels?: Array<[page: number, label: string]>;
   createdAt: string;
   expiresAt: string;
   appData?: AppData; // new in 0.10.2
@@ -2367,6 +2379,8 @@ browser instead.
 | `textNumberCells` | [`CellList`](#table-metadata) `\| undefined` | For a workbook: the cells whose number is stored as text, which `aggregate_table` leaves out of sums, as Excel's SUM does, and always reports ([Numbers](./tools.md#numbers)). New in 0.99.15. |
 | `formulaZeros` | [`CellList`](#table-metadata) `\| undefined` | For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the formulas whose stored result is a 0 that may never have been calculated. New in 0.99.15. |
 | `dateFormats` | `{ dayFirst, monthFirst } \| undefined` | For a workbook: how many custom date formats of its styles write the day before the month by number, and how many the month first. Part of what the file proves about the order of a date column with no proof of its own. New in 0.99.15. |
+| `hasTable` | `boolean \| undefined` | Whether the text holds a table the tools count: a CSV file, a workbook, or rows written as `\| cell \| cell \|`, by the rule of tables sent whole. `aggregate_table` is offered only for a document with one ([Which tools are offered](./tools.md#which-tools-are-offered)). Set for every document ingested by 0.99.16; absent before, when the format decides. New in 0.99.16. |
+| `pageLabels` | `Array<[page, label]> \| undefined` | A PDF's printed page labels that differ from the page's number ("iv" on page 4), in page order, at most 4,096, each cut to 16 characters with control characters and direction marks taken out. Tool results give them as `page_label`, and a page source's locator as `pageLabel`. The page number stays the address (`view_pages`). It is text of the file. New in 0.99.16. |
 | `tableProfile` | [`TableProfile`](#table-metadata) `\| undefined` | For a CSV file or a workbook: its tables as the card describes them, made at upload ([The card](../how-it-works.md#the-card)). It holds text of the file (column names and values), as `outline` does. New in 0.99.15. |
 | `createdAt` | `string` | When it was ingested, as an ISO 8601 date. |
 | `expiresAt` | `string` | When it expires, as an ISO 8601 date: `createdAt` plus `ttlMs`, or [`NEVER_EXPIRES`](#never_expires). Since 0.10.2, [`files.touch`](#filestouchid-access) counts it again from the time of the call. |
