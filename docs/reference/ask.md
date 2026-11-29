@@ -168,7 +168,7 @@ planned again shortens them again without saying so twice.
 | `RangeError`: "limits.… must be a number, and is NaN. Leave it out for the default.", or `TypeError`: "limits.… must be a number, and is …" | A field of `options.limits` is NaN, or not a number. Before any request. New in 0.7.1. | undefined |
 | [`DocumentStoreError`](./library.md#documentstoreerror) | The store could not be read while the documents were planned. The documents are not gone: try again. A store that fails during a tool call is not thrown: the model gets the message as the tool's `error`. | undefined |
 | What a tool call rejected with | The tool set's `executeWithFiles` rejected: the question ends with it, and the model gets nothing of it. The calls of the turn still running stop. A store call that timed out inside a tool is thrown this way. | What the question had done |
-| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. New in 0.10.0. | What the question had done |
+| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. The message names the type of what it returned, the length of a string and the keys of an object, never a value (since 0.99.16: a string was quoted whole). New in 0.10.0. | What the question had done |
 | [`DocumentsNotFoundError`](#documentsnotfounderror) | A document of `documentIds` was never stored, has expired or been deleted, or belongs to another `owner` or `scope`, and `onMissingDocuments` is `"throw"` (the default) or returned it; or a retry or replace of `onMissingDocuments` did not bring it back. Before any request. | undefined |
 | `TypeError`: "onMissingDocuments must be "throw", "drop" or a function, and is …", or "onMissingDocuments returned …: it must return …" | `onMissingDocuments` is something else, or its function returned something else. New in 0.9.0. | undefined |
 | What the function of `onMissingDocuments` threw | It threw, or its promise rejected. Before any request. New in 0.9.0. | undefined |
@@ -572,7 +572,7 @@ whole-file reads added (see [the default ceiling](#asklimits)). New in 0.10.0.
 ### `ToolResultContext` and `ToolResultVerdict`
 
 ```ts
-type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal };
+type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
 type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
 ```
 
@@ -601,6 +601,7 @@ waiting for the hooks of the other calls.
 | `owner` | `string`, optional | The question's `owner`. |
 | `scope` | [`DocumentScope`](./library.md#documentscope), optional | The question's `scope`. |
 | `signal` | `AbortSignal` | Aborts when the question is stopped or fails: pass it to a call of your own, such as a DLP service. |
+| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.16. |
 
 | Verdict | What the model is sent | `tool.end` outcome |
 |---|---|---|

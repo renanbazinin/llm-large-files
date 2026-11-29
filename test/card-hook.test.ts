@@ -3,10 +3,11 @@
 // `onCard`, or `onToolResult` in its place; `onCard: null` sends cards as they are. The context is
 // shaped like a get_document_overview result, with `call.id` "card" and `card: true`.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type CardContext, type PrepareOptions, type ToolResult, type ToolResultContext } from "../src/index.js";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, ModelRequestError, type AskEvent, type AskOptions, type CardContext, type PrepareOptions, type ToolResult, type ToolResultContext } from "../src/index.js";
 import { CARD_HEAD_CHARACTERS } from "../src/card-hook.js";
 import { CARD_LINES } from "../src/plan.js";
 import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
+import { sseMessageOf } from "../src/node/index.js";
 import { fakeModel, says, utf8 } from "./fake-model.js";
 
 const question = (text: string) => [{ role: "user" as const, text }];
@@ -167,7 +168,7 @@ describe("a card verdict", () => {
     const { files, meta } = await people();
     await expect(preparedCard(files, meta.id, { onCard: () => { throw new Error("DLP is down"); } } as PrepareOptions)).rejects.toThrow("DLP is down");
     await expect(preparedCard(files, meta.id, { onCard: () => ({ result: "masked" }) } as unknown as PrepareOptions)).rejects.toThrow(TypeError);
-    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/The card hook \(onCard, or onToolResult in its place\) returned "masked"/);
+    await expect(preparedCard(files, meta.id, { onCard: () => "masked" } as unknown as PrepareOptions)).rejects.toThrow(/The card hook \(onCard, or onToolResult in its place\) returned a string of 6 characters/);
     await expect(preparedCard(files, meta.id, { onCard: "mask" } as unknown as PrepareOptions)).rejects.toThrow(/onCard must be a function or null/);
   });
 });
@@ -223,4 +224,83 @@ describe("cards in a question", () => {
     expect(same.sources?.length).toBeGreaterThan(0);
     expect(same.sources!.some((source) => source.redacted === true)).toBe(false);
   });
+});
+
+// Review round 1 of 0.99.16 (F34, F44, F45): the hook runs once per card per question, also when
+// the question is planned again, and its mistakes never put text of the document in an error.
+describe("the card hook, once per card per question (F34)", () => {
+  const count = (seen: CardContext[]) => seen.reduce<Record<string, number>>((counts, context) => ({ ...counts, [context.documentId!]: (counts[context.documentId!] ?? 0) + 1 }), {});
+  async function two() {
+    const { files, meta: people_ } = await people();
+    const other = await files.ingest({ name: "other.csv", bytes: utf8(["A,B", ...Array.from({ length: 300 }, (_, index) => `${index},${index * 2}`)].join("\n")) });
+    return { files, people: people_, other };
+  }
+
+  it("onMissingDocuments { replace }: the card of a document planned twice goes through the hook once", async () => {
+    const { files, people: peopleMeta, other } = await two();
+    const seen: CardContext[] = [];
+    const model = fakeModel([says("Done.")]);
+    const result = await askWithFiles({
+      files, model, documentIds: [peopleMeta.id, "gone-1"], messages: question("Who?"),
+      onMissingDocuments: () => ({ replace: { "gone-1": other.id } }),
+      onCard: (context) => { seen.push(context); return masking(context); },
+    });
+    expect(result.answered).toBe(true);
+    expect(model.requests).toHaveLength(1);
+    expect(count(seen)).toEqual({ [peopleMeta.id]: 1, [other.id]: 1 });
+    // The verdict given once still writes the card of the plan that is sent.
+    expect(JSON.stringify(model.requests[0]!.messages)).not.toMatch(SECRET);
+  });
+
+  it("a provider window rejection (planned again): each card goes through the hook once", async () => {
+    const { files, people: peopleMeta, other } = await two();
+    const seen: CardContext[] = [];
+    let first = true;
+    const model = fakeModel([() => {
+      if (first) {
+        first = false;
+        return new ModelRequestError("This model's maximum context length is 8192 tokens. However, your messages resulted in 21000 tokens.", 400);
+      }
+      return says("Answered.");
+    }]);
+    const result = await askWithFiles({ files, model, documentIds: [peopleMeta.id, other.id], messages: question("Who?"), onCard: (context) => { seen.push(context); return masking(context); } });
+    expect(model.requests).toHaveLength(2);
+    expect(result.steps[0]).toMatch(/planned again/);
+    expect(count(seen)).toEqual({ [peopleMeta.id]: 1, [other.id]: 1 });
+    for (const request of model.requests) expect(JSON.stringify(request.messages)).not.toMatch(SECRET);
+  });
+
+  it("a card that differs is a card of its own: two questions each call the hook", async () => {
+    const { files, people: peopleMeta } = await two();
+    const seen: CardContext[] = [];
+    const onCard = (context: CardContext) => { seen.push(context); return undefined; };
+    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onCard });
+    await askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [peopleMeta.id], messages: question("Who?"), onCard });
+    expect(seen).toHaveLength(2);
+  });
+});
+
+describe("a card hook's mistake (F44, F45)", () => {
+  for (const via of ["onCard", "onToolResult"] as const) {
+    it(`does not put what the hook returned (text of the document) in run.error or SSE (${via})`, async () => {
+      const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+      const lines = ["Jane Roe 012345678 salary 250000", ...Array.from({ length: 600 }, (_, index) => `Line ${index}: text.`)];
+      const meta = await files.ingest({ name: "a.txt", bytes: utf8(lines.join("\n")) });
+      for (const hook of [
+        // The usual DLP mistake: the masked copy itself, without { result }.
+        (context: ToolResultContext) => maskStrings(context.result) as never,
+        // A string: the first lines, masked.
+        (context: ToolResultContext) => String(context.result.first_lines) as never,
+      ]) {
+        const events: AskEvent[] = [];
+        const outcome = askWithFiles({ files, model: fakeModel([says("Done.")]), documentIds: [meta.id], messages: question("Who?"), onEvent: (event) => events.push(event), [via]: hook });
+        await expect(outcome).rejects.toThrow(TypeError);
+        await expect(outcome).rejects.toThrow(/^The card hook \(onCard, or onToolResult in its place\) returned (an object with the keys document, format, first_lines, outline|a string of \d+ characters): it must return/);
+        const error = events.find((event) => event.type === "run.error")!;
+        const sse = JSON.stringify(sseMessageOf(error as never));
+        expect(sse).not.toContain("Jane Roe");
+        expect(sse).not.toContain("250000");
+      }
+    });
+  }
 });

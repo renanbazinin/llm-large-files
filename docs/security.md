@@ -468,10 +468,11 @@ before the model gets it:
   cannot make it larger. `{ reject: "why" }` keeps only the card's frame, `document_id`, sizes, how
   to read it and the lines made from metadata (encoding, pages without text, scripts, a workbook
   read in part), and says why in place of the parts. What the hook throws, or a value of another
-  shape, ends the question.
+  shape, ends the question; the error names the type and keys of what it returned, never a value.
 - **What else changes.** A card the hook changed marks its document redacted for the sources of the
   answer, as a tool result it replaced does. The call is no tool call: it has no event, step or
-  evidence. The hook runs once per card per question, before the first request: a slow hook
+  evidence. The hook runs once per card per question, before the first request (a document planned
+  again, by `onMissingDocuments` or for a smaller window, gets the verdict it had): a slow hook
   delays it, and one that gives the same bytes every time keeps the provider's prompt cache.
 - **What it does not cover.** The parts of a whole-file read (planned for 0.99.19). The plan in
   `run.finish` with `eventResults: true` still holds the outline and table profile from the
