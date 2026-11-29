@@ -139,8 +139,9 @@ These changes in behavior may need a line in an application:
   the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
   citations it can tie to a stored source on a live file as written, a workbook's line citation in
   the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation
-  that names two files is kept when each of its numbers ties to a stored source on a live file it
-  names; one that names a removed file's name that a live file shares, or no file, is kept in
+  that names two files is kept when each of its numbers ties to a stored source on the live file
+  written beside it, with a workbook's part in the current form, `(budget.xlsx, Budget, Row 6;
+  memo.txt L3)`; one that names a removed file's name that a live file shares, or no file, is kept in
   `"keep"` with no sources; a number written in a second form (`שורה 1` after `L1`) still ties
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
 - **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
