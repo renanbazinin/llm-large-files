@@ -5,9 +5,10 @@
 // the count alone, never the lines. A log's, a text's and a JSON file's notes keep their lines,
 // which are the file's own (CIT-1). New in 0.99.16.
 import { describeLocator } from "./describe-locator.js";
-import { deriveLocatorTables, locatorOfLine, locatorsOfRange, type LocatorTables } from "./locators.js";
+import { deriveLocatorTables, locatorOfLine, locatorsOfRange, numberingOf, type LocatorTables } from "./locators.js";
 import type { DocumentSource } from "./search.js";
 import type { SourceLocator } from "./sources.js";
+import { sliceWhole } from "./text.js";
 import type { DocumentFormat } from "./types.js";
 
 /**
@@ -34,10 +35,13 @@ type Section = Extract<SourceLocator, { kind: "section" }>;
  *   "; " (up to 4 sheets);
  * - a CSV file: its rows; a PDF: its pages, with their printed labels; a deck: its slides;
  * - a document: the heading the two ends share, and the clauses when both ends' own lines start
- *   with a number ("Payments · clauses 4–29"); ends under different headings, by those headings
- *   (the words "from", the first heading quoted, "to", the last one quoted).
+ *   with a number and the clauses between them run in order ("Payments · clauses 4–29"); ends under
+ *   different headings, by those headings (the words "from", the first heading quoted, "to", the
+ *   last one quoted), each cut to 80 characters as a hit's `section` is; one end under a heading
+ *   and the other under none, no words.
  * The words of a range are those of `locatorsOfRange`; of a document, built from `locatorOfLine` of
- * its two ends, as `locatorsOfRange` builds them, but a number of one end only is not taken.
+ * its two ends, as `locatorsOfRange` builds them, but a number of one end only is not taken, nor a
+ * range whose numbers restart, go back or change their kind between its ends.
  */
 export function placeOfRange(t: LocatorTables, from: number, to: number): string | undefined {
   if (!notesInPlaces(t.format)) return undefined;
@@ -65,13 +69,62 @@ function sectionsInWords(t: LocatorTables, from: number, to: number): string | u
   const headingB = sectionB?.headings?.at(-1);
   const idA = a.headingIds?.at(-1);
   const idB = b.headingIds?.at(-1);
-  if (headingA !== undefined && headingB !== undefined && idA !== idB) return `from ${JSON.stringify(headingA)} to ${JSON.stringify(headingB)}`;
-  const heading = headingA !== undefined && idA === idB ? headingA : undefined;
+  if (headingA !== undefined && headingB !== undefined && idA !== idB) return `from ${JSON.stringify(cutHeading(headingA))} to ${JSON.stringify(cutHeading(headingB))}`;
+  // One end under a heading and the other under none: the gap crosses a heading the words cannot name.
+  if ((headingA === undefined) !== (headingB === undefined)) return undefined;
+  const heading = headingA !== undefined && idA === idB ? cutHeading(headingA) : undefined;
   const na = sectionA?.numbering;
   const nb = sectionB?.numbering;
-  const numbering = na !== undefined && nb !== undefined ? (na === nb ? na : `${na}-${nb}`) : undefined;
+  const numbering = na === undefined || nb === undefined ? undefined : from === to ? na : clausesInOrder(t, from, to) ? `${na}-${nb}` : undefined;
   if (heading === undefined && numbering === undefined) return undefined;
   return describeLocator({ kind: "section", ...(heading !== undefined ? { headings: [heading] } : {}), ...(numbering !== undefined ? { numbering } : {}) }, "en") || undefined;
+}
+
+/** The characters a heading keeps in the words, as a hit's `section` keeps (src/search-sections.ts). */
+const HEADING_CHARACTERS = 80;
+const cutHeading = (heading: string): string => sliceWhole(heading, HEADING_CHARACTERS);
+
+/** How a clause number is written: in brackets "(2)", after "סעיף", or followed by ")" or ".". */
+function numberStyleOf(line: string): string {
+  const text = line.trimStart().replace(/^(?:#{1,6}\s+|[-*+]\s+)/, "");
+  if (text.startsWith("(")) return "(";
+  if (/^סעיף\s/u.test(text)) return "סעיף";
+  return /^[^\s.)]+(?:\.[^\s.)]+)*\)/u.test(text) ? ")" : ".";
+}
+
+/** "4.2" as [4, 2]; undefined for a number that is not digits ("b", "iv", a Hebrew numeral). */
+const numberParts = (numbering: string): number[] | undefined => (/^\d+(?:\.\d+)*$/.test(numbering) ? numbering.split(".").map(Number) : undefined);
+
+const isAfter = (one: number[], other: number[]): boolean => {
+  for (let at = 0; at < Math.max(one.length, other.length); at++) {
+    const a = one[at] ?? -1;
+    const b = other[at] ?? -1;
+    if (a !== b) return a > b;
+  }
+  return false;
+};
+
+/**
+ * Whether the clause numbers of lines `from` to `to` run in order: both ends written the same way
+ * with digits, and each line between written that way has a number past the one before. A list
+ * that restarts ("1. 2. 3." then "1. 2."), a number repeated, or ends written two ways ("2." and
+ * "(b)") are not one range of clauses. Numbers written another way (sub-items "(a)" under "2.")
+ * are not counted.
+ */
+function clausesInOrder(t: LocatorTables, from: number, to: number): boolean {
+  if (!t.lines) return false;
+  const style = numberStyleOf(t.lines[from - 1] ?? "");
+  if (numberStyleOf(t.lines[to - 1] ?? "") !== style) return false;
+  let previous: number[] | undefined;
+  for (let line = from; line <= to; line++) {
+    const text = t.lines[line - 1] ?? "";
+    const numbering = numberingOf(text);
+    if (numbering === undefined || numberStyleOf(text) !== style) continue;
+    const parts = numberParts(numbering);
+    if (!parts || (previous && !isAfter(parts, previous))) return false;
+    previous = parts;
+  }
+  return true;
 }
 
 /** The locator tables of the documents of one tool set, derived once each, for the notes of its searches. */
