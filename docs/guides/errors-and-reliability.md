@@ -134,7 +134,8 @@ again by one rule (`withRetry`), each request on its own count:
   (`isRetryableStatus`).
 - **How often**: up to `retries` more times (3). A wait on a silent model that ran out (status 0,
   kind `timeout`) is sent again only once: another such wait is long, and a model that went silent
-  twice will most likely do so again.
+  twice will most likely do so again. A 429 that names no wait has a schedule of its own since
+  0.99.17: 4 more times, 15 to 30 s in all ([below](#a-429-that-names-no-wait)).
 - **How long it waits**: `baseDelayMs` (500), twice as long for each earlier try, with jitter: 0.25
   to 0.5 s, then 0.5 to 1 s, then 1 to 2 s, and never more than `maxDelayMs` (60 s). When the
   provider asks for a wait (a `Retry-After` header in seconds or as a date, `retry-after-ms`, or the
@@ -158,8 +159,9 @@ before its end, a connection that broke once the reply had begun, or a reply of 
 empty) or "The model sent nothing for too long. Trying again…". Show it as a passing status.
 
 Set the rule with `retry`, an option of `askWithFiles` and `askGemini` that also applies to part
-reads: `retries` (3; 0 turns retries off, the one after a silent model too), `baseDelayMs` (500)
-and `maxDelayMs` (60,000). Every field:
+reads: `retries` (3; 0 turns retries off, the one after a silent model and a 429 too),
+`baseDelayMs` (500), `maxDelayMs` (60,000), and since 0.99.17 `rateLimitRetries` and
+`rateLimitBaseDelayMs` for a 429 that names no wait. Every field:
 [`RetryOptions`](../reference/errors-and-retries.md#retryoptions).
 
 ```ts
@@ -173,6 +175,49 @@ const result = await askGemini({
   owner,
   // A user is waiting: two more tries at most, and no wait longer than 20 s.
   retry: { retries: 2, maxDelayMs: 20_000 },
+});
+```
+
+### A 429 that names no wait
+
+A provider that is busy answers HTTP 429. When it names its wait (`Retry-After`, `retry-after-ms`,
+Gemini's `RetryInfo`), that wait is used, up to `retries` (3) times. Vertex's shared quota often
+names none ("RESOURCE_EXHAUSTED" and nothing more), and until 0.99.17 such a 429 had the schedule of
+any other error: 3 more tries from 500 ms, so it reached your user after 1.75 to 3.5 s, and under
+load a whole-file read lost the parts it hit.
+
+Since 0.99.17 a 429 that names no wait is sent again **4 times, from a 2 s base, with the same
+jitter: waits of 1 to 2, 2 to 4, 4 to 8 and 8 to 16 s, 15 to 30 s in all**, the default
+distribution of Google's own SDK for its own quota. Its retries are counted apart from the others:
+a 503 followed by 429s gets one retry of the one kind and up to four of the other. In the load
+probe (two questions with two whole reads each, a provider that takes 6 at once, no limit in the
+library) it lost no part, where the old schedule lost 22 to 24 of 60.
+
+- **Only when you gave no `retries`.** `retries: 0` still sends nothing again, a 429 included, and
+  `retries: 2` gives a 429 2 more tries at `baseDelayMs`, as before. Give `rateLimitRetries` (and
+  `rateLimitBaseDelayMs`) to set this schedule yourself next to `retries`.
+- **Not for a 429 that names its wait** (it keeps `retries`), a 5xx, 408 or status 0 (3 from
+  500 ms), nor a `quota` error (never sent again).
+- **`maxDelayMs` (60 s) is the only cap** on a wait; at the defaults the longest is 16 s.
+- **A user may wait up to half a minute for one request** when the quota is really gone. The `retry`
+  events and `onActivity` tell each wait. Bound it with your `signal`, or with
+  `limits.answerWithinMs` ([below](#a-deadline-for-the-answer)): a part read does not start a wait
+  that would end past the question's cut-off.
+- **A limit in the library is the better cure** when the 429s are your own servers' doing:
+  `maxConcurrentModelRequests` ([Deployment](./deployment.md#model-requests-at-once)). The longer
+  schedule is the fallback across servers, which no limit in one process can see.
+
+```ts
+import { askGemini } from "llm-large-files/gemini";
+
+const result = await askGemini({
+  files,
+  endpoint,
+  documentIds,
+  messages,
+  owner,
+  // A 429 with no named wait: 6 more tries from 1 s (31.5 to 63 s), the others as by default.
+  retry: { rateLimitRetries: 6, rateLimitBaseDelayMs: 1_000 },
 });
 ```
 
@@ -334,12 +379,62 @@ part read that ran out of time threw the timer's abort error, with no status, an
 more at once. `timeoutMs: 0` of `openAiCompatible()` and `anthropic()` aborted every part read at
 once.
 
+## A deadline for the answer
+
+Since 0.99.17, `limits.answerWithinMs` gives a question a soft deadline, in milliseconds from the
+call. Near it the question stops looking and answers from what it found:
+
+- **The cut-off** is the deadline less a reserve kept for the answer: a quarter of it, at least
+  5 s, and at most half of it. 4,000 ms cuts off at 2 s, 12,000 ms at 7 s, 60,000 ms at 45 s.
+- **From the cut-off, no new tool turn starts.** The next request is the answer's, after a
+  `budget_reached` notice that says "No more tools: the question is near its time limit, so the
+  answer is written from what was found."
+- **No new whole-file read starts.** One asked for then is refused, as a read that would pass a
+  ceiling is: "Not run: no time is left for a whole-file read of big.log: the answer is due soon.
+  Answer from what you have."
+- **A whole-file read under way starts no new part and no merge.** The parts running at the cut-off
+  end, as they are paid for; the read then answers from the notes it has, in the shape of a read
+  that ran out of requests (`notes_only: true`, its note: "This read ran out of time before its last
+  step…"). The parts it did not read are named "not read: no time left" (by their places, such as
+  clauses or rows, when certain), counted in `parts_not_read`, and listed in the evidence's
+  `skippedParts`. They are never "could not be read", nor in `failedParts` or the
+  `read_incomplete` notice: nothing failed. A part still waiting for a turn of
+  `maxConcurrentModelRequests` at the cut-off gives up, and a part does not start a retry wait that
+  would end past it.
+- **The answer's request runs even past the deadline**, and its retries are bounded by your
+  `signal` only: the deadline is there to save the answer, not to fail it. A chat request already
+  sent also keeps its retries.
+
+Measured on 0.99.15 with a 30-part read (4 parts at once, 1 s a part): `AbortSignal.timeout(4000)`
+paid for 16 part requests, then threw with no text and no tool turn kept. With
+`answerWithinMs: 4000` the question reads 8 parts in its first 2 s and answers by 4 s from them,
+saying the 21 others were not read; with 12,000 it reads 28 of 29.
+
+```ts
+import { askGemini } from "llm-large-files/gemini";
+
+const result = await askGemini({
+  files,
+  endpoint,
+  documentIds,
+  messages,
+  owner,
+  // An answer within a minute: tools stop at 45 s.
+  limits: { answerWithinMs: 60_000 },
+  // A hard stop past it, for the answer's own request.
+  signal: AbortSignal.timeout(3 * 60_000),
+});
+```
+
+Keep a `signal` as the hard cap: `answerWithinMs` never aborts a request.
+
 ## An overall deadline
 
-A question has no time limit of its own. It makes up to `limits.toolTurns` (12) answered chat
+A question has no time limit of its own unless `limits.answerWithinMs` gives it one
+([above](#a-deadline-for-the-answer)). It makes up to `limits.toolTurns` (12) answered chat
 requests, plus up to three that the provider refused as too large and the loop recovered from (see
 [A request too large for the model](#a-request-too-large-for-the-model)). Each may wait
-`firstByteTimeoutMs` twice and be tried up to 4 times, and a whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
+`firstByteTimeoutMs` twice and be tried up to 4 times (5 for a 429 that names no wait), and a whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
 joined with one that aborts when the user leaves:
 
 ```ts

@@ -1032,7 +1032,8 @@ were planned again to fit it".
   (500 ms) with jitter, so it is 0.25 to 0.5 s, then 0.5 to 1 s, then 1 to 2 s, up to `maxDelayMs`
   (60 s), or it is the wait the provider asks for (`retry-after-ms`, `Retry-After`, or the
   `retryDelay` of Gemini's `RetryInfo`). A provider that asks for more than `maxDelayMs` is not
-  waited for: the error is reported. Meanwhile `onActivity` says "The model did not answer (HTTP
+  waited for: the error is reported. Since 0.99.17 a 429 that names no wait is sent again 4 times
+  from 2 s (15 to 30 s in all) when `retries` is not given (`rateLimitRetries`). Meanwhile `onActivity` says "The model did not answer (HTTP
   503). Trying again in 1 s…", and a `retry` event says the same, with the error's kind and status.
 - **Not sent again**: a refusal such as 400, 401, 403 or 404; a quota that does not come back soon
   (kind `quota`: OpenAI's `insufficient_quota`, HTTP 402, Claude's credit balance and spending

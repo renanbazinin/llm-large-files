@@ -159,10 +159,11 @@ const KEPT_GROUPS = 30;
 const KEPT_ITEMS = 20;
 /**
  * The fields that say a whole-file read is incomplete, kept by its stand-in with the read's note
- * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items.
+ * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items. Since
+ * 0.99.17 also `parts_not_read`, the parts a read left at the question's cut-off (E23).
  */
-const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
-const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "parts_not_read", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "parts_not_read", "file_read_in_part"] as const;
 /**
  * The fields of an `aggregate_table` result that say its numbers leave rows out (a workbook read in
  * part, TXT-6; rows too long to join, TOOLS-13), count rows Excel hides (TXT-5), or read a table

@@ -1218,8 +1218,8 @@ The description the model sees:
 | Argument | Type | Required | Default and limits | Meaning |
 |---|---|---|---|---|
 | `document_id` | string | yes | | The document to read. |
-| `start_line` | integer | yes | 1 or more (a lower one is 1; 1 when it is missing); past the last line is an error (since 0.99.13) | First line to read, 1-based. |
-| `end_line` | integer | no | `start_line + 199`; clamped to `start_line` through `start_line + 599` and the last line | Last line to read. |
+| `start_line` | integer | yes | 1 or more (0 is 1; 1 when it is missing); past the last line is an error (since 0.99.13); a negative line counts from the end (since 0.99.17): -50 is the last 50 lines, and one before the start is line 1 | First line to read, 1-based. |
+| `end_line` | integer | no | `start_line + 199`, or the last line after a negative `start_line` (since 0.99.17); a negative one counts from the end (-1 is the last line); clamped to `start_line` through `start_line + 599` and the last line | Last line to read. |
 
 The numbered text must fit in the cap less 500 characters, as JSON. When it does not, the range is
 shortened (to 70% of its length, step by step) until it fits, and `next_start_line` says where to
@@ -1284,8 +1284,19 @@ holds that row in each sheet that has it, and each sheet's rows with the lines t
 
 The sheet names are text of the document: events, steps and SSE get only the first sentence
 ([tool errors that quote the document](./events.md#tool-errors-that-quote-the-document)). A
-document of no lines, and a `start_line` that is not a number or is below 1, read as before. No
-recorded read of the evals went past the end (0 of 20).
+document of no lines, and a `start_line` that is not a number or is 0, read as before. No
+recorded read of the evals went past the end (0 of 20). Since 0.99.17 the refusal of a file that is
+not a workbook ends with "A negative start_line counts from the end: -50 reads the last 50 lines."
+(the declaration itself does not say so, so that no recorded request changes).
+
+**Lines counted from the end** (new in 0.99.17, OQ-2, decision 12). Line -k is line
+total - k + 1, as `tail -n` and Python's `lines[-50:]` count: `start_line: -50` reads the last 50
+lines, and so does `-50, -1`; a negative `end_line` after a positive start counts from the end too
+(`900, -1` reads 900 to the end). A negative start defaults the end to the last line, still at most
+600 lines from the start. Until 0.99.17 a negative start read from line 1. The call is compared with
+others, in one turn and with earlier results, by the lines it reads: a read of 951-1000 and a read
+of -50 in one turn are the same call, and a read of 1-200 is not. Its step says `Read app.log, the
+last 50 lines`.
 
 ### Workbooks: rows, not lines
 
@@ -1301,8 +1312,8 @@ When a workbook is in the question, `read_document` is declared with three more 
 | Argument | Type | Meaning |
 |---|---|---|
 | `sheet` | string | The sheet, by its name or its number: a sheet named "2" is the sheet named so, before the second sheet. Needed with `start_row` or `end_row` on a workbook of several sheets. |
-| `start_row` | integer | The first row to read, as `Row R:` shows it. A row that is not there starts at the next one. Without it, the read starts at the sheet's heading. |
-| `end_row` | integer | The last row to read. Without it, as many rows as a read takes (200 lines, 600 with `end_row`). |
+| `start_row` | integer | The first row to read, as `Row R:` shows it. A row that is not there starts at the next one. Without it, the read starts at the sheet's heading. Since 0.99.17 a negative row counts from the sheet's last row number: -10 is the last 10 row numbers (fewer rows when some are missing), to the end of the sheet; one before the first row is the first row. |
+| `end_row` | integer | The last row to read. Without it, as many rows as a read takes (200 lines, 600 with `end_row`). Since 0.99.17 a negative one counts from the sheet's last row (-1 is the last row). |
 
 Any of them makes a read by rows: `start_line` and `end_line` are then not used, and the result says
 so in `arguments_note`. A read by rows never goes past its sheet: it ends with `note: "End of the
@@ -1422,6 +1433,7 @@ that number is (since 0.10.0; before, a number of 2 or more let it try again).
 | `parts_read` | number | The parts the file was read in, those that could not be read included; a part read as two halves counts as two. |
 | `parts_with_relevant_content` | number | The parts that were read and held something for the task. |
 | `parts_that_failed` | number, optional | Parts that could not be read, after their retries. The notes name each one: "[This part could not be read: reason]". Since 0.99.13 the read is then incomplete: see [a read that lost parts](#a-read-that-lost-parts). |
+| `parts_not_read` | number, optional | Parts not read because the question's cut-off came (`limits.answerWithinMs`): the read answers from the notes it has (`notes_only`, "This read ran out of time before its last step, …"), and its note adds "Incomplete: N of the M parts were not read: no time left (their places, when certain), so this answer misses what they hold. Tell the user it is incomplete." Never in `parts_that_failed`. New in 0.99.17. |
 | `notes_cut_short` | number, optional | Notes of parts, and merges of notes, that stopped at the output limit or were cut off by the provider. |
 | `notes_left_out` | number, optional | The relevant parts whose notes are not in the answer: the read reached `maxRequests` before it could merge them. New in 0.10.0. |
 | `answer_cut_short` | `true`, optional | The final answer stopped at its output limit. |

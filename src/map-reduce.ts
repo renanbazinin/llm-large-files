@@ -3,6 +3,7 @@ import { until } from "./http.js";
 import { modelErrorOf } from "./model.js";
 import { modelFailureReason } from "./model-failure.js";
 import { withRetry, type RetryOptions } from "./retry.js";
+import { isTimeUp, type Deadline } from "./deadline.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
 import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestStart } from "./types.js";
@@ -113,6 +114,15 @@ export type WholeDocumentResult = {
    * (D21). Only with u4, and only when every failed part has a certain place. New in 0.99.16.
    */
   failedPlaces?: string[];
+  /**
+   * Parts not read because no time was left (`limits.answerWithinMs`, E23): never counted in
+   * `failedParts`. New in 0.99.17.
+   */
+  skippedParts?: number;
+  /** Their places in words, one per run of them, when each is certain. New in 0.99.17. */
+  skippedPlaces?: string[];
+  /** The read stopped at the question's cut-off before its last step: `answer` is the notes (`answerSkipped`). New in 0.99.17. */
+  outOfTime?: true;
 };
 
 /**
@@ -121,7 +131,7 @@ export type WholeDocumentResult = {
  * never sent to the model. New in 0.99.14. Since 0.99.16, `checked` counts what became of the
  * citations of the notes (u4: `Evidence.notesChecked`).
  */
-export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]>; checked?: NotesChecked };
+export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]>; checked?: NotesChecked; skipped?: Array<[number, number]> };
 
 /**
  * The lines the notes of part `from`-`to` cite, inside it: "L12", "L12-14", "line 12", "שורה 12",
@@ -161,6 +171,8 @@ export type WholeItemsResult = {
   firstFailure?: string;
   /** Parts whose list stopped at the output limit even in the smallest pieces read: items may be missing. */
   truncatedParts: number;
+  /** Parts not read because no time was left (`limits.answerWithinMs`, E23), never among `failedParts`. New in 0.99.17. */
+  skippedParts?: number;
   /** The model requests the read made. */
   requests: number;
   /** The replies of the parts that were read, and their lines that were not a JSON object (skipped). */
@@ -344,6 +356,7 @@ async function ask(
   signal: AbortSignal | undefined,
   retry: RetryOptions | undefined,
   told?: Told,
+  deadline?: Deadline,
 ): Promise<{ text: string; truncated: boolean }> {
   let truncated = false;
   const handle = told?.onRequest(told.start);
@@ -360,7 +373,7 @@ async function ask(
       // Nothing is sent once the read was stopped: the signal may abort while a part's lines are read.
       signal?.throwIfAborted();
       return until(generate({ ...request, ...(signal ? { signal } : {}), onTruncated: () => { truncated = true; }, ...(onUsage ? { onUsage } : {}), ...(onRefresh ? { onRefresh } : {}) }), signal);
-    }, { retry, signal, unknownErrors: "once", ...(handle ? { onRetry: (notice) => handle.retry(notice) } : {}) });
+    }, { retry, signal, unknownErrors: "once", ...(handle ? { onRetry: (notice) => handle.retry(notice) } : {}), ...(deadline ? { cutoff: { at: deadline.cutoff, now: deadline.now } } : {}) });
   } catch (error) {
     handle?.end({ outcome: "error", ...(usage ? { usage } : {}), error });
     throw error;
@@ -391,7 +404,29 @@ type WholeReadOptions = {
   maxRequests?: number;
   /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16 (u4: the notes; u6: the part marks, not read yet). */
   units?: Units;
+  /**
+   * The question's deadline (`limits.answerWithinMs`, E23): from its cut-off no part, merge or answer
+   * starts, and no retry waits past it. New in 0.99.17.
+   */
+  deadline?: Deadline;
 };
+
+/** The note in place of a part's notes, for a part not read because no time was left (E23). */
+const SKIPPED_PART = "[This part was not read: no time left]";
+
+/** Runs of whole line ranges in words, each when certain: undefined when one is not (E23). */
+async function rangesInWords(ranges: Array<[number, number]>, tablesOf: () => Promise<LocatorTables | undefined>): Promise<string[] | undefined> {
+  const merged: Array<[number, number]> = [];
+  for (const [from, to] of [...ranges].sort((left, right) => left[0] - right[0])) {
+    const last = merged.at(-1);
+    if (last && from <= last[1] + 1) last[1] = Math.max(last[1], to);
+    else merged.push([from, to]);
+  }
+  if (merged.length === 0) return undefined;
+  const tables = await tablesOf();
+  const words = merged.map(([from, to]) => placeInWords(tables, from, to, "en"));
+  return words.every((word) => word !== undefined) ? (words as string[]) : undefined;
+}
 
 /** The stored text a read reads again for the places of its parts: as the source tracker's limit. */
 const PLACE_TEXT_BYTES = 16 * 1024 * 1024;
@@ -545,14 +580,18 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   const name = document.meta.name;
   const mark = partMarkOf(document, options.units);
   const parts = await partsToRead(document, budget, options.maxRequests, signal);
+  const { deadline } = options;
 
   const limit = options.maxRequests ?? Number.POSITIVE_INFINITY;
   /** The model requests sent so far, retries aside: a request that failed is counted too. */
   let used = 0;
   const request = (body: { system: string; prompt: string; maxOutputTokens: number }, purpose: ToolRequestStart["purpose"], detail: string) => {
     used++;
-    return ask(generate, body, signal, retry, told(purpose, detail));
+    return ask(generate, body, signal, retry, told(purpose, detail), deadline);
   };
+  /** Parts not read because no time was left (E23), and whether the read stopped at the cut-off. */
+  let skipped = 0;
+  let outOfTime = false;
   let done = 0;
   let failed = 0;
   let firstFailure = "";
@@ -560,8 +599,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   /** Parts whose text was read and sent to the model: with none, no model request was made. */
   let sent = 0;
   let truncatedParts = 0;
-  /** `part`: the number of the part it is, or of the part it is a half of; `heading`: the heading line the part was shown first. */
-  type Note = { from: number; to: number; text: string; read: boolean; part: number; heading?: number };
+  /** `part`: the number of the part it is, or of the part it is a half of; `heading`: the heading line the part was shown first; `skipped`: not read, no time left. */
+  type Note = { from: number; to: number; text: string; read: boolean; part: number; heading?: number; skipped?: true };
   /**
    * Parts that may be read as two halves. Each makes one part more, and takes two requests more
    * than planned: the one that was refused, then one for each half. The parts stay within
@@ -581,12 +620,19 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     }
     return [{ from, to, text: `[This part could not be read: ${reason}]`, read: false, part }];
   };
+  /** The note on a part not read because no time was left (E23): not a failure. */
+  const skippedPart = (from: number, to: number, part: number): Note[] => {
+    skipped++;
+    return [{ from, to, text: SKIPPED_PART, read: false, part, skipped: true }];
+  };
   /**
    * The notes on one part. A part the model refuses as larger than it takes (its window is smaller
    * than the budget says) is read as two halves instead, once: a half that is still too large is
    * reported as a part that could not be read.
    */
   const readPart = async (from: number, to: number, where: string, halved: boolean, detail: string, number: number): Promise<Note[]> => {
+    // No part starts from the question's cut-off (E23).
+    if (deadline?.passed()) return skippedPart(from, to, number);
     let part: string;
     let heading: Heading | undefined;
     try {
@@ -608,6 +654,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       return [{ from, to, text, read: true, part: number, ...(heading ? { heading: heading.line } : {}) }];
     } catch (error) {
       if (signal?.aborted) throw error;
+      // It gave up waiting for a turn at the cut-off, or a retry would have waited past it.
+      if (isTimeUp(error)) return skippedPart(from, to, number);
       if (!halved && to > from && modelErrorOf(error)?.kind === "context_overflow" && halvings > 0 && spare >= 2) {
         halvings--;
         spare -= 2;
@@ -633,18 +681,23 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   // could even be read from the store, no model request was made: that is the store's failure,
   // and the read can be asked for again.
   if (failed === notes.length) throw sent === 0 && firstError !== undefined ? firstError : new NothingReadError(name, firstFailure);
+  // Not one part read before the cut-off (E23): nothing was learned, and no read was made.
+  if (skipped > 0 && failed + skipped === notes.length) throw new Error(`No part of ${name} was read: no time was left. Answer from what you have.`);
 
-  const relevant = notes.filter((note) => !saysNothingRelevant(note.text));
+  // Parts skipped for time are named in the result, not in the notes.
+  const relevant = notes.filter((note) => !note.skipped && !saysNothingRelevant(note.text));
   const relevantParts = relevant.filter((note) => note.read).length;
+  const skippedRanges = notes.flatMap((note): Array<[number, number]> => (note.skipped ? [[note.from, note.to]] : []));
   const lineNotes: WholeReadLines = {
     noted: notes.flatMap((note) => (note.read ? citedInPart(note.text, note.from, note.to) : [])),
-    failed: notes.flatMap((note): Array<[number, number]> => (note.read ? [] : [[note.from, note.to]])),
+    failed: notes.flatMap((note): Array<[number, number]> => (note.read || note.skipped ? [] : [[note.from, note.to]])),
+    ...(skippedRanges.length > 0 ? { skipped: skippedRanges } : {}),
   };
   // CIT-13 (u4, since 0.99.16): the citations of each part's notes, of each merge and of the answer
   // in the one form the hider reads, each checked against the parts the notes cover.
   const convert = (options.units ?? ALL_UNITS_ON).u4;
   const checked = noneChecked();
-  const failedRanges = notes.flatMap((note): Array<[number, number]> => (note.read ? [] : [[note.from, note.to]]));
+  const failedRanges = notes.flatMap((note): Array<[number, number]> => (note.read || note.skipped ? [] : [[note.from, note.to]]));
   let tables: Promise<LocatorTables | undefined> | undefined;
   /** The document's locator tables, read once, and only when a place is needed. */
   const tablesOf = () => (tables ??= (async () => {
@@ -678,8 +731,11 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     for (const note of relevant) if (note.read) note.text = await converted(note.text, coveredBy(note));
   }
   /** The places of the failed parts in words, each when certain (D18, D21). */
-  const failedPlaces = convert && failed ? await Promise.all(notes.filter((note) => !note.read).map(async (note) => placeInWords(await tablesOf(), note.from, note.to, "en"))) : [];
+  const failedPlaces = convert && failed ? await Promise.all(notes.filter((note) => !note.read && !note.skipped).map(async (note) => placeInWords(await tablesOf(), note.from, note.to, "en"))) : [];
   const placed = failedPlaces.length > 0 && failedPlaces.every((place) => place !== undefined) ? { failedPlaces: failedPlaces as string[] } : {};
+  // The parts skipped for time (E23), by count, and in words when certain.
+  const skippedPlaces = skipped ? await rangesInWords(skippedRanges, tablesOf) : undefined;
+  const timed = skipped ? { skippedParts: skipped, ...(skippedPlaces ? { skippedPlaces } : {}) } : {};
   if (convert) lineNotes.checked = checked;
   /** The heading of a part's notes in a merge: its lines, or for a part that could not be read (u4), its place in words. */
   const headingOf = async (note: Note): Promise<string> => {
@@ -689,7 +745,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
 
   if (relevantParts === 0) {
     return {
-      answer: `No part of ${name} contained anything relevant to: ${task}${failed ? ` (${failed} of ${notes.length} parts could not be read.)` : ""}`,
+      answer: `No part of ${name} contained anything relevant to: ${task}${failed ? ` (${failed} of ${notes.length} parts could not be read.)` : ""}${skipped ? ` (${skipped} of ${notes.length} parts were not read: no time left.)` : ""}`,
       parts: notes.length,
       relevantParts: 0,
       failedParts: failed,
@@ -699,6 +755,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
       requests: used,
       lineNotes,
       ...placed,
+      ...timed,
     };
   }
 
@@ -714,6 +771,11 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   // Combine notes in batches until one batch holds them all. Each merge is capped at
   // PART_OUTPUT_TOKENS, so the layer shrinks every round; the round cap is a safety net.
   while (layer.length > 1 && estimateTokens(layer.join("\n\n")) > budget.mapChunkTokens && round < 8) {
+    // No round of merges starts from the cut-off (E23).
+    if (deadline?.passed()) {
+      outOfTime = true;
+      break;
+    }
     let batches: number[][] = [];
     let current: number[] = [];
     let tokens = 0;
@@ -757,6 +819,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
         text = reply.truncated ? `${own}\n[These merged notes were cut off at the output limit.]` : own;
       } catch (error) {
         if (signal?.aborted) throw error;
+        if (isTimeUp(error)) outOfTime = true;
         // A merge that cannot be made loses nothing: the notes of every part were paid for, and go on as they are.
         unmerged++;
         text = batch;
@@ -773,9 +836,11 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   }
 
   const cutShort = truncatedParts + truncatedMerges;
-  const counts = { parts: notes.length, relevantParts, failedParts: failed, truncatedParts, truncatedMerges, lineNotes, ...placed };
+  const counts = { parts: notes.length, relevantParts, failedParts: failed, truncatedParts, truncatedMerges, lineNotes, ...placed, ...timed };
   // No request is left for the answer: the notes are the answer, as when that step fails.
   if (used + 1 > limit) return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerSkipped: true, requests: used };
+  // No time is left for it (E23): the notes are the answer, in the same shape.
+  if (outOfTime || deadline?.passed()) return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerSkipped: true, outOfTime: true, requests: used };
   // Merges stopped short of one request: the answer is written from the notes that fit one, in
   // the order of the file, and says it is incomplete.
   let notesLeftOut = 0;
@@ -805,9 +870,12 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
         // of them, and asks for the answer to say it is incomplete (LOOP-5). Without a failure the
         // line is the one of 0.99.12, byte for byte.
         failed
-          ? `These notes cover ${notes.length - failed} of the ${notes.length} parts of ${name} (${failed} part(s) could not be read). Parts with nothing relevant are omitted.`
-          : `These notes cover all ${notes.length} parts of ${name}. Parts with nothing relevant are omitted.`,
+          ? `These notes cover ${notes.length - failed - skipped} of the ${notes.length} parts of ${name} (${failed} part(s) could not be read${skipped ? `, ${skipped} not read: no time left` : ""}). Parts with nothing relevant are omitted.`
+          : skipped
+            ? `These notes cover ${notes.length - skipped} of the ${notes.length} parts of ${name} (${skipped} part(s) not read: no time left). Parts with nothing relevant are omitted.`
+            : `These notes cover all ${notes.length} parts of ${name}. Parts with nothing relevant are omitted.`,
         ...(failed ? ["Some parts could not be read, so the notes are incomplete. Say in the answer that it is incomplete."] : []),
+        ...(skipped ? ["Some parts were not read for lack of time, so the notes are incomplete. Say in the answer that it is incomplete."] : []),
         ...(cutShort ? ["Some notes were cut off at the output limit (they say so), so the notes are incomplete. Say in the answer that it is incomplete."] : []),
         ...(notesLeftOut ? [`The notes of ${notesLeftOut} of the ${relevantParts} relevant parts are left out: the read reached its limit on model requests before it could merge them. Say in the answer that it is incomplete.`] : []),
         `Task: ${task}`,
@@ -817,6 +885,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     }, "final", "the answer");
   } catch (error) {
     if (signal?.aborted) throw error;
+    // No time was left for it (E23): the notes, as when no request is left.
+    if (isTimeUp(error)) return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerSkipped: true, outOfTime: true, ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
     // The notes of every part were paid for and hold what was found: they are the answer, rather than an error.
     return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerFailed: modelFailureReason(error), ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
   }
@@ -1228,6 +1298,13 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
   const moved = new Set<string>();
   const placeOf = (item: WholeItem) => `${item.line}\u0000${quoteForm(item.label ?? "")}`;
   const failedRanges: Array<[number, number]> = [];
+  /** Pieces not read because no time was left (E23): not failures. */
+  const { deadline } = options;
+  const skippedRanges: Array<[number, number]> = [];
+  const skip = (from: number, to: number) => {
+    skippedRanges.push([from, to]);
+    pieces++;
+  };
   const fail = (error: unknown, reason: string, from: number, to: number) => {
     failedRanges.push([from, to]);
     pieces++;
@@ -1238,6 +1315,11 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
     }
   };
   const readPart = async (from: number, to: number, where: string, level: number, detail: string): Promise<void> => {
+    // No piece starts from the question's cut-off (E23).
+    if (deadline?.passed()) {
+      skip(from, to);
+      return;
+    }
     let lines: string[];
     let heading: Heading | undefined;
     try {
@@ -1265,9 +1347,13 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
         system: partSystem(mark),
         prompt: itemsPrompt(name, from, to, numberLines(lines, from), heading, where, task, labels, mark),
         maxOutputTokens: PART_OUTPUT_TOKENS,
-      }, signal, retry, told("part", detail));
+      }, signal, retry, told("part", detail), deadline);
     } catch (error) {
       if (signal?.aborted) throw error;
+      if (isTimeUp(error)) {
+        skip(from, to);
+        return;
+      }
       if (modelErrorOf(error)?.kind === "context_overflow" && await halve()) return;
       fail(error, modelFailureReason(error), from, to);
       return;
@@ -1327,6 +1413,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
   // Nothing was read: there is no list. When no part could even be read from the store, no model
   // request was made: that is the store's failure.
   if (failed === pieces) throw sent === 0 && firstError !== undefined ? firstError : new NothingReadError(name, firstFailure);
+  if (skippedRanges.length > 0 && failed + skippedRanges.length === pieces) throw new Error(`No part of ${name} was read: no time was left. Answer from what you have.`);
   const items = [...found.values()].sort((left, right) => left.line - right.line);
   // Counted in a Map: a label is the model's word, and one named like a member of every object
   // ("constructor", "toString", "__proto__") read that member in a plain object.
@@ -1335,6 +1422,6 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
     for (const item of items) byLabel.set(item.label ?? "unlabeled", (byLabel.get(item.label ?? "unlabeled") ?? 0) + 1);
   }
   const countsByLabel: Record<string, number> = Object.fromEntries(byLabel);
-  const lineNotes: WholeReadLines = { noted: items.map((item): [number, number] => [item.line, item.line]), failed: failedRanges };
-  return { items, countsByLabel, unverified, parts: pieces, failedParts: failed, ...(failed ? { firstFailure } : {}), truncatedParts, requests: used, replies, skippedLines, lineNotes };
+  const lineNotes: WholeReadLines = { noted: items.map((item): [number, number] => [item.line, item.line]), failed: failedRanges, ...(skippedRanges.length > 0 ? { skipped: skippedRanges } : {}) };
+  return { items, countsByLabel, unverified, parts: pieces, failedParts: failed, ...(failed ? { firstFailure } : {}), truncatedParts, ...(skippedRanges.length > 0 ? { skippedParts: skippedRanges.length } : {}), requests: used, replies, skippedLines, lineNotes };
 }

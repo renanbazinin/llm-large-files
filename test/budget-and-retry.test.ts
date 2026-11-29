@@ -273,7 +273,8 @@ describe("a whole-file read on a model that is busy", () => {
     };
     const result = await files.tools([log], { generate: busy, retry }).execute("analyze_whole_document", { document_id: log.id, task: "Summarize." });
     expect(result).toMatchObject({ parts_read: 1, parts_with_relevant_content: 1 });
-    expect(waits).toEqual([500, 1_000]);
+    // A 429 that names no wait, with no retries given: 2 s, then 4 s (E22, since 0.99.17; 500 ms and 1 s before).
+    expect(waits).toEqual([2_000, 4_000]);
 
     attempts = 0;
     waits.length = 0;

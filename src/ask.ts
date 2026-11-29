@@ -11,7 +11,8 @@ import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMod
 import { evidenceOf, stubResult, stubResultFor, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
 import { TOUCH_ON_USE, type AccessOptions, type LargeFiles, type PrepareOptions, type ToolOptions, type TouchOnUse } from "./library.js";
-import { Limiter } from "./limiter.js";
+import { checkConcurrency, inTurn, Limiter, modelSlotOf } from "./limiter.js";
+import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
 import { sheetNamesOf } from "./locators.js";
 import {
   checkToolTurnVersion,
@@ -1161,7 +1162,7 @@ const MOST_OVERFLOW_RECOVERIES = 2;
  * so it turned off the ceilings and the cap on whole-file reads, or every tool.
  */
 function checkedLimits(given: AskLimits | undefined): AskLimits {
-  for (const field of ["toolTurns", "callsPerTurn", "wholeDocumentReads", "inputTokens", "requests", "wholeReadsPerQuestion"] as const) {
+  for (const field of ["toolTurns", "callsPerTurn", "wholeDocumentReads", "inputTokens", "requests", "wholeReadsPerQuestion", "answerWithinMs"] as const) {
     const value: unknown = given?.[field];
     if (value === undefined) continue;
     if (typeof value !== "number") throw new TypeError(`limits.${field} must be a number, and is ${typeof value === "string" ? JSON.stringify(value) : typeof value}.`);
@@ -1172,6 +1173,8 @@ function checkedLimits(given: AskLimits | undefined): AskLimits {
 
 /** Said, once, when a ceiling of `limits` stops the tools. */
 const BUDGET_REACHED = "No more tools: the question reached its limit of input tokens or requests.";
+/** Said, once, in its place when the deadline does (`limits.answerWithinMs`, E23). New in 0.99.17. */
+const TIME_REACHED = "No more tools: the question is near its time limit, so the answer is written from what was found.";
 
 /**
  * What the tries of one question share for its events: where they go, and the counters of the ids
@@ -1302,6 +1305,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   checkShowCitations(options.showCitations);
   markersOf(options);
   checkTouchOnUse(options.touchOnUse);
+  // Q (0.99.17): parts read at once (E21), the library's turns for model requests (E18-E20), and the
+  // question's soft deadline, counted from its first try (E23).
+  checkConcurrency("wholeReadConcurrency", options.wholeReadConcurrency);
+  const modelSlot = modelSlotOf(files);
+  const deadline = deadlineOf(state, limits.answerWithinMs, clockOf(options));
+  /** True once the deadline stopped the tools: `budget_reached` then says so. */
+  let stoppedByTime = false;
   // The hook the cards go through (CARD-HOOK, since 0.99.16): onCard, else onToolResult; null for none.
   const givenCardHook = checkedCardHook(options.onCard);
   const cardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
@@ -1635,7 +1645,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const budgetReached = () => {
     if (state.budgetSaid) return;
     state.budgetSaid = true;
-    notice("budget_reached", BUDGET_REACHED);
+    notice("budget_reached", stoppedByTime ? TIME_REACHED : BUDGET_REACHED);
   };
   // What a first try that was planned again showed is part of this question; then why it was planned again.
   steps.push(...carried?.steps ?? []);
@@ -1704,7 +1714,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     try {
       // In the try: a listener that throws on the start still gets its end.
       events.emit({ type: "request.start", requestId, role: kind.role, purpose: kind.purpose, model: adapter.id, turn: turns, estimatedInputTokens: estimated });
-      reply = await withRetry(() => {
+      // Each attempt takes a turn of the library's model requests, when it limits them (E18-E20).
+      reply = await withRetry(() => inTurn(modelSlot, state, signal, () => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
         const sending = adapter.send(body, {
@@ -1721,7 +1732,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         // does. That holds when the signal aborted while the adapter was called (its onText ran the
         // caller's code): `until` then ends at once with the signal's reason.
         return until(sending, signal);
-      }, {
+      }), {
         retry: options.retry,
         signal,
         canRetry: () => got.length === 0,
@@ -2085,14 +2096,15 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // What the request sends, in the reader's tokens: counted for a request whose usage does not
       // give its input, so that `limits.inputTokens` sees it. Worked out only then.
       const estimate = () => (estimateTokens(part.system) + estimateTokens(part.prompt)) * scaleOf(toolModel);
-      const text = await partReader({
+      // A turn of the library's model requests for each attempt; one still waited for at the cut-off gives up (E23).
+      const text = await inTurn(modelSlot, state, part.signal, () => partReader({
         ...part,
         onUsage: (used) => {
           reported = true;
           usage.add(toolModel.id, used, reportsInput(used) ? undefined : estimate());
           part.onUsage?.(used);
         },
-      });
+      }), modelSlot && deadline ? deadline.signal : undefined);
       // A part reader that does not report its usage (`onUsage` is optional) still made a request,
       // and `limits.requests` counts it.
       if (!reported) usage.add(toolModel.id, undefined, estimate());
@@ -2115,6 +2127,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(viewable.length > 0 ? { viewPages: viewable, ...(pageImages ? { pageImages } : {}) } : {}),
       maxWholeDocumentReads: limits.wholeDocumentReads ?? MAX_WHOLE_DOCUMENT_READS,
       ...(options.retry ? { retry: options.retry } : {}),
+      // Q (0.99.17): parts read at once (E21), and the deadline the whole-file reads keep to (E23).
+      ...(options.wholeReadConcurrency !== undefined ? { wholeReadConcurrency: options.wholeReadConcurrency } : {}),
+      ...deadlineOption(deadline),
       budget,
       ...declare,
     }, units));
@@ -2168,6 +2183,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
      * sent and the answer's request after it, each as the meter counts it now, must stay within it.
      */
     const spent = (): boolean => {
+      // Near the deadline no more tools run (E23).
+      if (deadline?.passed()) {
+        stoppedByTime = true;
+        return true;
+      }
       if (limits.requests !== undefined && usage.totals.requests >= limits.requests - 1) return true;
       if (!(ceiling < Number.POSITIVE_INFINITY)) return false;
       const next = meter.current(viewFor(toolModel)).tokens * scaleOf(toolModel);
@@ -2241,6 +2261,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const meta = searchable.find((document) => document.id === call.args.document_id);
       // A read of a document read whole as often as it may be takes nothing from the reads of other documents.
       if (!meta || noReadLeft(meta, reserved)) return {};
+      // No whole-file read starts near the deadline (E23).
+      if (deadline?.passed()) return { refusal: `Not run: no time is left for a whole-file read of ${meta.name}: the answer is due soon. Answer from what you have.` };
       const { refusal, tokens, requests } = readNeeds(meta, reserved, call.args.output === "items" ? "items" : "answer");
       if (refusal) return { refusal };
       reserved.inputTokens += tokens;
@@ -2262,6 +2284,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const wholeReadRequests = (call: ToolCall, reserved: Reserved, pending: ModelToolRound): number | undefined => {
       const meta = searchable.find((document) => document.id === call.args.document_id);
       if (!meta) return undefined;
+      // Near the deadline there is no next turn for one (E23).
+      if (deadline?.passed()) return 0;
       const nextTurn = meter.current(viewFor(toolModel, [...messages, pending])).tokens * scaleOf(toolModel);
       const later: Reserved = { ...reserved, inputTokens: reserved.inputTokens + nextTurn, requests: reserved.requests + 1 };
       // The hint points at a read that gives an answer, the dearer of the two kinds.
@@ -2374,7 +2398,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!tools.has(call.name)) return { call, label, refusal: unknownTool(call.name, declarations.map((declaration) => declaration.name)) };
         // A look at pages returns a file and a few words: the file has its own room, worked out when it runs.
         if (call.name === TOOL_NAMES.view) return { call, label };
-        const key = toolCallKey(call.name, call.args);
+        // A read that counts from the end is keyed by the lines it reads (since 0.99.17).
+        const key = toolCallKey(call.name, call.args, metaOf(call.args.document_id)?.lines);
         if (key !== undefined && canPoint) {
           const twin = seen.get(key);
           if (twin !== undefined) return { call, label, twinOf: twin, pointer: { already_shown: true, note: `Not run: call ${twin + 1} of this turn is the same call, and its result is next to this one. Use it.` } };
@@ -2843,6 +2868,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
               tracker?.noteWholeRead(shown.documentId, read);
               if (read?.checked) shown = { ...shown, notesChecked: { kept: read.checked.kept, dropped: { ...read.checked.dropped }, converted: read.checked.converted } };
               if (read && read.failed.length > 0) shown = { ...shown, failedParts: read.failed.map(([from, to]): [number, number] => [from, to]) };
+              // Parts not read because no time was left (E23, 0.99.17): never among failedParts.
+              if (read?.skipped && read.skipped.length > 0) shown = { ...shown, skippedParts: read.skipped.map(([from, to]): [number, number] => [from, to]) };
             }
           }
           // A workbook's read, search or overview, shown without "N|" (u2): an L-number the model writes is then read by decision 61.

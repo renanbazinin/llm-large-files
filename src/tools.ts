@@ -9,7 +9,8 @@ import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from 
 import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
 import { cutPdfPages, type PageCut } from "./pdf-pages.js";
-import type { Limiter } from "./limiter.js";
+import { checkConcurrency, type Limiter } from "./limiter.js";
+import { deadlineIn } from "./deadline.js";
 import { DocumentGoneError } from "./ranged.js";
 import { grepSource, numberLines, rankSource, REGEX_TIME_LIMIT_MS, type DocumentSource, type LineMatch } from "./search.js";
 import { rowsWithTermsField } from "./rows-with-terms.js";
@@ -20,7 +21,7 @@ import { estimateParts, formatBytes, outlineLines, outlineTitles, REQUEST_BYTES_
 import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
-import { READ_DECLARATION, READ_ROWS_DECLARATION, readDocument, readsRows, requestedLines, type ReadTool } from "./read-tool.js";
+import { READ_DECLARATION, READ_ROWS_DECLARATION, readDocument, readsFromEnd, readsRows, requestedLines, type ReadTool } from "./read-tool.js";
 import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-notes.js";
 import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
@@ -224,6 +225,14 @@ const notesLeftOutNote = (leftOut: number, relevant: number): string =>
 const failedPartsNote = (failed: number, parts: number, places?: readonly string[]): string =>
   `Incomplete: ${failed} of the ${parts} parts could not be read${places?.length ? ` (${places.join("; ")})` : ""}, so this answer misses what they hold. Tell the user it is incomplete.`;
 
+/**
+ * The note of a read that left parts unread at the question's cut-off (`limits.answerWithinMs`,
+ * E23): not read, never "could not be read". Names their places in words when each is certain.
+ * New in 0.99.17.
+ */
+const skippedPartsNote = (skipped: number, parts: number, places?: readonly string[]): string =>
+  `Incomplete: ${skipped} of the ${parts} parts were not read: no time left${places?.length ? ` (${places.join("; ")})` : ""}, so this answer misses what they hold. Tell the user it is incomplete.`;
+
 /** The items a read that lists them shows in its result; `total_items` counts them all. */
 const MAX_SHOWN_ITEMS = 50;
 
@@ -264,6 +273,8 @@ function itemsResult(file: string, task: string, read: WholeItemsResult, partial
     ...(read.unverified > 0 ? [`${read.unverified} listed ${plural(read.unverified, "item")} ${read.unverified === 1 ? "is" : "are"} not counted: ${read.unverified === 1 ? "its" : "their"} quote is not on the line ${read.unverified === 1 ? "it names" : "they name"}, nor on just one other line of the part.`] : []),
     ...(read.failedParts > 0 ? [`${read.failedParts} ${plural(read.failedParts, "part")} could not be read (${read.firstFailure ?? "see the notes"}), so items may be missing: tell the user the count may be incomplete.`] : []),
     ...(read.truncatedParts > 0 ? [`${read.truncatedParts} ${plural(read.truncatedParts, "part")} listed more items than fit the model's output limit, even read in smaller pieces, so items may be missing: tell the user the count may be incomplete.`] : []),
+    // Parts not read at the question's cut-off (E23, since 0.99.17).
+    ...(read.skippedParts ? [`${read.skippedParts} ${plural(read.skippedParts, "part")} ${read.skippedParts === 1 ? "was" : "were"} not read: no time left, so items may be missing: tell the user the count may be incomplete.`] : []),
     // A workbook read in part (TXT-6, since 0.99.15).
     ...(partialNote ? [partialNote] : []),
   ];
@@ -277,6 +288,7 @@ function itemsResult(file: string, task: string, read: WholeItemsResult, partial
     parts_read: read.parts,
     ...(read.failedParts > 0 ? { parts_failed: read.failedParts } : {}),
     ...(read.truncatedParts > 0 ? { parts_cut_short: read.truncatedParts } : {}),
+    ...(read.skippedParts ? { parts_not_read: read.skippedParts } : {}),
     ...(partialNote ? { file_read_in_part: true } : {}),
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   };
@@ -474,9 +486,11 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
 /**
  * A call's arguments as its tool reads them, with the defaults filled in: two calls with the same
  * key get the same result from a file that has not changed. Undefined for a tool whose calls are
- * not compared (a whole-file read has a count of its own; a look at pages returns a file).
+ * not compared (a whole-file read has a count of its own; a look at pages returns a file). With the
+ * file's `total` lines (since 0.99.17), a read that counts from the end (a negative line) has the key
+ * of the lines it reads; without it, a key of its own.
  */
-export function toolCallKey(name: string, args: Record<string, unknown>): string | undefined {
+export function toolCallKey(name: string, args: Record<string, unknown>, total?: number): string | undefined {
   const id = typeof args.document_id === "string" && args.document_id ? args.document_id : undefined;
   if (!id) return undefined;
   if (name === TOOL_NAMES.search) {
@@ -501,7 +515,7 @@ export function toolCallKey(name: string, args: Record<string, unknown>): string
       : [name, id, args.query, mode, groupBy ? integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS) : integer(args.max_results, DEFAULT_GREP_RESULTS, 1, MAX_GREP_RESULTS), groupBy ? 0 : integer(args.context_lines, 0, 0, 5), caseSensitive, ...scope]);
   }
   // A read by sheet and rows (u2, since 0.99.16) is keyed by them too.
-  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args), ...(readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
+  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args, total), ...(readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
   if (name === TOOL_NAMES.aggregate) {
     try {
       return JSON.stringify([name, id, aggregateRequest(args)]);
@@ -547,7 +561,8 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
     if (!shown || typeof total !== "number") return undefined;
     const [first, last] = [Number(shown[1]), Number(shown[2])];
     if (stored && first === last) return undefined;
-    const [start, end] = requestedLines(call.args);
+    // A negative line counts from the end of the file the earlier result read (since 0.99.17).
+    const [start, end] = requestedLines(call.args, total);
     // A start past the end is refused when the call runs (since 0.99.13): never a pointer to the last line.
     if (start > total) return undefined;
     const from = Math.min(start, total);
@@ -626,12 +641,12 @@ export function toolResultSummary(label: string, result: ToolResult): string {
   }
   if (typeof result.total_items === "number" && typeof result.parts_read === "number") {
     const unverified = typeof result.unverified_items === "number" && result.unverified_items > 0 ? `, ${result.unverified_items.toLocaleString("en-US")} not counted` : "";
-    const incomplete = result.parts_failed || result.parts_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
+    const incomplete = result.parts_failed || result.parts_cut_short || result.parts_not_read ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.total_items.toLocaleString("en-US")} ${plural(result.total_items, "item")} in ${result.parts_read} ${plural(result.parts_read, "part")}${unverified}${incomplete}`;
   }
   if (typeof result.parts_read === "number") {
     // A read that lost parts is incomplete too, since 0.99.13 (LOOP-5).
-    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
+    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.parts_not_read || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
   // A read reports its range only when it was cut short of what was asked.
@@ -776,6 +791,8 @@ export function createDocumentTools(options: {
   dateOrder?: DateOrder;
   /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16. */
   units?: Units;
+  /** How many parts of a whole-file read are read at once (`ToolOptions.wholeReadConcurrency`). Defaults to 4. New in 0.99.17. */
+  wholeReadConcurrency?: number;
   /**
    * True when a document of the question is a workbook: with u1, aggregate_table's description says
    * where the rows of its groups are (D14); with u2, read_document is declared with a sheet and rows
@@ -784,6 +801,9 @@ export function createDocumentTools(options: {
   workbooks?: boolean;
 }): ToolSet {
   const units = options.units ?? ALL_UNITS_ON;
+  checkConcurrency("wholeReadConcurrency", options.wholeReadConcurrency);
+  // The question's deadline, from `askWithFiles` (E23, since 0.99.17): its whole-file reads keep to it.
+  const deadline = deadlineIn(options);
   // U3 (CIT-12, NOT-READ-WORDS): the locator tables of the documents searched, for the notes' words.
   const places = createPlaces();
   const allowed = new Set(options.documentIds);
@@ -1221,6 +1241,9 @@ export function createDocumentTools(options: {
         ...(options.retry ? { retry: options.retry } : {}),
         ...(typeof limits.maxRequests === "number" && Number.isFinite(limits.maxRequests) ? { maxRequests: limits.maxRequests } : {}),
         units,
+        // Parts read at once (E21), and the question's deadline (E23), since 0.99.17.
+        ...(options.wholeReadConcurrency !== undefined ? { concurrency: options.wholeReadConcurrency } : {}),
+        ...(deadline ? { deadline } : {}),
       };
       let result;
       try {
@@ -1242,20 +1265,22 @@ export function createDocumentTools(options: {
       const cutNote = notesCutShort ? " Some of them were cut off at the output limit, so they are incomplete: tell the user." : "";
       // Since 0.99.13 a read that lost parts says so in its note too, after any other (LOOP-5).
       const failedNote = result.failedParts ? failedPartsNote(result.failedParts, result.parts, result.failedPlaces) : "";
+      const skippedNote = result.skippedParts ? skippedPartsNote(result.skippedParts, result.parts, result.skippedPlaces) : "";
       const otherNote = result.answerFailed !== undefined
         ? `The last step of this read, which writes one answer from the notes of the parts, failed (${result.answerFailed}). The answer is those notes: answer from them.${cutNote}`
         : result.answerSkipped
-          ? `This read reached the question's limit on model requests before its last step, which writes one answer from the notes of the parts. The answer is those notes: answer from them.${cutNote}`
+          ? `${result.outOfTime ? "This read ran out of time" : "This read reached the question's limit on model requests"} before its last step, which writes one answer from the notes of the parts. The answer is those notes: answer from them.${cutNote}`
           : result.notesLeftOut
             ? notesLeftOutNote(result.notesLeftOut, result.relevantParts)
             : notesCutShort || result.answerTruncated ? INCOMPLETE_ANALYSIS : "";
       // A workbook read in part: the answer covers the text read (TXT-6, since 0.99.15).
-      const note = [otherNote, failedNote, partialAnalysisNote(document.meta) ?? ""].filter(Boolean).join(" ");
+      const note = [otherNote, failedNote, skippedNote, partialAnalysisNote(document.meta) ?? ""].filter(Boolean).join(" ");
       return withReadLines(fitAnswer({
         document: document.meta.name,
         parts_read: result.parts,
         parts_with_relevant_content: result.relevantParts,
         ...(result.failedParts ? { parts_that_failed: result.failedParts } : {}),
+        ...(result.skippedParts ? { parts_not_read: result.skippedParts } : {}),
         ...(notesCutShort ? { notes_cut_short: notesCutShort } : {}),
         ...(result.notesLeftOut ? { notes_left_out: result.notesLeftOut } : {}),
         ...(result.answerTruncated ? { answer_cut_short: true } : {}),
@@ -1475,6 +1500,12 @@ export function createDocumentTools(options: {
         const row = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.max(1, Math.trunc(Number(value))));
         const [from, to] = [row(args.start_row), row(args.end_row)];
         return `Read ${file} ${from !== undefined ? `rows ${from}${to !== undefined && to > from ? `-${to}` : ""}` : to !== undefined ? `rows up to ${to}` : "a sheet"}`;
+      }
+      if (name === TOOL_NAMES.read && readsFromEnd(args)) {
+        // Lines counted from the end (since 0.99.17): "the last 50 lines" for -50, or -50 and -1.
+        const [start, end] = requestedLines(args);
+        if (start < 0 && (end === 0 || end === -1)) return `Read ${file}, the last ${start === -1 ? "line" : `${-start} lines`}`;
+        return `Read ${file} lines ${start}${end !== 0 ? ` to ${end}` : ""}, counted from the end`;
       }
       if (name === TOOL_NAMES.read) {
         // The lines as the tool reads them (`requestedLines`): an end sent as text ("250") too, and

@@ -80,10 +80,12 @@ const span = (word: string, from: number, to: number) => (from === to ? `${word}
  * (`DocumentTextError`). New in 0.99.13; before, the read was clamped to the last line, and gave a
  * row of another sheet with no error.
  */
-async function pastTheEnd(document: DocumentSource, start: number, signal: AbortSignal | undefined, rows = false): Promise<Error> {
+async function pastTheEnd(document: DocumentSource, start: number, signal: AbortSignal | undefined, rows = false, fromEndHint = false): Promise<Error> {
   const total = document.lineCount;
   const refusal = `start_line ${start} is past the end of the file, which has ${total} ${plural(total, "line")}.`;
-  if (document.meta.format !== "xlsx") return new Error(refusal);
+  // u8 (E27, 0.99.17): how to read the end, on this failure path only; the declaration stays as it was.
+  const plainRefusal = fromEndHint ? `${refusal} ${FROM_THE_END}` : refusal;
+  if (document.meta.format !== "xlsx") return new Error(plainRefusal);
   // The sheets as the XLSX extractor writes them: a "## Sheet N: name" heading, then "Row R: | … |" lines.
   type Sheet = { name: string; rows?: [number, number]; lines?: [number, number]; asked?: number };
   const sheets: Sheet[] = [];
@@ -107,7 +109,7 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
     }
   }, signal);
   const withRows = sheets.filter((sheet) => sheet.rows && sheet.lines);
-  if (withRows.length === 0) return new Error(refusal);
+  if (withRows.length === 0) return new Error(plainRefusal);
   const found = withRows.filter((sheet) => sheet.asked !== undefined);
   // With u2 on, the model sees rows and no lines: the error names rows only, and how to read them.
   if (rows) {
@@ -126,10 +128,37 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
   return new DocumentTextError(`${refusal} A line of a workbook is not its row: ${where} Its sheets: ${ranges}${more}.`, refusal);
 }
 
-/** The lines a `read_document` call asks for, as its handler reads them, before the end of the file is known. */
-export function requestedLines(args: Record<string, unknown>): [number, number] {
-  const start = integer(args.start_line, 1, 1, Number.MAX_SAFE_INTEGER);
-  return [start, integer(args.end_line, start + DEFAULT_READ_LINES - 1, start, start + MAX_READ_LINES - 1)];
+/** The sentence of the refusal of a start past the end that tells how to read the end (E27, u8). New in 0.99.17. */
+const FROM_THE_END = "A negative start_line counts from the end: -50 reads the last 50 lines.";
+
+/** A line or row the model gave (a number, or one sent as text), as a whole number; undefined when it gave none that is one. */
+function wholeArgument(value: unknown): number | undefined {
+  const number = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(number) ? Math.trunc(number) : undefined;
+}
+
+/** Whether a `read_document` call counts a line from the end (E26): a negative start_line or end_line. */
+export function readsFromEnd(args: Record<string, unknown>): boolean {
+  return (wholeArgument(args.start_line) ?? 1) < 0 || (wholeArgument(args.end_line) ?? 1) < 0;
+}
+
+/**
+ * The lines a `read_document` call asks for, as its handler reads them. With the file's `total`
+ * lines (since 0.99.17, OQ-2/E26), a negative line counts from the end: -k is line total - k + 1,
+ * at least line 1; with a negative start, the end defaults to the last line, at most 600 lines on.
+ * Without the total, a negative line is kept as it was given (the end left out as 0), so a call
+ * that counts from the end is never taken for one that starts at line 1.
+ */
+export function requestedLines(args: Record<string, unknown>, total?: number): [number, number] {
+  const fromEnd = readsFromEnd(args);
+  if (fromEnd && total === undefined) return [wholeArgument(args.start_line) ?? 1, wholeArgument(args.end_line) ?? 0];
+  const resolved = (value: unknown): unknown => {
+    const line = wholeArgument(value);
+    return fromEnd && line !== undefined && line < 0 ? total! + line + 1 : value;
+  };
+  const start = integer(resolved(args.start_line), 1, 1, Number.MAX_SAFE_INTEGER);
+  const lastByDefault = fromEnd && (wholeArgument(args.start_line) ?? 1) < 0;
+  return [start, integer(resolved(args.end_line), lastByDefault ? total! : start + DEFAULT_READ_LINES - 1, start, start + MAX_READ_LINES - 1)];
 }
 
 /** Whether a call gave an argument: not left out, null or empty. */
@@ -138,13 +167,17 @@ const given = (value: unknown): boolean => value !== undefined && value !== null
 /** Whether a `read_document` call names a sheet or rows (`sheet`, `start_row`, `end_row`; decision 60). */
 export const readsRows = (args: Record<string, unknown>): boolean => given(args.sheet) || given(args.start_row) || given(args.end_row);
 
-/** A row the model gave (as a number or as text), from 1; undefined when it gave none. */
+/**
+ * A row the model gave (as a number or as text), from 1; undefined when it gave none. A negative
+ * row counts from the end of its sheet (E28, since 0.99.17), and is kept negative here.
+ */
 function rowArgument(args: Record<string, unknown>, name: "start_row" | "end_row"): number | undefined {
   const value = args[name];
   if (!given(value)) return undefined;
   const number = typeof value === "number" ? value : typeof value === "string" ? Number(value.trim()) : Number.NaN;
   if (!Number.isFinite(number)) throw new Error(`${name} must be a row number, as "Row R:" shows it.`);
-  return Math.max(1, Math.trunc(number));
+  const row = Math.trunc(number);
+  return row < 0 ? row : Math.max(1, row);
 }
 
 /** The sheets an error lists by "N: name", at most (as `chooseSheet`'s). */
@@ -204,10 +237,12 @@ type RowsRange = { start: number; end: number; sheetEnd: number };
  * a read goes, never past the sheet. Errors that name sheets give events a count only.
  */
 async function rowsRange(document: DocumentSource, args: Record<string, unknown>, signal: AbortSignal | undefined): Promise<RowsRange> {
-  const startRow = rowArgument(args, "start_row");
-  const endRow = rowArgument(args, "end_row");
-  if (startRow !== undefined && endRow !== undefined && endRow < startRow) throw new Error(`end_row ${endRow} is before start_row ${startRow}.`);
-  const sheets = await sheetSpans(document, startRow, endRow, signal);
+  let startRow = rowArgument(args, "start_row");
+  let endRow = rowArgument(args, "end_row");
+  // A negative row counts from the end of the sheet (E28): resolved once the sheet's rows are known.
+  const fromEnd = (startRow ?? 1) < 0 || (endRow ?? 1) < 0;
+  if (!fromEnd && startRow !== undefined && endRow !== undefined && endRow < startRow) throw new Error(`end_row ${endRow} is before start_row ${startRow}.`);
+  let sheets = await sheetSpans(document, fromEnd ? undefined : startRow, fromEnd ? undefined : endRow, signal);
   if (sheets.length === 0) throw new Error("This workbook has no sheet to read by rows. Read it with start_line and end_line.");
   let chosen: SheetSpan;
   if (given(args.sheet)) {
@@ -219,6 +254,19 @@ async function rowsRange(document: DocumentSource, args: Record<string, unknown>
     const count = `${sheets.length.toLocaleString("en-US")} sheets`;
     const listed = sheets.slice(0, LISTED_SHEETS).map((sheet, index) => `${index + 1}: ${sheet.name}`).join(", ") + (sheets.length > LISTED_SHEETS ? `, … ${sheets.length - LISTED_SHEETS} more` : "");
     throw new DocumentTextError(`${named} needs sheet: this workbook has ${count}: ${listed}. Give sheet, by its name or number.`, `${named} needs sheet: this workbook has ${count}.`);
+  }
+  if (fromEnd) {
+    const rows = chosen.rows;
+    if (!rows) throw new DocumentTextError(`Sheet ${JSON.stringify(chosen.name)} has no rows.`, "The sheet has no rows.");
+    // Row -k is the sheet's last row number less k - 1, at least its first; a negative start reads to the last row.
+    const resolve = (row: number) => (row < 0 ? Math.max(rows[0], rows[1] + row + 1) : row);
+    if (startRow !== undefined && startRow < 0 && endRow === undefined) endRow = rows[1];
+    startRow = startRow === undefined ? undefined : resolve(startRow);
+    endRow = endRow === undefined ? undefined : resolve(endRow);
+    if (startRow !== undefined && endRow !== undefined && endRow < startRow) throw new Error(`end_row ${endRow} is before start_row ${startRow}.`);
+    const at = sheets.indexOf(chosen);
+    sheets = await sheetSpans(document, startRow, endRow, signal);
+    chosen = sheets[at]!;
   }
   let start = chosen.heading;
   if (startRow !== undefined) {
@@ -286,10 +334,11 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   } else {
     // A start past the last line is refused, as search_document refuses a from_line past it
     // (since 0.99.13): clamped, it read the last line, of another sheet in a workbook, with no error.
-    const [asked] = requestedLines(args);
-    if (asked > total && total > 0) throw await pastTheEnd(document, asked, signal, rows);
-    start = integer(args.start_line, 1, 1, total);
-    end = integer(args.end_line, start + DEFAULT_READ_LINES - 1, start, Math.min(total, start + MAX_READ_LINES - 1));
+    // Since 0.99.17 a negative line counts from the end (OQ-2, decision 12): -50 is the last 50 lines.
+    const [asked, askedEnd] = requestedLines(args, total);
+    if (asked > total && total > 0) throw await pastTheEnd(document, asked, signal, rows, tool.units.u8);
+    start = Math.min(asked, total);
+    end = Math.min(Math.max(askedEnd, start), Math.min(total, start + MAX_READ_LINES - 1));
   }
   // One read for the range asked; trimming to the size limit works on what was read.
   const read = await document.readLines(start, end);
