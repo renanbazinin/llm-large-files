@@ -1244,7 +1244,16 @@ type RunState = {
   failed?: { error: unknown; result: AskResult };
   /** The verdicts of the card hook, by card: the hook runs once per card per question, also when it is planned again (`oncePerCard`). */
   cardVerdicts?: Map<string, Promise<ToolResultVerdict | undefined>>;
+  /** Whether the text shown can be taken back now (`TAKES_BACK`): when absent, whenever the events are listened to. */
+  takesBack?: () => boolean;
 };
+
+/**
+ * An internal option of `askWithFiles` for `createQuestionRegistry`, whose own `onEvent` always
+ * listens: whether the callers of the run can take shown text back right now, so a cut stream is
+ * sent again only then (G30). Not part of the API.
+ */
+export const TAKES_BACK = Symbol("llm-large-files.takesBack");
 
 /** Which model a chat request goes to, and why. */
 type RequestKind = { role: RequestRole; purpose: RequestPurpose };
@@ -1259,7 +1268,8 @@ export async function askWithFiles(options: AskOptions): Promise<AskResult> {
   // An ID that is not one stamps nothing: the question ends with its TypeError, after run.start.
   const questionId = validQuestionId(options.questionId);
   const events = new EventEmitter<AskEvent>(options.runId ?? newRunId(), options.onEvent, questionId);
-  const state: RunState = { events, requests: 0, calls: 0, budgetSaid: false };
+  const takesBack = (options as { [TAKES_BACK]?: () => boolean })[TAKES_BACK];
+  const state: RunState = { events, requests: 0, calls: 0, budgetSaid: false, ...(typeof takesBack === "function" ? { takesBack } : {}) };
   try {
     if (events.active) {
       // Always first, whatever the options hold: they are checked after it, and a question whose
@@ -1948,8 +1958,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         signal,
         // Text was shown: sent again once a question (E24), its text taken back first. Only when
         // something listens to the events, which alone can take the cut text back: `onText` cannot,
-        // so with it alone the question fails as in 0.99.16 (G30).
-        canRetry: () => got.length === 0 || (events.active && mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter))),
+        // so with it alone the question fails as in 0.99.16 (G30). A registry's run listens for its
+        // callers: it says whether they can take the text back (`TAKES_BACK`).
+        canRetry: () => got.length === 0 || (events.active && (state.takesBack?.() ?? true) && mayResend(kind, (estimated - historyNow()) * scaleOf(adapter), (meter.current(body.messages).tokens - meter.scaled(historyNow())) * scaleOf(adapter))),
         onRetry: (retried) => {
           live++;
           const cut = got.length > 0;

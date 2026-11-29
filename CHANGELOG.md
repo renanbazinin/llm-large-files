@@ -96,7 +96,9 @@ These changes in behavior may need a line in an application:
   had begun to show was never sent again. Now, when something listens to the events (`onEvent`,
   `askStream`), it is sent again once a question, after an `answer_retried` notice with
   `discardText: true` and `keepChars`, so the shown text can shrink. With `onText` alone (the
-  quick start), nothing changes: such a question still fails.
+  quick start), nothing changes: such a question still fails. In `createQuestionRegistry()`, a
+  run is sent again only when a caller listens to the events and no caller gets the text by
+  `onText` alone.
   **What to do:** handle `discardText` by the field, not by `code === "answer_filtered"`: keep the
   first `keepChars` characters (all gone without it) and drop the chips of the notice's
   `requestId`. A page that clears everything on `discardText` is safe

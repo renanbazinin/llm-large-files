@@ -2,7 +2,7 @@
 // question that is still running, or gets its answer, instead of asking the model twice. In the
 // memory of one process, bounded, with a time to live for kept answers. New in 0.99.9.
 import { createHash } from "node:crypto";
-import { askWithFiles, type AskOptions, type AskResult } from "./ask.js";
+import { askWithFiles, TAKES_BACK, type AskOptions, type AskResult } from "./ask.js";
 import { QuestionConflictError } from "./errors.js";
 import { eventStream, type AskEvent, type EventStream } from "./events.js";
 import type { AccessOptions } from "./library.js";
@@ -282,6 +282,10 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
         if (event.type === "run.finish") entry.finish = copyOf(event);
         onEvent(event);
       },
+      // The run's own onEvent always listens, but only a caller's listener can take shown text
+      // back: a cut stream is sent again only when some caller listens to the events and none
+      // gets the text by onText alone, which cannot take it back (G30, as askWithFiles decides it).
+      ...{ [TAKES_BACK]: () => entry.callers.some((caller) => caller.options.onEvent) && !entry.callers.some((caller) => caller.options.onText && !caller.options.onEvent) },
       onText: fan<string>(entry, (given) => given.onText),
       onActivity: fan<string>(entry, (given) => given.onActivity),
       onStep: fan<string>(entry, (given) => given.onStep),
