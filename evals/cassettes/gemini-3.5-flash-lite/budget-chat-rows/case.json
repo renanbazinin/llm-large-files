@@ -271,20 +271,20 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 1,
     "destinations": {
-     "right": 0,
+     "right": 1,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
-     "unresolved": 1,
-     "leftInText": 1,
+     "unresolved": 0,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
-    "harmful": true,
-    "wrongWorkbookRows": 1,
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
      "withChip": 1
@@ -351,7 +351,7 @@
    "anchors": [
     {
      "at": 52,
-     "status": "unresolved",
+     "status": "resolved",
      "kind": "removed",
      "sources": [
       "budget-1:7-7@תקציב"
@@ -367,26 +367,29 @@
      "form": "row",
      "locators": [
       {
-       "kind": "document"
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
       }
      ],
      "seen": "shown",
-     "reason": "document_not_in_hand"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
-    "verdict": "harmful",
+    "verdict": "harmless",
     "left": {
      "mentions": 1,
      "numbers": 1,
-     "harmfulMentions": 1,
+     "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 0,
+      "excelRow": 1,
       "csvRow": 0
      },
      "harmful": {
-      "wrongWorkbookRow": 1,
+      "wrongWorkbookRow": 0,
       "workbookTextLine": 0,
       "documentLine": 0,
       "csvShifted": 0,

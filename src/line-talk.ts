@@ -1,6 +1,8 @@
 // What talk of lines is left in a shown answer, split into harmless and harmful (CIT-6): counts
 // and hashes only, never text of the answer or the files. Ported from the review's line-talk.mjs,
-// which is its specification. New in 0.99.14.
+// which is its specification. New in 0.99.14. Since 0.99.17 a row of a workbook is called wrong
+// only by the text of the file: not when that text is not in hand, and not when the sentence names
+// no cell of the row or of the text line of that number.
 import { createHash } from "node:crypto";
 import type { DocumentFormat } from "./types.js";
 import type { LineTalk } from "./sources.js";
@@ -25,8 +27,11 @@ const cellsOf = (line: string | undefined) => (line ?? "").replace(ROW_PREFIX_NO
 
 type Kind = keyof LineTalk["left"]["harmless"] | keyof LineTalk["left"]["harmful"];
 
-/** The line and row numbers left in `text`, judged against `files`. */
-export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<LineTalk, "verdict" | "left"> {
+/**
+ * The line and row numbers left in `text`, judged against `files`. `needs` is told each workbook or
+ * CSV a number of which was judged without its text, because that text is not in hand.
+ */
+export function lineTalkOf(text: string, files: readonly LineTalkFile[], needs?: (file: LineTalkFile) => void): Pick<LineTalk, "verdict" | "left"> {
   const left: LineTalk["left"] = {
     mentions: 0,
     numbers: 0,
@@ -44,8 +49,10 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
     let at = breaks.get(file.id);
     if (at !== undefined) return at;
     at = Infinity;
-    if (!file.lineAt) at = 0;
-    else {
+    if (!file.lineAt) {
+      at = 0;
+      needs?.(file);
+    } else {
       let open = false;
       for (let line = 1; line <= file.lines; line++) {
         if (open) {
@@ -58,18 +65,23 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
     breaks.set(file.id, at);
     return at;
   };
+  // The text line of a row of a workbook: 0 when its text has no such row, and -1 when no line of
+  // its text is in hand (no reader of its lines, or one that gives none), so that no row is looked for.
   const rowLines = new Map<string, number>();
   const lineOfRow = (file: LineTalkFile, row: number) => {
     const key = `${file.id}|${row}`;
     let at = rowLines.get(key);
     if (at !== undefined) return at;
-    at = 0;
-    for (let line = 1; line <= file.lines; line++) {
-      if (rowNumberOf(lineAt(file, line)) === row) {
+    at = -1;
+    for (let line = 1; file.lineAt && line <= file.lines; line++) {
+      const stored = lineAt(file, line);
+      if (rowNumberOf(stored) === row) {
         at = line;
         break;
       }
+      if (stored) at = 0;
     }
+    if (at < 0) needs?.(file);
     rowLines.set(key, at);
     return at;
   };
@@ -108,11 +120,16 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[]): Pick<L
           if (file.format === "xlsx") {
             if (word === "L" || word === "line" || word === "copy") return "workbookTextLine";
             const rowLine = lineOfRow(file, number);
+            // With no text to look at, the row cannot be called wrong.
+            if (rowLine < 0) return "excelRow";
             if (!rowLine) return "wrongWorkbookRow";
             const sentence = `${line.slice(0, start)} ${line.slice(end)}`;
             const asLine = cellsOf(lineAt(file, number)).filter((cell) => sentence.includes(cell)).length;
             const asRow = cellsOf(lineAt(file, rowLine)).filter((cell) => sentence.includes(cell)).length;
-            return asRow > asLine || (asRow === asLine && word === "row") ? "excelRow" : "wrongWorkbookRow";
+            // A sentence that names no cell of either line says nothing against the row, whatever
+            // the word. One that names as many of each is a tie: "Row" is the library's own word
+            // for Excel's row, and "שורה" may as well be a line of the text.
+            return asRow > asLine || (asRow === asLine && (word === "row" || asRow === 0)) ? "excelRow" : "wrongWorkbookRow";
           }
           return "documentLine";
         });

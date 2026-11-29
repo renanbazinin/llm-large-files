@@ -245,20 +245,20 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 0,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 2,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
     "validChip": false,
-    "harmful": true,
-    "wrongWorkbookRows": 2,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
      "withChip": 0
@@ -324,18 +324,18 @@
    "anchors": [],
    "sources": [],
    "lineTalk": {
-    "verdict": "harmful",
+    "verdict": "harmless",
     "left": {
      "mentions": 2,
      "numbers": 2,
-     "harmfulMentions": 2,
+     "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 0,
+      "excelRow": 2,
       "csvRow": 0
      },
      "harmful": {
-      "wrongWorkbookRow": 2,
+      "wrongWorkbookRow": 0,
       "workbookTextLine": 0,
       "documentLine": 0,
       "csvShifted": 0,

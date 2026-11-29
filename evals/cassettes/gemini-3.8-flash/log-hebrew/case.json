@@ -304,14 +304,14 @@
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
-     "unresolved": 1,
+     "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -377,7 +377,7 @@
    "anchors": [
     {
      "at": 66,
-     "status": "unresolved",
+     "status": "resolved",
      "kind": "removed",
      "sources": [
       "log-1:17280-17280"
@@ -393,11 +393,13 @@
      "form": "row",
      "locators": [
       {
-       "kind": "document"
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
       }
      ],
      "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "reason": "row_form_read_as_line+line_and_time"
     }
    ],
    "lineTalk": {

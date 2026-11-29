@@ -69,6 +69,8 @@ export class SourceTracker {
   private readonly tables = new Map<string, LocatorTables>();
   private readonly lines = new Map<string, string[]>();
   private readonly loading = new Map<string, Promise<void>>();
+  /** The documents whose text an anchor asked for, as no round had, and was not given: asked for once. */
+  private readonly unread = new Set<string>();
   private readonly sent = new Map<string, Map<number, SentLine>>();
   private readonly aggregates: AggregateSide[] = [];
   /** The line numbers the results gave in their fields, by document: how an L-number on a workbook shown as rows is read (decision 61). */
@@ -362,10 +364,21 @@ export class SourceTracker {
     }
   }
 
-  /** Whether every document an anchor may name has its tables, or cannot get them. */
+  /**
+   * Whether every document an anchor may name has its tables, or cannot get them. A document whose
+   * text nothing has asked for yet is read now: one that only a stored round read (those are added
+   * before there is a reader, as in a follow-up answered with no tool call), or that no round read.
+   * The anchor waits while that read is on its way, as for any other. Once the read has given no
+   * text, the anchor waits no longer, and is resolved without it.
+   */
   private ready(waiting: Waiting): boolean {
-    for (const id of this.idsOf(waiting.entry)) if (!this.tables.has(id) && this.loading.has(id)) return false;
-    return true;
+    let ready = true;
+    for (const id of this.idsOf(waiting.entry)) {
+      if (this.tables.has(id) || this.unread.has(id)) continue;
+      if (!this.loading.has(id)) void this.load(id).then(() => this.tables.has(id) || this.unread.add(id));
+      if (this.loading.has(id)) ready = false;
+    }
+    return ready;
   }
 
   /** The documents a citation may be of: those named inside it, else those checkCitations' name rule gives, else the only one. */
@@ -556,9 +569,15 @@ export class SourceTracker {
     return { text: cut, redacted };
   }
 
-  /** Every anchor still waiting is resolved: once the documents they need are read, within `DEFERRED_MS`. */
-  async finish(): Promise<void> {
+  /**
+   * Every anchor still waiting is resolved: once the documents they need are read, within
+   * `DEFERRED_MS`. The workbooks and CSVs that the talk of lines left in `shown`, the answer as it
+   * was shown, is judged by are read with them when their text is not in hand, for `lineTalk`.
+   */
+  async finish(shown: string): Promise<void> {
     const ids = this.waitingDocuments();
+    // Judged here with no file's text, to learn which files the judgement would read.
+    lineTalkOf(shown, [...this.metas.values()], (file) => this.lines.has(file.id) || ids.includes(file.id) || ids.push(file.id));
     if (ids.length > 0 && !this.options.signal?.aborted) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timeout = new Promise<void>((resolve) => (timer = setTimeout(resolve, DEFERRED_MS)));

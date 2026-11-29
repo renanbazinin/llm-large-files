@@ -1,7 +1,7 @@
 // 0.99.14 gates, citationMarkers "remove", on the 158 recorded answers of 0.99.17 (specs/03-privacy-sse
 // G7–G10, replay 118/118, lenient): with eventResults off no quote in any event or
 // SSE message; every answer with chips has anchors and sources, without quotes, in SSE run.finish,
-// each anchor inside the text; every quote cut from what the model was sent; at least 332 quotes,
+// each anchor inside the text; every quote cut from what the model was sent; at least 333 quotes,
 // the count of these recordings (the floor was 293 on the 0.99.15 recordings, and the spec's 215
 // on those of 0.99.14).
 import { describe, expect, it } from "vitest";
@@ -53,12 +53,14 @@ describe("sources on the recorded answers: remove", { timeout: 600_000 }, async 
     expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 135));
   });
 
-  it("G9 and G10: every quote is cut from what the model was sent, and at least 332 sources have one (the floor was 293 on the 0.99.15 recordings, 215 on those of 0.99.14)", () => {
+  it("G9 and G10: every quote is cut from what the model was sent, and at least 333 sources have one (the floor was 293 on the 0.99.15 recordings, 215 on those of 0.99.14)", () => {
     expect(run.answers.flatMap((answer) => answer.uncovered.map((key) => `${answer.id} ${key}`))).toEqual([]);
     const quotes = run.answers.reduce((sum, answer) => sum + answer.quotes.length, 0);
     const sources = run.answers.reduce((sum, answer) => sum + answer.sources, 0);
     expect({ quotes, sources }).toEqual({ quotes: expect.any(Number), sources: expect.any(Number) });
-    expect(quotes, `${quotes} quotes of ${sources} sources`).toBeGreaterThanOrEqual(Number(process.env.LLF_QUOTE_FLOOR ?? 332));
+    // 333, and 332 before: Flash-Lite's second answer of budget-chat-rows, a follow-up with no tool
+    // call, now has its chip resolved to the row, and so the quote of that row.
+    expect(quotes, `${quotes} quotes of ${sources} sources`).toBeGreaterThanOrEqual(Number(process.env.LLF_QUOTE_FLOOR ?? 333));
   });
 
   it("CIT-6: lineTalk on every answer; harmful line talk left in no more answers than 0.99.12's 11", () => {

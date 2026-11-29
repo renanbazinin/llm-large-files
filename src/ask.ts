@@ -2038,8 +2038,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    * when `filteredAnswer` says so; text of it already sent is to be taken away (`discardText`).
    */
   const answer = async (answered: boolean): Promise<AskResult> => {
-    // The chips whose documents were not read yet: read within a second, then told (0.99.14).
-    if (tracker && !signal?.aborted) await tracker.finish();
+    // The chips whose documents were not read yet: read within a second, then told (0.99.14). So
+    // are the workbooks and CSVs whose rows the shown answer names, for `lineTalk`.
+    if (tracker && !signal?.aborted) await tracker.finish(shownText);
     const finish = lastReply?.finish;
     if (finish === "filtered") {
       const sent = shownText.length > 0;
