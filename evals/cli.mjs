@@ -16,7 +16,8 @@
 //   --order reverse            the cases in reverse order
 //   --units-off u2,u6          prompt units turned off (0.99.16): "all", a list, or "none"; written
 //                              into each run's results. A replay uses each cassette's own units
-//                              by default (every unit off for a cassette of 0.99.15); record and
+//                              by default (every unit off for a cassette of 0.99.15, u8-u13 off
+//                              for one of 0.99.16); record and
 //                              live turn none off. In the size mode, the treatment's units (none off
 //                              by default); its control has every unit off
 //   --close-after N            at most N tool turns per question: the forced-closing variant (D33)

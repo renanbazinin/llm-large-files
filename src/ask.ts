@@ -43,8 +43,8 @@ import { preparedHere } from "./prepare.js";
 import { checkQuestionId, validQuestionId } from "./question-id.js";
 import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
+import { pointerTo, unpointed } from "./history.js";
 import {
-  alreadyShown,
   eventErrorTextOf,
   failureKind,
   fitAnswer,
@@ -57,7 +57,7 @@ import {
   toolResultSummary,
   unknownToolName,
 } from "./tools.js";
-import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, PageImageOptions, PreparedContext, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
+import type { AnswerRemark, Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, HistoryOptions, PageImageOptions, PreparedContext, RemarksMode, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
 import { unitsOf, withUnits, type Units } from "./units.js";
 import { needsStandIn, showsRows } from "./workbook-view.js";
 import { cardsRedactedOf, checkedCardHook } from "./card-hook.js";
@@ -142,6 +142,12 @@ export type AskLimits = {
    * document. New in 0.10.0.
    */
   wholeReadsPerQuestion?: number;
+  /**
+   * A soft deadline for the answer, in milliseconds from the call (E23): near it no new tool turn,
+   * whole-file read or part read starts, and the answer is written from what was found, saying what
+   * was not read. The answer's own request may end past it. Unset: no deadline. New in 0.99.17.
+   */
+  answerWithinMs?: number;
 };
 
 export type AskOptions = {
@@ -363,6 +369,21 @@ export type AskOptions = {
    * that is not true or false is a `TypeError` before any request. New in 0.99.13.
    */
   touchOnUse?: boolean;
+  /**
+   * How much of the history goes back to the model whole (`HistoryOptions`, E1): the tool rounds of
+   * the last `fullQuestions` earlier questions and the newest `wholeReads` whole-file read results,
+   * the rest as their stand-ins; `unplanned` says what becomes of documents not planned in this
+   * question. Absent: every stored round as it was stored. New in 0.99.17.
+   */
+  history?: HistoryOptions;
+  /**
+   * "hide" takes the remarks a model wrote before calling tools out of `text` and `modelText`; each
+   * one's `remark` notice then says `discardText` and `keepChars`, for a page that showed it.
+   * "show" (the default) keeps them. Either way `AskResult.remarks` lists them. New in 0.99.17.
+   */
+  remarks?: RemarksMode;
+  /** How many parts of a whole-file read are read at once. Defaults to 4. New in 0.99.17. */
+  wholeReadConcurrency?: number;
   signal?: AbortSignal;
 };
 
@@ -467,6 +488,19 @@ export type AskResult = {
    * `onEvent`, never in what `sseMessageOf` sends. New in 0.99.14.
    */
   lineTalk?: LineTalk;
+  /**
+   * The documents the answer used: those it was shown (`evidence`, files sent whole included) and
+   * those its sources open (E10). IDs only: in `run.finish` and in what `sseMessageOf` sends. Store
+   * it on the assistant turn (`ChatTurn.usedDocumentIds`) so that a later question can forget the
+   * answer once one of them is removed. New in 0.99.17.
+   */
+  usedDocumentIds?: string[];
+  /**
+   * The remarks of the answer (E16): text a model wrote in a request that went on to call tools, as
+   * it was shown, by request. In `text` too unless `remarks` is "hide". Model text, as `text` is: in
+   * `run.finish` and in what `sseMessageOf` sends. New in 0.99.17.
+   */
+  remarks?: AnswerRemark[];
 };
 
 /**
@@ -809,13 +843,6 @@ function cutToTokens(result: ToolResult, tokens: number): ToolResult {
   return cut;
 }
 
-/**
- * `alreadyShown`, but never a pointer to a result that `onToolResult` replaced (`redacted: true`):
- * it does not hold what the call would return.
- */
-function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
-}
 /** Bytes a character of a tool result may take in the request. */
 const BYTES_PER_CHARACTER = 3;
 /** Tool rounds whose results are kept in full when older ones are dropped to make room. */
@@ -1889,65 +1916,17 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   };
 
   /**
-   * A pointer ("already shown above") whose result is no longer in the conversation in full (it was
-   * shortened to make room, here or in an earlier question) is made a stand-in that says so: the
-   * model must not be told to use what it no longer has. Every round is looked at, the kept ones too.
-   * With a provider that clears old tool results on its side, every pointer is. So is a pointer to a
-   * read of one line made in an earlier question than the pointer: 0.5.0 cut such reads without
-   * saying so, and `shownBefore` does not point to them either.
+   * The pointer rule (`unpointed`, src/history.ts since 0.99.17): a pointer whose result is no
+   * longer shown in full becomes a stand-in that says so. The rounds it changes take the place of
+   * the old ones, with their provider.
    */
   function unpoint(): void {
-    // What the answers before the one looked at hold, as they are now, found once in one pass:
-    // the calls whose result is shown in full, by key, and the reads shown in full, by document,
-    // with the question each was made in (stored questions are told apart by their user turns).
-    const shownKeys = new Set<string>();
-    const shownReads = new Map<unknown, Array<{ answer: ToolAnswer; index: number; question: number }>>();
-    let question = 0;
-    messages.forEach((message, index) => {
-      if (!isRound(message)) {
-        if (message.role === "user") question++;
-        return;
-      }
-      let touched = false;
-      /** The answers of this round so far that are not stand-ins, by key: a call made twice in a turn points to the first. */
-      const inRound = new Map<string, ToolAnswer>();
-      const answers: ToolAnswer[] = [];
-      for (const answer of message.answers) {
-        const key = toolCallKey(answer.call.name, answer.call.args);
-        let now = answer;
-        if (answer.result.already_shown === true) {
-          const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
-            || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-              .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
-          if (!held) {
-            touched = true;
-            now = {
-              call: answer.call,
-              result: {
-                ...(typeof answer.result.document === "string" ? { document: answer.result.document } : {}),
-                dropped: true,
-                note: "Not run then: it repeated an earlier call whose result was later dropped from the conversation to make room. Call it again if you need it.",
-              },
-            };
-          }
-        } else if (key !== undefined && pointerTo(answer.call, answer) !== undefined) {
-          // A result in full: what a later pointer may point to.
-          if (answer.call.name === TOOL_NAMES.read) {
-            const reads = shownReads.get(answer.call.args.document_id) ?? [];
-            reads.push({ answer, index, question });
-            shownReads.set(answer.call.args.document_id, reads);
-          } else {
-            shownKeys.add(key);
-          }
-        }
-        if (key !== undefined && now.result.dropped !== true) inRound.set(key, now);
-        answers.push(now);
-      }
-      if (!touched) return;
-      const smaller: ModelToolRound = { ...message, answers };
-      const owner = rawOwner.get(message);
-      if (owner) rawOwner.set(smaller, owner);
-      messages[index] = smaller;
+    unpointed(messages, canPoint, asked).forEach((message, index) => {
+      const before = messages[index]!;
+      if (message === before) return;
+      const owner = rawOwner.get(before as ModelToolRound);
+      if (owner) rawOwner.set(message as ModelToolRound, owner);
+      messages[index] = message;
     });
   }
   // Rounds of earlier questions are stored as the model last had them: a pointer may have lost its result there.

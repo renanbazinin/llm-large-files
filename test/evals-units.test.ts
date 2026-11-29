@@ -13,7 +13,7 @@ import type { EvalCase } from "../evals/cases.js";
 import type { EvalLibrary } from "../evals/fixtures.js";
 import { markdown } from "../evals/lib/report.js";
 import { cassetteUnits, recordedUnits, runCase, type CaseRun } from "../evals/lib/runner.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, unitsOff } from "../src/units.js";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, UNIT_NAMES, UNITS_0_99_16, unitsOff } from "../src/units.js";
 
 const folders: string[] = [];
 afterEach(() => {
@@ -28,7 +28,7 @@ async function tinyRun() {
   const library: EvalLibrary = { files, facts: {} as EvalLibrary["facts"], names: { "notes-1": "notes.md" }, formats: { "notes-1": "markdown" }, linesWith: () => [], budgetRowLine: 0 };
   const tiny: EvalCase = { id: "tiny", language: "en", kinds: ["lookup"], turns: [{ question: "What is the code word?", documentIds: ["notes-1"], facts: [{ says: "heron" }] }] };
   const answer = () => fakeFetch([sse([{ candidates: [{ content: { role: "model", parts: [{ text: "The code word is heron." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 700, candidatesTokenCount: 6, totalTokenCount: 706 } }])]);
-  const caseFile = () => JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { unitsOff?: string[] };
+  const caseFile = () => JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { unitsOff?: string[]; unitsOn?: string[] };
   return { shared: { model: "gemini-test", library, cassettes, evalCase: tiny }, answer, caseFile };
 }
 
@@ -36,8 +36,13 @@ describe("the evals' prompt units", () => {
   it("replay a cassette recorded before 0.99.16 with every unit off, and one recorded since with its own", () => {
     expect(recordedUnits(undefined)).toBe(ALL_UNITS_OFF);
     expect(recordedUnits({})).toBe(ALL_UNITS_OFF);
-    expect(recordedUnits({ unitsOff: [] })).toEqual(ALL_UNITS_ON);
-    expect(recordedUnits({ unitsOff: ["u2", "u6"] })).toEqual({ ...ALL_UNITS_ON, u2: false, u6: false });
+    // A cassette of 0.99.16 names only `unitsOff`, of its own units: those of 0.99.17 count as off.
+    expect(recordedUnits({ unitsOff: [] })).toEqual(UNITS_0_99_16);
+    expect(recordedUnits({ unitsOff: ["u2", "u6"] })).toEqual({ ...UNITS_0_99_16, u2: false, u6: false });
+    // Since 0.99.17 a recording also names the units it had on (`unitsOn`): a unit it does not name is off.
+    expect(recordedUnits({ unitsOff: [], unitsOn: [...UNIT_NAMES] })).toEqual(ALL_UNITS_ON);
+    expect(recordedUnits({ unitsOff: ["u9"], unitsOn: UNIT_NAMES.filter((name) => name !== "u9") })).toEqual({ ...ALL_UNITS_ON, u9: false });
+    expect(recordedUnits({ unitsOff: [], unitsOn: ["u1", "u3"] })).toEqual({ ...ALL_UNITS_OFF, u1: true, u3: true });
     // Every cassette in evals/cassettes is of 0.99.15: none says its units.
     const cassettes = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
     for (const model of readdirSync(cassettes, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
@@ -50,6 +55,7 @@ describe("the evals' prompt units", () => {
     const recorded = await runCase({ ...shared, mode: "record", apiKey: "test-key", fetch: answer().fetch });
     expect(recorded.unitsOff).toEqual([]);
     expect(caseFile().unitsOff).toEqual([]);
+    expect(caseFile().unitsOn).toEqual([...UNIT_NAMES]);
     const replayed = await runCase({ ...shared, mode: "replay" });
     expect(replayed.replayProblems).toEqual([]);
     expect(replayed.unitsOff).toEqual([]);
@@ -57,9 +63,11 @@ describe("the evals' prompt units", () => {
     const off = await runCase({ ...shared, mode: "record", apiKey: "test-key", fetch: answer().fetch, units: unitsOff("u6,u2") });
     expect(off.unitsOff).toEqual(["u2", "u6"]);
     expect(caseFile().unitsOff).toEqual(["u2", "u6"]);
+    expect(caseFile().unitsOn).toEqual(UNIT_NAMES.filter((name) => name !== "u2" && name !== "u6"));
     expect((await runCase({ ...shared, mode: "replay" })).unitsOff).toEqual(["u2", "u6"]);
     // --units-off given to a replay wins over the cassette's.
-    expect((await runCase({ ...shared, mode: "replay", units: ALL_UNITS_OFF })).unitsOff).toEqual(["u1", "u2", "u3", "u4", "u6", "u7"]);
+    expect((await runCase({ ...shared, mode: "replay", units: ALL_UNITS_OFF })).unitsOff).toEqual(["u1", "u2", "u3", "u4", "u6", "u7", "u8", "u9", "u10", "u11", "u12", "u13"]);
+    expect((await runCase({ ...shared, mode: "replay", units: unitsOff("u8,u13") })).unitsOff).toEqual(["u8", "u13"]);
     // A live run turns none off unless told.
     expect((await runCase({ ...shared, mode: "live", apiKey: "test-key", fetch: answer().fetch })).unitsOff).toEqual([]);
   });

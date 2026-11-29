@@ -161,6 +161,13 @@ export type LargeFilesOptions = {
    */
   pageLookWaitMs?: number;
   /**
+   * How many model requests run at once in this library, over all its questions: every chat request
+   * and every part read of a whole-file read waits for its turn, the questions served in turn (E18,
+   * E19). A request waiting out a retry holds no turn. Unset (the default): no limit, as before
+   * 0.99.17. New in 0.99.17.
+   */
+  maxConcurrentModelRequests?: number;
+  /**
    * Whether every call must name its owner: `ingest`, `getMeta`, `getOriginal`, `delete`, `list`,
    * `touch`, `update`, `prepare`, `toolsFor`, `askWithFiles` (and `askStream`, `askGemini`), and
    * `tools`, which then needs `access`. A call without an owner throws a TypeError that names this
@@ -518,6 +525,8 @@ export type ToolOptions = {
   maxWholeDocumentReads?: number;
   /** How a model request of a whole-document read that failed is sent again. Defaults to three more tries, with a wait that doubles. */
   retry?: RetryOptions;
+  /** How many parts of a whole-file read are read at once. Defaults to 4. New in 0.99.17. */
+  wholeReadConcurrency?: number;
   /** The budget of these tools, when it is not the library's own: the fields to change. Use the one you planned the request with. */
   budget?: Partial<Budget>;
   /**
@@ -667,6 +676,11 @@ export type LargeFilesStats = {
   scans: { active: number; waiting: number };
   /** Looks at pages, and those waiting their turn (`maxConcurrentPageLooks`). */
   pageLooks: { active: number; waiting: number };
+  /**
+   * Model requests running, those waiting their turn (`maxConcurrentModelRequests`), and the
+   * milliseconds requests have waited in all. New in 0.99.17.
+   */
+  modelRequests?: { active: number; waiting: number; waitedMs: number };
   /**
    * What is kept in memory: its bytes, how many entries (documents, and pieces of documents read by
    * range), and the most bytes those entries may take (`cacheBytes`). Since 0.10.2 `bytes` also

@@ -880,3 +880,44 @@ export type PreparedContext = {
    */
   native?: DocumentMeta[];
 };
+
+/**
+ * How much of a conversation's history goes back to the model whole (`AskOptions.history`, E1).
+ * Worked out from `messages` alone, for each question: stored rounds stay as they are. Absent, every
+ * stored round goes back as it was stored, as before 0.99.17. New in 0.99.17.
+ */
+export type HistoryOptions = {
+  /**
+   * How many earlier questions keep their tool rounds whole (a user turn starts a question): the
+   * rounds of older ones go back as their stand-ins.
+   */
+  fullQuestions?: number;
+  /**
+   * How many whole-file read results of the conversation, the newest first, stay whole whatever
+   * `fullQuestions` says; older ones go back as the stand-in of a whole-file read.
+   */
+  wholeReads?: number;
+  /**
+   * What becomes of the history of a document that is not planned in this question (left out of
+   * `documentIds`, deleted, expired), E11:
+   * - "forget" (the default): its stored calls go back as "removed" stand-ins, and an assistant turn
+   *   that used it (`ChatTurn.usedDocumentIds`) goes back as a stand-in too (decision 3);
+   * - "keep": the stand-ins for its calls, and the assistant turns as they are;
+   * - "send": everything as stored, as in 0.99.16, for apps that pass `documentIds` per question.
+   */
+  unplanned?: "forget" | "keep" | "send";
+};
+
+/**
+ * Whether text a model wrote in a request that went on to call tools (a remark, such as "I will
+ * check again.") stays in the answer (`AskOptions.remarks`, E16): "show" (the default) keeps it in
+ * `text` and `modelText`, as before 0.99.17; "hide" takes it out of both. New in 0.99.17.
+ */
+export type RemarksMode = "show" | "hide";
+
+/**
+ * A remark of the answer (`AskResult.remarks`): the request it was written in, and its text as it
+ * was shown, the same characters as its `text` events (citations taken out as the answer's are).
+ * Model text, never document text. New in 0.99.17.
+ */
+export type AnswerRemark = { requestId: string; text: string };

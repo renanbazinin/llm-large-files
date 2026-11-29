@@ -36,8 +36,14 @@ export type ResultVisibility = {
  * `evidence` goes everywhere whole, each entry as it is: its fields are tools, document IDs and
  * names, line and page ranges, counts, and the query or task the model wrote. 0.99.16 adds three,
  * absent unless a result calls for them, all numbers, ranges or a fixed word: `presentation`
- * ("rows"), `notesChecked` (counts) and `failedParts` (line ranges). A field that would hold text
- * of a document must not be added to `Evidence` (principle 9).
+ * ("rows"), `notesChecked` (counts) and `failedParts` (line ranges); 0.99.17 adds `skippedParts`
+ * (line ranges). A field that would hold text of a document must not be added to `Evidence`
+ * (principle 9).
+ *
+ * 0.99.17 adds two keys. `usedDocumentIds` holds document IDs only, so it goes where `missing`
+ * goes, but not in `run.error`'s partial for SSE (the answer it describes is not there).
+ * `remarks` holds model text as it was shown (the characters of its `text` events, citations
+ * taken out), never document text: it goes where `text` goes.
  */
 export const RESULT_VISIBILITY = {
   answered: { event: "yes", sse: "yes", ssePartial: "no" },
@@ -55,6 +61,8 @@ export const RESULT_VISIBILITY = {
   anchors: { event: "yes", sse: "yes", ssePartial: "no" },
   sources: { event: "sources", sse: "sources", ssePartial: "no" },
   lineTalk: { event: "yes", sse: "no", ssePartial: "no" },
+  usedDocumentIds: { event: "yes", sse: "yes", ssePartial: "no" },
+  remarks: { event: "yes", sse: "yes", ssePartial: "no" },
   modelText: { event: "yes", sse: "no", ssePartial: "no" },
   budget: { event: "yes", sse: "no", ssePartial: "no" },
   lastUsage: { event: "yes", sse: "no", ssePartial: "no" },

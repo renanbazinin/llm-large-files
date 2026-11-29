@@ -98,7 +98,10 @@ describe("the size report", () => {
 describe("the hybrid bodies", () => {
   it("has each arm one unit away from the control or from every unit on, u2 with u1", () => {
     const arms = hybridArms();
-    expect(arms.map((arm) => arm.name)).toEqual(["control", "+u1", "+u2", "+u3", "+u4", "+u6", "+u7", "-u1", "-u2", "-u3", "-u4", "-u6", "-u7", "all"]);
+    const units = ["u1", "u2", "u3", "u4", "u6", "u7", "u8", "u9", "u10", "u11", "u12", "u13"];
+    expect(arms.map((arm) => arm.name)).toEqual(["control", ...units.map((unit) => `+${unit}`), ...units.map((unit) => `-${unit}`), "all"]);
+    // u12 alone on: its workbook branch follows u1, which stays off in this arm.
+    expect(arms.find((arm) => arm.name === "+u12")!.units).toEqual({ ...ALL_UNITS_OFF, u12: true });
     expect(arms.find((arm) => arm.name === "control")!.units).toEqual(ALL_UNITS_OFF);
     expect(arms.find((arm) => arm.name === "+u2")!.units).toEqual({ ...ALL_UNITS_OFF, u1: true, u2: true });
     expect(arms.find((arm) => arm.name === "-u1")!.units).toEqual({ ...ALL_UNITS_ON, u1: false, u2: false });
@@ -110,7 +113,7 @@ describe("the hybrid bodies", () => {
     const arms = [{ name: "control", units: ALL_UNITS_OFF }, { name: "+u1", units: { ...ALL_UNITS_OFF, u1: true } }, { name: "+u3", units: { ...ALL_UNITS_OFF, u3: true } }];
     const report = hybridReport(arms, new Map([["control", [run(10, "a")]], ["+u1", [run(11, "b")]], ["+u3", [run(10, "a")]]]));
     expect(report.scope).toEqual({ "+u1": ["m/c"], "+u3": [] });
-    expect(report.arms["+u1"]).toEqual(["u2", "u3", "u4", "u6", "u7"]);
+    expect(report.arms["+u1"]).toEqual(["u2", "u3", "u4", "u6", "u7", "u8", "u9", "u10", "u11", "u12", "u13"]);
     expect(report.cases[0]!.arms["+u1"]).toEqual({ tokens: 11, requests: [{ hash: "b", bytes: 11, tokens: 11 }] });
   });
 });

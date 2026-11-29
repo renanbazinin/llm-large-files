@@ -47,7 +47,22 @@ export type ModelToolRound = { role: "tools"; calls: ToolCall[]; answers: ToolAn
 export type ModelMessage = ModelTextMessage | ModelToolRound;
 
 /** A plain chat turn. "model" is accepted as an alias for "assistant". */
-export type ChatTurn = { role: "user" | "assistant" | "model"; text: string };
+export type ChatTurn = {
+  role: "user" | "assistant" | "model";
+  text: string;
+  /**
+   * On a user turn: the documents uploaded with this message (IDs of `documentIds`). The turn then
+   * says so before the user's words, by name, so that "the file I just uploaded" has an answer
+   * (E17). The documents' text stays where it is. New in 0.99.17.
+   */
+  attachments?: string[];
+  /**
+   * On an assistant turn: the documents its answer used (`AskResult.usedDocumentIds`). When one of
+   * them is not planned in this question, the turn goes back as a short stand-in that says a file
+   * was removed, in place of its text (E10, `history.unplanned` "forget"). New in 0.99.17.
+   */
+  usedDocumentIds?: string[];
+};
 
 /**
  * A round of tool use as an application stores it between a question and its answer

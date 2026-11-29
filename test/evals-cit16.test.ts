@@ -187,6 +187,11 @@ describe("the phase-2 gates in counts (D30)", () => {
     expect(report).toContain("## Phase 2 gates against the control arm");
     expect(report).toContain("## Citations");
     expect(markdown({ title: "T", notes: [], runs: [run("a", score())] }, [tiny])).not.toContain("## Phase 2 gates");
+    // 0.99.17: a run with every unit off is the control too; one with u8 on beside u1-u7 off is not.
+    const allOf17 = ["u1", "u2", "u3", "u4", "u6", "u7", "u8", "u9", "u10", "u11", "u12", "u13"] as CaseRun["unitsOff"];
+    expect(markdown({ title: "T", notes: [], runs: [run("a", score(), true, allOf17), run("a", score())] }, [tiny])).toContain("## Phase 2 gates against the control arm");
+    const u8On = allOf17!.filter((unit) => unit !== "u8");
+    expect(markdown({ title: "T", notes: [], runs: [run("a", score(), true, u8On), run("a", score())] }, [tiny])).not.toContain("## Phase 2 gates");
   });
 });
 

@@ -49,6 +49,11 @@ export type Evidence = {
   notesChecked?: { kept: number; dropped: { otherPart: number; failedPart: number; pastEnd: number }; converted: number };
   /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.16. */
   failedParts?: NumberRange[];
+  /**
+   * For a whole-file read: the lines of each part that was not read because no time was left
+   * (`limits.answerWithinMs`), as ranges in order. Never counted in `failedParts`. New in 0.99.17.
+   */
+  skippedParts?: NumberRange[];
 };
 
 /** "12-14", "12" or 12 as a range. */

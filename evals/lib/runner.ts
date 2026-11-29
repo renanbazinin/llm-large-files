@@ -10,7 +10,7 @@ import type { EvalLibrary } from "../fixtures.js";
 import { checkFact, citationsOf, describeFact, type Fact, type FactContext, type FactResult } from "./facts.js";
 import { lenientFetch, recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
 import { scoreCitations, type AnchorRun, type CitationScore, type SourceRun } from "./score.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, unitsOff, withUnits, type UnitName, type Units } from "../../src/units.js";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, UNIT_NAMES, UNIT_NAMES_0_99_16, unitsOff, withUnits, type UnitName, type Units } from "../../src/units.js";
 
 export type RunMode = "record" | "replay" | "live";
 
@@ -97,7 +97,8 @@ export type CaseRun = {
 };
 
 /** What a recording keeps of its run besides the requests: what the replay compares its facts with. */
-type CaseFile = Omit<CaseRun, "mode" | "run" | "replayProblems">;
+/** A recording's case.json: the run, and since 0.99.17 the units it had on (`recordedUnits`). */
+type CaseFile = Omit<CaseRun, "mode" | "run" | "replayProblems"> & { unitsOn?: UnitName[] };
 
 export type RunCaseOptions = {
   mode: RunMode;
@@ -178,17 +179,29 @@ export function checkAnswer(facts: Fact[], answer: Answer, context: FactContext,
 }
 
 /**
- * The prompt units a cassette was recorded with, by its case.json's `unitsOff`: every unit off for
- * a cassette recorded before 0.99.16, which has none, so that the replay sends the bytes of 0.99.15.
+ * The prompt units a cassette was recorded with, by its case.json: every unit off for a cassette
+ * recorded before 0.99.16, which names none, so that the replay sends the bytes of 0.99.15. A
+ * cassette of 0.99.16 has `unitsOff` only, of its own units: the units added since (0.99.17's u8-u13)
+ * are off. Since 0.99.17 a recording also has `unitsOn`, which says it all: a unit it does not name
+ * is off, so that units added later count as off too.
  */
-export function recordedUnits(recorded: { unitsOff?: unknown } | undefined): Units {
-  return recorded && Array.isArray(recorded.unitsOff) ? unitsOff(recorded.unitsOff.map(String)) : ALL_UNITS_OFF;
+export function recordedUnits(recorded: { unitsOff?: unknown; unitsOn?: unknown } | undefined): Units {
+  if (recorded && Array.isArray(recorded.unitsOn)) {
+    const on = recorded.unitsOn.map((name) => String(name).trim().toLowerCase());
+    for (const name of on) if (!(UNIT_NAMES as readonly string[]).includes(name)) throw new TypeError(`case.json's unitsOn names ${JSON.stringify(name)}, which is not a unit.`);
+    return unitsOff(UNIT_NAMES.filter((name) => !on.includes(name)));
+  }
+  if (recorded && Array.isArray(recorded.unitsOff)) {
+    const later = UNIT_NAMES.filter((name) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(name));
+    return unitsOff([...recorded.unitsOff.map(String), ...later]);
+  }
+  return ALL_UNITS_OFF;
 }
 
 /** `recordedUnits` of the cassette in `folder`: every unit off when it has no case.json. */
 export function cassetteUnits(folder: string): Units {
   const file = path.join(folder, "case.json");
-  return recordedUnits(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { unitsOff?: unknown }) : undefined);
+  return recordedUnits(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { unitsOff?: unknown; unitsOn?: unknown }) : undefined);
 }
 
 export const cassetteFolder = (cassettes: string, model: string, id: string) => path.join(cassettes, model, id);
@@ -343,7 +356,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     ...(options.closeAfter !== undefined ? { closeAfter: options.closeAfter } : {}),
   };
   if (mode === "record") {
-    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff };
+    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff, unitsOn: UNIT_NAMES.filter((name) => units[name]) };
     writeFileSync(caseFile, `${JSON.stringify(kept, null, 1)}\n`);
   }
   if (mode === "replay" && options.lenient && recorded) {

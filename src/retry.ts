@@ -11,6 +11,13 @@ export type RetryOptions = {
   /** The first wait in milliseconds. Each later one is twice as long. Defaults to 500. */
   baseDelayMs?: number;
   /**
+   * How many times a request refused with HTTP 429 that names no wait is sent again (E22). Defaults
+   * to 4 when `retries` is not given, else to `retries`. New in 0.99.17.
+   */
+  rateLimitRetries?: number;
+  /** The first wait for such a 429, in milliseconds, doubled each time. Defaults to 2,000. New in 0.99.17. */
+  rateLimitBaseDelayMs?: number;
+  /**
    * The longest wait in milliseconds. Defaults to 60,000. When the provider asks for a longer one
    * (`Retry-After`), the request is not sent again and the error is reported.
    */

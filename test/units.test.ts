@@ -8,20 +8,20 @@ import { describe, expect, it } from "vitest";
 import * as entry from "llm-large-files";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type GenerateText, type LargeFiles, type PrepareOptions, type ToolOptions } from "llm-large-files";
 import { calls, fakeModel, says } from "llm-large-files/testing";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, resolveUnits, UNIT_NAMES, UNITS, unitsOf, unitsOff, withUnits, type Units } from "../src/units.js";
+import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, resolveUnits, rewritesWorkbookRows, UNIT_NAMES, UNIT_NAMES_0_99_16, UNITS, UNITS_0_99_16, unitsOf, unitsOff, withUnits, type Units } from "../src/units.js";
 import { workbook } from "./xlsx-fixtures.js";
 
 describe("the units option", () => {
   it("is keyed by the registered symbol llm-large-files.units", () => {
     expect(UNITS).toBe(Symbol.for("llm-large-files.units"));
-    expect(UNIT_NAMES).toEqual(["u1", "u2", "u3", "u4", "u6", "u7"]);
+    expect(UNIT_NAMES).toEqual(["u1", "u2", "u3", "u4", "u6", "u7", "u8", "u9", "u10", "u11", "u12", "u13"]);
   });
 
   it("turns every unit on when it is not given, and keeps the units it does not name on", () => {
-    expect(resolveUnits(undefined)).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: true, u7: true });
+    expect(resolveUnits(undefined)).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: true, u7: true, u8: true, u9: true, u10: true, u11: true, u12: true, u13: true });
     expect(unitsOf(undefined)).toBe(ALL_UNITS_ON);
     expect(unitsOf({})).toBe(ALL_UNITS_ON);
-    expect(resolveUnits({ u6: false, u7: false })).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: false, u7: false });
+    expect(resolveUnits({ u6: false, u7: false })).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: false, u7: false, u8: true, u9: true, u10: true, u11: true, u12: true, u13: true });
     expect(unitsOf({ [UNITS]: { u3: false } })).toEqual({ ...ALL_UNITS_ON, u3: false });
     expect(Object.isFrozen(resolveUnits({ u4: false }))).toBe(true);
   });
@@ -44,9 +44,40 @@ describe("the units option", () => {
     expect(unitsOff("u2, U6")).toEqual({ ...ALL_UNITS_ON, u2: false, u6: false });
     expect(unitsOff(["u1", "u2"])).toEqual({ ...ALL_UNITS_ON, u1: false, u2: false });
     expect(() => unitsOff("u1")).toThrow(/u2 never goes without u1/);
-    expect(() => unitsOff("u9")).toThrow(/"u9", which is not a unit/);
+    expect(() => unitsOff("u5")).toThrow(/"u5", which is not a unit/);
     expect(offUnits(unitsOff("u6,u2"))).toEqual(["u2", "u6"]);
     expect(offUnits(ALL_UNITS_ON)).toEqual([]);
+  });
+
+  it("has the units of 0.99.17 (decision 118), every one on by default; the 0.99.16 build is u1-u7 on and u8-u13 off", () => {
+    const added = ["u8", "u9", "u10", "u11", "u12", "u13"] as const;
+    for (const name of added) {
+      expect(ALL_UNITS_ON[name], name).toBe(true);
+      expect(ALL_UNITS_OFF[name], name).toBe(false);
+      expect(resolveUnits({ [name]: false })).toEqual({ ...ALL_UNITS_ON, [name]: false });
+    }
+    expect(UNITS_0_99_16).toEqual({ u1: true, u2: true, u3: true, u4: true, u6: true, u7: true, u8: false, u9: false, u10: false, u11: false, u12: false, u13: false });
+    expect(Object.isFrozen(UNITS_0_99_16)).toBe(true);
+    expect(UNIT_NAMES_0_99_16).toEqual(["u1", "u2", "u3", "u4", "u6", "u7"]);
+    expect(unitsOff("u8,U13, u10")).toEqual({ ...ALL_UNITS_ON, u8: false, u10: false, u13: false });
+    expect(unitsOff(added)).toEqual(UNITS_0_99_16);
+    // In the order of the units, not of the characters: u8 before u10.
+    expect(offUnits(unitsOff("u13,u10,u8"))).toEqual(["u8", "u10", "u13"]);
+    expect(offUnits(ALL_UNITS_OFF)).toEqual([...UNIT_NAMES]);
+    expect(() => unitsOff("u14")).toThrow(/"u14", which is not a unit/);
+    expect(() => resolveUnits({ u5: false })).toThrow(/The units are u1, u2, u3, u4, u6, u7, u8, u9, u10, u11, u12, u13\./);
+  });
+
+  it("lets u12 be on with u1 off: its workbook branch follows u1 and does nothing then, the rest of u12 runs (no TypeError, unlike u2)", () => {
+    const u1Off = resolveUnits({ u1: false, u2: false });
+    expect(u1Off.u12).toBe(true);
+    expect(rewritesWorkbookRows(u1Off)).toBe(false);
+    expect(resolveUnits({ u1: false, u2: false, u12: true }).u12).toBe(true);
+    expect(unitsOff("u1,u2").u12).toBe(true);
+    expect(rewritesWorkbookRows(ALL_UNITS_ON)).toBe(true);
+    expect(rewritesWorkbookRows({ ...ALL_UNITS_ON, u12: false })).toBe(false);
+    expect(rewritesWorkbookRows(ALL_UNITS_OFF)).toBe(false);
+    expect(rewritesWorkbookRows(UNITS_0_99_16)).toBe(false);
   });
 
   it("is in no public type and no entry point: options keep it under a symbol, which JSON and Object.keys leave out", () => {
@@ -165,6 +196,17 @@ describe("a question with every unit off", () => {
     expect(u1Off.requests).toContain("Each group lists the lines of its first rows, to cite.");
   });
 
+  it("u8-u13 (0.99.17) change no byte at the foundation: with them off a question sends what it sends with them on, with u1-u7 on or off", { timeout: 30_000 }, async () => {
+    const on = await bytesOf(ALL_UNITS_ON);
+    const build16 = await bytesOf(UNITS_0_99_16);
+    expect(build16.requests).toBe(on.requests);
+    expect(build16.parts).toEqual(on.parts);
+    expect(build16.prepare).toEqual([UNITS_0_99_16]);
+    const onlyNew = await bytesOf(resolveUnits({ u1: false, u2: false, u3: false, u4: false, u6: false, u7: false }));
+    expect(onlyNew.requests).toBe(JSON.stringify(OF_09915.requests));
+    expect(onlyNew.parts.map((part) => JSON.parse(part))).toEqual(OF_09915.parts);
+  });
+
   it("refuses u2 on with u1 off before any request", async () => {
     const { files, log } = await library();
     const model = fakeModel([says("x")]);
@@ -172,6 +214,6 @@ describe("a question with every unit off", () => {
     expect(model.requests).toHaveLength(0);
     await expect(files.prepare([log], { tokens: 0, bytes: 0 }, { [UNITS]: { u1: false } } as PrepareOptions)).rejects.toThrow(TypeError);
     const meta = (await files.getMeta(log))!;
-    expect(() => files.tools([meta], { [UNITS]: { u9: true } } as ToolOptions)).toThrow(TypeError);
+    expect(() => files.tools([meta], { [UNITS]: { u14: true } } as ToolOptions)).toThrow(TypeError);
   });
 });

@@ -48,7 +48,9 @@
 //                    by commas ("u2,u6"); "none" turns none off. Written into each run's results
 //                    (`unitsOff`). Without it, a replay or a recheck uses the units each cassette was
 //                    recorded with: every unit off for one recorded before 0.99.16, so that the replay
-//                    sends the bytes of 0.99.15; record and live turn none off.
+//                    sends the bytes of 0.99.15, and 0.99.17's u8-u13 off for one of 0.99.16; record
+//                    and live turn none off. A recording writes `unitsOff` and (since 0.99.17)
+//                    `unitsOn` into its case.json.
 //   EVAL_CLOSE_AFTER At most this many tool turns per question (0.99.16, the forced-closing variant,
 //                    D33): the closing request (FINAL_ANSWER_*) is sent once they are used. Written
 //                    into each run (`closeAfter`). Live only in practice: a replay of such a run needs

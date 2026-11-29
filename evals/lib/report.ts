@@ -7,7 +7,7 @@ import type { EvalCase } from "../cases.js";
 import { phase2Gates, type LostFact } from "./gate.js";
 import type { CaseRun, QuestionRun } from "./runner.js";
 import { countCitations } from "./score.js";
-import { UNIT_NAMES } from "../../src/units.js";
+import { UNIT_NAMES, UNIT_NAMES_0_99_16 } from "../../src/units.js";
 
 /** A results file: what the runs were, and every run. */
 export type Results = { title: string; notes: string[]; runs: CaseRun[] };
@@ -236,8 +236,16 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
   return `${lines.join("\n")}\n`;
 }
 
-/** A run of the control arm of the live A/B: every unit off (0.99.16). */
-const isControl = (run: CaseRun) => run.unitsOff !== undefined && UNIT_NAMES.every((unit) => run.unitsOff!.includes(unit));
+/**
+ * A run of the control arm of the live A/B: every unit off (0.99.16). A run of 0.99.16 names only
+ * its own units (u1-u7); one of 0.99.17 is the control when it has those of 0.99.17 off too.
+ */
+const isControl = (run: CaseRun) => {
+  if (run.unitsOff === undefined || !UNIT_NAMES_0_99_16.every((unit) => run.unitsOff!.includes(unit))) return false;
+  const later = UNIT_NAMES.filter((unit) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(unit));
+  const named = later.filter((unit) => run.unitsOff!.includes(unit));
+  return named.length === 0 || named.length === later.length;
+};
 
 /**
  * The sections of 0.99.16's citation scoring (CIT-16), when some run has it: per model, where the

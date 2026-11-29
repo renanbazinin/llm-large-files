@@ -9,7 +9,8 @@
 //     here too, and the runtime part then checks what each event does with it.
 // 0.99.12's 16 keys keep what they did; modelText (0.99.13) is in onEvent's results and never in SSE.
 // 0.99.14 adds anchors (everywhere but SSE's run.error partial), sources (without quotes unless
-// eventResults, and never with quotes in SSE) and lineTalk (onEvent only): 20 keys.
+// eventResults, and never with quotes in SSE) and lineTalk (onEvent only): 20 keys. 0.99.17 adds
+// usedDocumentIds (IDs) and remarks (model text as shown), both where text goes: 22 keys.
 import { describe, expect, it } from "vitest";
 import type { AskEvent, AskResult, Evidence } from "llm-large-files";
 import { sseMessageOf } from "llm-large-files/node";
@@ -44,6 +45,8 @@ const FULL: Required<AskResult> = {
   anchors: [{ at: 9, requestId: "req_2", sources: ["upload-1:2-2"], status: "resolved", label: 1, kind: "removed" }],
   sources: [{ key: "upload-1:2-2", documentId: "upload-1", name: "salaries.txt", version: "0123456789abcdef", textVersion: 1, from: 2, to: 2, form: "line", locators: [{ kind: "line", line: 2 }], basis: "text", shown: true, seen: "shown", reason: "line", quote: QUOTE }],
   lineTalk: { verdict: "none", left: { mentions: 0, numbers: 0, harmfulMentions: 0, harmless: { logLine: 0, excelRow: 0, csvRow: 0 }, harmful: { wrongWorkbookRow: 0, workbookTextLine: 0, documentLine: 0, csvShifted: 0, outOfRange: 0, unattributed: 0 }, hashes: [] }, kept: { count: 0 }, held: { characters: 0, times: 0 }, ambiguous: { count: 0 } },
+  usedDocumentIds: ["upload-1"],
+  remarks: [{ requestId: "req_1", text: "אבדוק שוב." }],
 };
 const NO_QUOTES = FULL.sources.map(({ quote: _quote, ...rest }) => rest);
 
@@ -51,11 +54,11 @@ const finishOf = (result: AskResult, withResults: boolean) => ({ type: "run.fini
 const errorOf = (result: AskResult, withResults: boolean) => ({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" }, partial: eventResultOf(result, withResults) }) as AskEvent;
 
 describe("every AskResult key has an event-visibility decision", () => {
-  it("the table and AskResult name the same 20 keys", () => {
+  it("the table and AskResult name the same 22 keys", () => {
     expect(noneMissing).toBe(true);
     expect(noneExtra).toBe(true);
     expect(Object.keys(RESULT_VISIBILITY).sort()).toEqual(Object.keys(FULL).sort());
-    expect(Object.keys(RESULT_VISIBILITY)).toHaveLength(20);
+    expect(Object.keys(RESULT_VISIBILITY)).toHaveLength(22);
   });
 
   for (const [key, rule] of Object.entries(RESULT_VISIBILITY) as Array<[keyof AskResult, ResultVisibility]>) {
@@ -110,30 +113,33 @@ describe("every AskResult key has an event-visibility decision", () => {
   });
 
   it("keeps the order of 0.99.12: the result's keys, then the tool rounds, then the plan; SSE byte for byte without the new keys", () => {
-    expect(Object.keys(eventResultOf(FULL, false))).toEqual(["text", "modelText", "answered", "blockReason", "steps", "evidence", "missing", "budget", "turns", "finishReason", "usage", "lastUsage", "finish", "citations", "questionId", "anchors", "sources", "lineTalk", "plan"]);
+    expect(Object.keys(eventResultOf(FULL, false))).toEqual(["text", "modelText", "answered", "blockReason", "steps", "evidence", "missing", "budget", "turns", "finishReason", "usage", "lastUsage", "finish", "citations", "questionId", "anchors", "sources", "lineTalk", "usedDocumentIds", "remarks", "plan"]);
     expect(Object.keys(eventResultOf(FULL, true)).slice(-2)).toEqual(["toolTurns", "plan"]);
     // What 0.99.12's sseMessageOf wrote for this event, by its fixed lists.
     const { answered, text, finish, finishReason, blockReason, citations, steps, evidence, turns, usage, missing, questionId } = FULL;
     const finished = { type: "run.finish", seq: 9, runId: "run_0", time: 0, result: { answered, text, finish, finishReason, blockReason, citations, steps, evidence, turns, usage, missing, questionId } };
-    const { anchors: _anchors, sources: _sources, lineTalk: _lineTalk, ...old } = FULL;
+    const { anchors: _anchors, sources: _sources, lineTalk: _lineTalk, usedDocumentIds: _used, remarks: _remarks, ...old } = FULL;
     expect(JSON.stringify(sseMessageOf(finishOf(old as AskResult, true)).data)).toBe(JSON.stringify(finished));
-    // The new keys come after questionId, sources without their quotes.
-    expect(JSON.stringify(sseMessageOf(finishOf(FULL, true)).data)).toBe(JSON.stringify({ ...finished, result: { ...finished.result, anchors: FULL.anchors, sources: NO_QUOTES } }));
+    // The keys of 0.99.14 come after questionId, sources without their quotes; those of 0.99.17 after them.
+    expect(JSON.stringify(sseMessageOf(finishOf(FULL, true)).data)).toBe(JSON.stringify({ ...finished, result: { ...finished.result, anchors: FULL.anchors, sources: NO_QUOTES, usedDocumentIds: FULL.usedDocumentIds, remarks: FULL.remarks } }));
+    // A result of 0.99.16, without them, is sent as 0.99.16 sent it.
+    const { usedDocumentIds: _used16, remarks: _remarks16, ...of16 } = FULL;
+    expect(JSON.stringify(sseMessageOf(finishOf(of16 as AskResult, true)).data)).toBe(JSON.stringify({ ...finished, result: { ...finished.result, anchors: FULL.anchors, sources: NO_QUOTES } }));
     const failed = { type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" }, partial: { steps, evidence, usage, missing } };
     expect(JSON.stringify(sseMessageOf(errorOf(FULL, false)).data)).toBe(JSON.stringify(failed));
     // A run.error without a partial result has none.
     expect(sseMessageOf({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" } } as AskEvent).data).toEqual({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" }, partial: undefined });
   });
 
-  it("sends each evidence entry whole, the fields of 0.99.16 included: they hold numbers and ranges, never document text", () => {
+  it("sends each evidence entry whole, the fields of 0.99.16 and 0.99.17 included: they hold numbers and ranges, never document text", () => {
     // Every key of Evidence, by name: a key added to Evidence does not compile here until it is named.
-    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, presentation: 1, notesChecked: 1, failedParts: 1 } as const satisfies Record<keyof Evidence, 1>;
+    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, presentation: 1, notesChecked: 1, failedParts: 1, skippedParts: 1 } as const satisfies Record<keyof Evidence, 1>;
     type Unnamed = Exclude<keyof Evidence, keyof typeof keys>;
     const noneUnnamed: [Unnamed] extends [never] ? true : Unnamed = true;
     expect(noneUnnamed).toBe(true);
     const evidence: Required<Evidence> = {
       tool: "analyze_whole_document", documentId: "upload-1", document: "salaries.txt", lines: [[1, 40]], pages: [[1, 2]], query: "List the salaries.", mode: "exact", totalMatchingLines: 3, whole: true, callId: "call_1",
-      presentation: "rows", notesChecked: { kept: 4, dropped: { otherPart: 1, failedPart: 1, pastEnd: 0 }, converted: 2 }, failedParts: [[21, 30]],
+      presentation: "rows", notesChecked: { kept: 4, dropped: { otherPart: 1, failedPart: 1, pastEnd: 0 }, converted: 2 }, failedParts: [[21, 30]], skippedParts: [[31, 40]],
     };
     expect(Object.keys(evidence).sort()).toEqual(Object.keys(keys).sort());
     const result = { ...FULL, evidence: [evidence] };
