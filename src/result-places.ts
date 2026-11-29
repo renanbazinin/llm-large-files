@@ -126,7 +126,7 @@ export async function csvRowsOf(document: DocumentSource, lines: readonly number
       if (!state.quoted && !piece) row++;
       // A line inside a record (a quoted line break, a piece) is in the row of the record.
       if (wanted.has(line)) found.set(line, row);
-      state = csvQuoteAfter(text, separator, state.quoted || piece ? state : CSV_LINE_START);
+      state = csvQuoteAfter(text, separator, state.quoted || piece ? state : CSV_LINE_START, splits.has(line + 1));
     }
     return false;
   }, signal);
