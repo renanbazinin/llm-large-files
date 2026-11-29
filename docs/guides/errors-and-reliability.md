@@ -146,7 +146,8 @@ again by one rule (`withRetry`), each request on its own count:
   to send again (Claude's `x-should-retry: false` header), whatever its status; any other status
   (400, 401, 403, 404, 413…), among them a reply of HTTP 200 that is not JSON and a streamed event
   too long to read (kind `invalid`, status 200); a chat request whose error has no status; a
-  request once text of it was shown to the user; anything after your `signal` aborted.
+  request once text of it was shown to the user, but once a question since 0.99.17 (see
+  [a stream cut off](#a-stream-cut-off)); anything after your `signal` aborted.
 - **Part reads** of a whole-file read also try once more, at once, an error that has no status,
   their own time limit among them. A part that still fails is reported to the model as a part that
   could not be read, and the question goes on.
@@ -525,12 +526,25 @@ What happens next depends on what your user saw:
 - **Nothing of that reply was passed to `onText`**: a turn of tool calls, an explorer's request, a
   request without `onText`, a reply that failed before its first word. It is sent again, by the
   retry rule.
-- **Text of it was shown**: it is not sent again, since a second reply would repeat or contradict
-  what is on the screen. The error is thrown, and `partialResultOf(error).text` is the text that
-  was shown.
+- **Text of it was shown** (new in 0.99.17): it is sent again once a question, with the same body,
+  when the retry rule would send it again (status 0, 408, 409, 429, 5xx; never after an abort,
+  and not with `retries: 0`). First an `answer_retried` notice says `discardText: true` and
+  `keepChars`, the length of the text before that request: the page keeps that much and takes the
+  rest back. Then a `retry` event with `reason: "stream_cut"`, and the new reply's text. `text`,
+  the chips and `AskResult.remarks` of earlier requests stay; those of the cut attempt go. The
+  retry covers every request whose text is shown: a turn of tools (most answers come from one), a
+  second try, the request for the answer, and the one request of a question without tools.
+- **It is not sent again** when it was cut a second time, when the question already sent a cut
+  request again, when it has used both of its second tries (the retry is one of them, with the
+  [empty or broken turns](#empty-or-broken-turns)), or when the retry would pass `limits.requests`
+  or the ceiling of input tokens. The cut attempt counts as a request then, by its estimate, and a
+  turn of tools keeps one request, and the room, for the answer. The error is thrown, and
+  `partialResultOf(error).text` is the text that was shown.
 
-So in your UI, keep the text that arrived, mark it as cut off, and offer to ask again. This holds
-for every error after the first word of an answer, not only for a cut stream.
+So in your UI, handle `discardText` (see [taking text back](#taking-text-back-discardtext)); when
+the question still fails, keep the text that arrived, mark it as cut off, and offer to ask again.
+This holds for every error after the first word of an answer, not only for a cut stream. Until
+0.99.16 a cut after the first word was never sent again.
 
 ## Failures inside tools
 
@@ -633,24 +647,11 @@ employee's medical leave was", with `answered: true`. Now:
 
 **Text already streamed cannot be taken back.** With `onText`, `streamText` or `askStream`, the
 filtered reply's text may have reached the page before the filter's word came. Under `"drop"`, the
-`answer_filtered` notice then has `discardText: true`: the page takes away the text it showed for
-the question, and shows your message instead. Text of a reply that was not streamed is never sent
-when it is to be dropped. Earlier remarks of the question (before a tool call) are dropped with it,
-and `discardText` covers them too.
-
-```ts
-import type { AskEvent } from "llm-large-files";
-
-/** The answer as the page shows it, from the events of the question as they come. */
-export function answerView(render: (text: string) => void): (event: AskEvent) => void {
-  let shown = "";
-  return (event) => {
-    if (event.type === "text") render((shown += event.delta));
-    // A filter stopped the answer, and the server dropped it: take back what was shown.
-    if (event.type === "notice" && event.code === "answer_filtered" && event.discardText) render((shown = ""));
-  };
-}
-```
+`answer_filtered` notice then has `discardText: true` (with no `keepChars`): the page takes away the
+text it showed for the question, and shows your message instead. Text of a reply that was not
+streamed is never sent when it is to be dropped. Earlier remarks of the question (before a tool
+call) are dropped with it, and `discardText` covers them too. The page code is in
+[taking text back](#taking-text-back-discardtext); it handles the two take-backs of 0.99.17 too.
 
 **`answerInfoOf(result)`** gives the reason in one value, as `errorInfoOf` does for errors:
 `complete`, and `reason` one of `"filtered"`, `"cut"`, `"blocked"`, `"language"`, `"no_answer"` or
@@ -695,6 +696,57 @@ export function shownAnswer(result: Pick<AskResult, "answered" | "text" | "finis
 
 The Gemini reasons behind each `finish`, and which of them a Vertex AI project can see (Model Armor
 is Vertex only), are in [Vertex AI and Gemini](./vertex-and-gemini.md).
+
+## Taking text back: `discardText`
+
+Text streams to the page as the model writes it, so the library cannot always know in time that it
+is not part of the answer. A `notice` with `discardText: true` then tells the page to take text
+back. Three notices can say it:
+
+| Notice | When | What the page keeps |
+|---|---|---|
+| `answer_filtered` | A filter stopped the answer and `filteredAnswer` is `"drop"` (since 0.10.0). | Nothing: no `keepChars`. |
+| `remark` | Under `remarks: "hide"`: a request that went on to call tools wrote text first, a remark such as "יש 51 שגיאות… אבדוק שוב." (since 0.99.17). | The first `keepChars` characters. |
+| `answer_retried` | A request was cut off while its text came, and is sent again once (since 0.99.17, [a stream cut off](#a-stream-cut-off)). | The first `keepChars` characters. |
+
+`keepChars` is the length of the text the page was sent before the request taken back. With it,
+the chips of that request (`citation` events with the notice's `requestId`) go too; the chips of
+earlier requests stay, and every chip that stays is at or before the kept text's end. A page that
+ignores `keepChars` and clears everything is still safe: it shows less, never wrong text. After the
+notice, `run.finish`'s `result.text` and `anchors` are what the page shows. Test `discardText`, not
+the code: a code that a later version adds may take text back too.
+
+```ts
+import type { AskEvent } from "llm-large-files";
+
+/** The answer and its chips as the page shows them, from the events of the question as they come. */
+export function answerView(render: (text: string, chips: number[]) => void): (event: AskEvent) => void {
+  let shown = "";
+  let chips: Array<{ at: number; requestId: string }> = [];
+  return (event) => {
+    if (event.type === "text") shown += event.delta;
+    else if (event.type === "citation") chips.push({ at: event.anchor.at, requestId: event.requestId });
+    else if (event.type === "notice" && event.discardText) {
+      // Keep the text before the request taken back, or none of it when the notice says no length.
+      shown = shown.slice(0, event.keepChars ?? 0);
+      chips = event.keepChars === undefined ? [] : chips.filter((chip) => chip.requestId !== event.requestId);
+    } else return;
+    render(shown, chips.map((chip) => chip.at));
+  };
+}
+```
+
+**Remarks.** A model often writes a line before it calls a tool ("I will check the error lines
+again."), and then the answer in a later request. Every request of the chat streams, so both reach
+the page, and before 0.99.17 both were stored as one turn. Now the end of each request decides:
+text of a request whose reply asked for tool calls, ended in a tool call that could not be read, or
+was a draft answer asked for again, is a remark. A `remark` notice (`display: "none"`) names its
+request, and `result.remarks` lists each one (`{ requestId, text }`, the text as it was shown).
+With `remarks` unset or `"show"`, `text` and `modelText` keep the remark, as before. With
+`remarks: "hide"` (the chatbot guide sets it), the notice says `discardText` and `keepChars`, and
+`text` and `modelText` hold the answer alone, without the line break before it, so the remark does
+not go back into the history as if it were the answer. Setting `remarks` (either value) also puts
+the request's `purpose` on each `text` event. What is sent to the model does not change.
 
 ## Keeping what a failed question found
 

@@ -92,6 +92,8 @@ export class SourceTracker {
   readonly sources = new Map<string, CitedSource>();
   private converted = 0;
   private ambiguous = 0;
+  /** What each request added to `converted` and `ambiguous`: taken off when its text is taken back (0.99.17). */
+  private readonly countedBy = new Map<string, { converted: number; ambiguous: number }>();
   /** The raw text of the question so far (`AskResult.modelText`). */
   private raw = "";
   private reader?: LocatorTextReader;
@@ -341,7 +343,10 @@ export class SourceTracker {
   addAnchors(chips: ReadonlyArray<{ entry: HiderEntry; at: number; label: number }>, requestId: string): void {
     for (const { entry, at, label } of chips) {
       if (entry.kind === "removed") this.removedSpans.push(entry.span);
-      else this.converted++;
+      else {
+        this.converted++;
+        this.countOf(requestId).converted++;
+      }
       this.waiting.push({ entry, requestId, at, label });
     }
   }
@@ -428,7 +433,10 @@ export class SourceTracker {
       };
       this.sources.set(key, source);
     }
-    if (status === "ambiguous") this.ambiguous++;
+    if (status === "ambiguous") {
+      this.ambiguous++;
+      this.countOf(requestId).ambiguous++;
+    }
     const anchor: CitationAnchor = { at, requestId, sources: keys, status, label, kind: entry.kind === "converted" ? "converted" : "removed" };
     this.anchors.push(anchor);
     if (!silent) this.options.onCitation?.(anchor, keys.map((key) => this.sources.get(key)!));
@@ -549,6 +557,39 @@ export class SourceTracker {
       return { id: meta.id, name: meta.name, format: meta.format, lines: meta.lines, wrappedLines: meta.wrappedLines, ...(lines ? { lineAt: (line: number) => lines[line - 1] } : {}) };
     });
     return { ...lineTalkOf(shown, files), kept: { count: this.converted }, held, ambiguous: { count: this.ambiguous } };
+  }
+
+  private countOf(requestId: string): { converted: number; ambiguous: number } {
+    let counted = this.countedBy.get(requestId);
+    if (!counted) this.countedBy.set(requestId, (counted = { converted: 0, ambiguous: 0 }));
+    return counted;
+  }
+
+  /**
+   * The text of one request was taken back (a remark under `remarks: "hide"`, or a cut stream sent
+   * again: `discardText` with `keepChars`, 0.99.17): its anchors, told or still waiting, are
+   * dropped, with the sources no other anchor opens, and the raw text goes back to `rawLength`, the
+   * length it had when the request began. Every anchor of the request sits at or past `keepChars`;
+   * those of earlier requests stay.
+   */
+  dropRequest(requestId: string, rawLength: number): void {
+    const counted = this.countedBy.get(requestId);
+    if (counted) {
+      this.converted -= counted.converted;
+      this.ambiguous -= counted.ambiguous;
+      this.countedBy.delete(requestId);
+    }
+    const kept = this.anchors.filter((anchor) => anchor.requestId !== requestId);
+    this.anchors.splice(0, this.anchors.length, ...kept);
+    const waiting = this.waiting.filter((one) => one.requestId !== requestId);
+    this.waiting.splice(0, this.waiting.length, ...waiting);
+    const spans = this.removedSpans.filter(([start]) => start < rawLength);
+    this.removedSpans.splice(0, this.removedSpans.length, ...spans);
+    const opened = new Set(kept.flatMap((anchor) => anchor.sources));
+    for (const key of [...this.sources.keys()]) if (!opened.has(key)) this.sources.delete(key);
+    this.raw = this.raw.slice(0, rawLength);
+    // Read again: the raw text may grow back to the same length with other words.
+    this.attributedCache = undefined;
   }
 
   /** Every anchor and source dropped: the text they were in was taken back (`discardText`). */
