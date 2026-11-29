@@ -294,7 +294,9 @@ where it became a card from the fourth. The cards of the searched files, the too
 tool declarations are counted too: when the cards do not fit, they are shortened in steps (first
 lines 25, 10, then 5; outline 40, 10, then none), and when even the shortest do not, the question
 fails before any request: "60 files' cards need about N tokens even at their shortest, and the
-request has room for M: ask about fewer files at once." `result.plan` says what happened:
+request has room for M: ask about fewer files at once." [`errorInfoOf`](../reference/errors-and-retries.md#errorinfooferror)
+tells it as the provider's refusal is told: category "model", code "context_overflow", status 413,
+with words that say to ask about fewer files. `result.plan` says what happened:
 
 ```ts
 // result: what askWithFiles or askGemini returned.

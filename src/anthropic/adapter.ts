@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { connectionFailure } from "../connection-failure.js";
 import { base64, idleWatch, noteCutReply, notJsonMessage, partTimer, readJson, replyEnd, resolveHeaderSource, resolveSecret, streamedReply, unreachableReason, until, waitText, type HeaderSource, type IdleWatch, type PartTimer, type SecretSource } from "../http.js";
-import { checkToolTurnVersion, laterResult, ModelRequestError, type ChatMessage, type ModelAdapter, type ModelMessage, type ModelReply, type ModelRequest, type ModelToolRound, type SendHooks, type ToolCall, type ToolTurn } from "../model.js";
+import { ANSWERED_INPUT_TOKENS, checkToolTurnVersion, laterResult, ModelRequestError, type ChatMessage, type ModelAdapter, type ModelMessage, type ModelReply, type ModelRequest, type ModelToolRound, type SendHooks, type ToolCall, type ToolTurn } from "../model.js";
 import { documentsOption, messageFiles } from "../native.js";
 import { completeWithinLimit, type LimitedReply, type OutputLimits } from "../output-limit.js";
 import { noteNoRetry, retryAfterMs } from "../retry.js";
@@ -485,6 +485,8 @@ export function anthropic(options: AnthropicOptions): ModelAdapter {
       ...(typeof named?.id === "string" && named.id ? { responseId: named.id } : {}),
       ...(typeof named?.model === "string" && named.model ? { responseModel: named.model } : {}),
       ...(usage ? { usage: usageOf(usage), providerUsage: usage } : {}),
+      // A reply that fell back: every attempt is billed (`usage`), the request is the size of one.
+      ...(usage && Array.isArray(usage.iterations) && usage.iterations.length > 1 ? { [ANSWERED_INPUT_TOKENS]: usageOf({ ...usage, iterations: usage.iterations.slice(-1) }).inputTokens } : {}),
     };
   };
 

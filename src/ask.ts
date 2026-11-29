@@ -15,6 +15,7 @@ import { checkConcurrency, inTurn, Limiter, modelSlotOf } from "./limiter.js";
 import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
 import { sheetNamesOf } from "./locators.js";
 import {
+  ANSWERED_INPUT_TOKENS,
   checkToolTurnVersion,
   DocumentsNotFoundError,
   errorKindOf,
@@ -1037,10 +1038,11 @@ class RequestMeter {
    * Takes note of what the provider counted for a request that was estimated at `estimated` tokens.
    * A report raises the estimate up to twice; it never lowers it below what a refusal showed.
    */
-  observe(estimated: number, counted: number | undefined): void {
+  observe(estimated: number, counted: number | undefined, answered?: number): void {
     if (!(estimated > 0 && typeof counted === "number" && counted > 0)) return;
     this.factor = Math.max(this.floor, Math.min(2, Math.max(1, counted / estimated)));
-    this.reported = { estimated, counted };
+    // The request's size: `answered`, the attempt that answered, when `counted` bills several.
+    this.reported = { estimated, counted: typeof answered === "number" && answered > 0 ? Math.min(answered, counted) : counted };
   }
 
   /**
@@ -1421,11 +1423,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
   // The history policy (E1, since 0.99.17), after the stored rounds are re-rendered and before they
   // are planned for: the rounds of older questions as their stand-ins, with the pointer rule.
+  // The messages before it, for documents found missing at planning: swapped there, then bound again.
+  const unbound = historyBound ? [...messages] : undefined;
   if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
   const meter = new RequestMeter(pageTokens);
   const asText = textSize(messages, options.system);
   // E2 (since 0.99.17): the turns of text before the question asked, which every request sends again.
-  const historyText = textSize(messages.slice(0, -1), undefined).tokens - textSize([], undefined).tokens;
+  const historyTextOf = () => textSize(messages.slice(0, -1), undefined).tokens - textSize([], undefined).tokens;
+  let historyText = historyTextOf();
   /** The whole-file read results the history policy keeps whole, as the messages are now (E1). */
   const kept = (): ReadonlySet<ToolResult> => (historyBound ? newestWholeReads(messages, historyBound.wholeReads) : new Set());
   // u9 (E3, since 0.99.17): stored rounds are planned at their stand-ins' size, the whole reads the
@@ -1463,9 +1468,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /** The documents left out of the question ("drop"), by this try and by the first. */
   const missing = [...carried?.missing ?? [], ...planned.dropped];
   // R (0.99.17, E11, u11): documents found missing at planning, swapped as the unlisted ones were.
+  // With the history policy, swapped in the messages before it, which is then applied again: a
+  // removed stand-in never holds one of `wholeReads`' places (E1, E11), as for an unlisted document.
   if (removesUnplanned && missing.length > 0) {
     const gone = new Set(missing);
+    if (unbound) messages.splice(0, messages.length, ...unbound);
     swapUnplanned((id) => gone.has(id));
+    if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
+    historyText = historyTextOf();
   }
   // Tools are needed for a file that is too large to send whole, for a PDF whose pages can be
   // looked at (that one may have its whole text in the prompt and still hide a chart from the
@@ -1949,7 +1959,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // The count of the model that answered, in the library's tokens by that model's own scale: how
     // much more than its scale says the text costs it, which the other model will see too. By the
     // larger scale of the two, a count of the model with the smaller one was taken for no more.
-    meter.observe(estimated, typeof reply.usage?.inputTokens === "number" ? reply.usage.inputTokens / scaleOf(adapter) : undefined);
+    // The request's own size, for `meter.used`: the attempt that answered, when the count is of several (G8).
+    const answeredInput = (reply as { [ANSWERED_INPUT_TOKENS]?: unknown })[ANSWERED_INPUT_TOKENS];
+    meter.observe(estimated, typeof reply.usage?.inputTokens === "number" ? reply.usage.inputTokens / scaleOf(adapter) : undefined, typeof answeredInput === "number" ? answeredInput / scaleOf(adapter) : undefined);
     if (reply.blockReason) blockReason = reply.blockReason;
     finishReason = reply.finishReason ?? finishReason;
     lastUsage = reply.providerUsage ?? lastUsage;
@@ -2161,6 +2173,20 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (changed) unpoint();
     return changed;
   };
+  /**
+   * u9: `shortenInOrder` toward a target (60% of the limit) that may be out of reach, when what it
+   * may not shorten (the documents sent whole, the system text, the turns of text, the last round)
+   * is already above it. Then nothing is shortened (the messages are put back as they were) and
+   * undefined is returned: reaching for it would shorten every result it may, on a request that
+   * needed one or two. Otherwise whether anything was shortened.
+   */
+  const shortenToward = (target: () => boolean, lastFits?: () => boolean, keepLast = false): boolean | undefined => {
+    const before = [...messages];
+    const changed = shortenInOrder(target, lastFits, keepLast);
+    if (target()) return changed;
+    messages.splice(0, messages.length, ...before);
+    return undefined;
+  };
   /** The earlier results the pointers of the round at `index` point to: a kept round still uses them. */
   const pointedFrom = (index: number | undefined): Set<ToolResult> => {
     const used = new Set<ToolResult>();
@@ -2213,11 +2239,19 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (!canShrink) return false;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
     // u9: down to 60% of the limit in one step, the kept whole reads only to fit; and something at
-    // least, as `shortenUntil` does: the provider refused what the estimate let through.
+    // least, as `shortenUntil` does: the provider refused what the estimate let through. A last
+    // round of this question (what the refused request carried, which the model has not seen) is
+    // left, as `shortenUntil` leaves it while anything else can be shortened. When 60% is out of
+    // reach, only until it fits; that round last of all.
     if (units.u9) {
       const before = meter.current(messages).tokens;
       const smaller = () => meter.current(messages).tokens < before;
-      return shortenInOrder(() => smaller() && meter.current(messages).tokens <= BATCH_TO * tokenLimit, () => smaller() && fits());
+      const enough = () => smaller() && fits();
+      const unseen = messages.findLastIndex(isRound) >= asked;
+      const toward = shortenToward(() => smaller() && meter.current(messages).tokens <= BATCH_TO * tokenLimit, enough, unseen);
+      if (toward !== undefined) return toward;
+      const kept = shortenInOrder(enough, enough, unseen);
+      return enough() || !unseen ? kept : shortenInOrder(enough, enough) || kept;
     }
     return shortenUntil(fits);
   };
@@ -2247,23 +2281,27 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (firstSent) return batch(false);
     firstSent = true;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
-    // u9: down to 60% of the limit, the kept whole reads only to fit; then the batch (E5).
+    // u9: down to 60% of the limit, the kept whole reads only to fit (only to fit when 60% is out
+    // of reach); then the batch (E5).
     const shortened = units.u9
-      ? (!fits() && shortenInOrder(() => meter.current(messages).tokens <= BATCH_TO * tokenLimit, fits)) || batch(true)
+      ? (!fits() && (shortenToward(() => meter.current(messages).tokens <= BATCH_TO * tokenLimit, fits) ?? shortenInOrder(fits, fits))) || batch(true)
       : !fits() && shortenUntil(fits);
     if (shortened && !carried?.steps.includes(RESULTS_SHORTENED)) step(RESULTS_SHORTENED, "results_shortened");
   };
   /**
    * u9 (E5, since 0.99.17): before a request, one past 80% of the token limit, by what the provider
-   * counted last (`meter.used`), is shortened to 60% in one step: the oldest results first, never
-   * the whole reads the history policy keeps, nor the last round. Before the first request every
-   * round is of an earlier question, which a model whose conversation may only grow takes
-   * shortened too; after it, only a model that may have it shortened. True when anything was.
+   * counted last (`meter.used`), is shortened to 60% in one step, when 60% can be reached: the
+   * oldest results first, never the whole reads the history policy keeps, nor the last round.
+   * Before the first request every round is of an earlier question, which a model whose
+   * conversation may only grow takes shortened too; after it, only a model that may have it
+   * shortened. True when anything was.
    */
   const batch = (first: boolean): boolean => {
     if (!units.u9 || (!first && !canShrink)) return false;
     if (meter.used(messages) <= BATCH_FROM * tokenLimit) return false;
-    const shortened = shortenInOrder(() => meter.used(messages) <= BATCH_TO * tokenLimit, undefined, !first);
+    // Only when 60% can be reached: otherwise every result it may shorten would be, for a request
+    // that the next ones pass 80% with again (what it may not shorten is above 60%).
+    const shortened = shortenToward(() => meter.used(messages) <= BATCH_TO * tokenLimit, undefined, !first) ?? false;
     if (shortened && !first) step(RESULTS_SHORTENED, "results_shortened");
     return shortened;
   };
@@ -2302,11 +2340,16 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     preflight();
     for (let again = false; ; again = true) {
       const body = build();
-      // The history part of this request, counted once it is answered (E2).
-      const part = meter.scaled(historyTokens()) * scaleOf(adapter);
+      // The history part of this request, counted once it is answered (E2), on the scale the
+      // spending is counted on: the provider's count, by the history's share of the estimate, when
+      // it gave one (a provider that counts below the estimate must not take away more history than
+      // the request spent on it); else the estimate, as the usage counts a reply without a count.
+      const history = historyTokens();
+      const whole = meter.estimate(body.messages).tokens;
       try {
         const reply = await request(adapter, body, shown, kind);
-        historySpent += part;
+        const counted = reply.usage?.inputTokens;
+        historySpent += typeof counted === "number" && Number.isFinite(counted) && whole > 0 ? counted * Math.min(1, history / whole) : history * scaleOf(adapter);
         return reply;
       } catch (error) {
         // By the kind its events report: also for an error of your own adapter with a status and no kind.
@@ -2683,8 +2726,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const run = reply.calls.slice(0, maxCalls);
       // u8 (E7): a read may take an eighth of the room left, in its document's characters, up to
       // MOST_READ_CHARACTERS, when that is more than the tool set's cap. At most eight calls a
-      // turn by default, so the caps of a turn stay within the room, as before.
-      const readRoom = readsGrow ? Math.max(0, room(pending, [])) : 0;
+      // turn by default, so the caps of a turn stay within the room, as before. With u9, within the
+      // room up to the batch's line (80% of the limit) for a model that may have results shortened:
+      // eight reads at their caps then do not get the next request shortened.
+      const batchRoom = units.u9 && canShrink ? Math.floor(BATCH_FROM * tokenLimit - meter.used([...messages, pending])) : Number.POSITIVE_INFINITY;
+      const readRoom = readsGrow ? Math.max(0, Math.min(room(pending, []), batchRoom)) : 0;
       const most = (call: ToolCall): number => {
         const own = tools.resultCharacters(call.name);
         if (!readsGrow || call.name !== TOOL_NAMES.read) return own;
@@ -3012,12 +3058,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
 
       const turnsLeft = outOfRoom ? 0 : maxTurns - round - 1;
       // u10 (E5, since 0.99.17): past half of the token limit, by what the provider counted last, a
-      // result says the room left once it and the results before it in the turn are in.
-      let usedInTurn = units.u10 ? meter.used([...messages, pending]) : 0;
-      const withRoomLeft = (result: ToolResult): ToolResult => {
+      // result says the room left once it and the results before it in the turn are in: measured as
+      // the next request will be (`meter.used`), the pages a result shows included.
+      const withRoomLeft = (call: ToolCall, result: ToolResult, files: ToolAnswer["files"] = []): ToolResult => {
         if (!units.u10) return result;
-        usedInTurn += resultTokens(result);
-        const left = roomLeft(tokenLimit, usedInTurn);
+        const used = meter.used([...messages, { ...pending, answers: [...answers, { call, result, files }] }]);
+        const left = roomLeft(tokenLimit, used);
         return left === undefined ? result : { ...result, room_left: left };
       };
       const answers: ToolAnswer[] = [];
@@ -3155,7 +3201,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           if (judged === "redacted" && output.result.redacted !== true) output = { ...output, result: { ...output.result, redacted: true } };
           if (pointer && !copied) {
             const line = step(`${label} — already shown above`);
-            const sent = withRoomLeft({ ...output.result, tool_turns_left: turnsLeft });
+            const sent = withRoomLeft(call, { ...output.result, tool_turns_left: turnsLeft });
             answers.push({ call, result: sent, files: [] });
             endTool(index, "already_shown", sent, line);
             continue;
@@ -3206,7 +3252,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           // A workbook's read, search or overview, shown without "N|" (u2): an L-number the model writes is then read by decision 61.
           if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shown = { ...shown, presentation: "rows" };
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
-          const sent = withRoomLeft({ ...output.result, tool_turns_left: turnsLeft });
+          const sent = withRoomLeft(call, { ...output.result, tool_turns_left: turnsLeft }, output.files);
           answers.push({ call, result: sent, files: output.files });
           const outcome: ToolOutcome = judged ?? (call.problem ? "error" : refusal ? "refused" : typeof output.result.error === "string" ? "error" : "ok");
           endTool(index, outcome, sent, line, shown, told);
@@ -3221,7 +3267,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }
       for (const [offset, call] of reply.calls.slice(maxCalls).entries()) {
         callsAnswered++;
-        const sent = withRoomLeft({ error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft });
+        const sent = withRoomLeft(call, { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft });
         answers.push({ call, result: sent, files: [] });
         if (events.active) {
           startTool(maxCalls + offset, call, labelOf(call));
