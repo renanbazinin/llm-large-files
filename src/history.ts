@@ -4,7 +4,7 @@
 // answers (E13-E15) and the attachments line (E17) are here too. Pure: the messages given are not changed.
 import { checkToolTurnVersion, type ChatMessage, type ChatTurn, type ModelMessage, type ModelTextMessage, type ModelToolRound, type ToolAnswer, type ToolCall, type ToolTurn } from "./model.js";
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "./tools.js";
-import { attributedCitations, CitationHider, type HiderEntry, type HiderPlace } from "./citations.js";
+import { CitationHider, type HiderEntry, type HiderPlace } from "./citations.js";
 import { locatorInWords } from "./describe-locator.js";
 import { sheetIndexOf } from "./locators.js";
 import type { CitationAnchor, CitedSource, SourceLocator } from "./sources.js";
@@ -379,69 +379,6 @@ function rowsForm(name: string, locators: readonly SourceLocator[]): string | un
   return rowsParts(name, locators)?.map((part) => `(${part})`).join(" ");
 }
 
-/** Where a number of a citation of two files is written in it, and the documents it goes with. */
-type GroupNumber = { ids: string[]; end: number; run: number };
-
-/**
- * The documents each number of a citation that names two files goes with ("(memo.txt L3; salary.txt
- * L1)": L3 memo.txt's, L1 salary.txt's): the files named after the number before it (or the start)
- * and before it, or, with none there, the file of the number before it ("budget.xlsx L8, L12"). A
- * name written after the number that the hider's name rule gives it ("line 8 of budget.xlsx", "L8
- * budget.xlsx", "שורה 8 בקובץ budget.xlsx"), with no comma, semicolon or sentence end between
- * them, is its file, its run from the number to that name.
- * `run`: where the name that starts its run is written, in the citation's text. Undefined for a
- * number not found in the text, and for every number when the first has no name before it and none
- * after it that the name rule gives it: it is then looked up by every file the citation names.
- */
-function groupNumbers(entry: HiderEntry, ids: readonly string[], names: ReadonlyMap<string, string>): Array<GroupNumber | undefined> {
-  const text = entry.text;
-  // Each name (or document ID) written in it, with the documents it names; one inside a longer one is not read.
-  const written: Array<{ start: number; end: number; ids: string[] }> = [];
-  const words = new Map<string, string[]>();
-  for (const id of ids) for (const word of new Set([names.get(id) ?? id, id])) if (word) words.set(word, [...words.get(word) ?? [], id]);
-  for (const [word, of] of words) for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) written.push({ start: at, end: at + word.length, ids: of });
-  const named = written.filter((one) => !written.some((other) => other !== one && other.start <= one.start && other.end >= one.end && other.end - other.start > one.end - one.start));
-  const tokens = attributedCitations(text, Object.fromEntries(ids.map((id) => [id, names.get(id) ?? id]))).sort((one, other) => one.start - other.start);
-  const owned: Array<GroupNumber | undefined> = [];
-  let previous: GroupNumber | undefined;
-  let after = 0;
-  const same = (one: readonly string[], other: readonly string[]) => one.length === other.length && one.every((id) => other.includes(id));
-  for (const token of tokens) {
-    const before = named.filter((one) => one.start >= after && one.end <= token.start);
-    const beforeIds = [...new Set(before.flatMap((one) => one.ids))];
-    // The documents the hider's name rule gives it: a name after it introduced as its own ("line 8
-    // of x", "שורה 8 בקובץ x"), or nearer than the one before ("L8 x"), is its name (R3-1-1).
-    const given = (token.ids ?? []).filter((one) => ids.includes(one));
-    // Only one nothing parts from it: past a comma, semicolon or sentence end the name is the next
-    // part's ("(budget.xlsx L8, L9; memo.txt L3)": L9 is budget.xlsx's, as its stored source says).
-    const candidate = given.length > 0 && !(before.length > 0 && same(beforeIds, given)) && !(before.length === 0 && previous !== undefined && same(previous.ids, given))
-      ? named.find((one) => one.start >= token.end && one.ids.some((of) => given.includes(of)))
-      : undefined;
-    const nameAfter = candidate !== undefined && !/[,;:.!?\n]/.test(text.slice(token.end, candidate.start)) ? candidate : undefined;
-    if (nameAfter !== undefined) {
-      // Its run is from the number to the name after it: "L8 budget.xlsx" in "(memo.txt L3; L8 budget.xlsx)".
-      previous = { ids: [...new Set(given)], end: nameAfter.end, run: token.start };
-      owned.push(previous);
-      after = nameAfter.end;
-      continue;
-    }
-    if (before.length === 0 && previous === undefined) return entry.numbers.map(() => undefined);
-    previous = before.length > 0
-      ? { ids: beforeIds, end: token.end, run: Math.min(...before.map((one) => one.start)) }
-      : { ...previous!, end: Math.max(previous!.end, token.end) };
-    owned.push(previous);
-    after = Math.max(after, token.end);
-  }
-  // The k-th number of these lines is the k-th citation of them written.
-  const used = new Set<number>();
-  return entry.numbers.map((number) => {
-    const index = tokens.findIndex((token, at) => !used.has(at) && token.from === number.from && token.to === number.to);
-    if (index < 0) return undefined;
-    used.add(index);
-    return owned[index];
-  });
-}
-
 /**
  * HISTORY-CITES' minimal edit of an answer (E13), or E14's for a record with no sources. Each
  * citation the hider reads in it again is kept as written, written in the current form, taken out
@@ -529,13 +466,11 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
     }
     // The page showed it as written: a word of a file, not a citation, when it was answered.
     if (shown !== undefined && shown.includes(entry.text)) continue;
-    // Each number by the stored sources of the live files the citation names (by its own file, in a
-    // citation of two), or, when it names none, by the one file that has a source of those lines.
-    // A number of a citation of two files is the file's written beside it (I2 of 0.99.17's review r2).
-    const owners = !namesRemoved && ids.length > 1 ? groupNumbers(entry, ids, names) : [];
-    const found = namesRemoved ? [] : entry.numbers.map((number, index) => (ids.length === 0
+    // Each number by the stored sources of every live file the citation names, or, when it names
+    // none, by the one file that has a source of those lines.
+    const found = namesRemoved ? [] : entry.numbers.map((number) => (ids.length === 0
       ? [sourceOf(undefined, number)].filter((source) => source !== undefined)
-      : (owners[index]?.ids ?? ids).filter((one) => live.has(one)).flatMap((one) => [sourceOf(one, number)].filter((source) => source !== undefined))));
+      : ids.filter((one) => live.has(one)).flatMap((one) => [sourceOf(one, number)].filter((source) => source !== undefined))));
     const files = new Set(found.flat().map((source) => source.documentId));
     if (found.length > 0 && found.every((list) => list.length > 0 && list.every((source) => typeof source.documentId === "string" && live.has(source.documentId) && resolved(source)))
       && (ids.length > 0 || files.size === 1)) {
@@ -545,9 +480,6 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
         ? rowsForm(file.name ?? names.get(file.documentId!) ?? "", found.flatMap((list) => list[0]!.locators ?? []))
         : undefined;
       if (form !== undefined && form !== entry.text) edits.push({ span: entry.span, text: form, separator: false });
-      // In a citation of two files, a workbook's part ("budget.xlsx L8") is written in the current form
-      // inside it, "(budget.xlsx, Budget, Row 6; memo.txt L3)"; the other files' parts as written.
-      else if (files.size > 1) edits.push(...groupRows(text, entry, owners, found, names));
       continue;
     }
     takeOut(entry);
@@ -565,30 +497,6 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
     out = out.slice(0, from) + edit.text + out.slice(to);
   }
   return out;
-}
-
-/**
- * The edits that write each workbook run of a citation of two files ("budget.xlsx L8" in "(budget.xlsx
- * L8; memo.txt L3)") in the current form: a run of one file, from its name to its last number, each
- * number of which is found, with one stored source of row locators.
- */
-function groupRows(text: string, entry: HiderEntry, owners: ReadonlyArray<GroupNumber | undefined>, found: ReadonlyArray<ReadonlyArray<Partial<CitedSource>>>, names: ReadonlyMap<string, string>): Array<{ span: [number, number]; text: string; separator: boolean }> {
-  const offset = text.slice(entry.span[0], entry.span[1]).indexOf(entry.text);
-  if (offset < 0 || owners.length !== entry.numbers.length || owners.some((owner) => owner === undefined)) return [];
-  const runs = new Map<number, number[]>();
-  owners.forEach((owner, index) => runs.set(owner!.run, [...runs.get(owner!.run) ?? [], index]));
-  const edits: Array<{ span: [number, number]; text: string; separator: boolean }> = [];
-  for (const [run, indexes] of runs) {
-    const owner = owners[indexes[0]!]!;
-    if (owner.ids.length !== 1 || indexes.some((index) => found[index]!.length !== 1 || found[index]![0]!.documentId !== owner.ids[0])) continue;
-    const name = found[indexes[0]!]![0]!.name ?? names.get(owner.ids[0]!) ?? "";
-    const parts = name ? rowsParts(name, indexes.flatMap((index) => found[index]![0]!.locators ?? [])) : undefined;
-    if (!parts) continue;
-    const end = Math.max(...indexes.map((index) => owners[index]!.end));
-    const start = entry.span[0] + offset;
-    edits.push({ span: [start + run, start + end], text: parts.join("; "), separator: false });
-  }
-  return edits;
 }
 
 // ---- The attachments line (E17) ----
