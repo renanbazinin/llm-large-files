@@ -1,8 +1,9 @@
-// The reference docs of 0.99.16 against what the code does with every unit on (the default): the
+// The reference docs of 0.99.16 against what the code does: the
 // review of 0.99.16 found pages that still described 0.99.15 (F37, F47, F61-F65). Each test reads
 // what the code gives, then checks that the page says it.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -213,7 +214,8 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
     try {
       const source = join(dir, "case.ts");
       writeFileSync(source, [
-        `import type { DocumentMeta, Evidence, ExtractedText } from ${JSON.stringify(join(root, "src/index.ts"))};`,
+        // With "/" on every system: a "\\" in an import is an escape.
+        `import type { DocumentMeta, Evidence, ExtractedText } from ${JSON.stringify(join(root, "src/index.ts").replaceAll("\\", "/"))};`,
         `declare const m: Record<keyof Omit<DocumentMeta, "hasTable" | "pageLabels">, 1>;`,
         `export const a: Record<keyof DocumentMeta, 1> = m;`,
         `declare const e: Record<keyof Omit<Evidence, "failedParts">, 1>;`,
@@ -223,7 +225,8 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
       ].join("\n"));
       let out = "";
       try {
-        execFileSync(join(root, "node_modules/.bin/tsc"), ["--noEmit", "--strict", "--target", "es2022", "--module", "nodenext", "--moduleResolution", "nodenext", "--skipLibCheck", "--allowImportingTsExtensions", source], { encoding: "utf8" });
+        // The compiler's own script, run by this Node: node_modules/.bin/tsc is a shell script, which Windows does not run.
+        execFileSync(process.execPath, [createRequire(import.meta.url).resolve("typescript/bin/tsc"), "--noEmit", "--strict", "--target", "es2022", "--module", "nodenext", "--moduleResolution", "nodenext", "--skipLibCheck", "--allowImportingTsExtensions", source], { encoding: "utf8" });
       } catch (error) {
         out = String((error as { stdout?: unknown }).stdout);
       }
