@@ -19,8 +19,9 @@ describe("R2-workbook-1: a markdown file with a '## Sheet 1:' heading is not a w
     const stored = { document: "guide.md", matches: [{ line: 4, text: "Fill in the budget on this sheet.", before: ["3| ## Sheet 1: Inputs"], after: ["5| Totals go below."] }] };
     expect(laterResult(stored, { name: "search_document", args: {} })).toBe(stored);
   });
-  it("laterResult leaves stored reads of notes.txt, report.docx and data.csv as they are", () => {
-    for (const document of ["notes.txt", "report.docx", "data.csv", "page.HTML"]) {
+  it("laterResult leaves stored reads of report.docx and data.csv as they are", () => {
+    // Not "notes.txt": ".txt" names no format at ingest, the MIME type decides (review R3-workbook-1).
+    for (const document of ["report.docx", "data.csv", "page.HTML"]) {
       const stored = { document, lines: "1-2", text: "1| ## Sheet 1: Inputs\n2| Row 1: | a |" };
       expect(laterResult(stored, { name: "read_document", args: {} })).toBe(stored);
     }
