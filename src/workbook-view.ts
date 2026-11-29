@@ -171,6 +171,12 @@ const NUMBERED_WORKBOOK_LINE = /^\s*\d{1,9}\| (?:Row \d+(?: \(hidden\))?: \||## 
 const ANY_NUMBERED_LINE = /^\s*\d{1,9}\| /m;
 /** The file name of a workbook. */
 const WORKBOOK_NAME = /\.(?:xlsx|xlsm|xltx|xltm)$/i;
+/**
+ * The file name of a file that is no workbook: its extension names another format, and at ingest the
+ * extension wins over the MIME type and the bytes. Kept in step with `EXTENSION_FORMATS` and ".txt"
+ * (src/extract.ts); copied, as that file reads the extractors.
+ */
+const OTHER_FORMAT_NAME = /\.(?:txt|log|out|err|md|markdown|json|jsonl|ndjson|csv|tsv|pdf|docx|docm|pptx|pptm|html|htm|xhtml)$/i;
 /** An outline entry as the overview of 0.99.15 wrote it: "L12 Sheet 2: Sales". */
 const OUTLINE_LINE = /^L\d+ /;
 
@@ -238,10 +244,12 @@ function aroundAgain(match: unknown): unknown {
  * Whether a stored result is of a workbook: its file name says so, or its text holds numbered lines
  * only a workbook's text has. Stored rounds carry no format, and this runs before the question's
  * documents are looked up. A workbook's name need not end in ".xlsx": its format may come from its
- * MIME type or its bytes ("sales", "Budget Q3"; review F12 of 0.99.16).
+ * MIME type or its bytes ("sales", "Budget Q3"; review F12 of 0.99.16). A name whose extension names
+ * another format ("guide.md") is no workbook's, whatever its text holds (review R2-workbook-1).
  */
 function isWorkbookResult(result: ToolResult): boolean {
   if (typeof result.document === "string" && WORKBOOK_NAME.test(result.document.trim())) return true;
+  if (typeof result.document === "string" && OTHER_FORMAT_NAME.test(result.document.trim())) return false;
   return strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text));
 }
 
