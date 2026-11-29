@@ -26,7 +26,7 @@ import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
 import { ALL_UNITS_ON, type Units } from "./units.js";
-import { presentedLines, showsRows } from "./workbook-view.js";
+import { presentedAround, presentedLines, showsRows } from "./workbook-view.js";
 import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
@@ -604,6 +604,9 @@ export function eventErrorTextOf(result: ToolResult): string | undefined {
   return eventErrors.get(result);
 }
 
+/** The end of the step label of a read by rows (`describe`): "rows 2-5" (its last row), "rows 2", "rows up to 5", "a sheet". */
+const ROW_READ_LABEL = /^Read .* (?:rows \d+(?:-(\d+))?|rows up to (\d+)|a sheet)$/s;
+
 /**
  * What a finished tool call found, as a suffix for its `describe()` label, for a steps list:
  * "Search app.log (exact) for “timeout”" + " — 12 matching lines". Since 0.99.13 an error that quotes
@@ -633,6 +636,13 @@ export function toolResultSummary(label: string, result: ToolResult): string {
     // A read that lost parts is incomplete too, since 0.99.13 (LOOP-5).
     const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
+  }
+  // A read by sheet and rows (u2, since 0.99.16): its label names rows, and its `lines` are stored
+  // lines, never its rows. It says only that it was cut short of the rows asked (review F50).
+  const rowRead = typeof result.lines === "string" && typeof result.total_lines === "number" ? ROW_READ_LABEL.exec(label) : null;
+  if (rowRead) {
+    const last = rowRead[1] ?? rowRead[2];
+    return result.text_cut === true || (last !== undefined && typeof result.next_start_row === "number" && result.next_start_row <= Number(last)) ? " — cut short" : "";
   }
   // A read reports its range only when it was cut short of what was asked.
   if (typeof result.lines === "string" && typeof result.total_lines === "number") return label.endsWith(result.lines) ? "" : ` — got ${result.lines}`;
@@ -1051,12 +1061,17 @@ export function createDocumentTools(options: {
           ...(separator !== undefined ? { csvSeparator: separator } : {}),
         });
       };
-      const result = await (regex ? inRegexTurn(grep) : grep());
-      const shownMatches = [...(result.first ? [result.first] : []), ...result.matches, ...(result.last ? [result.last] : [])];
+      const grepped = await (regex ? inRegexTurn(grep) : grep());
+      const shownMatches = [...(grepped.first ? [grepped.first] : []), ...grepped.matches, ...(grepped.last ? [grepped.last] : [])];
       const where = await locationsOf(document, shownMatches, signal);
       // U3: a workbook hit's row, and where a piece of a split line starts (HL2).
-      const located = [...shownMatches, ...(result.running ? [result.running.first] : [])];
+      const located = [...shownMatches, ...(grepped.running ? [grepped.running.first] : [])];
       const hitRows = units.u3 ? await workbookRowsOf(document, located.map((match) => match.line), new Map(located.map((match) => [match.line, match.text]))) : undefined;
+      // A workbook with u2 on: the lines around a match as the reads show them, without "N|" (review F11 of 0.99.16).
+      const around = async (match: LineMatch): Promise<LineMatch> => (match.before?.length || match.after?.length ? { ...match, ...(await presentedAround(document, match, hitRows?.get(match.line))) } : match);
+      const result = rows && grepped.matches.some((match) => match.before !== undefined)
+        ? { ...grepped, matches: await Promise.all(grepped.matches.map(around)), ...(grepped.last ? { last: await around(grepped.last) } : {}) }
+        : grepped;
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
         const label = units.u3 ? pageLabelOf(document.meta, page) : undefined;

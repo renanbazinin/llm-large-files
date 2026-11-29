@@ -63,13 +63,57 @@ export function isPiece(n: number, text: string, pieces: Pieces): boolean {
  * A piece of a line that is no row (a long `Columns:` line or note) is shown as stored.
  */
 export function presentWorkbookLines(lines: readonly string[], from: number, pieces: Pieces, rowBefore?: number): string[] {
+  return presentTracked(lines, from, pieces, rowBefore).shown;
+}
+
+/** `presentWorkbookLines`, and the row the last line belongs to (undefined when it is no row or piece of one). */
+function presentTracked(lines: readonly string[], from: number, pieces: Pieces, rowBefore?: number): { shown: string[]; row: number | undefined } {
   let row = rowBefore;
-  return lines.map((text, index) => {
+  const shown = lines.map((text, index) => {
     if (isPiece(from + index, text, pieces)) return row !== undefined ? continuedMark(row) + text : text;
     const own = ROW_LINE.exec(text);
     row = own ? Number(own[1]) : undefined;
     return text;
   });
+  return { shown, row };
+}
+
+/** A match of an exact or regex search, as `presentAround` reads it: its line, its text (cut by `clip`), and its row when U3 gave one. */
+export type AroundMatch = { line: number; text: string; row?: unknown };
+
+/**
+ * The lines an exact or regex search shows around a match of a workbook (`context_lines`), as the
+ * reads show them (u2; review F11 of 0.99.16): stored lines `before` (up to the match's line) and
+ * `after` (from the line after it), cut from their start, without "N|", a piece of a row with the
+ * row's mark. The match's own text may be cut at its start ("…"), and then says nothing of its row:
+ * its `row` field (U3) does, else the pieces ingest recorded.
+ */
+export function presentAround(match: AroundMatch, before: readonly string[], after: readonly string[], pieces: Pieces, rowBefore?: number): { before: string[]; after: string[] } {
+  const head = presentTracked(before, match.line - before.length, pieces, rowBefore);
+  const own = ROW_LINE.exec(match.text);
+  const given = typeof match.row === "number" && Number.isSafeInteger(match.row) ? match.row : undefined;
+  const rowOfMatch = own
+    ? Number(own[1])
+    : match.text.startsWith("…")
+      ? given ?? (pieces.wrapped && pieces.known?.has(match.line) ? head.row : undefined)
+      : isPiece(match.line, match.text, pieces) ? head.row : undefined;
+  return { before: head.shown, after: presentTracked(after, match.line + 1, pieces, rowOfMatch).shown };
+}
+
+/** A line around a match as the search wrote it ("12| text"), without its number when it is that line's. */
+const unnumbered = (text: string, line: number): string => (text.startsWith(`${line}| `) ? text.slice(`${line}| `.length) : text);
+
+/**
+ * The lines around a match of `document` (`match.before`, `match.after`, as the search wrote them,
+ * "12| text") as the model is shown them with u2 (`presentAround`), a piece at the start marked by
+ * the row read above it. `row`: the match's row, when U3 gave it.
+ */
+export async function presentedAround(document: DocumentSource, match: { line: number; text: string; before?: readonly string[]; after?: readonly string[] }, row?: number): Promise<{ before: string[]; after: string[] }> {
+  const before = (match.before ?? []).map((text, index, all) => unnumbered(text, match.line - all.length + index));
+  const after = (match.after ?? []).map((text, index) => unnumbered(text, match.line + 1 + index));
+  const pieces = piecesOf(document.meta);
+  const rowBefore = await rowBeforeOf(document, match.line - before.length, before[0] ?? match.text, pieces);
+  return presentAround({ line: match.line, text: match.text, ...(row !== undefined ? { row } : {}) }, before, after, pieces, rowBefore);
 }
 
 /** The most lines looked back for the row a piece at the start of a range belongs to. */
@@ -162,12 +206,42 @@ function strings(value: unknown, out: string[] = []): string[] {
 }
 
 /**
- * Whether a stored result is of a workbook: its file name says so, or, with no name, its text holds
- * numbered lines only a workbook's text has. Stored rounds carry no format, and this runs before the
- * question's documents are looked up.
+ * A stored match of an exact or regex search with the lines around it numbered ("12| text"), shown
+ * as rows (`presentAround`, pieces by the text rule); the same match when none is numbered;
+ * "unknown" when they are numbered in a way the search never wrote (not each its own line's number).
+ */
+function aroundAgain(match: unknown): unknown {
+  if (match === null || typeof match !== "object" || Array.isArray(match)) return match;
+  const { line, text, before, after, row } = match as Record<string, unknown>;
+  const around = [...(Array.isArray(before) ? before : []), ...(Array.isArray(after) ? after : [])];
+  if (!around.some((one) => typeof one === "string" && ANY_NUMBERED_LINE.test(one))) return match;
+  if (typeof line !== "number" || !Number.isSafeInteger(line) || typeof text !== "string") return "unknown";
+  const stored = (lines: unknown, first: number): string[] | undefined => {
+    if (lines === undefined) return [];
+    if (!Array.isArray(lines)) return undefined;
+    const out: string[] = [];
+    for (const [index, one] of lines.entries()) {
+      const numbered = typeof one === "string" ? NUMBERED_LINE.exec(one) : null;
+      if (!numbered || Number(numbered[1]) !== first + index) return undefined;
+      out.push(numbered[2]!);
+    }
+    return out;
+  };
+  const shownBefore = stored(before, line - (Array.isArray(before) ? before.length : 0));
+  const shownAfter = stored(after, line + 1);
+  if (!shownBefore || !shownAfter) return "unknown";
+  const shown = presentAround({ line, text, row }, shownBefore, shownAfter, { wrapped: true });
+  return { ...(match as Record<string, unknown>), ...(before !== undefined ? { before: shown.before } : {}), ...(after !== undefined ? { after: shown.after } : {}) };
+}
+
+/**
+ * Whether a stored result is of a workbook: its file name says so, or its text holds numbered lines
+ * only a workbook's text has. Stored rounds carry no format, and this runs before the question's
+ * documents are looked up. A workbook's name need not end in ".xlsx": its format may come from its
+ * MIME type or its bytes ("sales", "Budget Q3"; review F12 of 0.99.16).
  */
 function isWorkbookResult(result: ToolResult): boolean {
-  if (typeof result.document === "string") return WORKBOOK_NAME.test(result.document.trim());
+  if (typeof result.document === "string" && WORKBOOK_NAME.test(result.document.trim())) return true;
   return strings(result).some((text) => NUMBERED_WORKBOOK_LINE.test(text));
 }
 
@@ -200,6 +274,14 @@ export function rePresentStoredResult(result: ToolResult, call: Pick<ToolCall, "
   if (call.name === TOOL_NAMES.read) out.text = again(result.text);
   else if (call.name === TOOL_NAMES.search && Array.isArray(result.passages)) {
     out.passages = result.passages.map((passage) => (passage !== null && typeof passage === "object" && !Array.isArray(passage) ? { ...passage, text: again((passage as ToolResult).text) } : passage));
+  } else if (call.name === TOOL_NAMES.search && Array.isArray(result.matches)) {
+    // The lines around each match (`context_lines`), numbered as 0.99.15 wrote them (review F11).
+    out.matches = result.matches.map((match) => {
+      const shown = aroundAgain(match);
+      if (shown === "unknown") unknown = true;
+      else if (shown !== match) changed = true;
+      return shown === "unknown" ? match : shown;
+    });
   } else if (call.name === TOOL_NAMES.overview) {
     out.first_lines = again(result.first_lines);
     out.last_lines = again(result.last_lines);

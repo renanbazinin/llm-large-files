@@ -260,8 +260,17 @@ export class SourceTracker {
         if (typeof record.line === "number" && Number.isInteger(record.line) && typeof record.text === "string") {
           const line = record.line;
           if (!lines.has(line)) lines.set(line, { text: record.text, redacted });
-          if (Array.isArray(record.before)) record.before.forEach((text, index, all) => typeof text === "string" && !lines.has(line - all.length + index) && lines.set(line - all.length + index, { text, redacted }));
-          if (Array.isArray(record.after)) record.after.forEach((text, index) => typeof text === "string" && !lines.has(line + 1 + index) && lines.set(line + 1 + index, { text, redacted }));
+          // The lines around a match, as the stored lines: without the "N| " the search writes (its own
+          // line's number only), and, shown as rows (u2), without a piece's mark (review F15 of 0.99.16).
+          const around = (text: unknown, at: number) => {
+            if (typeof text !== "string" || lines.has(at)) return;
+            const numbered = LINE_PREFIX.exec(text);
+            if (numbered && Number(numbered[1]) === at) lines.set(at, { text: numbered[2]!, redacted });
+            else if (!numbers) lines.set(at, { text: withoutContinuedMark(text), redacted, placed: true });
+            else lines.set(at, { text, redacted });
+          };
+          if (Array.isArray(record.before)) record.before.forEach((text, index, all) => around(text, line - all.length + index));
+          if (Array.isArray(record.after)) record.after.forEach((text, index) => around(text, line + 1 + index));
         }
         for (const [key, one] of Object.entries(record)) if (key !== "outline" && key !== "cite" && !key.endsWith("note")) walk(one);
       }
