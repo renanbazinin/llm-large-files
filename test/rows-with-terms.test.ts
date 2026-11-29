@@ -225,3 +225,48 @@ describe("rows_with_terms and a table's header (R2-tools-hooks-1, R2-tools-hooks
     expect(linesWithTerms("order status", lines, 1, [["order_id", long.slice(0, 32), "status"]])).toEqual([]);
   });
 });
+
+// Review round 3 of 0.99.16: the round-2 rule took any names that were all short upper-case codes in
+// letter order ("ID", "QTY", "SKU"; "AUD", "EUR", "GBP", "USD"; a lone "SKU") for a headerless
+// sheet's letters, so the real header was a candidate row and was marked again (F30/D25).
+describe("rows_with_terms and a header of short upper-case codes (R3-tools-hooks-1)", () => {
+  it("unit: linesWithTerms leaves out the header line", () => {
+    expect(linesWithTerms("QTY of SKU P-1130", ["ID,QTY,SKU", "131,17,P-1000", "132,18,P-1001"], 1, [["ID", "QTY", "SKU"]])).not.toContain(1);
+    expect(linesWithTerms("EUR GBP 1.030", ["AUD,EUR,GBP,USD", "1.500,0.900,0.800,1.000"], 1, [["AUD", "EUR", "GBP", "USD"]])).not.toContain(1);
+    expect(linesWithTerms("QTY of SKU P-1130", ["SKU,QTY,ID", "P-1000,17,131"], 1, [["SKU", "QTY", "ID"]])).not.toContain(1);
+    expect(linesWithTerms("QTY of SKU P-1130", ["Row 1: | ID | QTY | SKU |", "Row 2: | 131 | 17 | P-1130 |"].map((line) => line.replace(/^Row \d+: /, "")), 1, [["ID", "QTY", "SKU"]])).toEqual([2]);
+    expect(linesWithTerms("SKU URL", ["SKU", "P-1000"], 1, [["SKU"]])).toEqual([]);
+    // A headerless sheet's letters still give no header: a row is marked whatever letters it holds.
+    expect(linesWithTerms("late refund", ["| 40007 | Cobalt Labs | late refund |"], 1, [["A", "B", "C"]])).toEqual([1]);
+    expect(linesWithTerms("late refund", ["| A | B | late refund |"], 1, [["A", "C"]])).toEqual([1]);
+  });
+
+  it("e2e: search_document over stock.csv does not mark line 1", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const rows = Array.from({ length: 400 }, (_, i) => `${i + 1},${(i * 7) % 50},P-${1000 + i}`);
+    const meta = await files.ingest({ name: "stock.csv", bytes: utf8(["ID,QTY,SKU", ...rows].join("\n")) });
+    expect(meta.tableProfile?.tables.map((t) => t.columns.map((c) => c.name))).toEqual([["ID", "QTY", "SKU"]]);
+    const r = (await files.tools([meta]).execute("search_document", { document_id: meta.id, query: "QTY of SKU P-1130", mode: "keywords", max_results: 10 })) as { passages: Passage[] };
+    const marked = r.passages.flatMap((p) => (p.rows_with_terms as number[] | undefined) ?? []);
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked).not.toContain(1);
+  });
+
+  it("e2e: a workbook sheet whose header is ID | QTY | SKU does not mark row 1", async () => {
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
+    const cell = (row: number, values: string[]) => `<row r="${row}">${values.map((value, at) => `<c r="${String.fromCharCode(65 + at)}${row}" t="inlineStr"><is><t>${value}</t></is></c>`).join("")}</row>`;
+    const rows = [["ID", "QTY", "SKU"], ...Array.from({ length: 300 }, (_, i) => [String(i + 1), String((i * 7) % 50), `P-${1000 + i}`])];
+    const sheet = `<worksheet ${S}><sheetData>${rows.map((v, i) => cell(i + 1, v)).join("")}</sheetData></worksheet>`;
+    const bytes = await zip({
+      "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="Stock" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": `<Relationships ${RELS}><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+      "xl/worksheets/sheet1.xml": sheet,
+    });
+    const meta = await files.ingest({ name: "stock.xlsx", bytes });
+    expect(meta.tableProfile?.tables.map((t) => t.columns.map((c) => c.name))).toEqual([["ID", "QTY", "SKU"]]);
+    const r = (await files.tools([meta]).execute("search_document", { document_id: meta.id, query: "QTY of SKU P-1130", mode: "keywords", max_results: 10 })) as { passages: Passage[] };
+    const marked = r.passages.flatMap((p) => (p.rows_with_terms as Array<{ row: number }> | undefined) ?? []).map((entry) => entry.row);
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked).not.toContain(1);
+  });
+});
