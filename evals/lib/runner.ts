@@ -3,7 +3,7 @@
 // it: the answer streamed, the chat's earlier questions with their tool rounds and answers.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { askWithFiles, type AskOptions, type AskResult, type ChatMessage, type CitationCheck } from "../../src/index.js";
+import { askWithFiles, assistantTurnOf, pruneToolTurns, type AskOptions, type AskResult, type AssistantTurnOptions, type ChatMessage, type CitationCheck } from "../../src/index.js";
 import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js";
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
@@ -94,6 +94,8 @@ export type CaseRun = {
   unitsOff?: UnitName[];
   /** The tool turns each question was given (`--close-after`, the forced-closing variant, D33): absent for the case's own limits. */
   closeAfter?: number;
+  /** The history was built the chatbot guide's way (0.99.17, E30; `guideHistory`): absent when it was the plain one. */
+  guideHistory?: true;
 };
 
 /** What a recording keeps of its run besides the requests: what the replay compares its facts with. */
@@ -139,7 +141,43 @@ export type RunCaseOptions = {
   onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
   /** At most this many tool turns per question, then the closing request: the forced-closing variant (D33, `--close-after`). */
   closeAfter?: number;
+  /**
+   * Builds the history the chatbot guide's way (0.99.17, E30) for every case, not only those that
+   * ask for it (`EvalCase.guideHistory`): to measure which cassettes a unit of 0.99.17 changes.
+   */
+  guideHistory?: boolean;
 };
+
+/** The history settings the chatbot guide passes (0.99.17, E1): the last 2 questions and the 2 newest whole reads whole. */
+export const GUIDE_HISTORY = { fullQuestions: 2, wholeReads: 2 } as const;
+
+/** What the guide way keeps of an earlier question: what it sends back for it. */
+type Asked = { question: string; attachments?: string[]; result: AskResult };
+
+/**
+ * The messages of the chatbot guide (0.99.17, E30): each earlier question with the files that were
+ * new with it (`attachments`, never on the first question), its stored rounds with the calls on
+ * files no longer there made stand-ins (`pruneToolTurns`), and its answer as `assistantTurnOf` sends
+ * it ("forget"), then the question. `live`: the IDs of the files still there.
+ */
+export function guideMessages(asked: readonly Asked[], question: { text: string; attachments?: string[] }, live: ReadonlySet<string>, names: Readonly<Record<string, string>> = {}, units: Units = ALL_UNITS_ON): ChatMessage[] {
+  const turn = (text: string, attachments?: string[]): ChatMessage => ({ role: "user", text, ...(attachments?.length ? { attachments } : {}) });
+  return [
+    ...asked.flatMap((earlier): ChatMessage[] => {
+      // The guide passes the names of every file of the chat; the run's units reach u12.
+      const answer = earlier.result.answered ? assistantTurnOf(earlier.result, live, "forget", withUnits<AssistantTurnOptions>({ names }, units)) : undefined;
+      return [turn(earlier.question, earlier.attachments), ...pruneToolTurns(earlier.result.toolTurns, live), ...(answer ? [answer] : [])];
+    }),
+    turn(question.text, question.attachments),
+  ];
+}
+
+/** The files of question `index` that the question before it did not list: those uploaded with it. None for the first. */
+export function newUploads(turns: ReadonlyArray<{ documentIds: string[] }>, index: number): string[] {
+  if (index === 0) return [];
+  const before = new Set(turns[index - 1]!.documentIds);
+  return turns[index]!.documentIds.filter((id) => !before.has(id));
+}
 
 /** A tool round's calls, with their arguments and errors. */
 export function callsOf(toolTurns: AskResult["toolTurns"]): CallRun[] {
@@ -249,6 +287,8 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   const context: Omit<FactContext, "evidence"> = { names: library.names, formats: library.formats, linesWith: library.linesWith, ...(library.locatorOf ? { locatorOf: library.locatorOf } : {}) };
 
   const messages: ChatMessage[] = [];
+  const guide = options.guideHistory === true || evalCase.guideHistory === true;
+  const asked: Asked[] = [];
   const questions: QuestionRun[] = [];
   let stopped: string | undefined;
   for (const [index, turn] of evalCase.turns.entries()) {
@@ -263,6 +303,12 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
       continue;
     }
     messages.push({ role: "user", text: turn.question });
+    // The guide's way (E30): the files still there are those of the library the question lists.
+    const attachments = newUploads(evalCase.turns, index);
+    const live = new Set<string>();
+    if (guide) for (const id of new Set(evalCase.turns.flatMap((one) => one.documentIds))) if (await library.files.getMeta(id)) live.add(id);
+    const chatNames = Object.fromEntries([...new Set(evalCase.turns.flatMap((one) => one.documentIds))].flatMap((id) => (library.names[id] ? [[id, library.names[id]!]] : [])));
+    const sent = guide ? guideMessages(asked, { text: turn.question, attachments }, live, chatNames, units) : [...messages];
     const recorder = runRecorder();
     const guard = new AbortController();
     const most = options.questionInputTokens ?? 1_500_000;
@@ -283,7 +329,8 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
         files: library.files,
         model: adapter,
         documentIds: turn.documentIds,
-        messages: [...messages],
+        messages: sent,
+        ...(guide ? { history: { ...GUIDE_HISTORY } } : {}),
         system: SYSTEM,
         ...(evalCase.budget ? { budget: evalCase.budget } : {}),
         ...(limits ? { limits } : {}),
@@ -308,6 +355,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
       stopped = `not asked: question ${number} ended with an error`;
       continue;
     }
+    asked.push({ question: turn.question, ...(attachments.length ? { attachments } : {}), result });
     messages.push(...result.toolTurns);
     // The model's own text goes back as the assistant turn, as the chatbot guide sends it (0.99.13):
     // with citations shown it is `text`, and with them hidden the requests stay those recorded.
@@ -354,6 +402,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     questions, passed: questions.length > 0 && questions.every((question) => question.passed),
     unitsOff: offUnits(units),
     ...(options.closeAfter !== undefined ? { closeAfter: options.closeAfter } : {}),
+    ...(guide ? { guideHistory: true as const } : {}),
   };
   if (mode === "record") {
     const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff, unitsOn: UNIT_NAMES.filter((name) => units[name]) };

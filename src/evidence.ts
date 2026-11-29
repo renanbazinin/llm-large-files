@@ -87,7 +87,8 @@ const defined = <T>(values: Array<T | undefined>): T[] => values.filter((value):
  */
 export function evidenceOf(call: ToolCall, result: ToolResult): Evidence | undefined {
   const documentId = call.args.document_id;
-  if (typeof documentId !== "string" || !documentId || typeof result.error === "string" || result.dropped === true) return undefined;
+  // A stand-in of a file not part of the conversation any more (`removed`, 0.99.17) showed nothing either.
+  if (typeof documentId !== "string" || !documentId || typeof result.error === "string" || result.dropped === true || result.removed === true) return undefined;
   const entry: Evidence = { tool: call.name, documentId, ...(typeof result.document === "string" ? { document: result.document } : {}) };
   const withRanges = (lines: NumberRange[], pages: NumberRange[]): Evidence => ({
     ...entry,
@@ -221,7 +222,8 @@ export function stubResult(call: ToolCall, result: ToolResult, hadFiles = false)
  * pages and sections the result showed (CIT-12).
  */
 export function stubResultFor(call: ToolCall, result: ToolResult, hadFiles: boolean, units: Units): ToolResult | undefined {
-  if (typeof result.error === "string" || result.dropped === true) return undefined;
+  // The removed stand-in (0.99.17, E11) is kept as it is.
+  if (typeof result.error === "string" || result.dropped === true || result.removed === true) return undefined;
   const shownAsRows = units.u2 && call.name === TOOL_NAMES.read && showsRowsText(result.text);
   if (hadFiles) return standIn(call, result, units, shownAsRows);
   const size = JSON.stringify(result).length;

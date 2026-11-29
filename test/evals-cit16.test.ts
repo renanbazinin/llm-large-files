@@ -264,7 +264,7 @@ describe("the searched-CSV keyword case (D25)", () => {
     expect(one).toMatchObject({ kinds: ["lookup", "searched"], budget: { inlineTokens: 2_000 }, awaitsRecording: expect.stringContaining("0.99.16") });
     expect(one.turns.map((turn) => turn.question)).toEqual(["What is the amount of order 40130?"]);
     expect(one.turns[0]!.facts.map(describeFact)).toEqual(["number 208"]);
-    // Only this case awaits its recording.
-    expect(evalCases(facts as EvalFacts).filter((evalCase) => evalCase.awaitsRecording).map((evalCase) => evalCase.id)).toEqual(["orders-row-searched"]);
+    // Only this case awaits its recording, with 0.99.17's workbook chat (E30).
+    expect(evalCases(facts as EvalFacts).filter((evalCase) => evalCase.awaitsRecording).map((evalCase) => evalCase.id)).toEqual(["budget-chat-rows", "orders-row-searched"]);
   });
 });

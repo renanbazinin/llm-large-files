@@ -82,6 +82,8 @@ describe("the rows fact", () => {
       "sales-east-searched": { document: "sales-1", valid: EAST },
       "sales-hebrew": { document: "sales-1", valid: EAST },
       "budget-units": { document: "budget-1", valid: [1] },
+      // 0.99.17's 2-question workbook chat (E30): the last of its two rows facts.
+      "budget-chat-rows": { document: "budget-1", valid: [facts.budget.lookup.row] },
     });
     expect(Object.fromEntries(cases.filter((one) => one.failsOn).map((one) => [one.id, Object.keys(one.failsOn!)]))).toEqual({
       "budget-which-row": ["gemini-3.5-flash-lite"],
@@ -99,7 +101,7 @@ describe("the rows fact", () => {
     const listed: string[] = [];
     for (const one of cases) {
       const facts = one.turns.map((turn) => turn.facts.filter((fact) => "rows" in fact));
-      if (!facts.some((turnFacts) => turnFacts.length)) continue;
+      if (!facts.some((turnFacts) => turnFacts.length) || one.awaitsRecording) continue;
       for (const model of models) if (one.failsOn && Object.hasOwn(one.failsOn, model)) listed.push(`${model}/${one.id}`);
       for (const model of models) {
         const recorded = JSON.parse(readFileSync(path.join(cassettes, model, one.id, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string; facts: Array<{ fact: string; status: string }>; modelFacts?: Array<{ fact: string; status: string }> }> };

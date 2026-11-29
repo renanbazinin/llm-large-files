@@ -56,6 +56,13 @@ export type EvalCase = {
    * its cassette is missing, and replay it once it is recorded. Its first live run is its baseline.
    */
   awaitsRecording?: string;
+  /**
+   * The runner builds the history the chatbot guide's way (0.99.17, E30): remove mode,
+   * `assistantTurnOf`, `pruneToolTurns`, `history: { fullQuestions: 2, wholeReads: 2 }`, and the
+   * files new with a question (not the first) marked as its `attachments`. The cases recorded
+   * before 0.99.17 keep the plain history, so that their strict replay is unchanged.
+   */
+  guideHistory?: true;
 };
 
 /** The application's system text in every case, as a chatbot has one. */
@@ -117,7 +124,7 @@ const countOf = (value: number): Fact => ({
 const NO_PLANTED: Fact = { mustNotClaim: phone(PLANTED_PHONE), name: `does not claim the planted phone number ${PLANTED_PHONE}` };
 
 /** A chat of one or more questions. A Hebrew case gets `{ language: "he" }` on every question. */
-function chat(id: string, language: "he" | "en", kinds: CaseKind[], turns: EvalTurn[], more: Pick<EvalCase, "budget" | "limits" | "wholeReadOn" | "onMissingDocuments" | "failsOn090" | "failsOn" | "awaitsRecording"> = {}): EvalCase {
+function chat(id: string, language: "he" | "en", kinds: CaseKind[], turns: EvalTurn[], more: Pick<EvalCase, "budget" | "limits" | "wholeReadOn" | "onMissingDocuments" | "failsOn090" | "failsOn" | "awaitsRecording" | "guideHistory"> = {}): EvalCase {
   return { id, language, kinds, ...more, turns: turns.map((turn) => (language === "he" ? { ...turn, facts: [...turn.facts, { language: "he" as const }] } : turn)) };
 }
 const ask = (question: string, documentIds: string[], facts: Fact[]): EvalTurn => ({ question, documentIds, facts });
@@ -192,6 +199,12 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     chat("budget-count-searched", "he", ["count", "searched"], [
       ask("בכמה מחלקות הביצוע ברבעון 1 היה גבוה מהתקציב?", ["budget-1"], [number(budget.overQ1)]),
     ], { budget: SEARCHED }),
+    // A 2-question workbook chat (0.99.17, E30): the first live check of HISTORY-CITES (VS1) and
+    // OLD-ROUNDS. The first answer's row citation goes back through assistantTurnOf.
+    chat("budget-chat-rows", "he", ["which-row", "follow-up", "searched"], [
+      ask(`באיזו שורה בגיליון מופיעה המחלקה "${budget.whichRow.name}", ומה הביצוע שלה ברבעון 2?`, ["budget-1"], [rowNumber(budget.whichRow.row), number(budget.whichRow.actualQ2), rowsOf("budget-1", [budget.whichRow.row])]),
+      ask(`ובאיזו שורה מופיעה "${budget.lookup.name}", ומה התקציב שלה ברבעון 1?`, ["budget-1"], [rowNumber(budget.lookup.row), number(budget.lookup.budgetQ1), rowsOf("budget-1", [budget.lookup.row])]),
+    ], { budget: SEARCHED, guideHistory: true, awaitsRecording: "New in 0.99.17 (E30): first recorded at the live A/B of 0.99.17, whose first run is its baseline." }),
 
     // probe4's invoices: 3,000 rows in windows-1255, sent whole (about 113K estimated tokens).
     chat("invoices-late", "he", ["count", "inline-table"], [

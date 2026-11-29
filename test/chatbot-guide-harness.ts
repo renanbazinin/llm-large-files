@@ -67,11 +67,16 @@ type Doc = Record<string, unknown>;
 type Filter = Record<string, unknown>;
 
 const matches = (filter: Filter) => (doc: Doc) =>
-  Object.entries(filter).every(([key, wanted]) =>
-    wanted !== null && typeof wanted === "object" && "$in" in wanted ? (wanted.$in as unknown[]).includes(doc[key]) : doc[key] === wanted);
+  Object.entries(filter).every(([key, wanted]) => {
+    if (wanted !== null && typeof wanted === "object" && "$in" in wanted) return (wanted.$in as unknown[]).includes(doc[key]);
+    // `$exists` (0.99.17's guide: files kept with `removedAt`).
+    if (wanted !== null && typeof wanted === "object" && "$exists" in wanted) return (doc[key] !== undefined) === wanted.$exists;
+    return doc[key] === wanted;
+  });
 
 class Collection {
   private docs: Doc[] = [];
+  private made = 0;
   find(filter: Filter) {
     const found = () => this.docs.filter(matches(filter)).map((doc) => structuredClone(doc));
     return {
@@ -84,11 +89,23 @@ class Collection {
   }
   async insertOne(doc: Doc) {
     if (doc._id !== undefined && this.docs.some((kept) => kept._id === doc._id)) throw new Error(`E11000 duplicate key ${String(doc._id)}`);
-    this.docs.push(structuredClone(doc));
+    // MongoDB gives a document without one an _id.
+    this.docs.push({ _id: `oid-${++this.made}`, ...structuredClone(doc) });
     return { acknowledged: true };
   }
   async countDocuments(filter: Filter) {
     return this.docs.filter(matches(filter)).length;
+  }
+  /** `$set` only, as the guide writes. */
+  async updateMany(filter: Filter, update: { $set: Doc }) {
+    const found = this.docs.filter(matches(filter));
+    for (const doc of found) Object.assign(doc, structuredClone(update.$set));
+    return { matchedCount: found.length, modifiedCount: found.length };
+  }
+  async updateOne(filter: Filter, update: { $set: Doc }) {
+    const doc = this.docs.find(matches(filter));
+    if (doc) Object.assign(doc, structuredClone(update.$set));
+    return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 };
   }
   async deleteMany(filter: Filter) {
     const before = this.docs.length;

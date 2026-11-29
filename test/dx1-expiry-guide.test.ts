@@ -12,7 +12,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Harness = typeof import("./chatbot-guide-harness.js");
-type Chats = { createChat(userId: string, chatId: string): Promise<void>; filesOf(chatId: string): Promise<Map<string, string>> };
+type Chats = { createChat(userId: string, chatId: string): Promise<void>; filesOf(chatId: string): Promise<Map<string, { name: string; removedAt?: Date }>> };
 
 const USER = "u1";
 const CANARY = { contract: "Clause 6: notice 30 days.", salary: "Dana: 31,000 ILS a month.", notes: "Locker code 4417." };
@@ -120,13 +120,21 @@ describe("the chatbot guide's recipe for files that expire or are deleted (DX-1)
       expect(body).not.toContain(CANARY.salary);
       expect(body).not.toContain(CANARY.notes);
       expect(body).toContain("policy.txt"); // the file that is still there is attached
+      // Decision 3 (0.99.17): the first answer used salary.txt, and is not sent.
+      expect(body).not.toContain("31,000");
+      expect(body).toContain("This answer is not shown");
     }
 
-    // The notice was shown once: the chat has forgotten those files, and the next question names none.
-    expect([...(await chats.filesOf("c1")).values()]).toEqual(["policy.txt"]);
+    // The notice was shown once: the chat keeps those files by name, removed, and the next question names none.
+    const kept = [...(await chats.filesOf("c1")).values()];
+    expect(kept.filter((file) => !file.removedAt).map((file) => file.name)).toEqual(["policy.txt"]);
+    expect(kept.filter((file) => file.removedAt).map((file) => file.name).sort()).toEqual(["contract.txt", "notes.txt", "salary.txt"]);
     const third = await ask("c1", "Anything about refunds?");
     expect(third.events.filter((event) => event.type === "notice" && event.code === "documents_missing")).toEqual([]);
-    for (const body of third.bodies) for (const canary of Object.values(CANARY)) expect(body).not.toContain(canary);
+    for (const body of third.bodies) {
+      for (const canary of Object.values(CANARY)) expect(body).not.toContain(canary);
+      expect(body).not.toContain("31,000");
+    }
   });
 
   it("keeps a file used at 47 hours past 72 hours, and does not touch one used at 10 hours (touchOnUse)", async () => {

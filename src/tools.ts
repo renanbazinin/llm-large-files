@@ -526,6 +526,8 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
   const { result } = earlier;
   if (earlier.call.name !== call.name || earlier.call.args.document_id !== call.args.document_id) return undefined;
   if (result.dropped === true || result.already_shown === true || typeof result.error === "string" || result.truncated === true) return undefined;
+  // The stand-in of a file that is not part of the conversation any more (0.99.17, E11) holds nothing.
+  if (result.removed === true) return undefined;
   // A result the application replaced (`onToolResult`, since 0.10.0) does not hold what the call returns.
   if (result.redacted === true) return undefined;
   // A search stored by 0.7.0 with case_sensitive or whole_word as text or 1 ("true", 1): 0.7.0 read

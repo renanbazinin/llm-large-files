@@ -43,7 +43,7 @@ import { preparedHere } from "./prepare.js";
 import { checkQuestionId, validQuestionId } from "./question-id.js";
 import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
-import { pointerTo, unpointed } from "./history.js";
+import { attachedByTurn, attachmentsLine, checkTurnFields, pointerTo, storedNames, unplannedMode, unpointed, usedByTurn, withoutUnplanned } from "./history.js";
 import {
   eventErrorTextOf,
   failureKind,
@@ -1343,6 +1343,27 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const canPoint = models.every((adapter) => !adapter.capabilities.clearsToolResults);
 
   const messages = toMessages(options.messages, units);
+  // ---- R (0.99.17, E10/E11, u11): rounds and answers of documents this question does not plan. ----
+  // Those left out of documentIds are known now: their stored calls go as the removed stand-in, and
+  // the answers that used them as E9's, before anything is measured. Those found missing at
+  // planning are swapped after it (below). "send" (or u11 off) sends them as 0.99.16 did.
+  checkTurnFields(options.messages);
+  const unplanned = unplannedMode(options.history);
+  const removesUnplanned = units.u11 && unplanned !== "send";
+  const usedBy = usedByTurn(options.messages, messages);
+  const attached = units.u13 ? attachedByTurn(options.messages, messages) : [];
+  const namesInHistory = storedNames(options.messages);
+  const swapUnplanned = (gone: (id: string) => boolean) => {
+    const swapped = withoutUnplanned(messages, { gone, mode: unplanned === "keep" ? "keep" : "forget", used: usedBy, names: namesInHistory, asked: messages.length });
+    swapped.forEach((message, index) => {
+      if (message !== messages[index]) messages[index] = message;
+    });
+  };
+  if (removesUnplanned) {
+    const listed = new Set(options.documentIds);
+    swapUnplanned((id) => !listed.has(id));
+  }
+  // ---- H (0.99.17, E1): `boundHistory` goes here, after the unlisted swap and before the rounds are measured. ----
   const meter = new RequestMeter(pageTokens);
   const asText = textSize(messages, options.system);
   const earlier = meter.rounds(messages);
@@ -1377,6 +1398,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   if (options.touchOnUse === true) await until(touchPlanned(files, [...prepared.plan.inline, ...prepared.plan.searchable], access), signal);
   /** The documents left out of the question ("drop"), by this try and by the first. */
   const missing = [...carried?.missing ?? [], ...planned.dropped];
+  // R (0.99.17, E11, u11): documents found missing at planning, swapped as the unlisted ones were.
+  if (removesUnplanned && missing.length > 0) {
+    const gone = new Set(missing);
+    swapUnplanned((id) => gone.has(id));
+  }
   // Tools are needed for a file that is too large to send whole, for a PDF whose pages can be
   // looked at (that one may have its whole text in the prompt and still hide a chart from the
   // model), and for a table sent whole whose rows they can count. A library of your own whose
@@ -1411,6 +1437,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
   const filesLine = sentFiles.length > 0 ? nativeFilesLine(sentFiles.map((sent) => sent.meta.name)) : "";
 
+  // R (0.99.17, E17, u13): the attachments line, a part of its own before the user's words in each
+  // turn that says which files came with it (before the documents go into the first turn).
+  const attachmentsSize = { tokens: 0, bytes: 0 };
+  if (attached.length > 0) {
+    const plannedNow = [...prepared.plan.inline, ...prepared.plan.searchable].map((meta) => ({ id: meta.id, name: meta.name }));
+    for (const { message, ids } of attached) {
+      const line = attachmentsLine(ids, plannedNow, namesInHistory);
+      message.parts.unshift({ text: line });
+      attachmentsSize.tokens += estimateTokens(line);
+      attachmentsSize.bytes += jsonBytes(line);
+    }
+  }
   const blocks = [...new Set(documentIds)].map((id) => prepared.blocks.get(id)).filter((block): block is string => Boolean(block));
   if (blocks.length) {
     const block = { text: blocks.join("\n\n") };
@@ -1442,6 +1480,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     meter.fixed.tokens += estimateTokens(block);
     meter.fixed.bytes += jsonBytes(block);
   }
+  // R (0.99.17, u13): the attachments lines.
+  meter.fixed.tokens += attachmentsSize.tokens;
+  meter.fixed.bytes += attachmentsSize.bytes;
   // The files sent as they are: each of their pages, as a page of `view_pages` is counted, and their base64.
   if (filesLine) {
     meter.fixed.tokens += sentFiles.reduce((sum, sent) => sum + (sent.meta.pages ?? 0) * pageTokens, 0) + estimateTokens(filesLine);
@@ -1824,7 +1865,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     ...(lastReply?.finish !== undefined ? { finish: lastReply.finish } : {}),
     ...(documents.length > 0 ? { citations: citationsOf() } : {}),
     ...(markers !== "keep" ? sourcesOf() : {}),
+    // R (0.99.17, E10): the documents the answer used, after the sources are settled. IDs only.
+    usedDocumentIds: usedDocuments(),
   });
+  /** The documents of the evidence (files sent whole included) and of the sources, in that order. */
+  const usedDocuments = (): string[] => [...new Set([
+    ...evidence.map((entry) => entry.documentId),
+    ...(sourcesOn && tracker ? [...tracker.sources.values()].flatMap((source) => (typeof source.documentId === "string" ? [source.documentId] : [])) : []),
+  ])];
   /**
    * The chips of the answer and what they open, and the talk of lines left (0.99.14): with sources
    * "off", none. An anchor still waiting for the end of its line is settled with what is in hand,

@@ -7,6 +7,8 @@ export { DEFAULT_BUDGET, resolveBudget } from "./budget.js";
 export type { ModelLimits } from "./budget.js";
 export { askStream, askWithFiles, compactToolTurns, DEFAULT_INPUT_TOKENS, EXPLORER_INSTRUCTION, FINAL_ANSWER_AFTER_PAGES, FINAL_ANSWER_REQUEST, FINAL_ANSWER_WITHOUT_TOOLS, partialResultOf } from "./ask.js";
 export type { AskLimits, AskOptions, AskResult, CardContext, CardHook, MissingDocumentsAction, MissingDocumentsContext, ToolResultContext, ToolResultVerdict } from "./ask.js";
+export { assistantTurnOf, pruneSources, pruneToolTurns } from "./history.js";
+export type { AssistantTurnRecord, AssistantTurnOptions, RemovedSource } from "./history.js";
 export { QUESTION_ID_PATTERN } from "./question-id.js";
 export { createQuestionRegistry } from "./questions.js";
 export type { QuestionAskOptions, QuestionRegistry, QuestionRegistryOptions, QuestionRegistryStats } from "./questions.js";
