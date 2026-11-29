@@ -56,6 +56,14 @@ describe("R2-wholeread-1: other-part L citations inside a bracket are dropped an
     expect(both.checked).toMatchObject({ kept: 2, dropped: { otherPart: 1 } });
   });
 
+  it("keeps the part's own whole range in a group as lines, like any other range", async () => {
+    const whole = await convertNoteCitations("Fee (L100-200 and L250).", part(100, 200));
+    expect(whole.text).toBe("Fee (L100–200).");
+    expect(whole.checked).toEqual({ kept: 1, dropped: { otherPart: 1, failedPart: 0, pastEnd: 0 }, converted: 0 });
+    // Outside a group the part's own whole range still gets the part's words.
+    expect((await convertNoteCitations("Fee (L100-200).", part(100, 200))).text).toBe("Fee (<place 100-200>).");
+  });
+
   it("leaves a bracket of the answer's own words as before", async () => {
     // Not a citation group as the hider reads it: an L in words stays, uncounted.
     const words = await convertNoteCitations("The cache (the L250 model and others) is fast.", part(100, 200));

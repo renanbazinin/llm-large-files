@@ -357,18 +357,10 @@ export async function convertNoteCitations(text: string, scope: NoteScope): Prom
           cursor = spaceAround(group.close + 1, nextAfter);
           continue;
         }
-        const self = keptEntries.length === 1 && kept.length === 1 ? wholeParts(kept[0]!) : undefined;
-        checked.converted += self !== undefined ? 1 : kept.filter((item) => !item.letter).length;
-        let list: string;
-        if (self) {
-          const word = group.runs.find((one) => one.items.includes(kept[0]!))?.word;
-          const language = word !== undefined && /\p{Script=Hebrew}/u.test(word) ? "he" : (textLanguage ??= languageOf(text));
-          list = await scope.words(self[0], self[1], language);
-        } else {
-          list = keptEntries
-            .map(({ item, text: written }) => (item === undefined ? written : item.from === item.to ? `L${item.from}` : `L${item.from}–${item.to}`))
-            .join(", ");
-        }
+        checked.converted += kept.filter((item) => !item.letter).length;
+        const list = keptEntries
+          .map(({ item, text: written }) => (item === undefined ? written : item.from === item.to ? `L${item.from}` : `L${item.from}–${item.to}`))
+          .join(", ");
         // The words before the first citation ("(see ") and after the last (" etc.)") stay.
         out.push(text.slice(cursor, group.entries[0]!.start), list, text.slice(group.entries.at(-1)!.end, group.close + 1));
         cursor = group.close + 1;
