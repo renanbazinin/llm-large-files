@@ -112,7 +112,9 @@ These changes in behavior may need a line in an application:
   object needs it.
 - **The default input ceiling no longer grows with the chat** (decision 91): it counts each chat
   request less its history part. A long-chat question with heavy own work now stops where the same
-  question would at the start of a chat; before, the history raised the ceiling and spent it.
+  question would at the start of a chat; before, the history raised the ceiling and spent it. This
+  holds whether the provider counts the input, counts it below the estimate or reports 0 (counted
+  at the estimate, as before).
 - **With `limits.requests`, a whole-file read is priced** as its token price counts it
   (`wholeReadCost(...).requests + 1`, was parts + 3): a read may be refused a little sooner
   (decision 95).

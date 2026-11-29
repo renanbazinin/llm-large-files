@@ -2382,12 +2382,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // spending is counted on: the provider's count, by the history's share of the estimate, when
       // it gave one (a provider that counts below the estimate must not take away more history than
       // the request spent on it); else the estimate, as the usage counts a reply without a count.
+      // A count is what the usage takes as one (`reportsInput`, above 0): a reply reporting 0 is
+      // counted at the estimate, so its history part is the estimate too.
       const history = historyTokens();
       const whole = meter.estimate(body.messages).tokens;
       try {
         const reply = await request(adapter, body, shown, kind);
-        const counted = reply.usage?.inputTokens;
-        historySpent += typeof counted === "number" && Number.isFinite(counted) && whole > 0 ? counted * Math.min(1, history / whole) : history * scaleOf(adapter);
+        const counted = reportsInput(reply.usage) ? reply.usage?.inputTokens : undefined;
+        historySpent += counted !== undefined && whole > 0 ? counted * Math.min(1, history / whole) : history * scaleOf(adapter);
         return reply;
       } catch (error) {
         // By the kind its events report: also for an error of your own adapter with a status and no kind.
