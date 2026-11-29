@@ -106,14 +106,26 @@ const unnumbered = (text: string, line: number): string => (text.startsWith(`${l
 /**
  * The lines around a match of `document` (`match.before`, `match.after`, as the search wrote them,
  * "12| text") as the model is shown them with u2 (`presentAround`), a piece at the start marked by
- * the row read above it. `row`: the match's row, when U3 gave it.
+ * the row read above it. `row`: the match's row, when U3 gave it; else, when the match's text is cut
+ * at its start and says nothing of its row, the row its line belongs to, read from the document
+ * (review R2-workbook-2 of 0.99.16).
  */
 export async function presentedAround(document: DocumentSource, match: { line: number; text: string; before?: readonly string[]; after?: readonly string[] }, row?: number): Promise<{ before: string[]; after: string[] }> {
   const before = (match.before ?? []).map((text, index, all) => unnumbered(text, match.line - all.length + index));
   const after = (match.after ?? []).map((text, index) => unnumbered(text, match.line + 1 + index));
   const pieces = piecesOf(document.meta);
   const rowBefore = await rowBeforeOf(document, match.line - before.length, before[0] ?? match.text, pieces);
-  return presentAround({ line: match.line, text: match.text, ...(row !== undefined ? { row } : {}) }, before, after, pieces, rowBefore);
+  const rowOfMatch = row ?? (match.text.startsWith("…") && after.length > 0 ? await rowOfLine(document, match.line, pieces) : undefined);
+  return presentAround({ line: match.line, text: match.text, ...(rowOfMatch !== undefined ? { row: rowOfMatch } : {}) }, before, after, pieces, rowBefore);
+}
+
+/** The row stored line `line` of `document` belongs to: its own, or that of the row its piece continues; undefined when it is no row. */
+async function rowOfLine(document: DocumentSource, line: number, pieces: Pieces): Promise<number | undefined> {
+  const text = (await document.readLines(line, line))[0];
+  if (text === undefined) return undefined;
+  const own = ROW_LINE.exec(text);
+  if (own) return Number(own[1]);
+  return rowBeforeOf(document, line, text, pieces);
 }
 
 /** The most lines looked back for the row a piece at the start of a range belongs to. */
