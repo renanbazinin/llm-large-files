@@ -48,9 +48,9 @@ describe("sources on the recorded answers: remove", { timeout: 600_000 }, async 
     // nothing to place.
     const keptOnly = run.answers.filter((answer) => answer.cites && answer.anchors === 0).map((answer) => answer.id);
     expect(keptOnly, "answers that cite with no chip").toEqual(KEPT_ONLY);
-    // 135 of the 158 answers of the 0.99.17 recordings have chips (the floor was 103 on the 124
+    // 136 of the 158 answers of the 0.99.17 recordings have chips (the floor was 103 on the 124
     // answers of the 0.99.15 recordings).
-    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 135));
+    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 136));
   });
 
   it("G9 and G10: every quote is cut from what the model was sent, and at least 333 sources have one (the floor was 293 on the 0.99.15 recordings, 215 on those of 0.99.14)", () => {

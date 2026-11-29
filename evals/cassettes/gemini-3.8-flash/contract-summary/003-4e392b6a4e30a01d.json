@@ -1,0 +1,74 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "4e392b6a4e30a01d",
+  "bytes": 7578,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4341 chars #69aaa8f2"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "Here are the concise notes from Part 1 (lines 1-47):\n\n### 1. General Contract Details & Parties\n* **Contract Title/Number:** חוזה שירותי תחזוקה מס' 2026/114 (L1).\n* **Parties:** חברת אורן מערכות בע\"מ (\"המזמין\") and חברת קור-טק שירותים בע\"מ (\"הספק\") (L2).\n* **General Conditions:** כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים (L5, L15, L25, L35, L45).\n* **Confidentiality (both parties):** הצדדים ישמרו בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות (L8, L38).\n\n### 2. Obligations of the Supplier (חובות הספק)\n* **Spare Parts:** החזקת מלאי חלקי חילוף זמין לשירות המפעל בקריית גת (L4, L14, L24).\n* **Response Times (Ashdod Warehouse):** טכנאי יגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה (L6, L16, L26, L36, L46).\n* **Coordination of Shutdowns (Kiryat Gat):** תיאום מראש עם מנהל האתר של כל עבודה במפעל בקריית גת שמחייבת השבתה (L9, L19, L29).\n* **Account Manager:** מינוי מנהל לקוח אחד שירכז את הקשר עם המזמין (L11, L21, L31, L41).\n* **Insurance:** ביטוח עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי (L17, L27, L37, L47).\n* **Monthly Maintenance (Holon):** ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור (L22, L32, L42).\n\n### 3. Rights & Obligations of the Client (המזמין)\n* **Payment Terms:** תשלום התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין (L3, L13, L33, L43).\n* **Quality Audit:** רשות לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש (L10, L20, L30, L40).\n\n### 4. Fines / Penalties (פירוט קנסות המוטלים על הספק)\n* **סעיף 5:** איחור בתגובה לקריאת שירות דחופה **במרכז הלוגיסטיקה בחולון** – **1,000 ש\"ח** לכל מקרה (L7).\n* **סעיף 10:** אי עמידה בזמני התיקון שנקבעו בנספח השירות **במשרדים בתל אביב** – **2,750 ש\"ח** לכל מקרה (L12).\n* **סעיף 16:** השבתת מערכת הקירור מעבר לארבע שעות **במפעל בקריית גת** – **4,500 ש\"ח** לכל מקרה (L18).\n* **סעיף 21:** אי הגשת דוח תחזוקה חודשי במועד **בסניף בחיפה** – **6,250 ש\"ח** לכל מקרה (L23).\n* **סעיף 26:** החלפת טכנאי ללא הודעה מוקדמת **במחסן באשדוד** – **8,000 ש\"ח** לכל מקרה (L28).\n* **סעיף 32:** שימוש בחלקי חילוף שאינם מקוריים **במרכז הלוגיסטיקה בחולון** – **9,750 ש\"ח** לכל מקרה (L34).\n* **סעיף 37:** הפרת הוראות הבטיחות באתר **במשרדים בתל אביב** – **11,500 ש\"ח** לכל מקרה (L39).\n* **סעיף 42:** אובדן ציוד של המזמין **במפעל בקריית גת** – **13,250 ש\"ח** לכל מקרה (L44).",
+        "thoughtSignature": "Ep8BCpwBAVjVB3ty3qHyI6pYoT8AXGsharjZsuFMsUNB1O4w27AoZTic+Mj6tShNs/P9I2QyWs5jm+NaX/1iB+dcxPNOLCOD3cxK71GLq9wp8rOw8nB5sofJejISyiefYXRL8d+G54FY36rv3oqJXijaZD8PEakAwFvu8Vo4fNhlMbpxo/yaW3lwqcfjDTOMrjCqjh5buogaskvgU21CdiV6"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2264,
+    "candidatesTokenCount": 1087,
+    "totalTokenCount": 3351,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2264
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "i5oMa5GtObTuxs0PnsXSyAE"
+  }
+ }
+}

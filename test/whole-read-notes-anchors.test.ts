@@ -19,16 +19,17 @@ import { evalCases, SYSTEM } from "../evals/cases.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 /**
- * The 5 answers, each with its resolved anchors on this build, counted when the cassettes were
+ * The 6 answers, each with its resolved anchors on this build, counted when the cassettes were
  * recorded again (on the recordings of 0.99.15: 48, 19, 7, 39 and 18, and 11 for Flash's
- * contract-summary). Flash's contract-summary reads the contract whole in the new recording too,
- * and its answer writes no citation, so it has no anchor to keep and is not listed. The
- * five-question chats also read a file whole, in one question of five: they are not listed either.
+ * contract-summary). Flash's contract-summary was recorded once more for 0.99.17: its first new
+ * recording wrote no citation and had no anchor to keep. The five-question chats also read a file
+ * whole, in one question of five: they are not listed.
  */
 const READS: Record<string, number> = {
   "gemini-3.5-flash-lite/contract-summary": 37,
   "gemini-3.5-flash-lite/diary-timeline": 19,
   "gemini-3.5-flash-lite/diary-planted-nothing": 1,
+  "gemini-3.8-flash/contract-summary": 49,
   "gemini-3.8-flash/cleaning-sanctions": 38,
   "gemini-3.8-flash/diary-planted-nothing": 28,
 };
@@ -61,7 +62,7 @@ async function anchorsOf(id: string) {
   return { resolved, unused: replay.unused().length };
 }
 
-describe("resolved anchors of the 5 recorded whole-read answers that cite, against those counted when they were recorded", { timeout: 300_000 }, () => {
+describe("resolved anchors of the 6 recorded whole-read answers that cite, against those counted when they were recorded", { timeout: 300_000 }, () => {
   for (const [id, before] of Object.entries(READS)) {
     it(id, async () => {
       const now = await anchorsOf(id);

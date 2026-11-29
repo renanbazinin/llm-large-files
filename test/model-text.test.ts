@@ -107,8 +107,8 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
     }
   });
 
-  it("shows the hidden text: 135 of the 158 shown answers differ from modelText (103 of 124 on the 0.99.15 recordings, 94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
-    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(135);
+  it("shows the hidden text: 136 of the 158 shown answers differ from modelText (103 of 124 on the 0.99.15 recordings, 94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
+    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(136);
     for (const t of turns) expect((t.text ?? "").length, t.id).toBeLessThanOrEqual(t.recorded.length);
   });
 
