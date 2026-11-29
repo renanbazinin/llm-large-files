@@ -31,10 +31,11 @@ const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 //   here. An earlier list named one "by design": the list "(שורות 2 עד 4, 6 עד 8, ו-10 בגיליון)"
 //   of expenses-total-row, shown as "(6 עד 8, ו-10 בגיליון)". Both readers now read its three ranges.
 const DIFFER: Record<string, Record<string, number>> = {
-  // Readers disagree: a document ID written where a file name goes. BROKEN TEXT too, a bug to fix:
-  // the model doubled the parentheses, and "18 ימים ((policy-1 L28))" is shown as "18 ימים ()".
+  // Readers disagree: a document ID written where a file name goes, in doubled parentheses,
+  // "18 ימים ((policy-1 L28))". It is taken out whole (it was shown as "18 ימים ()" until the hider
+  // read a doubled pair as one group).
   "gemini-3.5-flash-lite/chat-dropped-file#1": { "file: hider only": 6 },
-  // The same two: "אינם נפדים ((policy-1 L23))." is shown as "אינם נפדים ().", a bug to fix.
+  // The same: "אינם נפדים ((policy-1 L23))." is shown as "אינם נפדים.".
   "gemini-3.5-flash-lite/chat-dropped-file#2": { "file: hider only": 1 },
   // Readers disagree: a document ID where a file name goes, "(contract-1 L4)", 22 times. Each is taken out whole.
   "gemini-3.5-flash-lite/chat-five-questions#2": { "file: hider only": 22 },
@@ -52,9 +53,9 @@ const DIFFER: Record<string, Record<string, number>> = {
   "gemini-3.8-flash/budget-count#1": { "checker-only in brackets": 1 },
   // As written: the same remark, "(… 372 מול 372, שורה 10 – ולכן אינה נכללת ברשימה זו)".
   "gemini-3.8-flash/budget-count-searched#1": { "checker-only in brackets": 1 },
-  // BROKEN TEXT, a bug to fix: "(יומן L138, L140, L149)" is shown as "(יומן L138)", the first line
-  // left and the two after it taken out. As written, twice: "(יומן L462)" and "(יומן L1202)".
-  "gemini-3.8-flash/chat-five-questions-history#1": { "checker-only in brackets": 3 },
+  // As written: lines after a word that is no file name, "(יומן L138, L140, L149)", "(יומן L462)" and
+  // "(יומן L1202)". The first was shown as "(יומן L138)" until a list whose start stays was left whole.
+  "gemini-3.8-flash/chat-five-questions-history#1": { "checker-only in brackets": 5 },
   // As written: a line before other words, "(סעיף 137, L141: בגין החלפת עובד ניקיון ללא הודעה)", and
   // two lines in prose inside a parenthesis, "(בטווח שבין שורה 109 לשורה 136)".
   "gemini-3.8-flash/chat-five-questions-history#3": { "checker-only in brackets": 3 },
@@ -66,9 +67,9 @@ const DIFFER: Record<string, Record<string, number>> = {
   "gemini-3.8-flash/log-pay5031#1": { "checker-only in brackets": 1 },
   // As written: "*(The deployment finished at `2026-11-12T10:07:30.000Z` per line 30600)*".
   "gemini-3.8-flash/log-tight-window#2": { "checker-only in brackets": 1 },
-  // BROKEN TEXT, a bug to fix: "*(e.g., see rows such as Row 53, Row 106, and Row 159)*" is shown as
-  // "*(e.g., see rows such as Row 53)*", the first row left and the two after it taken out.
-  "gemini-3.8-flash/sales-east-searched#1": { "checker-only in brackets": 1 },
+  // As written: rows after words, "*(e.g., see rows such as Row 53, Row 106, and Row 159)*". It was
+  // shown as "*(e.g., see rows such as Row 53)*" until a list whose start stays was left whole.
+  "gemini-3.8-flash/sales-east-searched#1": { "checker-only in brackets": 3 },
 };
 
 type Question = { turn?: number; modelText?: string; answer?: string; sources?: Array<{ documentId?: string }>; citations?: { cited?: Array<{ documentId?: string; document?: string }> } };

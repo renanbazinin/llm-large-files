@@ -807,6 +807,17 @@ function linkText(text: string, closed: boolean): string | undefined {
 }
 
 /** A held piece of text, with the place in the raw text of each UTF-16 unit. */
+/** Whether `text` is one pair of brackets and what is in it: it starts with `open`, and that bracket is closed by its last character. */
+function onePair(text: string, open: string, close: string): boolean {
+  if (text.length < 3 || text[0] !== open || text.at(-1) !== close) return false;
+  let depth = 0;
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === open) depth++;
+    else if (text[index] === close && --depth === 0) return index === text.length - 1;
+  }
+  return false;
+}
+
 class Held {
   s = "";
   p: number[] = [];
@@ -962,7 +973,7 @@ type Checkpoint = { cp?: number; cpCit?: boolean; cpKey?: string; blankOk?: numb
 type Group = Checkpoint & { open: string; close: string; buf: Held; depth: number; start: number; ctx: GroupContext; hyphen: Held; sep: Held | undefined };
 type Tail = Checkpoint & { buf: Held; sepAt: number; sepIndex: number; prefixLetter: boolean };
 type Lead = Checkpoint & { buf: Held; start: number; dot: boolean };
-type Frame = { open: string; close: string; ticksBefore: number; noTail: boolean };
+type Frame = { open: string; close: string; ticksBefore: number; noTail: boolean; headFrom: number };
 /** An entry as the hider keeps it while it works. */
 type Entry = HiderEntry & { hebrew?: boolean; written: Array<string | undefined> };
 
@@ -1945,7 +1956,7 @@ export class CitationHider {
     const head = noTail || this.legacy || group.open !== "(" ? undefined : this.leadingRun(group);
     if (head) this.eAnchor(head.entry, "here");
     this.showHeld(group.open, group.start);
-    if (!this.legacy) this.frames.push({ open: group.open, close: group.close, ticksBefore: this.inlineTicks, noTail });
+    if (!this.legacy) this.frames.push({ open: group.open, close: group.close, ticksBefore: this.inlineTicks, noTail, headFrom: this.lineText.length });
     const depthBefore = this.frames.length;
     const before = this.inlineTicks;
     let index = 0;
@@ -2230,8 +2241,14 @@ export class CitationHider {
     if (group.buf.length > this.maxHeld) this.maxHeld = group.buf.length;
     // A run longer than the hold is shown whole, never cut short by a tail.
     if (group.buf.length > MOST_HELD_RUN + 1) return this.replay("", pos, true);
-    // The text of a markdown link may be a citation in parentheses: "[(x L4)](x)" (0.99.16).
     const inside = group.buf.s.slice(1);
+    // "((x L4))": while the inner pair is open its text is read as the group's own, and once it
+    // has closed the group is held for one character more: the outer pair may close next.
+    if (inside.startsWith(group.open)) {
+      if (group.depth === 1 ? onePair(inside, group.open, group.close) : this.viableHeld(group, inside.slice(1), true, "twice")) return;
+      return this.replay("", pos);
+    }
+    // The text of a markdown link may be a citation in parentheses: "[(x L4)](x)" (0.99.16).
     const linked = LINKABLE.has(group.open) && inside.startsWith("(") ? linkText(inside, false) : undefined;
     if (linked !== undefined ? !this.viableHeld(group, linked, false, "link") : !this.viableHeld(group, inside, true)) this.replay("", pos);
   }
@@ -2239,8 +2256,10 @@ export class CitationHider {
   private closeGroup(): void {
     const group = this.group!;
     const written = group.buf.s.slice(1, -1);
+    // "((x L4))": a citation in doubled brackets is read as one group, and goes with both pairs.
+    const doubled = !this.legacy && onePair(written, group.open, group.close) ? written.slice(1, -1) : undefined;
     // "[(x L4)]": the run in its parentheses, inside the brackets of a link (0.99.16).
-    const inside = (!this.legacy && LINKABLE.has(group.open) && written.startsWith("(") ? linkText(written, true) : undefined) ?? written;
+    const inside = doubled ?? (!this.legacy && LINKABLE.has(group.open) && written.startsWith("(") ? linkText(written, true) : undefined) ?? written;
     const run = this.parseRun(inside);
     if (!this.legacy && run.pure && !run.kept) {
       // A form written in the files beside a citation with a file name ("(L4-L5, x.pdf L4)" of a
@@ -2450,7 +2469,7 @@ export class CitationHider {
       const inside = tail.buf.s.slice(tail.sepIndex + 1);
       const attached = !tail.prefixLetter || /^[בלמוהכש]{1,2}[-־]/u.test(inside);
       const run: Run = inside.trim() && attached ? this.parseRun(inside) : { pure: false, kept: false, items: [], ids: [] };
-      if (run.pure && !run.kept && run.items.length) {
+      if (run.pure && !run.kept && run.items.length && !this.listGoesOn(frame)) {
         this.tail = undefined;
         const entry = this.newEntry({ span: [tail.buf.p[0]!, tail.buf.p.at(-1)! + 1], text: tail.buf.s, items: run.items, rule: "partial", place: "end-of-parenthesis", hebrew: this.isHebrewHere(tail.buf.s), ...this.fileOf(run) });
         this.eAnchor(entry, "here");
@@ -2463,6 +2482,18 @@ export class CitationHider {
     tail.buf.add(char, pos);
     if (tail.buf.length > this.maxHeld) this.maxHeld = tail.buf.length;
     if (tail.buf.length > MOST_HELD_RUN || !this.viableHeld(tail, tail.buf.s.slice(tail.sepIndex + 1))) this.replayTail();
+  }
+
+  /**
+   * Whether the words of a parenthesis shown as text end with a citation of the answer's own, so
+   * that the run after the separator is the rest of its list: "(the log L138" before ", L140,
+   * L149)". Such a list stays as written: with its end taken out, the first number alone would be
+   * shown. A form written in the files is the file's word, and no citation.
+   */
+  private listGoesOn(frame: Frame): boolean {
+    const head = plain(this.lineText.slice(Math.min(frame.headFrom, this.lineText.length)));
+    const last = citationsIn(head).at(-1);
+    return last !== undefined && !this.isContent(last) && head.slice(last.end).trim() === "";
   }
 
   private replayTail(): void {

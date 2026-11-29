@@ -338,3 +338,39 @@ describe("CitationHider: a later range written with a range word", () => {
     expect(hideCitations("The error repeats (app.log L1203, 3 to 4 times a day).", { a: "app.log" })).toBe("The error repeats (3 to 4 times a day).");
   });
 });
+
+// Two shapes of the recordings of 0.99.17 that were shown broken. Flash-Lite doubles the
+// parentheses of a citation ("((policy-1 L28))", 8 of 237 answers of the live A/B), and the inner
+// pair went alone, leaving "()". Flash writes a list after words that stay ("(יומן L138, L140,
+// L149)"), and the numbers after the first separator went alone, leaving "(יומן L138)".
+describe("CitationHider: a doubled pair, and a list whose start stays", () => {
+  const POLICY = { "policy-1": "נוהל חופשות.md" };
+  const cut = (text: string, names: Record<string, string>, options: ConstructorParameters<typeof CitationHider>[2] = {}) => {
+    const whole = run(text, names, [], 0, options).shown;
+    for (const size of [1, 7]) expect(run(text, names, [], size, options).shown).toBe(whole);
+    return whole;
+  };
+
+  it("takes a citation in doubled parentheses out whole (recorded)", () => {
+    expect(cut("זכאות של 18 ימים ((policy-1 L28)).", POLICY)).toBe("זכאות של 18 ימים.");
+    expect(cut("נועה ברק ((policy-1 L21)). ועוד משפט.", POLICY)).toBe("נועה ברק. ועוד משפט.");
+    expect(cut("סך 4,500 ₪ ((הזמנות עבודה.xlsx, הזמנות, Row 5)).", { "orders-1": "הזמנות עבודה.xlsx" }, { sheets: { "orders-1": ["הזמנות"] } })).toBe("סך 4,500 ₪.");
+    expect(run("Due in 30 days ((contract.txt L4)).", { c: "contract.txt" }).entries.map((entry) => entry.numbers.map((number) => number.from))).toEqual([[4]]);
+  });
+
+  it("leaves doubled parentheses that hold no citation, and those of code", () => {
+    expect(cut("Due ((see the note)) soon.", { c: "contract.txt" })).toBe("Due ((see the note)) soon.");
+    expect(cut("Call f((x)) and g(((a))) here.", { c: "contract.txt" })).toBe("Call f((x)) and g(((a))) here.");
+  });
+
+  it("leaves a list whole when the words before it end with its first citation (recorded)", () => {
+    const diary = "אירועים חריגים (יומן L138, L140, L149) נרשמו.";
+    expect(cut(diary, { "diary-1": "יומן משמרות אוקטובר 2026.md" })).toBe(diary);
+    const rows = "East is in many rows *(e.g., see rows such as Row 53, Row 106, and Row 159)*.";
+    expect(cut(rows, { "sales-1": "sales.xlsx" }, { sheets: { "sales-1": ["Sales"] } })).toBe(rows);
+  });
+
+  it("still takes out a citation after words that hold none", () => {
+    expect(cut("A fine applies (קנס יומי, contract.txt L8).", { c: "contract.txt" })).toBe("A fine applies (קנס יומי).");
+  });
+});

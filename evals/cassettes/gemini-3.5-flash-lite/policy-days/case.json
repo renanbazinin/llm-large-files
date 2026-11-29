@@ -251,14 +251,14 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 1,
+     "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -317,12 +317,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ().",
+   "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק.",
    "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ((policy-1 L21)).",
    "calls": [],
    "anchors": [
     {
-     "at": 73,
+     "at": 71,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -372,8 +372,8 @@
      "count": 0
     },
     "held": {
-     "characters": 13,
-     "times": 2
+     "characters": 15,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

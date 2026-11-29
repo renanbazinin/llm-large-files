@@ -15,9 +15,11 @@ import { replayAll, sha256, SHOWN } from "./sources-replay-lib.js";
  * 25680", spec 02 R3) and its log-deploy ("Reference: …, line 30000: …"). Two are Flash's answers of
  * budget-chat-rows, the row in words beside the sheet ("שורה 32 בגיליון "תקציב""). There is no chip
  * to place in any of them. On the 0.99.15 recordings there were 2 (Flash-Lite's chat-uploads#3 and
- * Flash's chat-log-orders#1), and on the 0.99.14 recordings 3.
+ * Flash's chat-log-orders#1), and on the 0.99.14 recordings 3. Flash's sales-east-searched#1 is the
+ * seventh: its one citation is a list after words, "(e.g., see rows such as Row 53, Row 106, and
+ * Row 159)", which stays whole (its last two rows had chips while the list was shown cut).
  */
-const KEPT_ONLY = ["gemini-3.5-flash-lite/chat-uploads#3", "gemini-3.5-flash-lite/chat-log-orders#1", "gemini-3.8-flash/budget-chat-rows#1", "gemini-3.8-flash/budget-chat-rows#2", "gemini-3.8-flash/log-pay5031#1", "gemini-3.8-flash/log-deploy#1"];
+const KEPT_ONLY = ["gemini-3.5-flash-lite/chat-uploads#3", "gemini-3.5-flash-lite/chat-log-orders#1", "gemini-3.8-flash/budget-chat-rows#1", "gemini-3.8-flash/budget-chat-rows#2", "gemini-3.8-flash/sales-east-searched#1", "gemini-3.8-flash/log-pay5031#1", "gemini-3.8-flash/log-deploy#1"];
 
 describe("sources on the recorded answers: remove", { timeout: 600_000 }, async () => {
   const run = await replayAll({ citationMarkers: "remove" });
@@ -46,9 +48,9 @@ describe("sources on the recorded answers: remove", { timeout: 600_000 }, async 
     // nothing to place.
     const keptOnly = run.answers.filter((answer) => answer.cites && answer.anchors === 0).map((answer) => answer.id);
     expect(keptOnly, "answers that cite with no chip").toEqual(KEPT_ONLY);
-    // 136 of the 158 answers of the 0.99.17 recordings have chips (the floor was 103 on the 124
+    // 135 of the 158 answers of the 0.99.17 recordings have chips (the floor was 103 on the 124
     // answers of the 0.99.15 recordings).
-    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 136));
+    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 135));
   });
 
   it("G9 and G10: every quote is cut from what the model was sent, and at least 332 sources have one (the floor was 293 on the 0.99.15 recordings, 215 on those of 0.99.14)", () => {

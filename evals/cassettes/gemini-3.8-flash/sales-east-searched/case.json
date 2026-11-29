@@ -41,9 +41,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 0,
     "destinations": {
-     "right": 1,
+     "right": 0,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -52,7 +52,7 @@
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": true,
+    "validChip": false,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -164,8 +164,7 @@
      "toolCalls": 0
     }
    ],
-   "answer": "For the **East** region in `sales-2026.xlsx` (`Sales` sheet):\n\n- **Number of rows:** 22\n- **Total revenue:** 32,133\n\n*(e.g., see rows such as Row 53)*",
-   "modelText": "For the **East** region in `sales-2026.xlsx` (`Sales` sheet):\n\n- **Number of rows:** 22\n- **Total revenue:** 32,133\n\n*(e.g., see rows such as Row 53, Row 106, and Row 159)*",
+   "answer": "For the **East** region in `sales-2026.xlsx` (`Sales` sheet):\n\n- **Number of rows:** 22\n- **Total revenue:** 32,133\n\n*(e.g., see rows such as Row 53, Row 106, and Row 159)*",
    "calls": [
     {
      "tool": "aggregate_table",
@@ -197,62 +196,17 @@
      "outcome": "ok"
     }
    ],
-   "anchors": [
-    {
-     "at": 148,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "sales-1:106-106",
-      "sales-1:159-159"
-     ]
-    }
-   ],
-   "sources": [
-    {
-     "key": "sales-1:106-106",
-     "documentId": "sales-1",
-     "from": 106,
-     "to": 106,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "Sales",
-       "row": 106
-      }
-     ],
-     "seen": "not_shown",
-     "reason": "english_row_is_excel_row"
-    },
-    {
-     "key": "sales-1:159-159",
-     "documentId": "sales-1",
-     "from": 159,
-     "to": 159,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "Sales",
-       "row": 159
-      }
-     ],
-     "seen": "not_shown",
-     "reason": "english_row_is_excel_row"
-    }
-   ],
+   "anchors": [],
+   "sources": [],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 1,
-     "numbers": 1,
+     "mentions": 3,
+     "numbers": 3,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 1,
+      "excelRow": 3,
       "csvRow": 0
      },
      "harmful": {
@@ -264,7 +218,9 @@
       "unattributed": 0
      },
      "hashes": [
-      "1618860ce91196d5"
+      "ad476c1b0bbf4dac",
+      "edd24a6fb7f04640",
+      "f79d3ebf20acd45f"
      ]
     },
     "kept": {
@@ -272,7 +228,7 @@
     },
     "held": {
      "characters": 22,
-     "times": 4
+     "times": 5
     },
     "ambiguous": {
      "count": 0
