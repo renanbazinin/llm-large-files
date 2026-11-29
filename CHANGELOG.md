@@ -133,6 +133,12 @@ These changes in behavior may need a line in an application:
   `evidence`: numbers, ranges and one fixed word, never document text.
 - **`CitationHiderOptions.sheets`, `HiderNumber.sheet`**: a sheet written in a citation is read
   with it (below).
+- **`declarationsFor(names, { workbooks })`**: pass `workbooks: true` when a workbook is among the
+  documents, and it gives the declarations of `files.tools(documents, { declare: names })` byte for
+  byte again (`read_document` with `sheet`, `start_row` and `end_row`, and `aggregate_table`'s
+  workbook sentence). `declarationsFor(names)` alone gives the declarations of a question without a
+  workbook, as before: over a workbook it undercounts by about 500 characters
+  ([declarationsFor](docs/reference/tools.md#declarationsfornames)).
 
 ### Changed: what works differently
 
