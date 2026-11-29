@@ -21,13 +21,14 @@ const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 // reads a number that `attributedCitations` does not. "file: hider only": both read it, and only the
 // hider gives it a file. "checker-only in brackets": `attributedCitations` reads a number inside
 // brackets that the hider leaves (one it reads in bare prose is no difference: the hider leaves prose
-// alone). Three answers hold a real disagreement, four differ by design.
+// alone). Three answers hold a real disagreement, three differ by design. A fourth, the list
+// "(שורות 2 עד 4, 6 עד 8, ו-10 בגיליון)" of expenses-total-row, was listed here as by design and was
+// a bug: the hider showed "(6 עד 8, ו-10 בגיליון)". Both readers now read its three ranges.
 const DIFFER: Record<string, Record<string, number>> = {
   "gemini-3.5-flash-lite/budget-which-row#1": { "hider-only": 2 }, // A real disagreement: square brackets around a document ID and a line, "[budget-1 L34]".
   "gemini-3.5-flash-lite/chat-dropped-file#1": { "file: hider only": 5 }, // A real disagreement: a document ID written where a file name goes, "(policy-1 L17)".
   "gemini-3.5-flash-lite/chat-dropped-file#2": { "file: hider only": 1 }, // A real disagreement: the same, "(policy-1 L23)".
   "gemini-3.5-flash-lite/chat-uploads#3": { "checker-only in brackets": 1 }, // By design: a line named inside a parenthesis that holds other words, "… בשורות כגון L17280 ואילך)".
-  "gemini-3.5-flash-lite/expenses-total-row#1": { "checker-only in brackets": 2 }, // By design: the same, in a word form, "(שורות 2 עד 4, 6 עד 8, ו-10 בגיליון)".
   "gemini-3.8-flash/chat-log-orders#1": { "checker-only in brackets": 2 }, // By design: the same, in a word form, "(spanning line 17280 to line 25680)".
   "gemini-3.8-flash/log-pay5031#1": { "checker-only in brackets": 2 }, // By design: the same, in a word form, "(first occurrence at line 17280, last at line 25680)".
 };

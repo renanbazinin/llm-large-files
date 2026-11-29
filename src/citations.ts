@@ -729,7 +729,7 @@ const RUN_FILLER = new RegExp(String.raw`^(?:${FILLER_CHARS}|[…]|${EDGE_BEFORE
  * of a date ("2024-03-01", "01/03/2024", "1.3.2024") nor a year and month ("2024-03"), which are
  * the answer's words (F9 of 0.99.16's review, and its round 2).
  */
-const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?<!\d[-–—־/.])${NOT_ZERO}${NUMBER}(?:\s*[-–—־]\s*${NOT_ZERO}${NUMBER})?(?![-–—־/.]\d)${EDGE_AFTER}`, "gu");
+const LIST_NUMBER = new RegExp(String.raw`${EDGE_BEFORE}(?<!\d[-–—־/.])${NOT_ZERO}${NUMBER}(?:${RANGE_END}${NOT_ZERO}${NUMBER})?(?![-–—־/.]\d)${EDGE_AFTER}`, "gu");
 /** What may stand between two entries of a list: ", ", " ו-", " and ", " & ". */
 const LIST_SEP = /^\s*(?:[,،;&]\s*)?(?:(?:and|or|ו|או)\s*)?[-־]?\s*$/iu;
 /** The start of a lead-in sentence, removed whole with its run: "Data source: x L4.", "מקור: x שורה 4." */

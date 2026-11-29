@@ -111,8 +111,14 @@ async function replayAll(): Promise<Run[]> {
   return runs;
 }
 
-/** The quotes of the 30 workbook recordings while a workbook's lines were numbered: counted at 5751ad1 with that switch off. */
-const WORKBOOK_QUOTES_NUMBERED = 115;
+/**
+ * The quotes of the 30 workbook recordings while a workbook's lines were numbered: 115, counted at
+ * 5751ad1 with that switch off. One less since the hider reads the list "(שורות 2 עד 4, 6 עד 8,
+ * ו-10 בגיליון)" of expenses-total-row whole: its row 10 and the "L10" of the citation after it
+ * have one source key (a key does not say the form), the row is seen first, and a row that may be
+ * Excel's or the text's has no quote.
+ */
+const WORKBOOK_QUOTES_NUMBERED = 114;
 
 describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("workbooks without \"N|\" over a lenient replay of the 108 recordings", { timeout: 1_800_000 }, async () => {
   const runs = await replayAll();

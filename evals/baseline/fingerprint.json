@@ -20,7 +20,7 @@
   "gemini-3.5-flash-lite/deck-south": {"requests":["44dc22e827ee71d6:8168","8927f636d09f6572:9616"],"questions":["351a0f979d4568bd"]},
   "gemini-3.5-flash-lite/diary-planted-nothing": {"requests":["a5e7511c15698d4f:11613","0155bc0b1fa5d2a0:32270","00ac82e98599f62e:32205","2649266644840e0e:32231","375ecb08f1a77e34:31640","f4f8aa90543dfe2b:3202","dd95a7a65948285b:9402","b29df0fb9a1260f2:19831"],"questions":["a527bc6a1eaf2338"]},
   "gemini-3.5-flash-lite/diary-timeline": {"requests":["2bd7194e5d678f04:11782","9538317696378776:32298","ec741e47602afd62:32143","3db21e84295e9172:32131","5ed2131a221aca6a:31536","9e89feaf0fd3ebe2:8125","924e5e649713034f:3665","fb58bacc74c9a973:16991"],"questions":["7062026a4b5c09e9"]},
-  "gemini-3.5-flash-lite/expenses-total-row": {"requests":["c01a36c435e9153f:8843","72ee101114e56e89:9470","dd717e1dff563885:11489","437caa5be23fb9d1:12735"],"questions":["a8c357ead94e5a83"]},
+  "gemini-3.5-flash-lite/expenses-total-row": {"requests":["c01a36c435e9153f:8843","72ee101114e56e89:9470","dd717e1dff563885:11489","437caa5be23fb9d1:12735"],"questions":["a707859ce6c0bc92"]},
   "gemini-3.5-flash-lite/invoices-canceled-sum": {"requests":["78f39c0fa21f54e4:167709","b75ccee6bc79521e:168688"],"questions":["62baf01950b08b4c"]},
   "gemini-3.5-flash-lite/invoices-columns": {"requests":["99a5e3d08b8283ba:167691","189f9ca312fcec05:168426"],"questions":["76b29c6baa7a558f"]},
   "gemini-3.5-flash-lite/invoices-customer-en": {"requests":["73ef3301fdcc4edc:167689","48f1174eb67b2258:168627"],"questions":["9053e3aa0e8758b3"]},
