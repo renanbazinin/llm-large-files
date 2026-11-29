@@ -151,6 +151,8 @@ export type LocatorTables = {
   markersInSlide: Map<number, number[]>;
   notes: Map<number, number>;
   pages: number[];
+  /** A PDF's printed page labels that differ from the page's number (`DocumentMeta.pageLabels`), by page. */
+  pageLabels: ReadonlyMap<number, string> | undefined;
   records: Array<{ line: number; row: number }>;
   csvReliable: boolean;
   csvReason: string | undefined;
@@ -204,6 +206,7 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
     markersInSlide: new Map(),
     notes: new Map(),
     pages: [],
+    pageLabels: undefined,
     records: [],
     csvReliable: false,
     csvReason: undefined,
@@ -262,6 +265,8 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
       if (at >= 0) t.notes.set(t.slides[at]!.index, marker);
     }
   } else if (format === "pdf") {
+    // The labels printed on pages, where they differ from the page's number (decision 72).
+    if (Array.isArray(meta.pageLabels) && meta.pageLabels.length > 0) t.pageLabels = new Map(meta.pageLabels.filter((entry) => Array.isArray(entry) && typeof entry[1] === "string"));
     if (pageStarts && pageStarts.length) {
       t.pages = Array.from(pageStarts);
       t.basis = "pages";
@@ -384,7 +389,8 @@ export function locatorOfLine(t: LocatorTables, n: number): LineLocation {
     case "pdf": {
       const at = lastAtOrBefore(t.pages, n, (line) => line);
       if (at < 0) return { locator: documentLocator(), reason: t.pages.length ? "before_first_page_marker" : "no_page_markers", basis: "none" };
-      return { locator: { kind: "page", page: at + 1 }, reason: "page_marker", basis: t.basis };
+      const label = t.pageLabels?.get(at + 1);
+      return { locator: { kind: "page", page: at + 1, ...(label !== undefined ? { pageLabel: label } : {}) }, reason: "page_marker", basis: t.basis };
     }
     case "csv": {
       if (coarseOnly) return { locator: documentLocator(), reason: "text_version_unknown", basis: "none" };
@@ -484,7 +490,12 @@ export function locatorsOfRange(t: LocatorTables, from: number, to: number): Ran
       if (first.locator.kind === "document") return { locators: [documentLocator()], reason: first.reason, basis: "none" };
       const a = first.locator as PageLocator;
       const b = last.locator as PageLocator;
-      const locator: PageLocator = { kind: "page", page: a.page, ...(b.page !== a.page ? { toPage: b.page } : {}) };
+      const locator: PageLocator = {
+        kind: "page",
+        page: a.page,
+        ...(a.pageLabel !== undefined ? { pageLabel: a.pageLabel } : {}),
+        ...(b.page !== a.page ? { toPage: b.page, ...(b.pageLabel !== undefined ? { toPageLabel: b.pageLabel } : {}) } : {}),
+      };
       return { locators: [locator], reason: locator.toPage ? "page_range" : "page_marker", basis: first.basis };
     }
     case "csv": {

@@ -1,5 +1,7 @@
 import "./load-pdf-libraries.js";
 import { createHash } from "node:crypto";
+import type { ToolOptions } from "../src/library.js";
+import { ALL_UNITS_ON, withUnits } from "../src/units.js";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
@@ -442,8 +444,12 @@ describe("page numbers for lines", () => {
     expect((keywords.passages as Array<{ lines: string; pages: string }>)[0]).toMatchObject({ lines: "1-11", pages: "1-4" });
     expect(await withPages.execute("read_document", { ...args, start_line: 5, end_line: 8 })).toMatchObject({ lines: "5-8", pages: "2-3" });
 
-    // Without view_pages on offer the results are those of 0.2.0: no new fields.
-    const plain = files.tools([meta]);
+    // Without view_pages on offer, since 0.99.16 (u3, FMT-07) the pages are given all the same.
+    const paged = files.tools([meta]);
+    expect((await paged.execute("search_document", { ...args, query: "Page 3 of", mode: "exact" })).matches).toEqual([{ line: 8, page: 3, text: "Page 3 of the test file." }]);
+    expect(await paged.execute("read_document", { ...args, start_line: 5, end_line: 8 })).toMatchObject({ lines: "5-8", pages: "2-3" });
+    // With u3 off, the results are those of 0.2.0: no new fields.
+    const plain = files.tools([meta], withUnits<ToolOptions>({}, { ...ALL_UNITS_ON, u3: false }));
     expect((await plain.execute("search_document", { ...args, query: "Page 3 of", mode: "exact" })).matches).toEqual([{ line: 8, text: "Page 3 of the test file." }]);
     expect(Object.keys((await plain.execute("search_document", { ...args, query: "test file" }) as { passages: object[] }).passages[0]!)).toEqual(["lines", "score", "text"]);
     expect(Object.keys(await plain.execute("read_document", { ...args, start_line: 5, end_line: 8 }))).toEqual(["document", "lines", "total_lines", "text", "next_start_line"]);

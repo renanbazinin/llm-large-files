@@ -8,6 +8,7 @@
 // `start_line` and `end_line`. They are declared only when a workbook is in the question.
 import { DocumentTextError } from "./errors.js";
 import { partialEndNote } from "./partial-read.js";
+import { CONTINUED_NOTE, pageLabelsOf, piecesIn, placeOfStart } from "./result-places.js";
 import { numberLines, scanSource, type DocumentSource } from "./search.js";
 import { chooseSheet } from "./table-rows.js";
 import { plural, sliceWhole } from "./text.js";
@@ -251,6 +252,9 @@ async function nextRowOf(document: DocumentSource, read: readonly string[], star
   return undefined;
 }
 
+/** The room kept in a read's result for its pages' printed labels (U3): two labels of 16 characters and a dash. */
+const PAGE_LABELS_ROOM = "x".repeat(33);
+
 /** What `read_document`'s handler needs of the tool set it is in. */
 export type ReadTool = {
   /** The document a call names, checked against the tool set's documents, loaded, and kept for `checkRead`. */
@@ -261,7 +265,7 @@ export type ReadTool = {
   viewable: ReadonlySet<string>;
   /** What a read cut short of its range adds (`whole_file`), when the tool set would read the file whole. */
   wholeFileHint(document: DocumentSource, start: number, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined;
-  /** The question's prompt units (src/units.ts): u2 shows a workbook's rows without "N|", and reads by sheet and rows. */
+  /** The question's prompt units (src/units.ts): u2 shows a workbook's rows without "N|", and reads by sheet and rows; u3 gives the locator fields of a read (0.99.16). */
   units: Units;
 };
 
@@ -292,23 +296,43 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   // A workbook with u2 on: one shown line per stored line, without "N|" (decision 57).
   const shownLines = rows ? await presentedLineList(document, read, start) : undefined;
   const bodyOf = (to: number) => (shownLines ? shownLines.slice(0, to - start + 1).join("\n") : numberLines(read.slice(0, to - start + 1), start));
+  // U3 (CIT-12): pages on every PDF read (FMT-07) with their printed labels (FMT-10), the
+  // section the read starts in, the header rows above it of the table it starts in, and the pieces
+  // of split lines it shows (HL2). The room they take is kept for them, out of the text's.
+  const u3 = tool.units.u3;
+  const place = u3 ? await placeOfStart(document, start, read[0], signal) : undefined;
+  const splitPieces = u3 && document.meta.format !== "xlsx" ? piecesIn(document.meta, start, end) : [];
+  const placeFields = {
+    ...(place?.section ? { section: place.section } : {}),
+    ...(place && place.headers.length > 0 ? { table_headers: place.headers } : {}),
+    ...(splitPieces.length > 0 ? { continued_lines: splitPieces, continued_note: CONTINUED_NOTE } : {}),
+    ...(u3 && Array.isArray(document.meta.pageLabels) && document.meta.pageLabels.length > 0 ? { page_labels: PAGE_LABELS_ROOM } : {}),
+  };
+  const placeRoom = Object.keys(placeFields).length > 0 ? JSON.stringify(placeFields).length : 0;
+  const room = limit - 500 - placeRoom;
   let to = end;
   let body = shownLines ? shownLines.join("\n") : numberLines(read, start);
   // The limit is on the result as it is sent, as JSON: quotes, tabs and line breaks each take two characters there.
-  const fits = (text: string) => JSON.stringify(text).length <= limit - 500;
+  const fits = (text: string) => JSON.stringify(text).length <= room;
   while (!fits(body) && to > start) {
     to = start + Math.max(0, Math.floor((to - start) * 0.7));
     body = bodyOf(to);
   }
-  const pages = tool.viewable.has(document.meta.id) ? document.pagesOfLines(start, to) : undefined;
+  const pages = tool.viewable.has(document.meta.id) || (u3 && document.meta.format === "pdf") ? document.pagesOfLines(start, to) : undefined;
+  const labels = u3 ? pageLabelsOf(document.meta, pages) : undefined;
+  const pieces = splitPieces.filter((line) => line <= to);
   const cut = !fits(body);
   const nextRow = byRows && to < sheetEnd ? await nextRowOf(document, read, start, to, sheetEnd) : undefined;
   const result: ToolResult = {
     document: document.meta.name,
     lines: `${start}-${to}`,
     ...(pages ? { pages } : {}),
+    ...(labels ? { page_labels: labels } : {}),
+    ...(place?.section ? { section: place.section } : {}),
     total_lines: total,
-    text: cut ? sliceWhole(body, Math.floor((limit - 500) / 2)) : body,
+    ...(place && place.headers.length > 0 ? { table_headers: place.headers } : {}),
+    text: cut ? sliceWhole(body, Math.floor(room / 2)) : body,
+    ...(pieces.length > 0 ? { continued_lines: pieces, continued_note: CONTINUED_NOTE } : {}),
     // One line longer than the room: its text was cut, so the lines are not all shown.
     ...(cut ? { text_cut: true } : {}),
     ...(to < total

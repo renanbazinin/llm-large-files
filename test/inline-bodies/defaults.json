@@ -528,6 +528,7 @@
                       "document": "חשבוניות.csv",
                       "table": "the CSV file",
                       "header_line": 1,
+                      "header_row": 1,
                       "columns": [
                         "מספר",
                         "לקוח",
@@ -541,6 +542,11 @@
                         {
                           "count": 15,
                           "lines": [
+                            4,
+                            8,
+                            12
+                          ],
+                          "row_numbers": [
                             4,
                             8,
                             12
@@ -3439,6 +3445,7 @@
                         "document": "חשבוניות.csv",
                         "table": "the CSV file",
                         "header_line": 1,
+                        "header_row": 1,
                         "columns": [
                           "מספר",
                           "לקוח",
@@ -3452,6 +3459,11 @@
                           {
                             "count": 15,
                             "lines": [
+                              4,
+                              8,
+                              12
+                            ],
+                            "row_numbers": [
                               4,
                               8,
                               12

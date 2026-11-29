@@ -107,7 +107,8 @@ describe("the stand-in of a workbook's read", () => {
   it("says rows with u2 on, lines with u2 off and for other files", () => {
     const call = { name: "read_document", args: { document_id: "sales", start_line: 4, end_line: 5 } };
     const shown = { document: "sales.xlsx", lines: "4-5", total_lines: 21, text: "Row 2: | East | 1200 |\nRow 3: | West | 900 |" };
-    expect(stubResultFor(call, shown, true, ALL_UNITS_ON)).toEqual({ document: "sales.xlsx", dropped: true, lines: "4-5", total_lines: 21, note: "These rows were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them." });
+    // u3 keeps the rows it showed.
+    expect(stubResultFor(call, shown, true, ALL_UNITS_ON)).toEqual({ document: "sales.xlsx", dropped: true, lines: "4-5", rows: "2-3", total_lines: 21, note: "These rows were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them." });
     expect(stubResultFor(call, shown, true, ALL_UNITS_OFF)!.note).toMatch(/^These lines were shown/);
     expect(stubResultFor(call, { ...shown, text: "4| Row 2: | East | 1200 |\n5| Row 3: | West | 900 |" }, true, ALL_UNITS_ON)!.note).toMatch(/^These lines were shown/);
   });

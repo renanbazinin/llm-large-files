@@ -389,6 +389,7 @@
                       "document": "sales.csv",
                       "table": "the CSV file",
                       "header_line": 1,
+                      "header_row": 1,
                       "columns": [
                         "Date",
                         "Region",
@@ -409,6 +410,11 @@
                             2,
                             6,
                             10
+                          ],
+                          "row_numbers": [
+                            2,
+                            6,
+                            10
                           ]
                         },
                         {
@@ -418,6 +424,11 @@
                           "count": 100,
                           "sum:Amount": 51000,
                           "lines": [
+                            3,
+                            7,
+                            11
+                          ],
+                          "row_numbers": [
                             3,
                             7,
                             11
@@ -433,6 +444,11 @@
                             4,
                             8,
                             12
+                          ],
+                          "row_numbers": [
+                            4,
+                            8,
+                            12
                           ]
                         },
                         {
@@ -442,6 +458,11 @@
                           "count": 100,
                           "sum:Amount": 50400,
                           "lines": [
+                            5,
+                            9,
+                            13
+                          ],
+                          "row_numbers": [
                             5,
                             9,
                             13
@@ -830,6 +851,7 @@
                       "document": "sales.csv",
                       "table": "the CSV file",
                       "header_line": 1,
+                      "header_row": 1,
                       "columns": [
                         "Date",
                         "Region",
@@ -850,6 +872,11 @@
                             2,
                             6,
                             10
+                          ],
+                          "row_numbers": [
+                            2,
+                            6,
+                            10
                           ]
                         },
                         {
@@ -859,6 +886,11 @@
                           "count": 100,
                           "sum:Amount": 51000,
                           "lines": [
+                            3,
+                            7,
+                            11
+                          ],
+                          "row_numbers": [
                             3,
                             7,
                             11
@@ -874,6 +906,11 @@
                             4,
                             8,
                             12
+                          ],
+                          "row_numbers": [
+                            4,
+                            8,
+                            12
                           ]
                         },
                         {
@@ -883,6 +920,11 @@
                           "count": 100,
                           "sum:Amount": 50400,
                           "lines": [
+                            5,
+                            9,
+                            13
+                          ],
+                          "row_numbers": [
                             5,
                             9,
                             13
@@ -1315,6 +1357,7 @@
                       "document": "sales.csv",
                       "table": "the CSV file",
                       "header_line": 1,
+                      "header_row": 1,
                       "columns": [
                         "Date",
                         "Region",
@@ -1335,6 +1378,11 @@
                             2,
                             6,
                             10
+                          ],
+                          "row_numbers": [
+                            2,
+                            6,
+                            10
                           ]
                         },
                         {
@@ -1344,6 +1392,11 @@
                           "count": 100,
                           "sum:Amount": 51000,
                           "lines": [
+                            3,
+                            7,
+                            11
+                          ],
+                          "row_numbers": [
                             3,
                             7,
                             11
@@ -1359,6 +1412,11 @@
                             4,
                             8,
                             12
+                          ],
+                          "row_numbers": [
+                            4,
+                            8,
+                            12
                           ]
                         },
                         {
@@ -1368,6 +1426,11 @@
                           "count": 100,
                           "sum:Amount": 50400,
                           "lines": [
+                            5,
+                            9,
+                            13
+                          ],
+                          "row_numbers": [
                             5,
                             9,
                             13
@@ -1796,6 +1859,7 @@
                       "document": "sales.csv",
                       "table": "the CSV file",
                       "header_line": 1,
+                      "header_row": 1,
                       "columns": [
                         "Date",
                         "Region",
@@ -1816,6 +1880,11 @@
                             2,
                             6,
                             10
+                          ],
+                          "row_numbers": [
+                            2,
+                            6,
+                            10
                           ]
                         },
                         {
@@ -1825,6 +1894,11 @@
                           "count": 100,
                           "sum:Amount": 51000,
                           "lines": [
+                            3,
+                            7,
+                            11
+                          ],
+                          "row_numbers": [
                             3,
                             7,
                             11
@@ -1840,6 +1914,11 @@
                             4,
                             8,
                             12
+                          ],
+                          "row_numbers": [
+                            4,
+                            8,
+                            12
                           ]
                         },
                         {
@@ -1849,6 +1928,11 @@
                           "count": 100,
                           "sum:Amount": 50400,
                           "lines": [
+                            5,
+                            9,
+                            13
+                          ],
+                          "row_numbers": [
                             5,
                             9,
                             13

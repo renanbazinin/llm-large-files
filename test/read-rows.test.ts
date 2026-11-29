@@ -54,7 +54,10 @@ describe("read_document with sheet, start_row and end_row", () => {
     expect(result).toEqual({
       document: "sales.xlsx",
       lines: "4-5",
+      // u3: the sheet the read starts in, and the header row above it.
+      section: "Sheet 1: Sales",
       total_lines: 21,
+      table_headers: [{ line: 3, text: "Row 1: | Region | Amount | Notes |" }],
       text: "Row 2: | East | 1200 |\nRow 3: | West | 900 |",
       next_start_line: 6,
       next_start_row: 5,
@@ -65,7 +68,7 @@ describe("read_document with sheet, start_row and end_row", () => {
   it("reads a sheet from its heading when only the sheet is given, up to the end of the sheet", async () => {
     const { workbook, tools } = await library();
     const result = await tools.execute("read_document", { document_id: workbook.id, sheet: "East" });
-    expect(result).toEqual({ document: "sales.xlsx", lines: "12-15", total_lines: 21, text: "## Sheet 2: East\nColumns: | A | B |\nRow 1: | a | 1 |\nRow 2: | b | 2 |", next_start_line: 16, note: "End of the sheet." });
+    expect(result).toEqual({ document: "sales.xlsx", lines: "12-15", section: "Sheet 2: East", total_lines: 21, text: "## Sheet 2: East\nColumns: | A | B |\nRow 1: | a | 1 |\nRow 2: | b | 2 |", next_start_line: 16, note: "End of the sheet." });
   });
 
   it("starts a missing row at the next row there is", async () => {
