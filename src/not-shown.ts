@@ -76,9 +76,16 @@ function sectionsInWords(t: LocatorTables, from: number, to: number): string | u
 
 /** The locator tables of the documents of one tool set, derived once each, for the notes of its searches. */
 export type Places = {
-  /** The words for the lines of `document`, or undefined when its notes keep their lines or its text is too long to read again. */
+  /**
+   * The words for the lines of `document`, or undefined when its notes keep their lines (a log, a
+   * text, a JSON file). A text too long to read again, or one that cannot be read, gives words for
+   * no lines: its notes give the count alone, never the lines.
+   */
   of(document: DocumentSource, signal?: AbortSignal): Promise<PlaceOf | undefined>;
 };
+
+/** The words of a document whose places are not known: none, so that a note gives the count alone. */
+const NO_PLACE: PlaceOf = () => undefined;
 
 /** `Places` for one tool set: the tables are kept for as long as the tool set is, and read once per document. */
 export function createPlaces(): Places {
@@ -96,7 +103,7 @@ export function createPlaces(): Places {
       }
       signal?.throwIfAborted();
       const derived = await found;
-      return derived ? (from, to) => placeOfRange(derived, from, to) : undefined;
+      return derived ? (from, to) => placeOfRange(derived, from, to) : NO_PLACE;
     },
   };
 }
