@@ -3,7 +3,6 @@ import { createLargeFiles, MemoryDocumentStore, type ToolResult } from "../src/i
 import { deriveLocatorTables } from "../src/locators.js";
 import { placeOfRange } from "../src/not-shown.js";
 import { utf8 } from "./fake-model.js";
-import { UNITS_ON, withUnitsOption } from "./u3-fixtures.js";
 
 // The "" escape sits at characters 2000/2001 of line 2, where wrapLongLines makes a hard cut.
 const long = 'a,"' + "q".repeat(1996) + '""x';
@@ -19,7 +18,7 @@ describe("R2-locators-1: escaped quote straddling a 2,000-character piece", () =
     expect(text.split("\n")[1]!.endsWith('"')).toBe(true);
     expect(text.split("\n")[2]!.startsWith('"x')).toBe(true);
 
-    const on = files.tools([meta], withUnitsOption(UNITS_ON));
+    const on = files.tools([meta]);
     const result = await on.execute("aggregate_table", { document_id: meta.id, group_by: ["item"], metrics: ["sum:amount"] });
     expect(JSON.stringify(result.groups)).toContain("\"a\"");
     const rows = Object.fromEntries((result.groups as ToolResult[]).map((g) => [String((g.group as Record<string, unknown>).item ?? g.group), g.row_numbers]));

@@ -16,7 +16,7 @@ export type Results = { title: string; notes: string[]; runs: CaseRun[] };
 export type CaseSummary = {
   case: string;
   model: string;
-  /** The arm of its runs (`armOf`): "" for every unit on with no forced closing. */
+  /** The arm of its runs (`armOf`): "" for a run that names none. */
   arm: string;
   language: "he" | "en";
   kinds: string[];
@@ -205,7 +205,7 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[])
   const lostOf = (group: Group) => (lost ?? []).filter((fact) => fact.model === group.model && (fact.arm ?? "") === group.arm);
   const nameOf = (model: string, arm = "") => groups.find((group) => group.model === model && group.arm === arm)?.name ?? model;
   const lines: string[] = [`# ${results.title}`, "", ...results.notes.map((note) => `${note}`), ""];
-  // The prompt units turned off (0.99.16), when a run says: one line per set, so that arms do not mix unseen.
+  // The prompt units a results file of 0.99.16 or 0.99.17 says a run had turned off: one line per set, so that arms do not mix unseen.
   const arms = new Map<string, number>();
   for (const run of results.runs) if (run.unitsOff) arms.set(run.unitsOff.join(", ") || "none", (arms.get(run.unitsOff.join(", ") || "none") ?? 0) + 1);
   if ([...arms.keys()].some((key) => key !== "none")) lines.push(`Prompt units off: ${[...arms].map(([key, runs]) => `${key} (${runs} ${runs === 1 ? "run" : "runs"})`).join("; ")}.`, "");

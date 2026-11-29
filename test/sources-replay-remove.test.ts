@@ -1,5 +1,5 @@
 // 0.99.14 gates, citationMarkers "remove", on the 124 recorded answers of 0.99.15 (specs/03-privacy-sse
-// G7–G10, replay 108/108): no request body changed; with eventResults off no quote in any event or
+// G7–G10, replay 108/108, lenient): with eventResults off no quote in any event or
 // SSE message; every answer with chips has anchors and sources, without quotes, in SSE run.finish,
 // each anchor inside the text; every quote cut from what the model was sent; at least 293 quotes
 // (the spec's floor was 215, on the 0.99.14 recordings).
@@ -19,7 +19,7 @@ const KEPT_ONLY = ["gemini-3.5-flash-lite/chat-uploads#3", "gemini-3.8-flash/cha
 describe("sources on the recorded answers: remove", { timeout: 600_000 }, async () => {
   const run = await replayAll({ citationMarkers: "remove" });
 
-  it("replays the 108 recordings, with no request body changed (no miss) and no error", () => {
+  it("replays the 108 recordings leniently, every request answered by a recorded turn, with no error", () => {
     expect(run.recordings).toBe(108);
     expect(run.answers).toHaveLength(124);
     expect(run.answers.filter((answer) => answer.misses > 0 || answer.error).map((answer) => `${answer.id}: ${answer.error ?? `${answer.misses} misses`}`)).toEqual([]);

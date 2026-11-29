@@ -1,10 +1,10 @@
 // The notes of search results: what a result cut to its room says it left out (`fit`), the first
 // and the last matches of an exact or regex search (`firstAndLastMatches`, `lastMatches`), and the
 // way to all of a file that a cut read gives (`wholeFileHint`). Moved out of src/tools.ts in
-// 0.99.16 with no change of a byte, so that the not-read words (NOT-READ-WORDS, unit u3) change
-// one file. With u3 on, a note names what it does not show in the user's units (`places`, from
-// src/not-shown.ts) and keeps the next call's value as an argument (from_line, to_line); a note
-// given no `places` (u3 off, or a log, a text or a JSON file) is the one of 0.99.15.
+// 0.99.16 with no change of a byte, so that the not-read words (NOT-READ-WORDS) change one file.
+// A note names what it does not show in the user's units (`places`, from src/not-shown.ts) and
+// keeps the next call's value as an argument (from_line, to_line); a note given no `places` (a
+// log, a text or a JSON file) is the one of 0.99.15.
 import type { PlaceOf } from "./not-shown.js";
 import type { LineMatch } from "./search.js";
 import { plural, sliceWhole } from "./text.js";
@@ -134,18 +134,15 @@ export function lastMatches(base: ToolResult, first: LineMatch | undefined, last
 }
 
 /**
- * The words of `whole_file` on a `read_document` result cut short of its range by the size limit,
- * for a file of `totalLines` lines read from `start`: how many lines fit (`shown`, or none whole
- * when `cut`: the text of the first line was cut), and that `analyze_whole_document` reads all of
- * it. Whether the hint is given at all is the tool set's to decide. With `inWords` (u3), the file's
- * lines are not counted (`total_lines` gives them) and the cut line is not named: an answer told
- * the user it "could not read all 1,348 lines".
+ * The words of `whole_file` on a `read_document` result cut short of its range by the size limit:
+ * how many lines fit (`shown`, or none whole when `cut`: the text of the first line was cut), and
+ * that `analyze_whole_document` reads all of the file. Whether the hint is given at all is the
+ * tool set's to decide. Since 0.99.16 the file's lines are not counted (`total_lines` gives them)
+ * and the cut line is not named: an answer told the user it "could not read all 1,348 lines".
  */
-export function wholeFileHint(totalLines: number, start: number, shown: number, cut: boolean, inWords = false): string {
-  const total = totalLines.toLocaleString("en-US");
+export function wholeFileHint(shown: number, cut: boolean): string {
   const fitting = cut
-    ? inWords ? "Not even one line fits here: the text of the first line asked for is cut." : `Not even one line fits here: the text of line ${start.toLocaleString("en-US")} is cut.`
+    ? "Not even one line fits here: the text of the first line asked for is cut."
     : `Only ${shown.toLocaleString("en-US")} ${shown === 1 ? "line fits" : "lines fit"} here.`;
-  const whole = inWords ? "To read the whole file for a task that needs all of it" : `To read all ${total} lines for a task that needs all of them`;
-  return `${fitting} ${whole}, such as a full summary or a timeline, use analyze_whole_document.`;
+  return `${fitting} To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.`;
 }

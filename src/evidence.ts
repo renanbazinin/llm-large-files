@@ -4,7 +4,6 @@ import type { ToolCall } from "./model.js";
 import { sliceWhole } from "./text.js";
 import { ITEMS_SHOWN, TOOL_NAMES } from "./tools.js";
 import type { ToolResult } from "./types.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 import { showsRowsText } from "./workbook-view.js";
 
 /** A range of lines or pages, 1-based, both ends included. */
@@ -211,25 +210,18 @@ const rangeText = ([from, to]: NumberRange) => (to > from ? `${from}-${to}` : St
  * dropped with it, however small its JSON is: its stand-in is always given. The stand-in of a
  * whole-file read keeps the start of its answer (6,000 characters) or its first 20 items, and,
  * since 0.99.13, every field that says the read is incomplete, with the read's note after its own.
+ * Since 0.99.16, the stand-in of a read that showed a workbook's rows says rows, not lines, and a
+ * stand-in keeps the sheet, rows, pages and sections the result showed (CIT-12). What
+ * `askWithFiles` calls too, for the stand-ins it sends and those it stores.
  */
 export function stubResult(call: ToolCall, result: ToolResult, hadFiles = false): ToolResult | undefined {
-  return stubResultFor(call, result, hadFiles, ALL_UNITS_ON);
-}
-
-/**
- * `stubResult` for a question's prompt units (src/units.ts): what `askWithFiles` calls, for the
- * stand-ins it sends and those it stores. Internal. New in 0.99.16: with u2, the stand-in of a read
- * that showed a workbook's rows says rows, not lines; with u3, a stand-in keeps the sheet, rows,
- * pages and sections the result showed (CIT-12).
- */
-export function stubResultFor(call: ToolCall, result: ToolResult, hadFiles: boolean, units: Units): ToolResult | undefined {
   // The removed stand-in (0.99.17, E11) is kept as it is.
   if (typeof result.error === "string" || result.dropped === true || result.removed === true) return undefined;
-  const shownAsRows = units.u2 && call.name === TOOL_NAMES.read && showsRowsText(result.text);
-  if (hadFiles) return standIn(call, result, units, shownAsRows);
+  const shownAsRows = call.name === TOOL_NAMES.read && showsRowsText(result.text);
+  if (hadFiles) return standIn(call, result, shownAsRows);
   const size = JSON.stringify(result).length;
   if (size < SMALL_RESULT_CHARACTERS) return undefined;
-  const stub = standIn(call, result, units, shownAsRows);
+  const stub = standIn(call, result, shownAsRows);
   // A stand-in as large as the result would take more room than it makes.
   return JSON.stringify(stub).length < size ? stub : undefined;
 }
@@ -274,7 +266,7 @@ function rowsOfText(text: unknown, section: unknown): ToolResult {
 }
 
 /**
- * What a stand-in of a search keeps of where its hits and passages were (U3, CIT-12): the pages
+ * What a stand-in of a search keeps of where its hits and passages were (CIT-12): the pages
  * shown, the rows of a workbook's hits by their sheet, and the sections of the others.
  */
 function searchPlaces(result: ToolResult, evidence: Evidence | undefined): ToolResult {
@@ -296,22 +288,22 @@ function searchPlaces(result: ToolResult, evidence: Evidence | undefined): ToolR
 
 /**
  * The stand-in of `stubResult`, whatever its size. `shownAsRows`: a read that showed a workbook's
- * rows without "N|" (u2), whose note then says rows.
+ * rows without "N|", whose note then says rows.
  */
-function standIn(call: ToolCall, result: ToolResult, units: Units = ALL_UNITS_ON, shownAsRows = false): ToolResult {
+function standIn(call: ToolCall, result: ToolResult, shownAsRows = false): ToolResult {
   const evidence = evidenceOf(call, result);
   const base: ToolResult = { ...(typeof result.document === "string" ? { document: result.document } : {}), dropped: true };
   const lines = evidence?.lines?.slice(0, MOST_RANGES).map(rangeText);
   switch (call.name) {
     case TOOL_NAMES.read: {
-      // U3: where the lines were, as the result said it: pages and their labels, the section, a workbook's rows.
-      const rows = units.u3 ? rowsOfText(result.text, result.section) : {};
+      // Where the lines were, as the result said it: pages and their labels, the section, a workbook's rows.
+      const rows = rowsOfText(result.text, result.section);
       return {
         ...base,
         ...(typeof result.lines === "string" ? { lines: result.lines } : {}),
-        ...(units.u3 && typeof result.pages === "string" ? { pages: result.pages } : {}),
-        ...(units.u3 && typeof result.page_labels === "string" ? { page_labels: result.page_labels } : {}),
-        ...(units.u3 && typeof result.section === "string" ? { section: result.section } : {}),
+        ...(typeof result.pages === "string" ? { pages: result.pages } : {}),
+        ...(typeof result.page_labels === "string" ? { page_labels: result.page_labels } : {}),
+        ...(typeof result.section === "string" ? { section: result.section } : {}),
         ...rows,
         ...(typeof result.total_lines === "number" ? { total_lines: result.total_lines } : {}),
         note: shownAsRows
@@ -328,7 +320,7 @@ function standIn(call: ToolCall, result: ToolResult, units: Units = ALL_UNITS_ON
         // A workbook read in part: its counts cover the text read (TXT-6, since 0.99.15).
         ...(typeof result.partial_note === "string" ? { partial_note: result.partial_note } : {}),
         ...(lines && lines.length > 0 ? { lines_shown: lines } : {}),
-        ...(units.u3 ? searchPlaces(result, evidence) : {}),
+        ...searchPlaces(result, evidence),
         // Counts by group show no lines to read again: the largest groups are kept as they are.
         ...(typeof result.group_by === "string" ? { group_by: result.group_by } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
@@ -340,9 +332,9 @@ function standIn(call: ToolCall, result: ToolResult, units: Units = ALL_UNITS_ON
       return {
         ...base,
         ...(typeof result.table === "string" ? { table: result.table } : {}),
-        // U3: the sheet, and the header's row (the groups keep their rows).
-        ...(units.u3 && typeof result.sheet === "string" ? { sheet: result.sheet } : {}),
-        ...(units.u3 && typeof result.header_row === "number" ? { header_row: result.header_row } : {}),
+        // The sheet, and the header's row (the groups keep their rows).
+        ...(typeof result.sheet === "string" ? { sheet: result.sheet } : {}),
+        ...(typeof result.header_row === "number" ? { header_row: result.header_row } : {}),
         ...(typeof result.rows_matched === "number" ? { rows_matched: result.rows_matched } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
         ...fieldsOf(result, AGGREGATE_COVERAGE_FIELDS),

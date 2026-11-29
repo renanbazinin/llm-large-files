@@ -5,12 +5,11 @@
 // with no state: the stored rounds stay full. `askWithFiles` applies it with `history`; apps that
 // send their history through the exporters call `boundHistory` before them. Both apply the pointer
 // rule of src/history.ts after it, so no "already shown" points at a stand-in.
-import { stubResultFor } from "./evidence.js";
+import { stubResult } from "./evidence.js";
 import { isRemovedStandIn, unpointed } from "./history.js";
 import { checkToolTurnVersion, laterResult, type ChatMessage, type ModelMessage, type ModelToolRound, type ToolAnswer, type ToolTurn } from "./model.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { HistoryOptions, ToolResult } from "./types.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** The earlier questions whose rounds stay whole, and the whole-file reads that do, when `history` names only one of them. */
 export const DEFAULT_FULL_QUESTIONS = 2;
@@ -77,9 +76,9 @@ export function newestWholeReads(messages: readonly ModelMessage[], count: numbe
  * questions before it stay as they are; in older ones each result goes back as its stand-in, but
  * for the newest `wholeReads` whole-file read results of all the messages. Then the pointer rule
  * (`unpointed`). Returns a new array of the same length; a message that did not change is the one
- * given. `units`: the question's prompt units, which shape a stand-in (u2, u3).
+ * given.
  */
-export function boundMessages(messages: readonly ModelMessage[], bound: HistoryBound, units: Units = ALL_UNITS_ON, canPoint = true): ModelMessage[] {
+export function boundMessages(messages: readonly ModelMessage[], bound: HistoryBound, canPoint = true): ModelMessage[] {
   const users = messages.filter((message) => !isRound(message) && message.role === "user").length;
   const last = messages.at(-1);
   const asking = last && !isRound(last) && last.role === "user" ? users : users + 1;
@@ -94,14 +93,14 @@ export function boundMessages(messages: readonly ModelMessage[], bound: HistoryB
     let touched = false;
     const answers = message.answers.map((answer): ToolAnswer => {
       if (kept.has(answer.result)) return answer;
-      const stub = stubResultFor(answer.call, answer.result, (answer.files?.length ?? 0) > 0, units);
+      const stub = stubResult(answer.call, answer.result, (answer.files?.length ?? 0) > 0);
       if (!stub) return answer;
       touched = true;
       return { call: answer.call, result: stub };
     });
     return touched ? { ...message, answers } : message;
   });
-  return unpointed(out, canPoint, out.length, units);
+  return unpointed(out, canPoint, out.length);
 }
 
 /**

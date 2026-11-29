@@ -1,19 +1,17 @@
-// A citation that names two files in an earlier answer (0.99.17 review r2, I2): HISTORY-CITES (E13,
-// unit u12) ties each number of the group to the file written beside it. Another file's
+// A citation that names two files in an earlier answer (0.99.17 review r2, I2): HISTORY-CITES (E13)
+// ties each number of the group to the file written beside it. Another file's
 // unresolved source of the same number does not take a resolved group out, and a workbook's line
-// citation inside the group goes back in the current form "(file, Sheet, Row R)" while u1 is on
+// citation inside the group goes back in the current form "(file, Sheet, Row R)"
 // (decision 102), as it does alone.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type AskOptions, type AssistantTurnOptions, type CitationAnchor, type CitedSource } from "llm-large-files";
+import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type CitationAnchor, type CitedSource } from "llm-large-files";
 import { fakeModel, says } from "llm-large-files/testing";
-import { ALL_UNITS_ON, UNITS, type Units } from "../src/units.js";
 import { book } from "./workbook-fixtures.js";
 
 const source = (documentId: string, name: string, from: number, to: number, more: Partial<CitedSource> = {}): CitedSource => ({
   key: `${documentId}:${from}-${to}`, documentId, name, from, to, form: "line", locators: [{ kind: "line", line: from }], basis: "text", shown: true, seen: "shown", ...more,
 });
 const anchor = (keys: string[], status: CitationAnchor["status"] = "resolved", at = 0): CitationAnchor => ({ at, requestId: "req_1", sources: keys, status, label: 1, kind: "removed" });
-const withUnits = (units: Units) => ({ [UNITS]: units }) as AssistantTurnOptions;
 
 describe("I2-1: a two-file citation and another file's unresolved source of the same number", () => {
   const modelText = "Pay and leave are set (memo.txt L3; salary.txt L1). Bonus (salary.txt L3).";
@@ -52,7 +50,7 @@ async function library() {
 }
 const ask = async (answer: string) => {
   const { files, budget, memo } = await library();
-  const result = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [budget.id, memo.id], messages: [{ role: "user", text: "Dept 4 Q1 and task 3?" }], citationMarkers: "remove", [UNITS]: ALL_UNITS_ON } as AskOptions);
+  const result = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [budget.id, memo.id], messages: [{ role: "user", text: "Dept 4 Q1 and task 3?" }], citationMarkers: "remove" });
   return { result, live: [budget.id, memo.id] };
 };
 
@@ -70,11 +68,6 @@ describe("I2-2: a workbook L citation inside a two-file group (decision 102)", (
   it("in a group, second: the same", async () => {
     const { result, live } = await ask("Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; budget.xlsx L8).");
     expect(assistantTurnOf(result, live, "keep")!.text).toBe("Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; budget.xlsx, Budget, Row 6).");
-  });
-
-  it("with u1 off the group stays as written", async () => {
-    const { result, live } = await ask("Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).");
-    expect(assistantTurnOf(result, live, "keep", withUnits({ ...ALL_UNITS_ON, u1: false, u2: false }))!.text).toBe("Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).");
   });
 });
 

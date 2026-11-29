@@ -24,7 +24,6 @@ import type { ToolCall } from "./model.js";
 import { versionToken } from "./version-token.js";
 import { createDocumentTools, TOOL_NAMES, type PageLookTurns } from "./tools.js";
 import { dateOrderOf, DEFAULT_DATE_ORDER } from "./table-dates.js";
-import { unitsOf } from "./units.js";
 import type {
   AppData,
   Budget,
@@ -805,7 +804,7 @@ function defaultMaxStuck(): number {
 export const TOUCH_ON_USE = Symbol.for("llm-large-files.touchOnUse");
 export type TouchOnUse = (documents: readonly DocumentMeta[], access?: AccessOptions) => Promise<void>;
 /**
- * The fields of the budget the application gave `createLargeFiles` (u8, E7, since 0.99.17): a read's
+ * The fields of the budget the application gave `createLargeFiles` (E7, since 0.99.17): a read's
  * cap grows with the room left only when neither it nor the question gave `toolResultCharacters`. A
  * registered symbol, as `TOUCH_ON_USE` is; a library without it is taken to have given it.
  */
@@ -1215,8 +1214,6 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
     const signal = access?.signal ?? toolOptions.signal;
     const asker = access !== undefined ? withSignal(callerOf(access, rules), signal) : undefined;
     const budget = budgetFor(overrides);
-    // The question's prompt units (src/units.ts, since 0.99.16): a bad value throws here.
-    const units = unitsOf(toolOptions);
     // Which PDFs can be looked at, by the metadata handed in: each look reads the metadata the
     // store holds, and the file it names, not the one handed in.
     const viewable = (viewPages === true ? documents : viewPages || []).filter(viewableMeta);
@@ -1257,14 +1254,12 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       ...(checkedOriginal && viewable.length > 0 ? { viewableIds: viewable.map((meta) => meta.id), loadOriginal: checkedOriginal, pageLooks } : {}),
       // `analyze_whole_document` is declared only when it can read at least one of the documents.
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
-      // `aggregate_table` only when one may hold a table: by `hasTable` with u7 (decision 78), by format without.
-      tables: documents.some((meta) => offersAggregate(meta, units)),
-      // Its description over a workbook (u1) and read_document's sheet and rows (u2), since 0.99.16.
+      // `aggregate_table` only when one may hold a table: by `hasTable` (decision 78).
+      tables: documents.some((meta) => offersAggregate(meta)),
+      // Its description over a workbook and read_document's sheet and rows, since 0.99.16.
       workbooks: documents.some((meta) => meta.format === "xlsx"),
       dateOrder,
       ...rest,
-      // The question's prompt units, from the internal option (src/units.ts, since 0.99.16).
-      units,
     });
   }
 

@@ -177,7 +177,7 @@ describe("F63: tools.md result tables against default results", () => {
   }, 60_000);
 
   it("read_document: the whole_file string quoted is the default one, and the declaration over a workbook is quoted", () => {
-    expect(wholeFileHint(1348, 1, 120, false, true)).toBe("Only 120 lines fit here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
+    expect(wholeFileHint(120, false)).toBe("Only 120 lines fit here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
     const row = tools.split("\n").find((line) => line.startsWith("| `whole_file` |"))!;
     expect(row).toContain("To read the whole file for a task that needs all of it");
     expect(tools).toContain(READ_ROWS_DECLARATION.description);

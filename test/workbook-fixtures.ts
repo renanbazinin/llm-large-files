@@ -1,6 +1,21 @@
 // Workbooks of several sheets made by hand, each row at its own row number, for the tests of how a
-// workbook is shown to the model (CIT-11, unit u2).
+// workbook is shown to the model (CIT-11).
+import { readFileSync } from "node:fs";
+import type { ToolResult, ToolTurn } from "llm-large-files";
 import { REL, RELS, S, zip } from "./xlsx-fixtures.js";
+
+/**
+ * What 0.99.15 stored of a first question over a workbook, every line of it numbered ("12| Row 2:
+ * | … |"): its tool rounds and the model's text, and for "search-context" the search's result too.
+ * Recorded at 5751ad1 with every switch of 0.99.16 and 0.99.17 off (the results of 0.99.15), the
+ * last commit that had them, over the workbooks the tests that read each entry make again: "sales"
+ * and "budget" of test/old-rounds.test.ts, the 120-row sheet read by lines 1-20 under four file
+ * names, and SALES_BOOK searched for "North" with 2 context lines. Never edited by hand.
+ */
+export const STORED_0_99_15 = JSON.parse(readFileSync(new URL("./fixtures/stored-rounds-0.99.15.json", import.meta.url), "utf8")) as Record<
+  "old-rounds" | "read-1-20/sales.xlsx" | "read-1-20/sales" | "read-1-20/Budget Q3" | "read-1-20/export.txt" | "search-context",
+  { toolTurns: ToolTurn[]; modelText: string; result?: ToolResult }
+>;
 
 export type Sheet = { name: string; hidden?: boolean; rows: Array<[number, Array<string | number>, { hidden?: boolean }?]> };
 

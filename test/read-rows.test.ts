@@ -1,12 +1,11 @@
-// read_document on a workbook with u2 on (CIT-11, decision 60): rows shown without "N|", a sheet
+// read_document on a workbook (CIT-11, decision 60): rows shown without "N|", a sheet
 // and rows to read by, which win over start_line and end_line, errors in rows, and the arguments
 // declared only when a workbook is in the question (decision 59). Sheet names are text of the
 // document: an error that lists them gives events only a count (principle 9).
 import { describe, expect, it } from "vitest";
-import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent, type ToolOptions } from "llm-large-files";
+import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent } from "llm-large-files";
 import { writeSseEvents } from "llm-large-files/node";
 import { toolResultSummary } from "../src/tools.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 import { fakeResponse } from "./privacy-fixtures.js";
 import { book, SALES_BOOK } from "./workbook-fixtures.js";
@@ -40,10 +39,8 @@ describe("read_document on a workbook, rows shown as stored", () => {
     expect(piece(result.text)[0]).toMatch(/^Row 6 \(continued\): x+ end \|$/);
   });
 
-  it("keeps \"N|\" with u2 off, and for every other file", async () => {
-    const { files, workbook, log, tools } = await library();
-    const off = files.tools([workbook], { [UNITS]: { ...ALL_UNITS_OFF } } as ToolOptions);
-    expect(await off.execute("read_document", { document_id: workbook.id, start_line: 5, end_line: 6 })).toMatchObject({ text: "5| Row 3: | West | 900 |\n6| Row 5: | North | 300 |" });
+  it("keeps \"N|\" for every other file", async () => {
+    const { log, tools } = await library();
     expect(await tools.execute("read_document", { document_id: log.id, start_line: 1, end_line: 2 })).toMatchObject({ text: "1| line 1\n2| line 2" });
   });
 });
@@ -55,7 +52,7 @@ describe("read_document with sheet, start_row and end_row", () => {
     expect(result).toEqual({
       document: "sales.xlsx",
       lines: "4-5",
-      // u3: the sheet the read starts in, and the header row above it.
+      // The sheet the read starts in, and the header row above it.
       section: "Sheet 1: Sales",
       total_lines: 21,
       table_headers: [{ line: 3, text: "Row 1: | Region | Amount | Notes |" }],
@@ -111,12 +108,6 @@ describe("read_document with sheet, start_row and end_row", () => {
     expect(await tools.execute("read_document", { document_id: log.id, sheet: "Sales", start_row: 2 })).toEqual({ error: "sheet, start_row and end_row read a workbook's rows, and this file is not a workbook. Read it with start_line and end_line." });
   });
 
-  it("reads the line range with u2 off, as 0.99.15 did", async () => {
-    const { files, workbook } = await library();
-    const off = files.tools([workbook], { [UNITS]: { ...ALL_UNITS_OFF } } as ToolOptions);
-    expect(await off.execute("read_document", { document_id: workbook.id, sheet: "East", start_row: 2, start_line: 3, end_line: 3 })).toEqual({ document: "sales.xlsx", lines: "3-3", total_lines: 21, text: "3| Row 1: | Region | Amount | Notes |", next_start_line: 4 });
-  });
-
   it("words a start_line past the end of a workbook in rows", async () => {
     const { workbook, tools } = await library();
     expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 30 })).toEqual({
@@ -153,8 +144,6 @@ describe("the declaration of read_document", () => {
     const plain = files.tools([log]);
     expect(Object.keys(properties(plain).properties)).toEqual(["document_id", "start_line", "end_line"]);
     expect(properties(plain).required).toEqual(["document_id", "start_line"]);
-    const off = files.tools([workbook], { [UNITS]: { ...ALL_UNITS_OFF } } as ToolOptions);
-    expect(properties(off)).toEqual(properties(plain));
     // Declared by name too (`declare`), as askWithFiles does.
     expect(Object.keys(properties(files.tools([workbook], { declare: ["search_document", "read_document"] })).properties)).toContain("start_row");
   });

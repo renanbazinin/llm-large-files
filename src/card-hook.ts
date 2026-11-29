@@ -9,7 +9,6 @@ import { cardOutlineLines, CARD_HEAD_CHARACTERS, type CardParts } from "./plan.j
 import { sliceWhole, wellFormedJson } from "./text.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, LogProfile, TableProfile, ToolResult } from "./types.js";
-import type { Units } from "./units.js";
 
 export { CARD_HEAD_CHARACTERS };
 
@@ -43,12 +42,12 @@ const COLUMN_TYPES = new Set(["number", "date", "text", "mixed"]);
 export type CardAsker = { owner?: string; scope?: DocumentScope; signal: AbortSignal };
 
 /** The context of the card of `meta`: its parts as a get_document_overview result, `call.id` "card", `card: true`. */
-export function cardContext(meta: DocumentMeta, parts: CardParts, units: Units, asker: CardAsker): CardContext {
+export function cardContext(meta: DocumentMeta, parts: CardParts, asker: CardAsker): CardContext {
   const result: ToolResult = {
     document: meta.name,
     format: meta.format,
     first_lines: parts.head,
-    outline: cardOutlineLines(parts.outline, meta, units),
+    outline: cardOutlineLines(parts.outline, meta),
     // Copies: a hook that changes them in place does not change the metadata kept in memory.
     ...(parts.logProfile ? { log_profile: structuredClone(wellFormedJson(parts.logProfile)) } : {}),
     ...(parts.tableProfile ? { table_profile: structuredClone(parts.tableProfile) } : {}),
@@ -226,7 +225,7 @@ function tableProfileOf(value: unknown, own: TableProfile): TableProfile | undef
  * value no longer than the card's own at the same place: a hook can mask and drop, and the card
  * does not grow; `{ reject }` keeps none, and the card says why.
  */
-export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: CardParts, meta: DocumentMeta, units: Units): CardParts {
+export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: CardParts, meta: DocumentMeta): CardParts {
   if (verdict === undefined) return parts;
   if ("reject" in verdict) return { head: "", outline: [], outlineShown: [], withheld: sliceWhole(verdict.reject.replace(/\s+/g, " ").trim(), CARD_HEAD_CHARACTERS) };
   const result = verdict.result as Record<string, unknown>;
@@ -234,7 +233,7 @@ export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: Ca
   const ownHead = parts.head === "" ? [] : parts.head.split("\n").map((line) => sliceWhole(line, CARD_HEAD_CHARACTERS));
   const given = typeof result.first_lines === "string" && result.first_lines !== "" ? result.first_lines.split("\n") : [];
   const head = given.slice(0, ownHead.length).map((line, index) => noLonger(line, ownHead[index]) ?? "").join("\n");
-  const ownOutline = cardOutlineLines(parts.outline, meta, units);
+  const ownOutline = cardOutlineLines(parts.outline, meta);
   const outlineShown = Array.isArray(result.outline) ? result.outline.slice(0, ownOutline.length).flatMap((line, index) => {
     const shown = noLonger(line, ownOutline[index]);
     return shown === undefined ? [] : [shown];
@@ -249,7 +248,7 @@ export function cardPartsAfter(verdict: ToolResultVerdict | undefined, parts: Ca
  * the one it would be without the hook. What the hook throws, or a verdict of another shape, is
  * thrown.
  */
-export async function cardThroughHook(hook: CardHook, meta: DocumentMeta, parts: CardParts, units: Units, asker: CardAsker): Promise<{ parts: CardParts; verdict: ToolResultVerdict | undefined }> {
-  const verdict = checkedCardVerdict(await hook(cardContext(meta, parts, units, asker)));
-  return { parts: cardPartsAfter(verdict, parts, meta, units), verdict };
+export async function cardThroughHook(hook: CardHook, meta: DocumentMeta, parts: CardParts, asker: CardAsker): Promise<{ parts: CardParts; verdict: ToolResultVerdict | undefined }> {
+  const verdict = checkedCardVerdict(await hook(cardContext(meta, parts, asker)));
+  return { parts: cardPartsAfter(verdict, parts, meta), verdict };
 }

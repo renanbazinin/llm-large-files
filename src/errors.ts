@@ -142,7 +142,7 @@ const CARDS_TOO_LARGE_ERROR = Symbol.for("llm-large-files.CardsTooLargeError");
 
 /**
  * The files of a question need more room for their cards, even at their shortest, than the request
- * has (E4, decision 93, u9): thrown before any request. A request too large for the model, which
+ * has (E4, decision 93): thrown before any request. A request too large for the model, which
  * the user mends by asking about fewer files: its `kind` is "context_overflow", as the provider's
  * refusal of 0.99.16 was, and `errorInfoOf` gives category "model", code "context_overflow", status
  * 413 and words that say to ask about fewer files. It has no `status`: no provider answered.

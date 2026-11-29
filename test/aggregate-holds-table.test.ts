@@ -2,14 +2,12 @@
 // are offered only when a file of the question holds a table, by the ingest field `hasTable`
 // (`isToolable(format, text)`), with the format rule for documents stored before it.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type DocumentMeta, type ToolOptions } from "../src/index.js";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type DocumentMeta } from "../src/index.js";
 import { documentToolsInstruction, holdsTable, questionTools } from "../src/plan.js";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 import { p, word } from "./word-fixtures.js";
 import { workbook } from "./xlsx-fixtures.js";
 
-const U7_OFF = { ...ALL_UNITS_ON, u7: false };
 const notes = async () => "Nothing (L1).";
 const names = (declarations: Array<{ name: string }>) => declarations.map((declaration) => declaration.name);
 const prose = (count: number) => Array.from({ length: count }, (_, index) => `Line ${index + 1} of the diary: a quiet day, nothing to report.`).join("\n");
@@ -61,15 +59,12 @@ describe("holdsTable", () => {
   });
 });
 
-describe("aggregate_table offered only with a table (u7)", () => {
+describe("aggregate_table offered only with a table", () => {
   it("is not declared, and the guide has no line for it, when no searched file holds a table", async () => {
     const files = await library();
     const diary = await files.ingest({ name: "diary.md", bytes: utf8(prose(400)) });
     expect(names(files.tools([diary], { generate: notes }).declarations)).not.toContain("aggregate_table");
     expect(documentToolsInstruction([diary])).not.toContain("aggregate_table");
-    // With u7 off, as in 0.99.15: by format.
-    expect(names(files.tools([diary], { generate: notes, [UNITS]: U7_OFF } as ToolOptions).declarations)).toContain("aggregate_table");
-    expect(documentToolsInstruction([diary], [], true, U7_OFF)).toContain("use aggregate_table");
   });
 
   it("is declared in a question that mixes a table with files without one", async () => {
@@ -81,7 +76,6 @@ describe("aggregate_table offered only with a table (u7)", () => {
     expect(documentToolsInstruction([diary, log, orders])).toContain("use aggregate_table");
     expect(questionTools({ searchable: [diary, orders] }, true)).toContain("aggregate_table");
     expect(questionTools({ searchable: [diary] }, true)).not.toContain("aggregate_table");
-    expect(questionTools({ searchable: [diary] }, true, U7_OFF)).toContain("aggregate_table");
   });
 
   it("keeps the format rule for a document stored without the field", async () => {

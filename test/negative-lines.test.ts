@@ -8,10 +8,9 @@
 // On 0.99.15 (probes/load/negative-start.mjs): start_line -50 read lines 1-200; -50, -1 read line 1;
 // and in one turn with a read of 1-200, the -50 call was not run ("the same call").
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ToolOptions } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore } from "llm-large-files";
 import { alreadyShown, toolCallKey } from "../src/tools.js";
 import { requestedLines } from "../src/read-tool.js";
-import { ALL_UNITS_ON, UNITS, UNITS_0_99_16 } from "../src/units.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 import { book, SALES_BOOK } from "./workbook-fixtures.js";
 
@@ -56,7 +55,7 @@ describe("a negative start_line", () => {
     expect(requestedLines({ start_line: -50, end_line: -1 }, 1_000)).toEqual([951, 1_000]);
     // Without the total a negative start is not folded into line 1.
     expect(toolCallKey("read_document", { document_id: "d", start_line: -50 })).not.toBe(toolCallKey("read_document", { document_id: "d", start_line: 1 }));
-    expect(toolCallKey("read_document", { document_id: "d", start_line: -50 }, undefined, 1_000)).toBe(toolCallKey("read_document", { document_id: "d", start_line: 951, end_line: 1_000 }, undefined, 1_000));
+    expect(toolCallKey("read_document", { document_id: "d", start_line: -50 }, 1_000)).toBe(toolCallKey("read_document", { document_id: "d", start_line: 951, end_line: 1_000 }, 1_000));
     // A read of 951-1000 shown in full: "the last 50" points to it; "the last 60" does not.
     const earlier = { call: { name: "read_document", args: { document_id: "d", start_line: 951, end_line: 1_000 } }, result: { document: "app.log", lines: "951-1000", total_lines: 1_000, text: "…", note: "End of file." } };
     expect(alreadyShown({ name: "read_document", args: { document_id: "d", start_line: -50 } }, earlier)).toMatchObject({ already_shown: true, lines: "951-1000" });
@@ -85,13 +84,11 @@ describe("a negative start_line", () => {
   });
 });
 
-describe("the refusal of a start past the end (E27, u8)", () => {
-  it("tells of negative lines with u8, and not with u8 off", async () => {
+describe("the refusal of a start past the end (E27)", () => {
+  it("tells of negative lines", async () => {
     const { files, meta } = await thousand();
-    const on = files.tools([meta], { [UNITS]: ALL_UNITS_ON } as ToolOptions);
+    const on = files.tools([meta]);
     expect((await on.execute("read_document", { document_id: meta.id, start_line: 1_200 })).error).toBe("start_line 1200 is past the end of the file, which has 1000 lines. A negative start_line counts from the end: -50 reads the last 50 lines.");
-    const off = files.tools([meta], { [UNITS]: UNITS_0_99_16 } as ToolOptions);
-    expect((await off.execute("read_document", { document_id: meta.id, start_line: 1_200 })).error).toBe("start_line 1200 is past the end of the file, which has 1000 lines.");
   });
 });
 

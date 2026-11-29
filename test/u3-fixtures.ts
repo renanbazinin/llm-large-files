@@ -1,18 +1,10 @@
-// Documents for the tests of unit u3 (locators in tool results, CIT-12, and the not-read words of
-// search notes, NOT-READ-WORDS): stored texts written as the extractors write them, held in memory,
-// and a tool set over them with the units given.
+// Documents for the tests of the locators in tool results (CIT-12) and of the not-read words of
+// search notes (NOT-READ-WORDS): stored texts written as the extractors write them, held in memory,
+// and a tool set over them.
 import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
 import { SearchableDocument } from "../src/search.js";
 import { createDocumentTools } from "../src/tools.js";
-import { ALL_UNITS_ON, withUnits, type Units } from "../src/units.js";
-import type { ToolOptions } from "../src/library.js";
 import type { DocumentFormat, DocumentMeta, ToolSet } from "../src/types.js";
-
-export const UNITS_ON = ALL_UNITS_ON;
-export const U3_OFF: Units = Object.freeze({ ...ALL_UNITS_ON, u3: false });
-
-/** Tool options that carry the units. */
-export const withUnitsOption = (units: Units): ToolOptions => withUnits<ToolOptions>({}, units);
 
 const budget = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() }).budget;
 
@@ -35,14 +27,13 @@ export function metaOf(id: string, name: string, format: DocumentFormat, text: s
   } as DocumentMeta;
 }
 
-/** A tool set over one stored text, with the units given (every unit on by default). */
-export function toolsOver(meta: DocumentMeta, text: string, units: Units = UNITS_ON, extra: { viewable?: boolean } = {}): ToolSet {
+/** A tool set over one stored text. */
+export function toolsOver(meta: DocumentMeta, text: string, extra: { viewable?: boolean } = {}): ToolSet {
   const document = new SearchableDocument({ meta, text });
   return createDocumentTools({
     load: async () => document,
     documentIds: [meta.id],
     budget,
-    units,
     ...(extra.viewable ? { viewableIds: [meta.id], loadOriginal: async () => undefined } : {}),
   });
 }

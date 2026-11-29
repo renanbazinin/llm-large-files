@@ -263,7 +263,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
       ask("How many orders are refunded, and what is their total amount?", ["orders-1"], [number(orders.refunded.n), number(orders.refunded.sum, 1)]),
     ], { budget: SEARCHED }),
     // A keyword lookup on the CSV searched (0.99.16, D25): the passage of a keyword search over a
-    // table marks the rows that hold the terms (U6). No recorded search was of this kind.
+    // table marks the rows that hold the terms. No recorded search was of this kind.
     chat("orders-row-searched", "en", ["lookup", "searched"], [
       ask("What is the amount of order 40130?", ["orders-1"], [number(orders.order40130.amount)]),
     ], { budget: SEARCHED, awaitsRecording: "New in 0.99.16 (D25): first recorded at the live A/B of 0.99.16, whose first run is its baseline." }),
@@ -414,11 +414,10 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     // 0.99.17 (E30): cases for the history cost area, which no recorded chat exercises. Each awaits
     // its first recording at the live A/B: a replay skips it until then.
     // A tight window: four follow-ups over the searched log, every round sent full, so that the
-    // requests pass half of the token limit and the tool results say room_left (u10), and the
-    // shrink order and batch (u9) can show. The window is 14,000 tokens (a token limit of 12,250):
-    // these questions' recorded requests (Flash) grow from about 3,500 to 7,500-8,500 tokens over the
-    // four, which a 128K window (half: 56,000) never nears (G58 of the 0.99.17 review); a window of
-    // 16,000 shows room_left but sends u9's requests unchanged. A tool result gets 1,680 characters.
+    // requests pass half of the token limit and the shrink order can show. The window is 14,000
+    // tokens (a token limit of 12,250): these questions' recorded requests (Flash) grow from about
+    // 3,500 to 7,500-8,500 tokens over the four, which a 128K window (half: 56,000) never nears (G58
+    // of the 0.99.17 review). A tool result gets 1,680 characters.
     // test/evals-tight-window.test.ts drives it with the recorded model turns.
     chat("log-tight-window", "en", ["lookup", "searched", "follow-up"], [
       ask("When did the database failover start, and when did it complete?", ["log-1"], [saysAs(log.failover.started.slice(0, 5), time(log.failover.started)), saysAs(log.failover.completed.slice(0, 5), time(log.failover.completed))]),

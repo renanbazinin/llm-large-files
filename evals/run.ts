@@ -17,18 +17,12 @@
 //                    "report": no run; the report of EVAL_RESULTS written again (with EVAL_TITLE and
 //                    EVAL_NOTES_FILE, a Markdown file put under the title, when given).
 //                    "size" (0.99.16): no key. Each cassette replayed leniently, its recorded model
-//                    turns answered in order whatever the request, twice: with every unit off (the
-//                    requests of 0.99.15) and with the units EVAL_UNITS_OFF leaves on (every unit by
-//                    default). Each request body is measured; per model, the estimated input must be
-//                    at most 3% above the control's (EVAL_SIZE_LIMIT), and recorded calls that now
-//                    return an error are listed. Writes EVAL_RESULTS (evals/results/size.json by
-//                    default) and its .md.
-//                    "hybrids" (0.99.16): no key. The same lenient replay with each arm one unit away
-//                    from every unit off or from every unit on; writes each request's hash, bytes and
-//                    token estimate, and each arm's cassettes, to EVAL_RESULTS
-//                    (evals/results/hybrids.json by default): the bodies the live run's attribution
-//                    resends.
-//                    "fingerprint": no key. The same lenient replay, once, with the build as it is:
+//                    turns answered in order whatever the request, with the requests this build
+//                    makes (the treatment), against the requests the cassette recorded (the control).
+//                    Per model, the bytes of the requests must be at most 3% above the recorded ones
+//                    (EVAL_SIZE_LIMIT), and recorded calls that now return an error are listed.
+//                    Writes EVAL_RESULTS (evals/results/size.json by default) and its .md.
+//                    "fingerprint": no key. The same lenient replay, with the build as it is:
 //                    the hash and size of each request, and a digest of each question's events and
 //                    result, compared with evals/baseline/fingerprint.json (evals/lib/fingerprint.ts).
 //                    A refactor leaves it as it is; EVAL_FINGERPRINT_WRITE=1 (--write) writes it
@@ -50,20 +44,13 @@
 //                    fixed later applies to it too.
 //   EVAL_MAX_INPUT_TOKENS       The input tokens this run may use: no question starts past them.
 //   EVAL_QUESTION_INPUT_TOKENS  A question that uses more is stopped. Defaults to 1,500,000.
-//   EVAL_UNITS_OFF   The prompt units to turn off (src/units.ts, 0.99.16): "all", or units separated
-//                    by commas ("u2,u6"); "none" turns none off. Written into each run's results
-//                    (`unitsOff`). Without it, a replay or a recheck uses the units each cassette was
-//                    recorded with: every unit off for one recorded before 0.99.16, so that the replay
-//                    sends the bytes of 0.99.15, and 0.99.17's u8-u13 off for one of 0.99.16; record
-//                    and live turn none off. A recording writes `unitsOff` and (since 0.99.17)
-//                    `unitsOn` into its case.json.
 //   EVAL_CLOSE_AFTER At most this many tool turns per question (0.99.16, the forced-closing variant,
 //                    D33): the closing request (FINAL_ANSWER_*) is sent once they are used. Written
 //                    into each run (`closeAfter`). Live only in practice: a replay of such a run needs
 //                    its own recording.
 //   EVAL_SIZE_LIMIT  The size mode's gate, in percent (3 by default).
 //   EVAL_GUIDE_HISTORY  "on": every case's history is built the chatbot guide's way (0.99.17, E30),
-//                    as the cases with `guideHistory` have it. To name the cassettes a unit changes.
+//                    as the cases with `guideHistory` have it. To name the cassettes it changes.
 //   GEMINI_API_KEY   For record and live. Never written: cassettes hold no key.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -73,10 +60,10 @@ import { evalCases } from "./cases.js";
 import { evalLibrary } from "./fixtures.js";
 import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
 import { gateProblems, lostFacts, type LostFact } from "./lib/gate.js";
+import { readCassette } from "./lib/record.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
-import { recheckRun, runCase, type CaseRun, type RunMode } from "./lib/runner.js";
-import { compareArms, hybridArms, hybridReport, sizeMarkdown, sizeOf, sizeProblems, type ArmRun, type SizedRequest } from "./lib/size.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, unitsOff, type Units } from "../src/units.js";
+import { recheckRun, runCase, type CallRun, type CaseRun, type RunMode } from "./lib/runner.js";
+import { compareArms, sizeMarkdown, sizeOf, sizeProblems, type ArmRun, type SizedRequest } from "./lib/size.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CASSETTES = path.join(HERE, "cassettes");
@@ -85,11 +72,11 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const BASELINE = path.join(HERE, "baseline", "0.99.15.json");
 
 const env = process.env;
-const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "hybrids" | "fingerprint";
-if (!["replay", "record", "live", "report", "recheck", "size", "hybrids", "fingerprint"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size, hybrids or fingerprint, and is "${mode}".`);
-/** A recheck is a replay that writes the facts it checked; the size, hybrid and fingerprint modes replay leniently. */
-const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "hybrids" || mode === "fingerprint" ? "replay" : (mode as RunMode);
-const lenient = mode === "size" || mode === "hybrids" || mode === "fingerprint";
+const mode = (env.EVAL_MODE || "replay") as RunMode | "report" | "recheck" | "size" | "fingerprint";
+if (!["replay", "record", "live", "report", "recheck", "size", "fingerprint"].includes(mode)) throw new Error(`EVAL_MODE must be replay, record, live, recheck, report, size or fingerprint, and is "${mode}".`);
+/** A recheck is a replay that writes the facts it checked; the size and fingerprint modes replay leniently. */
+const runMode: RunMode = mode === "recheck" || mode === "size" || mode === "fingerprint" ? "replay" : (mode as RunMode);
+const lenient = mode === "size" || mode === "fingerprint";
 const FINGERPRINT = path.join(HERE, "baseline", "fingerprint.json");
 const apiKey = env.GEMINI_API_KEY;
 if ((mode === "record" || mode === "live") && !apiKey) throw new Error(`The ${mode} mode calls the Gemini API: set GEMINI_API_KEY.`);
@@ -100,8 +87,6 @@ const models = mode === "report" ? [] : list(env.EVAL_MODELS).length ? list(env.
 const resultsFile = env.EVAL_RESULTS ? path.resolve(env.EVAL_RESULTS) : mode === "fingerprint" ? FINGERPRINT : lenient || runMode !== "replay" ? path.join(HERE, "results", `${mode}.json`) : undefined;
 const cap = env.EVAL_MAX_INPUT_TOKENS ? { spent: 0, max: Number(env.EVAL_MAX_INPUT_TOKENS) } : undefined;
 const questionInputTokens = env.EVAL_QUESTION_INPUT_TOKENS ? Number(env.EVAL_QUESTION_INPUT_TOKENS) : undefined;
-/** The units every case runs with, when EVAL_UNITS_OFF names them; else each case's default (`RunCaseOptions.units`). */
-const units = env.EVAL_UNITS_OFF !== undefined && env.EVAL_UNITS_OFF !== "" ? unitsOff(env.EVAL_UNITS_OFF) : undefined;
 const closeAfter = env.EVAL_CLOSE_AFTER ? Number(env.EVAL_CLOSE_AFTER) : undefined;
 if (env.EVAL_GUIDE_HISTORY !== undefined && !["on", "off", ""].includes(env.EVAL_GUIDE_HISTORY)) throw new Error(`EVAL_GUIDE_HISTORY must be "on" or "off", and is "${env.EVAL_GUIDE_HISTORY}".`);
 const guideHistory = env.EVAL_GUIDE_HISTORY === "on";
@@ -142,13 +127,20 @@ const line = (run: CaseRun) => {
   return `${run.passed ? "PASS" : "FAIL"} ${run.model} ${run.case} run ${run.run}: ${sum((question) => question.requests)} requests, ${sum((question) => question.inputTokens).toLocaleString("en-US")} input tokens, ${(sum((question) => question.ms) / 1000).toFixed(1)} s`;
 };
 
-/** One lenient replay of a case with these units: its requests sized, its calls and errors. */
-async function armRun(model: string, evalCase: (typeof allCases)[number], given: Units): Promise<ArmRun> {
+/** One lenient replay of a case with this build: its requests sized, its calls and errors. */
+async function armRun(model: string, evalCase: (typeof allCases)[number]): Promise<ArmRun> {
   const requests: SizedRequest[] = [];
-  const run = await runCase({ mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, units: given, ...(guideHistory ? { guideHistory } : {}), onRequest: ({ body, bytes, hash }) => requests.push({ ...sizeOf(body, bytes), hash }) });
-  const recorded = readdirSync(path.join(CASSETTES, model, evalCase.id)).flatMap((name) => /^\d+-([0-9a-f]+)\.json$/.exec(name)?.[1] ?? []);
-  // A request's hash is the cassette's (`requestHash` of the normalized request), so the control's are compared with the recorded ones.
-  return { model, case: evalCase.id, requests, calls: run.questions.flatMap((question) => question.calls ?? []), errors: [...(run.replayProblems ?? []), ...run.questions.flatMap((question) => (question.error ? [question.error] : []))], recorded };
+  // A request's hash is the cassette's (`requestHash` of the normalized request), so it is compared with the recorded one.
+  const run = await runCase({ mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, ...(guideHistory ? { guideHistory } : {}), onRequest: ({ body, bytes, hash }) => requests.push({ ...sizeOf(body, bytes), hash }) });
+  return { model, case: evalCase.id, requests, calls: run.questions.flatMap((question) => question.calls ?? []), errors: [...(run.replayProblems ?? []), ...run.questions.flatMap((question) => (question.error ? [question.error] : []))] };
+}
+
+/** A case as its cassette recorded it, the control of the size mode: the hash and bytes of each request, and the calls its case.json kept. */
+function recordedRun(model: string, evalCase: (typeof allCases)[number]): ArmRun {
+  const folder = path.join(CASSETTES, model, evalCase.id);
+  const file = path.join(folder, "case.json");
+  const kept = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { questions: Array<{ calls?: CallRun[] }> }) : undefined;
+  return { model, case: evalCase.id, requests: readCassette(folder).map((entry) => ({ hash: entry.request.hash, bytes: entry.request.bytes })), calls: kept?.questions.flatMap((question) => question.calls ?? []) ?? [], errors: [] };
 }
 
 if (mode === "fingerprint") {
@@ -161,7 +153,7 @@ if (mode === "fingerprint") {
           const events = new Map<number, unknown[]>();
           const outcomes = new Map<number, unknown>();
           const run = await runCase({
-            mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, units: units ?? ALL_UNITS_ON, ...(guideHistory ? { guideHistory } : {}),
+            mode: "replay", lenient: true, evalCase, model, library, cassettes: CASSETTES, ...(guideHistory ? { guideHistory } : {}),
             onRequest: ({ hash, bytes }) => requests.push(`${hash}:${bytes}`),
             onEvent: (turn, event) => events.set(turn, [...(events.get(turn) ?? []), event]),
             onQuestion: (turn, outcome) => outcomes.set(turn, outcome),
@@ -196,34 +188,29 @@ if (mode === "fingerprint") {
     process.stdout.write(`Fingerprint unchanged: ${replayed.size} cassettes, ${requests} requests.\n`);
   });
 } else if (lenient) {
-  const arms = mode === "size" ? [{ name: "control", units: ALL_UNITS_OFF }, { name: "treatment", units: units ?? ALL_UNITS_ON }] : hybridArms();
-  const byArm = new Map<string, ArmRun[]>(arms.map((arm) => [arm.name, []]));
+  const control: ArmRun[] = [];
+  const treatment: ArmRun[] = [];
   for (const model of models) {
     describe(model, () => {
       for (const evalCase of cases) {
         it.concurrent(evalCase.id, async () => {
-          for (const arm of arms) byArm.get(arm.name)!.push(await armRun(model, evalCase, arm.units));
+          control.push(recordedRun(model, evalCase));
+          treatment.push(await armRun(model, evalCase));
         });
       }
     });
   }
   afterAll(() => {
     const order = (run: ArmRun) => `${run.model}\u0000${String(allCases.findIndex((one) => one.id === run.case)).padStart(4, "0")}`;
-    for (const runs of byArm.values()) runs.sort((left, right) => order(left).localeCompare(order(right)));
+    for (const runs of [control, treatment]) runs.sort((left, right) => order(left).localeCompare(order(right)));
     mkdirSync(path.dirname(resultsFile!), { recursive: true });
-    if (mode === "size") {
-      const report = compareArms(byArm.get("control")!, byArm.get("treatment")!, { control: offUnits(ALL_UNITS_OFF), treatment: offUnits(units ?? ALL_UNITS_ON) }, sizeLimit);
-      writeFileSync(resultsFile!, `${JSON.stringify(report, null, 1)}\n`);
-      const text = sizeMarkdown(report);
-      writeFileSync(resultsFile!.replace(/\.json$/, "") + ".md", text);
-      process.stdout.write(`${text.split("\n## Cases over")[0]}\nResults: ${path.relative(process.cwd(), resultsFile!)} and its .md\n`);
-      const problems = sizeProblems(report);
-      if (problems.length) throw new Error(`The size check fails:\n${problems.join("\n")}`);
-      return;
-    }
-    const report = hybridReport(arms, byArm);
-    writeFileSync(resultsFile!, `${JSON.stringify(report)}\n`);
-    process.stdout.write(`Hybrid bodies of ${report.cases.length} cassettes, ${arms.length} arms. Cassettes whose requests differ from the control:\n${Object.entries(report.scope).map(([name, list]) => `  ${name}: ${list.length}`).join("\n")}\nResults: ${path.relative(process.cwd(), resultsFile!)}\n`);
+    const report = compareArms(control, treatment, sizeLimit);
+    writeFileSync(resultsFile!, `${JSON.stringify(report, null, 1)}\n`);
+    const text = sizeMarkdown(report);
+    writeFileSync(resultsFile!.replace(/\.json$/, "") + ".md", text);
+    process.stdout.write(`${text.split("\n## Cases over")[0]}\nResults: ${path.relative(process.cwd(), resultsFile!)} and its .md\n`);
+    const problems = sizeProblems(report);
+    if (problems.length) throw new Error(`The size check fails:\n${problems.join("\n")}`);
   });
 } else if (mode === "report") {
   it("writes the report of EVAL_RESULTS", () => {
@@ -245,7 +232,6 @@ for (const model of lenient ? [] : models) {
             mode: runMode, evalCase, model, library, cassettes: CASSETTES, run: before + index,
             ...(apiKey ? { apiKey } : {}), ...(cap ? { cap } : {}), ...(questionInputTokens ? { questionInputTokens } : {}),
             ...(mode === "recheck" ? { rewriteFacts: true } : {}),
-            ...(units ? { units } : {}),
             ...(closeAfter !== undefined ? { closeAfter } : {}),
             ...(guideHistory ? { guideHistory } : {}),
           });

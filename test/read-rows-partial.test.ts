@@ -1,17 +1,16 @@
-// Reads by sheet and rows (u2) on a workbook read in part (TXT-6; review F14 of 0.99.16): the rows
+// Reads by sheet and rows on a workbook read in part (TXT-6; review F14 of 0.99.16): the rows
 // asked for were not read, which the error says; never that the sheet has no such rows.
 import { describe, expect, it } from "vitest";
-import { createLargeFiles, MemoryDocumentStore, type AskOptions } from "llm-large-files";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
+import { createLargeFiles, MemoryDocumentStore } from "llm-large-files";
 import { book } from "./workbook-fixtures.js";
 
-async function partialBook(options: Partial<AskOptions> = {}) {
+async function partialBook() {
   const store = new MemoryDocumentStore();
   const files = createLargeFiles({ requireOwner: false, store, budget: { inlineTokens: 10 }, maxTextBytes: 20_000 });
   const rows: Array<[number, Array<string | number>]> = [[1, ["name", "amount"]], ...Array.from({ length: 2_000 }, (_, i) => [i + 2, [`Customer ${i + 1}`, i + 1]] as [number, Array<string | number>])];
   const meta = await files.ingest({ name: "big.xlsx", bytes: await book([{ name: "Big", rows }, { name: "Summary", rows: [[1, ["city", "total"]], [2, ["Haifa", 1]], [3, ["Eilat", 2]]] }]) });
   const text = (await store.get(meta.id))!.text;
-  const tools = files.tools([meta], options as never);
+  const tools = files.tools([meta]);
   return { meta, text, run: async (args: Record<string, unknown>) => {
     try {
       return await tools.execute("read_document", { document_id: meta.id, ...args });
@@ -47,12 +46,5 @@ describe("rows past the cut of a workbook read in part", () => {
     const result = await run({ start_line: (meta.lines ?? 0) + 900 });
     expect(String(result.error)).toMatch(/No sheet read has a Row \d+/);
     expect(String(result.error)).toMatch(/not read/i);
-  });
-
-  it("u2 off: the error of a start_line past the end is 0.99.15's", async () => {
-    const { meta, run } = await partialBook({ [UNITS]: ALL_UNITS_OFF } as Partial<AskOptions>);
-    const result = await run({ start_line: (meta.lines ?? 0) + 900 });
-    expect(String(result.error)).toMatch(/A line of a workbook is not its row: no sheet has a Row \d+\./);
-    expect(String(result.error)).not.toMatch(/not read/i);
   });
 });

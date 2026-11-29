@@ -1,6 +1,6 @@
 // The history of a conversation as it goes back to the model (0.99.17). The pointer rule moved here
-// from askWithFiles with no change of a byte (that of the reviewed 0.99.16: keys and pointers with
-// the question's units), so that `boundHistory` (E1) applies the same rule to what it bounds. Files that are not part of the conversation any more (E9-E12), the text of earlier
+// from askWithFiles with no change of a byte (that of the reviewed 0.99.16), so that `boundHistory`
+// (E1) applies the same rule to what it bounds. Files that are not part of the conversation any more (E9-E12), the text of earlier
 // answers (E13-E15) and the attachments line (E17) are here too. Pure: the messages given are not changed.
 import { checkToolTurnVersion, type ChatMessage, type ChatTurn, type ModelMessage, type ModelTextMessage, type ModelToolRound, type ToolAnswer, type ToolCall, type ToolTurn } from "./model.js";
 import { alreadyShown, TOOL_NAMES, toolCallKey } from "./tools.js";
@@ -9,7 +9,6 @@ import { locatorInWords } from "./describe-locator.js";
 import { sheetIndexOf } from "./locators.js";
 import type { CitationAnchor, CitedSource, SourceLocator } from "./sources.js";
 import type { ToolResult } from "./types.js";
-import { ALL_UNITS_ON, rewritesWorkbookRows, unitsOf, type Units } from "./units.js";
 
 /** The note of a pointer whose result is no longer in the conversation in full. */
 export const POINTER_DROPPED_NOTE = "Not run then: it repeated an earlier call whose result was later dropped from the conversation to make room. Call it again if you need it.";
@@ -20,8 +19,8 @@ const isRound = (message: ModelMessage): message is ModelToolRound => message.ro
  * `alreadyShown`, but never a pointer to a result that `onToolResult` replaced (`redacted: true`):
  * it does not hold what the call would return.
  */
-export function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false, units: Units = ALL_UNITS_ON): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored, units);
+export function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
+  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
 }
 
 /**
@@ -33,11 +32,10 @@ export function pointerTo(call: { name: string; args: Record<string, unknown> },
  * reads without saying so, and `shownBefore` does not point to them either.
  *
  * `asked` is the number of messages of earlier questions and the question asked (those before it
- * are stored). `units` are the question's (every unit on when not given): with u2 off a read's key
- * and pointer are those of 0.99.15, whatever sheet or rows the call carries. Returns a new array: a round that changed is a copy (`raw` kept), every other message
+ * are stored). Returns a new array: a round that changed is a copy (`raw` kept), every other message
  * is the one given.
  */
-export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, asked: number, units: Units = ALL_UNITS_ON): ModelMessage[] {
+export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, asked: number): ModelMessage[] {
   const out = [...messages];
   // What the answers before the one looked at hold, as they are now, found once in one pass:
   // the calls whose result is shown in full, by key, and the reads shown in full, by document,
@@ -65,12 +63,12 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
     const inRound = new Map<string, ToolAnswer>();
     const answers: ToolAnswer[] = [];
     for (const answer of message.answers) {
-      const key = toolCallKey(answer.call.name, answer.call.args, units, answer.call.name === TOOL_NAMES.read ? totals.get(answer.call.args.document_id) : undefined);
+      const key = toolCallKey(answer.call.name, answer.call.args, answer.call.name === TOOL_NAMES.read ? totals.get(answer.call.args.document_id) : undefined);
       let now = answer;
       if (answer.result.already_shown === true) {
         const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
           || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question, units) !== undefined)));
+            .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
         if (!held) {
           touched = true;
           now = {
@@ -82,7 +80,7 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
             },
           };
         }
-      } else if (key !== undefined && pointerTo(answer.call, answer, false, units) !== undefined) {
+      } else if (key !== undefined && pointerTo(answer.call, answer, false) !== undefined) {
         // A result in full: what a later pointer may point to.
         if (answer.call.name === TOOL_NAMES.read) {
           const reads = shownReads.get(answer.call.args.document_id) ?? [];
@@ -101,7 +99,7 @@ export function unpointed(messages: readonly ModelMessage[], canPoint: boolean, 
   return out;
 }
 
-// ---- Files that are not part of the conversation any more (E9-E12, unit u11) ----
+// ---- Files that are not part of the conversation any more (E9-E12) ----
 
 /**
  * The note of a stored call on a file that is not part of the conversation any more. Neutral words:
@@ -240,7 +238,7 @@ export function usedByTurn(given: readonly ChatMessage[], messages: readonly Mod
 }
 
 /**
- * Internal (`askWithFiles`, u11): `messages` with every stored call on a document `gone` says is
+ * Internal (`askWithFiles`): `messages` with every stored call on a document `gone` says is
  * gone answered by the removed stand-in, and, under "forget", every assistant turn that used such a
  * document (`used`) sent as the stand-in of E9. Rounds of the question asked (from `asked` on) are
  * left as they are. Returns a new array: a message that changed is a copy, every other one is the one given.
@@ -266,7 +264,7 @@ export function withoutUnplanned(messages: readonly ModelMessage[], options: { g
   });
 }
 
-// ---- The text of an earlier answer (E9, E10, E13-E15, unit u12) ----
+// ---- The text of an earlier answer (E9, E10, E13-E15) ----
 
 /**
  * What `assistantTurnOf` reads of a stored question: the answer as the model wrote it (`modelText`)
@@ -314,7 +312,6 @@ export function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<s
   if (mode !== "forget" && mode !== "keep") throw new TypeError(`assistantTurnOf's mode must be "forget" or "keep", and is ${typeof mode === "string" ? JSON.stringify(mode) : typeof mode}.`);
   const answer = typeof record.modelText === "string" ? record.modelText : typeof record.text === "string" ? record.text : undefined;
   if (answer === undefined) return undefined;
-  const units = unitsOf(options);
   const live = new Set(liveIds);
   const names = namesOf(record, options.names);
   const used = Array.isArray(record.usedDocumentIds) ? [...new Set(record.usedDocumentIds.filter((id) => typeof id === "string"))] : [];
@@ -322,7 +319,7 @@ export function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<s
     const removed = used.filter((id) => !live.has(id));
     if (removed.length > 0) return { role: "assistant", text: forgottenAnswerText(removed.length, removed.flatMap((id) => (names.has(id) ? [names.get(id)!] : []))) };
   }
-  const text = units.u12 ? historyText(answer, record, live, names, options.sheets, rewritesWorkbookRows(units)) : answer;
+  const text = historyText(answer, record, live, names, options.sheets);
   return { role: "assistant", text, ...(mode === "forget" && used.length > 0 ? { usedDocumentIds: used } : {}) };
 }
 
@@ -365,7 +362,7 @@ const workbookRow = (locator: SourceLocator): { sheet: string; rows: string } | 
   ? { sheet: locator.sheet, rows: locator.toRow !== undefined && locator.toRow !== locator.row ? `Rows ${locator.row}-${locator.toRow}` : `Row ${locator.row}` }
   : undefined);
 
-/** "budget.xlsx, Budget, Row 32": U1's form without its parenthesis, one per sheet, rows in the order cited. */
+/** "budget.xlsx, Budget, Row 32": the Row form without its parenthesis, one per sheet, rows in the order cited. */
 function rowsParts(name: string, locators: readonly SourceLocator[]): string[] | undefined {
   const bySheet = new Map<string, string[]>();
   for (const locator of locators) {
@@ -377,7 +374,7 @@ function rowsParts(name: string, locators: readonly SourceLocator[]): string[] |
   return [...bySheet].map(([sheet, rows]) => `${name}, ${sheet}, ${rows.join(", ")}`);
 }
 
-/** "(budget.xlsx, Budget, Row 32)": U1's form, one parenthesis per sheet, rows in the order cited. */
+/** "(budget.xlsx, Budget, Row 32)": the Row form, one parenthesis per sheet, rows in the order cited. */
 function rowsForm(name: string, locators: readonly SourceLocator[]): string | undefined {
   return rowsParts(name, locators)?.map((part) => `(${part})`).join(" ");
 }
@@ -450,7 +447,7 @@ function groupNumbers(entry: HiderEntry, ids: readonly string[], names: Readonly
  * citation the hider reads in it again is kept as written, written in the current form, taken out
  * with its separator, or put in words.
  */
-function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySet<string>, names: ReadonlyMap<string, string>, givenSheets: AssistantTurnOptions["sheets"], rewriteRows: boolean): string {
+function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySet<string>, names: ReadonlyMap<string, string>, givenSheets: AssistantTurnOptions["sheets"]): string {
   const sources = Array.isArray(record.sources) ? record.sources : undefined;
   // A key is resolved when every anchor that opens it is; with no anchors, when it has no candidates.
   const status = new Map<string, boolean>();
@@ -544,13 +541,13 @@ function historyText(text: string, record: AssistantTurnRecord, live: ReadonlySe
       && (ids.length > 0 || files.size === 1)) {
       // A citation that named no file keeps its form: the current one would name it.
       const file = found[0]![0]!;
-      const form = rewriteRows && id !== undefined && files.size === 1 && found.every((list) => list.length === 1)
+      const form = id !== undefined && files.size === 1 && found.every((list) => list.length === 1)
         ? rowsForm(file.name ?? names.get(file.documentId!) ?? "", found.flatMap((list) => list[0]!.locators ?? []))
         : undefined;
       if (form !== undefined && form !== entry.text) edits.push({ span: entry.span, text: form, separator: false });
       // In a citation of two files, a workbook's part ("budget.xlsx L8") is written in the current form
       // inside it, "(budget.xlsx, Budget, Row 6; memo.txt L3)"; the other files' parts as written.
-      else if (rewriteRows && files.size > 1) edits.push(...groupRows(text, entry, owners, found, names));
+      else if (files.size > 1) edits.push(...groupRows(text, entry, owners, found, names));
       continue;
     }
     takeOut(entry);
@@ -594,7 +591,7 @@ function groupRows(text: string, entry: HiderEntry, owners: ReadonlyArray<GroupN
   return edits;
 }
 
-// ---- The attachments line (E17, unit u13) ----
+// ---- The attachments line (E17) ----
 
 /**
  * The line that goes before the user's words in a turn that says which files came with it

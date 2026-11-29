@@ -1,4 +1,4 @@
-// The locator fields of tool results (CIT-12, unit u3): where a hit, a read or a keyword passage
+// The locator fields of tool results (CIT-12): where a hit, a read or a keyword passage
 // is in the file as a person finds it there. A workbook hit's row, the section a read or passage
 // starts in and the header rows of the table it is in, a PDF page's printed label, the lines that
 // continue a line split at 2,000 characters (HL2), and the rows of the lines `aggregate_table`

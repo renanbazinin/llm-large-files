@@ -1,5 +1,5 @@
-// Where lines a search did not show are, in the user's units (NOT-READ-WORDS, decision 71, unit
-// u3): clauses or headings in a document, a sheet's rows in a workbook, rows in a CSV file, pages
+// Where lines a search did not show are, in the user's units (NOT-READ-WORDS, decision 71):
+// clauses or headings in a document, a sheet's rows in a workbook, rows in a CSV file, pages
 // in a PDF, slides in a deck. The words come from the locators of the stored text (src/locators.ts),
 // so they say only what a chip would say, and nothing when no unit is certain: then a note gives
 // the count alone, never the lines. A log's, a text's and a JSON file's notes keep their lines,

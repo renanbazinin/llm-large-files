@@ -1,4 +1,4 @@
-// A workbook as the model sees it once "N|" is gone (CIT-11, unit u2; decisions 57, 58, 62): the
+// A workbook as the model sees it once "N|" is gone (CIT-11; decisions 57, 58, 62): the
 // stored text, one shown line per stored line, with no line number. A piece of a row split at 2,000
 // characters reads "Row R (continued): <piece>"; headings, `Columns:`, notes and blank lines are
 // shown as stored. Whole-file read parts and previews keep "N|". Also how a stored round of an
@@ -9,7 +9,6 @@ import type { ToolCall } from "./model.js";
 import type { DocumentSource } from "./search.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
-import type { Units } from "./units.js";
 
 /** A row line of the stored text: "Row 7: | … |", "Row 7 (hidden): | … |". */
 const ROW_LINE = /^Row (\d+)(?: \(hidden\))?: \|/;
@@ -34,8 +33,8 @@ function isSheetLine(text: string): boolean {
     || text.startsWith("AutoFilter: ") || text === "Notes:" || /^Note \$?[A-Z]{1,3}\$?\d+(?: \((?:comment|reply)\))?: /.test(text);
 }
 
-/** Whether a document's lines are shown as rows, without "N|": a workbook, with u2 on. */
-export const showsRows = (meta: Pick<DocumentMeta, "format">, units: Units): boolean => units.u2 && meta.format === "xlsx";
+/** Whether a document's lines are shown as rows, without "N|": a workbook. */
+export const showsRows = (meta: Pick<DocumentMeta, "format">): boolean => meta.format === "xlsx";
 
 /**
  * How the pieces of split rows are told: by the lines ingest recorded (`DocumentMeta.lineSplits`),
@@ -78,15 +77,15 @@ function presentTracked(lines: readonly string[], from: number, pieces: Pieces, 
   return { shown, row };
 }
 
-/** A match of an exact or regex search, as `presentAround` reads it: its line, its text (cut by `clip`), and its row when U3 gave one. */
+/** A match of an exact or regex search, as `presentAround` reads it: its line, its text (cut by `clip`), and its row when the search gave one. */
 export type AroundMatch = { line: number; text: string; row?: unknown };
 
 /**
  * The lines an exact or regex search shows around a match of a workbook (`context_lines`), as the
- * reads show them (u2; review F11 of 0.99.16): stored lines `before` (up to the match's line) and
+ * reads show them (review F11 of 0.99.16): stored lines `before` (up to the match's line) and
  * `after` (from the line after it), cut from their start, without "N|", a piece of a row with the
  * row's mark. The match's own text may be cut at its start ("…"), and then says nothing of its row:
- * its `row` field (U3) does, else the pieces ingest recorded.
+ * its `row` field does, else the pieces ingest recorded.
  */
 export function presentAround(match: AroundMatch, before: readonly string[], after: readonly string[], pieces: Pieces, rowBefore?: number): { before: string[]; after: string[] } {
   const head = presentTracked(before, match.line - before.length, pieces, rowBefore);
@@ -105,8 +104,8 @@ const unnumbered = (text: string, line: number): string => (text.startsWith(`${l
 
 /**
  * The lines around a match of `document` (`match.before`, `match.after`, as the search wrote them,
- * "12| text") as the model is shown them with u2 (`presentAround`), a piece at the start marked by
- * the row read above it. `row`: the match's row, when U3 gave it; else, when the match's text is cut
+ * "12| text") as the model is shown them (`presentAround`), a piece at the start marked by
+ * the row read above it. `row`: the match's row, when the search gave it; else, when the match's text is cut
  * at its start and says nothing of its row, the row its line belongs to, read from the document
  * (review R2-workbook-2 of 0.99.16).
  */
@@ -165,7 +164,7 @@ export async function presentedLineList(document: DocumentSource, lines: readonl
 export const presentedLines = async (document: DocumentSource, lines: readonly string[], from: number): Promise<string> => (await presentedLineList(document, lines, from)).join("\n");
 
 /**
- * Whether a read's text shows a workbook's rows without "N|" (u2): no line numbered, and a row or a
+ * Whether a read's text shows a workbook's rows without "N|": no line numbered, and a row or a
  * sheet heading among its lines. What a stand-in of the read reads to word its note in rows.
  */
 export function showsRowsText(text: unknown): boolean {

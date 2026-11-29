@@ -2,7 +2,7 @@
 // getPageLabels() and keeps, per page, those that differ from the page's number, cut to 16
 // characters with control characters and direction marks taken out (`DocumentMeta.pageLabels`).
 // The physical page stays the address: hits and reads give `page_label` beside `page` only where
-// they differ (unit u3), view_pages takes the physical page, and a source's locator gains
+// they differ, view_pages takes the physical page, and a source's locator gains
 // `pageLabel`, which a chip reads as "page iv (PDF page 4)". A PDF stored by 0.99.15 has no labels,
 // and none is guessed.
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { createLargeFiles, describeLocator, MemoryDocumentStore, type DocumentMe
 import { deriveLocatorTables, locatorOfLine, locatorsOfRange } from "../src/locators.js";
 import { placeOfRange } from "../src/not-shown.js";
 import { HELVETICA, pdfFromObjects, pdfStream, textLine } from "./pdf-fixtures.js";
-import { toolsOver, U3_OFF, UNITS_ON, withUnitsOption } from "./u3-fixtures.js";
+import { toolsOver } from "./u3-fixtures.js";
 
 /** A PDF of `count` pages, each "Page N of the test file.", whose catalog holds `labels` as its /PageLabels number tree. */
 function labelledPdf(count: number, labels: string): Uint8Array {
@@ -60,7 +60,7 @@ describe("ingest of a PDF's page labels", () => {
 describe("a labelled PDF in the tools", () => {
   it("gives page_label beside page only where they differ, viewable or not", async () => {
     const { files, meta } = await ingested(labelledPdf(5, "0 << /S /r >> 2 << /S /D /St 3 >>"));
-    const tools = files.tools([meta], withUnitsOption(UNITS_ON));
+    const tools = files.tools([meta]);
     const hits = await tools.execute("search_document", { document_id: meta.id, query: "of the test file", mode: "exact", max_results: 5 });
     expect((hits.matches as ToolResult[]).map((match) => [match.page, match.page_label])).toEqual([[1, "i"], [2, "ii"], [3, undefined], [4, undefined], [5, undefined]]);
     expect(Object.keys((hits.matches as ToolResult[])[0]!).slice(0, 3)).toEqual(["line", "page", "page_label"]);
@@ -69,14 +69,11 @@ describe("a labelled PDF in the tools", () => {
     const later = await tools.execute("read_document", { document_id: meta.id, start_line: 10, end_line: 14 });
     expect(later.pages).toBe("4-5");
     expect(later.page_labels).toBeUndefined();
-    const off = files.tools([meta], withUnitsOption(U3_OFF));
-    const old = await off.execute("search_document", { document_id: meta.id, query: "of the test file", mode: "exact", max_results: 5 });
-    expect((old.matches as ToolResult[]).every((match) => match.page === undefined && match.page_label === undefined)).toBe(true);
   });
 
   it("still looks at the physical page with view_pages", async () => {
     const { files, meta } = await ingested(labelledPdf(3, "0 << /S /r >>"), true);
-    const tools = files.tools([meta], { ...withUnitsOption(UNITS_ON), viewPages: true });
+    const tools = files.tools([meta], { viewPages: true });
     const shown = await tools.executeWithFiles("view_pages", { document_id: meta.id, from_page: 2 });
     expect(shown.result).toMatchObject({ pages: "2" });
     const hit = await tools.execute("search_document", { document_id: meta.id, query: "Page 2 of", mode: "exact" });

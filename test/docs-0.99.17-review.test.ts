@@ -6,8 +6,6 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type AskEvent } from "llm-large-files";
 import { createDemoServer, demoLibrary } from "../examples/server.js";
-import { recordedUnits } from "../evals/lib/runner.js";
-import { UNIT_NAMES } from "../src/units.js";
 import { withRetry } from "../src/retry.js";
 import { toolResultSummary } from "../src/tools.js";
 import { calls, fakeModel, says, serviceLog, utf8, type Scripted } from "./fake-model.js";
@@ -282,14 +280,5 @@ describe("G53: reference gaps", () => {
     const guide = read("docs/upgrading-0.99.md");
     expect(guide).toMatch(/## From 0\.99\.16 to 0\.99\.17/);
     expect(guide.slice(guide.indexOf("## Rolling deploys"), guide.indexOf("## New and optional"))).toMatch(/room_left/);
-  });
-});
-
-describe("G54: CONTRIBUTING names unitsOn", () => {
-  it("a case.json's unitsOn wins over unitsOff, and CONTRIBUTING says so", () => {
-    expect(recordedUnits({ unitsOff: ["u1"], unitsOn: [...UNIT_NAMES] }).u1).toBe(true);
-    const doc = read("CONTRIBUTING.md");
-    const replay = doc.slice(doc.indexOf("A replay uses each cassette's recorded units"), doc.indexOf("names the cassettes one unit"));
-    expect(replay).toContain("unitsOn");
   });
 });

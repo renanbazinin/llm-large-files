@@ -1,9 +1,9 @@
 // `read_document`: its declaration, its handler and the error of a read past the end. Moved out of
-// src/tools.ts in 0.99.16 with no change of a byte, so that a workbook's sheet and rows (CIT-11,
-// unit u2) change one file. The tool set (`createDocumentTools`) hands the handler what it needs of
+// src/tools.ts in 0.99.16 with no change of a byte, so that a workbook's sheet and rows (CIT-11)
+// change one file. The tool set (`createDocumentTools`) hands the handler what it needs of
 // itself (`ReadTool`).
 //
-// With u2 on (0.99.16, decisions 57-60), a workbook's lines are shown without "N|" (src/workbook-view.ts),
+// Since 0.99.16 (decisions 57-60), a workbook's lines are shown without "N|" (src/workbook-view.ts),
 // and a read can name a sheet and rows (`sheet`, `start_row`, `end_row`), which win over
 // `start_line` and `end_line`. They are declared only when a workbook is in the question.
 import { DocumentTextError } from "./errors.js";
@@ -16,7 +16,6 @@ import { olderTextNote } from "./text-versions.js";
 import { documentId, integer } from "./tool-args.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { DocumentMeta, ToolCallLimits, ToolDeclaration, ToolResult } from "./types.js";
-import type { Units } from "./units.js";
 import { isPiece, piecesOf, presentedLineList, showsRows } from "./workbook-view.js";
 
 /** The lines a `read_document` call reads when it names no end, and the most it may ask for. */
@@ -24,12 +23,12 @@ export const DEFAULT_READ_LINES = 200;
 export const MAX_READ_LINES = 600;
 
 /**
- * u8 (E7, since 0.99.17): the cap `askWithFiles` gives a read in place of the tool set's own, when
+ * E7 (since 0.99.17): the cap `askWithFiles` gives a read in place of the tool set's own, when
  * the application gave no `toolResultCharacters` (an eighth of the room left, at most
  * `MOST_READ_CHARACTERS`). A registered symbol on `ToolCallLimits`, not part of the public types.
  */
 export const READ_CAP = Symbol.for("llm-large-files.readCap");
-/** The most characters a read's cap grows to with the room left (u8). */
+/** The most characters a read's cap grows to with the room left. */
 export const MOST_READ_CHARACTERS = 64_000;
 
 /** The cap `askWithFiles` gave a read (`READ_CAP`), when it gave one. */
@@ -54,7 +53,7 @@ export const READ_DECLARATION: ToolDeclaration = {
 };
 
 /**
- * The declaration of `read_document` when a workbook is in the question and u2 is on (decision 59):
+ * The declaration of `read_document` when a workbook is in the question (decision 59):
  * a sheet and rows to read by, and `start_line` no longer required (it defaults to 1).
  */
 export const READ_ROWS_DECLARATION: ToolDeclaration = {
@@ -95,11 +94,11 @@ const span = (word: string, from: number, to: number) => (from === to ? `${word}
  * (`DocumentTextError`). New in 0.99.13; before, the read was clamped to the last line, and gave a
  * row of another sheet with no error.
  */
-async function pastTheEnd(document: DocumentSource, start: number, signal: AbortSignal | undefined, rows = false, fromEndHint = false): Promise<Error> {
+async function pastTheEnd(document: DocumentSource, start: number, signal: AbortSignal | undefined): Promise<Error> {
   const total = document.lineCount;
   const refusal = `start_line ${start} is past the end of the file, which has ${total} ${plural(total, "line")}.`;
-  // u8 (E27, 0.99.17): how to read the end, on this failure path only; the declaration stays as it was.
-  const plainRefusal = fromEndHint ? `${refusal} ${FROM_THE_END}` : refusal;
+  // E27 (0.99.17): how to read the end, on this failure path only; the declaration stays as it was.
+  const plainRefusal = `${refusal} ${FROM_THE_END}`;
   if (document.meta.format !== "xlsx") return new Error(plainRefusal);
   // The sheets as the XLSX extractor writes them: a "## Sheet N: name" heading, then "Row R: | … |" lines.
   type Sheet = { name: string; rows?: [number, number]; lines?: [number, number]; asked?: number };
@@ -126,26 +125,18 @@ async function pastTheEnd(document: DocumentSource, start: number, signal: Abort
   const withRows = sheets.filter((sheet) => sheet.rows && sheet.lines);
   if (withRows.length === 0) return new Error(plainRefusal);
   const found = withRows.filter((sheet) => sheet.asked !== undefined);
-  // With u2 on, the model sees rows and no lines: the error names rows only, and how to read them.
-  if (rows) {
-    // A workbook read in part (TXT-6): a row no sheet read has may be among those not read (review F14 of 0.99.16).
-    const summary = partialSummary(document.meta);
-    const where = found.length === 0
-      ? summary ? `No sheet read has a Row ${start}.` : `No sheet has a Row ${start}.`
-      : `Row ${start} is in ${found.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}`).join(", and in ")}${found.length > MOST_SHEETS_NAMED ? `, and in ${found.length - MOST_SHEETS_NAMED} more sheets` : ""}.`;
-    const ranges = withRows.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}, ${span("row", ...sheet.rows!)}`).join("; ");
-    const more = withRows.length > MOST_SHEETS_NAMED ? `; and ${withRows.length - MOST_SHEETS_NAMED} more sheets` : "";
-    return new DocumentTextError(`${refusal} To read a workbook's rows, give sheet and start_row. ${where} Its sheets: ${ranges}${more}.${summary ? ` ${summary}` : ""}`, refusal);
-  }
+  // The model sees a workbook's rows and no lines: the error names rows only, and how to read them.
+  // A workbook read in part (TXT-6): a row no sheet read has may be among those not read (review F14 of 0.99.16).
+  const summary = partialSummary(document.meta);
   const where = found.length === 0
-    ? `no sheet has a Row ${start}.`
-    : `Row ${start} is ${found.slice(0, MOST_SHEETS_NAMED).map((sheet) => `on line ${sheet.asked} (sheet ${JSON.stringify(sheet.name)})`).join(", and ")}${found.length > MOST_SHEETS_NAMED ? `, and in ${found.length - MOST_SHEETS_NAMED} more sheets` : ""}.`;
-  const ranges = withRows.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}, ${span("row", ...sheet.rows!)} on ${span("line", ...sheet.lines!)}`).join("; ");
+    ? summary ? `No sheet read has a Row ${start}.` : `No sheet has a Row ${start}.`
+    : `Row ${start} is in ${found.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}`).join(", and in ")}${found.length > MOST_SHEETS_NAMED ? `, and in ${found.length - MOST_SHEETS_NAMED} more sheets` : ""}.`;
+  const ranges = withRows.slice(0, MOST_SHEETS_NAMED).map((sheet) => `sheet ${JSON.stringify(sheet.name)}, ${span("row", ...sheet.rows!)}`).join("; ");
   const more = withRows.length > MOST_SHEETS_NAMED ? `; and ${withRows.length - MOST_SHEETS_NAMED} more sheets` : "";
-  return new DocumentTextError(`${refusal} A line of a workbook is not its row: ${where} Its sheets: ${ranges}${more}.`, refusal);
+  return new DocumentTextError(`${refusal} To read a workbook's rows, give sheet and start_row. ${where} Its sheets: ${ranges}${more}.${summary ? ` ${summary}` : ""}`, refusal);
 }
 
-/** The sentence of the refusal of a start past the end that tells how to read the end (E27, u8). New in 0.99.17. */
+/** The sentence of the refusal of a start past the end that tells how to read the end (E27). New in 0.99.17. */
 const FROM_THE_END = "A negative start_line counts from the end: -50 reads the last 50 lines.";
 
 /** A line or row the model gave (a number, or one sent as text), as a whole number; undefined when it gave none that is one. */
@@ -326,7 +317,7 @@ async function nextRowOf(document: DocumentSource, read: readonly string[], star
   return undefined;
 }
 
-/** The room kept in a read's result for its pages' printed labels (U3): two labels of 16 characters and a dash. */
+/** The room kept in a read's result for its pages' printed labels: two labels of 16 characters and a dash. */
 const PAGE_LABELS_ROOM = "x".repeat(33);
 
 /** What `read_document`'s handler needs of the tool set it is in. */
@@ -338,9 +329,7 @@ export type ReadTool = {
   /** The documents whose pages `view_pages` can show: a read of them says its pages. */
   viewable: ReadonlySet<string>;
   /** What a read cut short of its range adds (`whole_file`), when the tool set would read the file whole. */
-  wholeFileHint(document: DocumentSource, start: number, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined;
-  /** The question's prompt units (src/units.ts): u2 shows a workbook's rows without "N|", and reads by sheet and rows; u3 gives the locator fields of a read (0.99.16). */
-  units: Units;
+  wholeFileHint(document: DocumentSource, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined;
 };
 
 /** A `read_document` call. `signal` is the call's. */
@@ -348,9 +337,9 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   const limit = tool.limitOf(limits);
   const document = await tool.documentFor(args, signal);
   const total = document.lineCount;
-  const rows = showsRows(document.meta, tool.units);
-  // A sheet or rows (u2, decision 60): they say what is read, and start_line and end_line are not used.
-  const byRows = tool.units.u2 && readsRows(args);
+  const rows = showsRows(document.meta);
+  // A sheet or rows (decision 60): they say what is read, and start_line and end_line are not used.
+  const byRows = readsRows(args);
   if (byRows && document.meta.format !== "xlsx") throw new Error("sheet, start_row and end_row read a workbook's rows, and this file is not a workbook. Read it with start_line and end_line.");
   let start: number;
   let end: number;
@@ -362,26 +351,25 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
     // (since 0.99.13): clamped, it read the last line, of another sheet in a workbook, with no error.
     // Since 0.99.17 a negative line counts from the end (OQ-2, decision 12): -50 is the last 50 lines.
     const [asked, askedEnd] = requestedLines(args, total);
-    if (asked > total && total > 0) throw await pastTheEnd(document, asked, signal, rows, tool.units.u8);
+    if (asked > total && total > 0) throw await pastTheEnd(document, asked, signal);
     start = Math.min(asked, total);
     end = Math.min(Math.max(askedEnd, start), Math.min(total, start + MAX_READ_LINES - 1));
   }
   // One read for the range asked; trimming to the size limit works on what was read.
   const read = await document.readLines(start, end);
-  // A workbook with u2 on: one shown line per stored line, without "N|" (decision 57).
+  // A workbook: one shown line per stored line, without "N|" (decision 57).
   const shownLines = rows ? await presentedLineList(document, read, start) : undefined;
   const bodyOf = (to: number) => (shownLines ? shownLines.slice(0, to - start + 1).join("\n") : numberLines(read.slice(0, to - start + 1), start));
-  // U3 (CIT-12): pages on every PDF read (FMT-07) with their printed labels (FMT-10), the
+  // CIT-12: pages on every PDF read (FMT-07) with their printed labels (FMT-10), the
   // section the read starts in, the header rows above it of the table it starts in, and the pieces
   // of split lines it shows (HL2). The room they take is kept for them, out of the text's.
-  const u3 = tool.units.u3;
-  const place = u3 ? await placeOfStart(document, start, read[0], signal) : undefined;
-  const splitPieces = u3 && document.meta.format !== "xlsx" ? piecesIn(document.meta, start, end) : [];
+  const place = await placeOfStart(document, start, read[0], signal);
+  const splitPieces = document.meta.format !== "xlsx" ? piecesIn(document.meta, start, end) : [];
   const placeFields = {
     ...(place?.section ? { section: place.section } : {}),
     ...(place && place.headers.length > 0 ? { table_headers: place.headers } : {}),
     ...(splitPieces.length > 0 ? { continued_lines: splitPieces, continued_note: CONTINUED_NOTE } : {}),
-    ...(u3 && Array.isArray(document.meta.pageLabels) && document.meta.pageLabels.length > 0 ? { page_labels: PAGE_LABELS_ROOM } : {}),
+    ...(Array.isArray(document.meta.pageLabels) && document.meta.pageLabels.length > 0 ? { page_labels: PAGE_LABELS_ROOM } : {}),
   };
   const placeRoom = Object.keys(placeFields).length > 0 ? JSON.stringify(placeFields).length : 0;
   const room = limit - 500 - placeRoom;
@@ -389,28 +377,21 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   let body = shownLines ? shownLines.join("\n") : numberLines(read, start);
   // The limit is on the result as it is sent, as JSON: quotes, tabs and line breaks each take two characters there.
   const fits = (text: string) => JSON.stringify(text).length <= room;
-  if (tool.units.u8) {
-    // u8 (E7, since 0.99.17): the most lines that fit, by a binary search.
-    if (!fits(body)) {
-      let low = start + 1;
-      let high = end - 1;
-      to = start;
-      while (low <= high) {
-        const middle = Math.floor((low + high) / 2);
-        if (fits(bodyOf(middle))) {
-          to = middle;
-          low = middle + 1;
-        } else {
-          high = middle - 1;
-        }
+  // E7 (since 0.99.17): the most lines that fit, by a binary search.
+  if (!fits(body)) {
+    let low = start + 1;
+    let high = end - 1;
+    to = start;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      if (fits(bodyOf(middle))) {
+        to = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
       }
-      body = bodyOf(to);
     }
-  } else {
-    while (!fits(body) && to > start) {
-      to = start + Math.max(0, Math.floor((to - start) * 0.7));
-      body = bodyOf(to);
-    }
+    body = bodyOf(to);
   }
   // A read by rows that stops inside a row split at 2,000 characters (review F13 of 0.99.16): it
   // stops before that row instead, so that next_start_row shows all of it; a row that starts the
@@ -431,8 +412,8 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
       }
     }
   }
-  const pages = tool.viewable.has(document.meta.id) || (u3 && document.meta.format === "pdf") ? document.pagesOfLines(start, to) : undefined;
-  const labels = u3 ? pageLabelsOf(document.meta, pages) : undefined;
+  const pages = tool.viewable.has(document.meta.id) || document.meta.format === "pdf" ? document.pagesOfLines(start, to) : undefined;
+  const labels = pageLabelsOf(document.meta, pages);
   const pieces = splitPieces.filter((line) => line <= to);
   const cut = !fits(body);
   const nextRow = byRows && to < sheetEnd ? await nextRowOf(document, read, start, to, sheetEnd) : undefined;
@@ -461,7 +442,7 @@ export async function readDocument(tool: ReadTool, args: Record<string, unknown>
   };
   // Cut short of the range asked by the size limit: the way to all of the file, when there is
   // one. Left out when it would take the result past its cap.
-  const hint = to < end ? tool.wholeFileHint(document, start, to - start + 1, cut, limits) : undefined;
+  const hint = to < end ? tool.wholeFileHint(document, to - start + 1, cut, limits) : undefined;
   if (!hint) return result;
   const hinted = { ...result, whole_file: hint };
   return JSON.stringify(hinted).length <= limit ? hinted : result;

@@ -3,7 +3,6 @@
 // the line numbers, the prompts and the merges of notes: about 9% under what probe5's read sends.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, estimateTokens, MemoryDocumentStore, resolveBudget, type DocumentMeta, type GenerateText, type LargeFiles } from "llm-large-files";
-import { ALL_UNITS_ON } from "../src/units.js";
 import { ITEMS_FRAME_TOKENS, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, PART_HEADING_TOKENS, PART_MARK_TOKENS, PART_OUTPUT_TOKENS, REQUEST_FRAME_TOKENS } from "../src/map-reduce.js";
 import { numberLines } from "../src/search.js";
 import { estimateMerges, lineNumberDigits, wholeReadCost } from "../src/whole-cost.js";
@@ -75,7 +74,6 @@ describe("wholeReadCost", () => {
     // With the part mark of 0.99.16 (u6), PART_MARK_TOKENS more for the part; without it, the price of 0.99.15.
     const tokens = 1_000 + 1.2 * 189 + 1.5 * 99 + REQUEST_FRAME_TOKENS + PART_MARK_TOKENS + PART_OUTPUT_TOKENS + 25 + REQUEST_FRAME_TOKENS;
     expect(wholeReadCost(meta, budget, 1)).toEqual({ inputTokens: Math.ceil(tokens), requests: 2, parts: 1, merges: 0 });
-    expect(wholeReadCost(meta, budget, 1, "answer", { ...ALL_UNITS_ON, u6: false })).toEqual({ inputTokens: Math.ceil(tokens - PART_MARK_TOKENS), requests: 2, parts: 1, merges: 0 });
     expect(wholeReadCost(meta, budget, 1.35).inputTokens).toBe(Math.ceil(tokens * 1.35));
     expect(Number.isNaN(wholeReadCost({ estimatedTokens: Number.NaN, lines: 1, textBytes: 1 }, budget, 1).inputTokens)).toBe(true);
   });

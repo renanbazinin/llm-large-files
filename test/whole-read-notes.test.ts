@@ -3,9 +3,8 @@
 // read's answer against the parts it was written from. A part that could not be read is named in
 // words in its merge header and in the result's note. With u4 off, the read sends what 0.99.15 sent.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type GenerateText, type ToolOptions } from "../src/index.js";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type GenerateText } from "../src/index.js";
 import { sseMessageOf } from "../src/node/index.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, UNITS, type Units } from "../src/units.js";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
 
 type Sent = { system: string; prompt: string };
@@ -27,7 +26,7 @@ const partOf = (prompt: string) => {
  * Reads the lease whole. `notes(part, index)` gives a part's notes (it may throw, for a part that
  * cannot be read); `merge` and `final` the replies of the later steps.
  */
-async function read(units: Units, replies: {
+async function read(replies: {
   notes: (part: { from: number; to: number }, index: number) => string;
   merge?: (prompt: string) => string;
   final?: (prompt: string) => string;
@@ -46,7 +45,7 @@ async function read(units: Units, replies: {
     if (system.startsWith("You merge")) return replies.merge ? replies.merge(prompt) : "Merged notes.";
     return replies.final ? replies.final(prompt) : "The answer.";
   };
-  const tools = files.tools([meta], { generate, retry: { retries: 0 }, [UNITS]: units } as ToolOptions);
+  const tools = files.tools([meta], { generate, retry: { retries: 0 } });
   const result = await tools.execute("analyze_whole_document", { document_id: meta.id, task: "List the late fees." });
   const parts = sent.filter((request) => partOf(request.prompt)).map((request) => partOf(request.prompt)!).sort((left, right) => left.from - right.from);
   return { result, sent, parts, meta, files };
@@ -58,7 +57,7 @@ describe("part notes, checked against their own part", () => {
   const notes = (part: { from: number; to: number }) => `Fee in this part (L${part.from + 2}). In another part (L${part.from > 100 ? 5 : 150}). Past the end (L9999). Lines in words (שורות ${part.from + 3}, ${part.from + 4}).`;
 
   it("keep the part's own lines, in the L form, and drop the rest", async () => {
-    const { sent, parts } = await read(ALL_UNITS_ON, { notes });
+    const { sent, parts } = await read({ notes });
     expect(parts.length).toBeGreaterThanOrEqual(3);
     const final = finalOf(sent);
     for (const part of parts) {
@@ -68,21 +67,15 @@ describe("part notes, checked against their own part", () => {
     expect(final).not.toContain("שורות");
   });
 
-  it("are sent as the model wrote them with u4 off", async () => {
-    const { sent, parts } = await read(ALL_UNITS_OFF, { notes });
-    const final = finalOf(sent);
-    for (const part of parts) expect(final).toContain(`### Lines ${part.from}-${part.to}\n${notes(part)}`);
-  });
-
   it("keep the heading line a part was shown first", async () => {
-    const { sent, parts } = await read(ALL_UNITS_ON, { notes: (part) => `The lease (L1). A fee (L${part.from}).` });
+    const { sent, parts } = await read({ notes: (part) => `The lease (L1). A fee (L${part.from}).` });
     const later = sent.filter((request) => partOf(request.prompt) && request.prompt.includes("under the heading on line 1"));
     expect(later.length).toBe(parts.length - 1);
     for (const part of parts) expect(finalOf(sent)).toContain(`### Lines ${part.from}-${part.to}\nThe lease (L1). A fee (L${part.from}).`);
   });
 
   it("that cite their own whole part get its clauses", async () => {
-    const { sent, parts } = await read(ALL_UNITS_ON, { notes: (part) => `Notes on this part (lines ${part.from}-${part.to}): a fee (L${part.from + 1}).` });
+    const { sent, parts } = await read({ notes: (part) => `Notes on this part (lines ${part.from}-${part.to}): a fee (L${part.from + 1}).` });
     const final = finalOf(sent);
     // Part 1 starts at the heading, with no clause number: a heading is no unit (F26), so its number.
     expect(final).toContain(`Notes on this part (part 1 of ${parts.length}): a fee (L2).`);
@@ -100,7 +93,7 @@ describe("a part that could not be read", () => {
   };
 
   it("is named in clauses in its merge header and in the result's note", async () => {
-    const { sent, result, parts } = await read(ALL_UNITS_ON, replies);
+    const { sent, result, parts } = await read(replies);
     const failed = parts[1]!;
     const final = finalOf(sent);
     expect(final).toMatch(new RegExp(`### A part that could not be read: clauses \\d+–\\d+\\n\\[This part could not be read: The model request failed\\.\\]`));
@@ -110,13 +103,6 @@ describe("a part that could not be read", () => {
     expect(final).toContain(`### Lines ${parts[0]!.from}-${parts[0]!.to}\nA fee (L${parts[0]!.from + 1}). One in the failed part.\n`);
     // The final step's sentences about the failure are those of 0.99.15.
     expect(final).toContain(`These notes cover ${parts.length - 1} of the ${parts.length} parts of lease.md (1 part(s) could not be read). Parts with nothing relevant are omitted.\nSome parts could not be read, so the notes are incomplete. Say in the answer that it is incomplete.`);
-  });
-
-  it("keeps the header and note of 0.99.15 with u4 off", async () => {
-    const { sent, result, parts } = await read(ALL_UNITS_OFF, replies);
-    const failed = parts[1]!;
-    expect(finalOf(sent)).toContain(`### Lines ${failed.from}-${failed.to}\n[This part could not be read: The model request failed.]`);
-    expect(result.note).toBe(`Incomplete: 1 of the ${parts.length} parts could not be read, so this answer misses what they hold. Tell the user it is incomplete.`);
   });
 
   it("is counted without a place when its lines have no certain unit", async () => {
@@ -145,7 +131,7 @@ describe("merge replies and the answer", () => {
   it("are checked against the parts each covers", async () => {
     // Long notes, so that the parts are merged in batches.
     const filler = "The tenant pays a late fee for each clause. ".repeat(60);
-    const { sent, parts, result } = await read(ALL_UNITS_ON, {
+    const { sent, parts, result } = await read({
       notes: (part) => `A fee (L${part.from + 1}). ${filler}`,
       merge: (prompt) => {
         const covered = [...prompt.matchAll(/^### Lines (\d+)-(\d+)$/gmu)].map((match) => [Number(match[1]), Number(match[2])] as const);
@@ -166,7 +152,7 @@ describe("merge replies and the answer", () => {
 });
 
 describe("the evidence of a read", () => {
-  async function ask(units: Units) {
+  async function ask() {
     const { files, meta } = await lease();
     const generateText: GenerateText = async ({ prompt, system }) => {
       const part = partOf(prompt);
@@ -179,12 +165,12 @@ describe("the evidence of a read", () => {
       says("Fees run from 1% to 9% (lease.md L2)."),
     ], { generateText });
     const events: AskEvent[] = [];
-    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "What are the late fees?" }], retry: { retries: 0 }, onEvent: (event: AskEvent) => events.push(event), [UNITS]: units } as never);
+    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "What are the late fees?" }], retry: { retries: 0 }, onEvent: (event: AskEvent) => events.push(event) });
     return Object.assign(result, { events });
   }
 
   it("counts the citations kept, dropped by why and converted, and gives the failed parts' lines", async () => {
-    const result = await ask(ALL_UNITS_ON);
+    const result = await ask();
     const entry = result.evidence.find((one) => one.tool === "analyze_whole_document")!;
     expect(entry.failedParts).toHaveLength(1);
     const [from, to] = entry.failedParts![0]!;
@@ -203,12 +189,5 @@ describe("the evidence of a read", () => {
     const sse = JSON.stringify(sseMessageOf(finish).data);
     expect(sse).toContain(`"notesChecked":${JSON.stringify(read)},"failedParts":${JSON.stringify(entry.failedParts)}`);
     expect(JSON.stringify(entry)).not.toMatch(/Elsewhere|Past|Words|could not be read/u);
-  });
-
-  it("gives the failed parts but no count with u4 off", async () => {
-    const result = await ask(ALL_UNITS_OFF);
-    const entry = result.evidence.find((one) => one.tool === "analyze_whole_document")!;
-    expect(entry.failedParts).toHaveLength(1);
-    expect(entry.notesChecked).toBeUndefined();
   });
 });

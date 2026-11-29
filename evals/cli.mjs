@@ -1,6 +1,6 @@
 // npm run eval:replay | eval:record | eval:live | eval:recheck | eval:size | eval:fingerprint [-- options], or
-// node evals/cli.mjs report --results file.json, or node evals/cli.mjs hybrids: runs evals/run.ts
-// under Vitest with vitest.evals.config.ts, the options turned into the variables run.ts reads.
+// node evals/cli.mjs report --results file.json: runs evals/run.ts under Vitest with
+// vitest.evals.config.ts, the options turned into the variables run.ts reads.
 //
 //   --k 3                      runs of each case (live)
 //   --models a,b               Gemini models
@@ -14,16 +14,10 @@
 //   --question-input-tokens N  a question that uses more is stopped
 //   --concurrency N            cases run at once
 //   --order reverse            the cases in reverse order
-//   --units-off u2,u6          prompt units turned off (0.99.16): "all", a list, or "none"; written
-//                              into each run's results. A replay uses each cassette's own units
-//                              by default (every unit off for a cassette of 0.99.15, u8-u13 off
-//                              for one of 0.99.16); record and
-//                              live turn none off. In the size mode, the treatment's units (none off
-//                              by default); its control has every unit off
 //   --close-after N            at most N tool turns per question: the forced-closing variant (D33)
-//   --size-limit 3             the size mode's gate, in percent above 0.99.15 per model
+//   --size-limit 3             the size mode's gate, in percent above the recorded requests per model
 //   --guide-history on         every case's history built the chatbot guide's way (0.99.17, E30),
-//                              not only the cases that ask for it: to name the cassettes a unit changes
+//                              not only the cases that ask for it: to name the cassettes it changes
 //   --write                    the fingerprint mode: write evals/baseline/fingerprint.json again,
 //                              instead of comparing with it
 //
@@ -45,15 +39,14 @@ const OPTIONS = {
   "--question-input-tokens": "EVAL_QUESTION_INPUT_TOKENS",
   "--concurrency": "EVAL_CONCURRENCY",
   "--order": "EVAL_ORDER",
-  "--units-off": "EVAL_UNITS_OFF",
   "--close-after": "EVAL_CLOSE_AFTER",
   "--size-limit": "EVAL_SIZE_LIMIT",
   "--guide-history": "EVAL_GUIDE_HISTORY",
 };
 
 const [mode, ...rest] = process.argv.slice(2);
-if (!["replay", "record", "live", "recheck", "report", "size", "hybrids", "fingerprint"].includes(mode ?? "")) {
-  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|hybrids|fingerprint [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
+if (!["replay", "record", "live", "recheck", "report", "size", "fingerprint"].includes(mode ?? "")) {
+  console.error(`Usage: node evals/cli.mjs replay|record|live|recheck|report|size|fingerprint [options]. The options are: ${Object.keys(OPTIONS).join(", ")}.`);
   process.exit(2);
 }
 const env = { ...process.env, EVAL_MODE: mode };

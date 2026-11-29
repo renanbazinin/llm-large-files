@@ -3,7 +3,6 @@
 // lines its `lines` say. A hook that drops a line leaves no quote from that result (fail closed).
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type AskResult, type ModelRequest, type ToolResultContext, type ToolResultVerdict } from "llm-large-files";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { calls, fakeModel, says } from "./fake-model.js";
 import { book, SALES_BOOK } from "./workbook-fixtures.js";
 
@@ -98,12 +97,5 @@ describe("quotes of a workbook shown without \"N|\"", () => {
     const found = await askWithFiles({ files, model: searched, documentIds: [workbook.id], messages: [{ role: "user", text: "?" }], showCitations: false });
     expect(quotes(found)).toEqual(["| three | 33 |"]);
     expect(uncovered(found, searched.requests as ModelRequest[])).toEqual([]);
-  });
-
-  it("are cut from \"N|\" lines with u2 off, as before", async () => {
-    const { result, requests } = await ask(10, { start_line: 4, end_line: 5 }, "East sold 1200 (sales.xlsx Row 2).\n", { [UNITS]: ALL_UNITS_OFF } as Partial<AskOptions>);
-    expect(quotes(result)).toEqual(["| East | 1200 |"]);
-    expect(uncovered(result, requests)).toEqual([]);
-    expect(result.evidence.find((entry) => entry.tool === "read_document")).not.toHaveProperty("presentation");
   });
 });

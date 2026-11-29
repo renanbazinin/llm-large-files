@@ -3,7 +3,6 @@
 // table of numbers takes about one token a character, so at 2 its results took 2.22 times their
 // room and the request passed the window. Results that would still pass the room are cut.
 import { describe, expect, it } from "vitest";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import {
   askWithFiles,
   createLargeFiles,
@@ -89,13 +88,13 @@ describe("the room for tool results, in tokens", () => {
   });
 
   it("changes nothing on a 1M window: a Hebrew turn sends the results as the tools give them", async () => {
-    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000 } });
+    // With toolResultCharacters given (its default): since 0.99.17 a read's cap grows with the room when none was.
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000, toolResultCharacters: 24_000 } });
     const meta = await files.ingest({ name: "חוזה.txt", bytes: utf8(hebrew(4_000)) });
     const turn = reads(meta.id, 4, 300);
     const model = fakeModel([calls(turn), says("סיכום.")], { contextTokens: 1_048_576 });
-    // With u8 off: since 0.99.17 a read's cap grows with the room when no toolResultCharacters was given.
-    await askWithFiles({ files, model, documentIds: [meta.id], messages: question("מה נקבע בחוזה?"), [UNITS]: { ...ALL_UNITS_ON, u8: false } } as Parameters<typeof askWithFiles>[0]);
-    const tools = files.tools([meta], { [UNITS]: { ...ALL_UNITS_ON, u8: false } } as Parameters<typeof files.tools>[1]);
+    await askWithFiles({ files, model, documentIds: [meta.id], messages: question("מה נקבע בחוזה?") });
+    const tools = files.tools([meta]);
     const sent = roundsOf(model.requests[1]!.messages)[0]!.answers.map((answer) => JSON.stringify(answer.result));
     const whole = await Promise.all(turn.map(async (call) => JSON.stringify({ ...await tools.execute(call.name, call.args), tool_turns_left: 10 })));
     expect(sent).toEqual(whole);

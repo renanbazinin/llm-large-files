@@ -1,13 +1,10 @@
-// The offline gates of u2 (CIT-11) over a full lenient replay of the 108 recordings of 0.99.15: each
-// request is answered by the recording with its hash, else by the next one not used, so the
-// recorded model turns run on the new requests. Two arms: u1 and u2 on (the rest off), and u1 alone.
-// - Scope (decision 59): the recordings whose requests differ between the arms are exactly the 30
-//   that hold a workbook.
-// - The mixed-form scanner: no request of the u2 arm holds a workbook line both with and without "N|".
-// - G9 (specs/03-privacy-sse): every quote of the u2 arm is cut from what the model was sent, and the
-//   30 workbook recordings keep at least as many sources with a quote as with u2 off.
-// Two full replays, under a minute; LLF_WORKBOOK_REPLAY=0 leaves them out.
-import { createHash } from "node:crypto";
+// The offline gates of CIT-11 (a workbook shown without "N|") over a full lenient replay of the 108
+// recordings of 0.99.15: each request is answered by the recording with its hash, else by the next
+// one not used, so the recorded model turns run on the new requests.
+// - The mixed-form scanner: no request holds a workbook line both with and without "N|".
+// - G9 (specs/03-privacy-sse): every quote is cut from what the model was sent, and the 30 workbook
+//   recordings keep at least as many sources with a quote as they had with numbered lines.
+// One full replay; LLF_WORKBOOK_REPLAY=0 leaves it out.
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +14,6 @@ import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { readCassette, recordedRequestOf, requestHash, type CassetteEntry, type Chunk } from "../evals/lib/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
-import { resolveUnits, withUnits, type Units } from "../src/units.js";
 import { mixed, workbookForms } from "./workbook-scan.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
@@ -62,7 +58,7 @@ const normalized = (text: string) => text.replace(/^\s*\d{1,9}\| ?/gmu, "").repl
 
 type Run = { id: string; requests: string[]; quotes: number; uncovered: string[]; errors: string[] };
 
-async function replayArm(units: Units): Promise<Run[]> {
+async function replayAll(): Promise<Run[]> {
   const library = await evalLibrary();
   const cases = evalCases(library.facts);
   const runs: Run[] = [];
@@ -85,7 +81,6 @@ async function replayArm(units: Units): Promise<Run[]> {
             ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
             streamText: true,
             citationMarkers: "remove",
-            ...withUnits({}, units),
             retry: { sleep: async () => undefined },
           });
           const sent = bodies.slice(before).flatMap((body) => {
@@ -116,50 +111,28 @@ async function replayArm(units: Units): Promise<Run[]> {
   return runs;
 }
 
-const OFF_BUT = (...on: string[]) => resolveUnits(Object.fromEntries(["u1", "u2", "u3", "u4", "u6", "u7"].map((name) => [name, on.includes(name)])));
-const hashes = (run: Run) => run.requests.map((body) => createHash("sha256").update(body).digest("hex")).join(",");
+/** The quotes of the 30 workbook recordings while a workbook's lines were numbered: counted at 5751ad1 with that switch off. */
+const WORKBOOK_QUOTES_NUMBERED = 115;
 
-describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("u2 over a lenient replay of the 108 recordings", { timeout: 1_800_000 }, async () => {
-  const withU2 = await replayArm(OFF_BUT("u1", "u2"));
-  const without = await replayArm(OFF_BUT("u1"));
-  // Every unit on, as 0.99.16 ships: the other units' fields and marks must not bring "N|" back.
-  const allOn = await replayArm(OFF_BUT("u1", "u2", "u3", "u4", "u6", "u7"));
+describe.runIf(process.env.LLF_WORKBOOK_REPLAY !== "0")("workbooks without \"N|\" over a lenient replay of the 108 recordings", { timeout: 1_800_000 }, async () => {
+  const runs = await replayAll();
 
-  it("replays every recording in both arms", () => {
-    expect(withU2).toHaveLength(108);
-    expect(without).toHaveLength(108);
-    expect([...withU2, ...without].filter((run) => run.errors.length > 0).map((run) => `${run.id}: ${run.errors[0]}`)).toEqual([]);
-  });
-
-  it("changes the requests of exactly the 30 recordings with a workbook", () => {
-    const changed = withU2.filter((run, index) => hashes(run) !== hashes(without[index]!)).map((run) => run.id).sort();
-    const expected = MODELS.flatMap((model) => WORKBOOK_CASES.map((id) => `${model}/${id}`)).sort();
-    expect(changed).toEqual(expected);
+  it("replays every recording", () => {
+    expect(runs).toHaveLength(108);
+    expect(runs.filter((run) => run.errors.length > 0).map((run) => `${run.id}: ${run.errors[0]}`)).toEqual([]);
   });
 
   it("sends no request with a workbook line both with and without \"N|\" (the mixed-form scanner)", () => {
-    const found = withU2.flatMap((run) => run.requests.flatMap((body, index) => (mixed(JSON.parse(body)) ? [`${run.id} request ${index + 1} ${JSON.stringify(workbookForms(JSON.parse(body)))}`] : [])));
+    const found = runs.flatMap((run) => run.requests.flatMap((body, index) => (mixed(JSON.parse(body)) ? [`${run.id} request ${index + 1} ${JSON.stringify(workbookForms(JSON.parse(body)))}`] : [])));
     expect(found).toEqual([]);
-    // The u2 arm shows workbooks without "N|" in every workbook recording; the other arm never does.
-    expect(withU2.filter((run) => run.requests.some((body) => workbookForms(JSON.parse(body)).numbered > 0)).map((run) => run.id)).toEqual([]);
-    expect(without.filter((run) => run.requests.some((body) => workbookForms(JSON.parse(body)).plain > 0)).map((run) => run.id)).toEqual([]);
+    // Workbooks are shown without "N|" in every workbook recording: the other fields and marks do not bring it back.
+    expect(runs.filter((run) => run.requests.some((body) => workbookForms(JSON.parse(body)).numbered > 0)).map((run) => run.id)).toEqual([]);
   });
 
   it("cuts every quote from what the model was sent (G9), and keeps the workbook recordings' quotes", () => {
-    expect(withU2.flatMap((run) => run.uncovered.map((key) => `${run.id} ${key}`))).toEqual([]);
-    const workbook = (runs: Run[]) => runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
-    expect(workbook(withU2)).toBeGreaterThanOrEqual(workbook(without));
-    console.log(`quotes in the 30 workbook recordings: u2 on ${workbook(withU2)}, off ${workbook(without)}`);
-  });
-
-  it("holds the scanner and G9 with every unit on", () => {
-    expect(allOn.filter((run) => run.errors.length > 0).map((run) => `${run.id}: ${run.errors[0]}`)).toEqual([]);
-    const found = allOn.flatMap((run) => run.requests.flatMap((body, index) => (mixed(JSON.parse(body)) ? [`${run.id} request ${index + 1} ${JSON.stringify(workbookForms(JSON.parse(body)))}`] : [])));
-    expect(found).toEqual([]);
-    expect(allOn.filter((run) => run.requests.some((body) => workbookForms(JSON.parse(body)).numbered > 0)).map((run) => run.id)).toEqual([]);
-    expect(allOn.flatMap((run) => run.uncovered.map((key) => `${run.id} ${key}`))).toEqual([]);
-    const workbook = (runs: Run[]) => runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
-    expect(workbook(allOn)).toBeGreaterThanOrEqual(workbook(without));
-    console.log(`quotes in the 30 workbook recordings, every unit on: ${workbook(allOn)}; all quotes: ${allOn.reduce((sum, run) => sum + run.quotes, 0)}`);
+    expect(runs.flatMap((run) => run.uncovered.map((key) => `${run.id} ${key}`))).toEqual([]);
+    const workbook = runs.filter((run) => WORKBOOK_CASES.includes(run.id.split("/")[1]!)).reduce((sum, run) => sum + run.quotes, 0);
+    expect(workbook).toBeGreaterThanOrEqual(WORKBOOK_QUOTES_NUMBERED);
+    console.log(`quotes in the 30 workbook recordings: ${workbook}; all quotes: ${runs.reduce((sum, run) => sum + run.quotes, 0)}`);
   });
 });

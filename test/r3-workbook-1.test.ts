@@ -1,11 +1,10 @@
 // R3-workbook-1: a workbook ingested as "export.txt" with the xlsx MIME type is an xlsx (".txt" is not in
 // EXTENSION_FORMATS, so the MIME type decides), but OLD-ROUNDS takes ".txt" as "no workbook" and keeps "N|".
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
 import { laterResult } from "../src/model.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { calls, fakeModel, says } from "./fake-model.js";
-import { book } from "./workbook-fixtures.js";
+import { book, STORED_0_99_15 } from "./workbook-fixtures.js";
 import { mixed } from "./workbook-scan.js";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -25,8 +24,9 @@ describe("R3-workbook-1: a workbook named export.txt", () => {
     const doc = await files.ingest({ id: "sales", name: "export.txt", mimeType: XLSX_MIME, bytes: await book([{ name: "Sales", rows: Array.from({ length: 120 }, (_, i): [number, Array<string | number>] => [i + 1, i === 0 ? ["Region", "Amount"] : [`Region ${i}`, i * 10]]) }]) });
     expect(doc.format).toBe("xlsx");
     const ids = [doc.id];
-    const m1 = fakeModel([calls([{ id: "c1", name: "read_document", args: { document_id: doc.id, start_line: 1, end_line: 20 } }]), says("Done (L3).")]);
-    const first = await askWithFiles({ files, model: m1, documentIds: ids, messages: [{ role: "user", text: "Rows?" }], [UNITS]: ALL_UNITS_OFF } as AskOptions);
+    // The first question as 0.99.15 stored it: a read of lines 1-20, each numbered.
+    const first = STORED_0_99_15["read-1-20/export.txt"];
+    expect(String(first.toolTurns[0]!.calls[0]!.result.text)).toMatch(/^1\| ## Sheet 1: Sales/);
     const messages: ChatMessage[] = [{ role: "user", text: "Rows?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And later rows?" }];
     const m2 = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: doc.id, sheet: "Sales", start_row: 41, end_row: 42 } }]), says("Region 41.")]);
     await askWithFiles({ files, model: m2, documentIds: ids, messages });

@@ -1,23 +1,13 @@
-// The room meter of a question (E3, E5; decisions 92 and 94, new in 0.99.17): the order in which old
-// tool results are shortened, the batch that shortens them, and the room left a tool result tells
-// the model. Pure: `askWithFiles` holds the conversation and the meter, and asks these.
+// The room of a question (E3, E5; decisions 92 and 94, new in 0.99.17): the order in which old
+// tool results are shortened, and the size stored rounds are planned at. Pure: `askWithFiles`
+// holds the conversation and the meter, and asks these.
 //
-// u9: results are shortened in an order (results a later read covers, then the oldest, the whole
-// reads the history policy keeps last) instead of by round, a request past 80% of the token limit
-// is shortened to 60% in one step, and stored rounds are planned at their stand-ins' size.
-// u10: past half of the token limit, each tool result says `room_left`.
-import { stubResultFor } from "./evidence.js";
+// Results are shortened in an order (results a later read covers, then the oldest, the whole
+// reads the history policy keeps last), and stored rounds are planned at their stand-ins' size.
+import { stubResult } from "./evidence.js";
 import type { ModelMessage, ModelToolRound, ToolAnswer } from "./model.js";
 import { TOOL_NAMES } from "./tool-names.js";
 import type { ToolResult } from "./types.js";
-import type { Units } from "./units.js";
-
-/** Past this share of the token limit, old results are shortened in one batch (u9)… */
-export const BATCH_FROM = 0.8;
-/** …down to this share of it. */
-export const BATCH_TO = 0.6;
-/** Past this share of the token limit, tool results say `room_left` (u10). */
-export const ROOM_SHOWN_FROM = 0.5;
 
 /** Where a result is: the index of its round in the conversation, and of its answer in the round. */
 export type Spot = { message: number; answer: number };
@@ -67,30 +57,21 @@ export function shrinkOrder(messages: readonly ModelMessage[], before: number, p
 }
 
 /**
- * The rounds of `messages` as planning counts them with u9 (E3): each result at its stand-in's
+ * The rounds of `messages` as planning counts them (E3): each result at its stand-in's
  * size, but those of `keep` (the whole reads the history policy keeps), which stay whole. Copies;
  * a round with nothing to shorten is the one given.
  */
-export function atStandInSize(messages: readonly ModelMessage[], keep: ReadonlySet<ToolResult>, units: Units): ModelMessage[] {
+export function atStandInSize(messages: readonly ModelMessage[], keep: ReadonlySet<ToolResult>): ModelMessage[] {
   return messages.map((message) => {
     if (!isRound(message)) return message;
     let touched = false;
     const answers = message.answers.map((answer): ToolAnswer => {
       if (keep.has(answer.result)) return answer;
-      const stub = stubResultFor(answer.call, answer.result, (answer.files?.length ?? 0) > 0, units);
+      const stub = stubResult(answer.call, answer.result, (answer.files?.length ?? 0) > 0);
       if (!stub) return answer;
       touched = true;
       return { call: answer.call, result: stub };
     });
     return touched ? { ...message, answers } : message;
   });
-}
-
-/**
- * `room_left` (u10, E5): the tokens left under `tokenLimit` once `used` are taken, rounded down to
- * 1,000, or undefined while `used` is within half of the limit. Never below 0.
- */
-export function roomLeft(tokenLimit: number, used: number): number | undefined {
-  if (!(used > tokenLimit * ROOM_SHOWN_FROM)) return undefined;
-  return Math.max(0, Math.floor((tokenLimit - used) / 1_000) * 1_000);
 }

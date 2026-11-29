@@ -1,9 +1,9 @@
 // AskResult.modelText (0.99.13): what the model wrote, as it wrote it. It is the internal `text` of
 // askWithFiles (every text delta of the answering model, the "\n\n" between requests included),
 // whatever `showCitations` says, and equals `text` when nothing is hidden. It is in run.finish's
-// result (and run.error's partial, and partialResultOf), and never in sseMessageOf. A chat that sends
-// it back as the assistant turn, with citations hidden, makes the requests the evals recorded
-// (specs/05-quick-fixes §2).
+// result (and run.error's partial, and partialResultOf), and never in sseMessageOf. A chat sends
+// it back as the assistant turn (specs/05-quick-fixes §2). The recordings are of 0.99.15, whose
+// requests this build no longer sends: they are replayed leniently (`lenientFetch`).
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -13,9 +13,7 @@ import { askWithFiles, createLargeFiles, MemoryDocumentStore, partialResultOf, t
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
-import { replayFetch } from "../evals/lib/record.js";
-import { cassetteUnits } from "../evals/lib/runner.js";
-import { withUnits } from "../src/units.js";
+import { lenientFetch } from "../evals/lib/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 
@@ -41,7 +39,8 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
       recordings++;
       // The recorded answer with its citations: `modelText` when the recheck of 0.99.16 kept the text shown in `answer`.
       const recorded = JSON.parse(readFileSync(path.join(folder, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string }> };
-      const replay = replayFetch(folder, { label: `${model}/${evalCase.id}` });
+      // Leniently: the recorded model turns in order, answered to the requests this build makes.
+      const replay = lenientFetch(folder, { label: `${model}/${evalCase.id}` });
       const endpoint = geminiApi({ apiKey: "replay", model });
       // Each recording with its own memory of output limits, as the eval runner gives it (0.99.15).
       const outputLimits = createOutputLimits();
@@ -59,8 +58,6 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
             ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
             streamText: true,
             showCitations: false,
-            // The units the cassette was recorded with: every unit off for one of 0.99.15 (0.99.16).
-            ...withUnits({}, cassetteUnits(folder)),
             retry: { sleep: async () => undefined },
             onEvent: (event: AskEvent) => {
               if (event.type === "notice") entry.notices.push(event.code);
@@ -95,7 +92,7 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
     for (const t of turns) expect(t.modelText, t.id).toBe(t.recorded);
   });
 
-  it("hits every recorded follow-up request when the history is built from modelText (16 of 16; with the shown text 15 of 16 miss)", () => {
+  it("answers the 16 follow-ups of the multi-turn cases, with the history built from modelText", () => {
     expect(followUps).toHaveLength(16);
     expect(followUps.filter((t) => t.misses > 0 || t.error).map((t) => t.id)).toEqual([]);
   });

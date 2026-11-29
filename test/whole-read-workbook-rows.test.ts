@@ -4,8 +4,7 @@
 // not rows of the sheet.
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { createLargeFiles, MemoryDocumentStore, type GenerateText, type ToolOptions } from "../src/index.js";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
+import { createLargeFiles, MemoryDocumentStore, type GenerateText } from "../src/index.js";
 import { convertNoteCitations, type NoteScope } from "../src/note-citations.js";
 
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -44,7 +43,7 @@ describe("F27: the converter's own Hebrew row words, read again as file lines", 
       // A merge, and the answer, copy the notes they were sent: place words included.
       return notesIn(prompt).split("\n").filter((line) => !line.startsWith("###")).join("\n");
     };
-    const tools = files.tools([meta], { generate, retry: { retries: 0 }, [UNITS]: ALL_UNITS_ON } as ToolOptions);
+    const tools = files.tools([meta], { generate, retry: { retries: 0 } });
     const result = await tools.execute("analyze_whole_document", { document_id: meta.id, task: "מי הלקוחות הגדולים?" });
     const parts = sent.filter((one) => partOf(one.prompt)).length;
     const final = sent.find((one) => one.system.startsWith("You write a complete answer"))!;

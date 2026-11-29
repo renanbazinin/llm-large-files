@@ -7,16 +7,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ModelMessage, type ModelToolRound } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ModelMessage, type ModelToolRound } from "llm-large-files";
 import { calls, fakeFetch, fakeModel, says, serviceLog, sse, utf8 } from "llm-large-files/testing";
 import type { EvalCase } from "../evals/cases.js";
 import type { EvalLibrary } from "../evals/fixtures.js";
 import { runCase } from "../evals/lib/runner.js";
 import { FINAL_ANSWER_REQUEST, FINAL_ANSWER_WITH_FILES } from "../src/ask.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, withUnits, type Units } from "../src/units.js";
-
-const FINAL_ANSWER_REQUEST_0_99_15 = "Stop using tools now. Answer my question using only what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
-const FINAL_ANSWER_WITH_FILES_0_99_15 = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
 
 const roundsOf = (messages: ModelMessage[]) => messages.filter((message): message is ModelToolRound => message.role === "tools");
 const lastText = (messages: ModelMessage[]) => {
@@ -37,37 +33,29 @@ afterEach(() => {
 });
 
 describe("the forced closing (D33): its shape", () => {
-  for (const [label, units] of [["every unit off (0.99.15)", ALL_UNITS_OFF], ["every unit on", ALL_UNITS_ON]] as Array<[string, Units]>) {
-    it(`sends the closing after one tool turn, with toolChoice "none" and the round in its history: ${label}`, async () => {
-      const { files, log, note } = await library();
-      const search = { name: "search_document", args: { document_id: log.id, query: "PAY-5031" } };
-      const ask = async (documentIds: string[]) => {
-        const model = fakeModel([calls([search]), (request) => (request.toolChoice === "none" ? says("37 errors (app.log L12).") : calls([search]))]);
-        const result = await askWithFiles(withUnits<AskOptions>({ files, model, documentIds, messages: [{ role: "user", text: "How many PAY-5031 errors?" }], limits: { toolTurns: 2 } }, units));
-        return { model, result };
-      };
+  it("sends the closing after one tool turn, with toolChoice \"none\" and the round in its history", async () => {
+    const { files, log, note } = await library();
+    const search = { name: "search_document", args: { document_id: log.id, query: "PAY-5031" } };
+    const ask = async (documentIds: string[]) => {
+      const model = fakeModel([calls([search]), (request) => (request.toolChoice === "none" ? says("37 errors (app.log L12).") : calls([search]))]);
+      const result = await askWithFiles({ files, model, documentIds, messages: [{ role: "user", text: "How many PAY-5031 errors?" }], limits: { toolTurns: 2 } });
+      return { model, result };
+    };
 
-      const searched = await ask([log.id]);
-      expect(searched.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none"]);
-      const closing = searched.model.requests[1]!;
-      expect(roundsOf(closing.messages)).toHaveLength(1);
-      expect(roundsOf(closing.messages)[0]!.calls[0]).toMatchObject({ name: "search_document", args: search.args });
-      expect(closing.tools?.map((tool) => tool.name)).toEqual(searched.model.requests[0]!.tools?.map((tool) => tool.name));
-      expect(searched.result).toMatchObject({ answered: true, turns: 2 });
+    const searched = await ask([log.id]);
+    expect(searched.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none"]);
+    const closing = searched.model.requests[1]!;
+    expect(roundsOf(closing.messages)).toHaveLength(1);
+    expect(roundsOf(closing.messages)[0]!.calls[0]).toMatchObject({ name: "search_document", args: search.args });
+    expect(closing.tools?.map((tool) => tool.name)).toEqual(searched.model.requests[0]!.tools?.map((tool) => tool.name));
+    expect(searched.result).toMatchObject({ answered: true, turns: 2 });
 
-      const withFiles = await ask([log.id, note.id]);
-      expect(withFiles.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none"]);
-      if (units === ALL_UNITS_OFF) {
-        // The bytes of 0.99.15 ("with line citations").
-        expect(lastText(closing.messages)).toBe(FINAL_ANSWER_REQUEST_0_99_15);
-        expect(lastText(withFiles.model.requests[1]!.messages)).toBe(FINAL_ANSWER_WITH_FILES_0_99_15);
-      } else {
-        // U1 words them (D12): "with citations".
-        expect(lastText(closing.messages)).toBe(FINAL_ANSWER_REQUEST);
-        expect(lastText(withFiles.model.requests[1]!.messages)).toBe(FINAL_ANSWER_WITH_FILES);
-      }
-    });
-  }
+    const withFiles = await ask([log.id, note.id]);
+    expect(withFiles.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none"]);
+    // "with citations" (D12): the system text says in which form.
+    expect(lastText(closing.messages)).toBe(FINAL_ANSWER_REQUEST);
+    expect(lastText(withFiles.model.requests[1]!.messages)).toBe(FINAL_ANSWER_WITH_FILES);
+  });
 
   it("is the evals' --close-after: the limit is each question's tool turns, written into the run", async () => {
     const { files } = await library();

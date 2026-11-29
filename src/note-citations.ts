@@ -2,7 +2,7 @@
 // line in, put in the one form the hider reads ("(L49)", "(L49–52)", "(L96, L106, L116)") and
 // checked against the parts the notes cover. A citation into another part, a part that could not be
 // read or past the end of the file is taken out and counted; a note that cites its own whole part
-// gets the part's words. Used on part notes, merge replies and the read's answer (u4).
+// gets the part's words. Used on part notes, merge replies and the read's answer.
 
 import { CitationHider } from "./citations.js";
 

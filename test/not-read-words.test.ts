@@ -1,8 +1,8 @@
-// NOT-READ-WORDS (decision 71, unit u3): a search note says the matches it does not show in the
+// NOT-READ-WORDS (decision 71): a search note says the matches it does not show in the
 // user's units (clauses, headings, sheet and rows, rows, pages, slides), from the locators of the
 // stored text, and keeps the next call's value as an argument (from_line, to_line). Only the line
 // of the last match goes, which `matches` holds. A log's notes, a text's and a JSON file's stay as
-// they were: their lines are the file's own. With u3 off, every note is the one of 0.99.15.
+// they were: their lines are the file's own.
 import { describe, expect, it } from "vitest";
 import { createLargeFiles, MemoryDocumentStore, type ToolResult } from "../src/index.js";
 import { deriveLocatorTables } from "../src/locators.js";
@@ -10,7 +10,7 @@ import { placeOfRange } from "../src/not-shown.js";
 import { firstAndLastMatches, lastMatches, wholeFileHint } from "../src/search-notes.js";
 import { alreadyShown } from "../src/tools.js";
 import { serviceLog, utf8 } from "./fake-model.js";
-import { contract, deck, diary, metaOf, pdfText, salesWorkbook, toolsOver, U3_OFF, UNITS_ON, withUnitsOption } from "./u3-fixtures.js";
+import { contract, deck, diary, metaOf, pdfText, salesWorkbook, toolsOver } from "./u3-fixtures.js";
 
 /** A line number in prose: "line 12", "lines 12-14", "(line 12)". The arguments from_line and to_line are not prose. */
 const LINE_IN_PROSE = /(?<![_\w])lines? \d/;
@@ -20,13 +20,13 @@ const search = (tools: ReturnType<typeof toolsOver>, args: Record<string, unknow
 async function ingested(name: string, text: string) {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
   const meta = await files.ingest({ name, bytes: utf8(text) });
-  return { files, meta, on: files.tools([meta], withUnitsOption(UNITS_ON)), off: files.tools([meta], withUnitsOption(U3_OFF)) };
+  return { files, meta, on: files.tools([meta]) };
 }
 
 describe("the note of an exact or regex search that does not show every match", () => {
   it("names the matches in between in clauses under their heading, and keeps from_line", async () => {
     const text = contract(30);
-    const { on, off, meta } = await ingested("contract.md", text);
+    const { on, meta } = await ingested("contract.md", text);
     const args = { document_id: meta.id, query: "fee", mode: "exact", max_results: 3 };
     const result = await search(on, args);
     // Clause k is on line 4 + k: the first 3 are lines 5-7, the last line 34.
@@ -36,8 +36,6 @@ describe("the note of an exact or regex search that does not show every match", 
     expect(String(result.note)).not.toMatch(LINE_IN_PROSE);
     // The words are those of the locators of the stored text, for the lines not shown.
     expect(placeOfRange(deriveLocatorTables({ meta, text }), 8, 33)).toBe("Payments · clauses 4–29");
-    // With u3 off: 0.99.15's note.
-    expect((await search(off, args)).note).toBe("4 of the 30 matching lines are shown: the first 3 and the last (line 34). To see the ones in between, search again with from_line 8, or count them with group_by.");
   });
 
   it("names a gap across headings by the headings at its two ends", async () => {
@@ -81,11 +79,10 @@ describe("the note of an exact or regex search that does not show every match", 
 
   it("stays as it was for a log, a text and a JSON file, whose lines are the file's own", async () => {
     const log = serviceLog(3_000);
-    const { on, off, meta } = await ingested("app.log", log);
+    const { on, meta } = await ingested("app.log", log);
     const args = { document_id: meta.id, query: "ERROR", mode: "exact" };
     const expected = "21 of the 30 matching lines are shown: the first 20 and the last (line 2910). To see the ones in between, search again with from_line 1941, or count them with group_by.";
     expect((await search(on, args)).note).toBe(expected);
-    expect((await search(off, args)).note).toBe(expected);
     const text = Array.from({ length: 30 }, (_, index) => `fee ${index + 1}`).join("\n");
     for (const format of ["text", "json"] as const) {
       const tools = toolsOver(metaOf("doc_t", `notes.${format}`, format, text), text);
@@ -95,7 +92,7 @@ describe("the note of an exact or regex search that does not show every match", 
 
   it("keeps \"Showing \" when it is cut to its room, so that a call made later is run, not pointed back to", async () => {
     const text = contract(30);
-    const { on, off, meta } = await ingested("contract.md", text);
+    const { on, meta } = await ingested("contract.md", text);
     const args = { document_id: meta.id, query: "fee", mode: "exact", max_results: 20, context_lines: 3 };
     const cut = await search(on, args, 2_500);
     expect(JSON.stringify(cut).length).toBeLessThanOrEqual(2_500);
@@ -103,7 +100,6 @@ describe("the note of an exact or regex search that does not show every match", 
     expect(note).toMatch(/^Showing \d+ of the 30 matching lines to stay within the size limit: the first \d+ and the last\. The \d+ in between \(Payments · clauses \d+–29\) are not shown: search again with from_line \d+, or count them with group_by\.$/);
     expect(note).not.toMatch(LINE_IN_PROSE);
     expect(alreadyShown({ name: "search_document", args }, { call: { name: "search_document", args }, result: cut })).toBeUndefined();
-    expect(String((await search(off, args, 2_500)).note)).toMatch(/the last \(line 34\)\. To see the ones in between/);
   });
 
   it("says the last match alone without its line when only it fits", () => {
@@ -121,15 +117,12 @@ describe("the note of an exact or regex search that does not show every match", 
 describe("the note of a search with order \"last\"", () => {
   it("names where the first match is, and gives its line as a field", async () => {
     const text = contract(30);
-    const { on, off, meta } = await ingested("contract.md", text);
+    const { on, meta } = await ingested("contract.md", text);
     const args = { document_id: meta.id, query: "fee", mode: "exact", max_results: 3, order: "last" };
     const result = await search(on, args);
     expect(result.note).toBe("These are the last 3 of the 30 matching lines, in the order of the file. The first match is at Payments · clause 1.");
     expect(result.first_match_line).toBe(5);
     expect(Object.keys(result)).toEqual(["document", "mode", "total_matching_lines", "order", "note", "first_match_line", "matches"]);
-    const old = await search(off, args);
-    expect(old.note).toBe("These are the last 3 of the 30 matching lines, in the order of the file: the last match is on line 34, and the first on line 5.");
-    expect(old.first_match_line).toBeUndefined();
   });
 
   it("keeps \"The scan stopped early\" and to_line when the scan stopped early", () => {
@@ -145,10 +138,8 @@ describe("the note of a search with order \"last\"", () => {
 
 describe("the hint of a read cut short of its range", () => {
   it("does not name the file's lines", () => {
-    expect(wholeFileHint(1_348, 1, 16, false, true)).toBe("Only 16 lines fit here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
-    expect(wholeFileHint(1_348, 40, 0, true, true)).toBe("Not even one line fits here: the text of the first line asked for is cut. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
-    expect(wholeFileHint(1_348, 1, 16, false)).toBe("Only 16 lines fit here. To read all 1,348 lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.");
-    expect(wholeFileHint(1_348, 1, 16, false, true)).not.toMatch(/1,348/);
+    expect(wholeFileHint(16, false)).toBe("Only 16 lines fit here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
+    expect(wholeFileHint(0, true)).toBe("Not even one line fits here: the text of the first line asked for is cut. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
   });
 });
 

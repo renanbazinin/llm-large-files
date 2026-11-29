@@ -7,7 +7,6 @@
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage } from "llm-large-files";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
-import { ALL_UNITS_ON, UNITS, type Units } from "../src/units.js";
 
 async function library() {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
@@ -16,9 +15,9 @@ async function library() {
   return { files, contract, invoice };
 }
 
-async function ask(files: Awaited<ReturnType<typeof library>>["files"], documentIds: string[], messages: ChatMessage[], units: Units = ALL_UNITS_ON, more: Partial<AskOptions> = {}) {
+async function ask(files: Awaited<ReturnType<typeof library>>["files"], documentIds: string[], messages: ChatMessage[], more: Partial<AskOptions> = {}) {
   const model = fakeModel([says("ok")]);
-  await askWithFiles({ files, model, documentIds, messages, ...more, [UNITS]: units } as AskOptions);
+  await askWithFiles({ files, model, documentIds, messages, ...more });
   return model.requests[0]!;
 }
 
@@ -41,12 +40,6 @@ describe("the attachments line (E17, u13)", () => {
     expect('[Attached with this message: "invoice.txt"]'.length).toBe(43);
   });
 
-  it("is not there with u13 off", async () => {
-    const { files, contract, invoice } = await library();
-    const off = { ...ALL_UNITS_ON, u13: false };
-    expect(JSON.stringify(await ask(files, [contract.id, invoice.id], chat(true), off))).toBe(JSON.stringify(await ask(files, [contract.id, invoice.id], chat(false), off)));
-  });
-
   it("sits after the documents in the first turn, before the user's words; after them when the documents go last", async () => {
     const { files, invoice } = await library();
     const first: ChatMessage[] = [{ role: "user", text: "What is the total?", attachments: [invoice.id] }];
@@ -54,7 +47,7 @@ describe("the attachments line (E17, u13)", () => {
     const parts = (request.messages[0] as { parts: Array<{ text: string }> }).parts;
     expect(parts.map((part) => part.text.slice(0, 20))).toEqual([parts[0]!.text.slice(0, 20), '[Attached with this ', "What is the total?"]);
     expect(parts[0]!.text).toContain("Invoice 77");
-    const last = await ask(files, [invoice.id], first, ALL_UNITS_ON, { documentPlacement: "last" });
+    const last = await ask(files, [invoice.id], first, { documentPlacement: "last" });
     const lastParts = (last.messages[0] as { parts: Array<{ text: string }> }).parts;
     expect(lastParts[0]!.text).toBe('[Attached with this message: "invoice.txt"]');
     expect(lastParts[1]!.text).toBe("What is the total?");
@@ -93,7 +86,7 @@ describe("a second file of the same name (G24)", () => {
     const inv1 = await files.ingest({ id: "inv-1", name: "invoice.txt", bytes: utf8("Invoice 77: total 1,200 ILS.\n") });
     const send = async (documentIds: string[], messages: ChatMessage[]) => {
       const model = fakeModel([says("ok")]);
-      await askWithFiles({ files, model, documentIds, messages, documentPlacement: "last", [UNITS]: ALL_UNITS_ON } as AskOptions);
+      await askWithFiles({ files, model, documentIds, messages, documentPlacement: "last" });
       return model.requests[0]!;
     };
     const turn1: ChatMessage = { role: "user", text: "What is the total?", attachments: [inv1.id] };

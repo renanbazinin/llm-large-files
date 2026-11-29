@@ -1,12 +1,11 @@
-// u9 (E4, decision 93): the cards of searched files, the tool guide and the declarations are counted
+// E4 (decision 93): the cards of searched files, the tool guide and the declarations are counted
 // when the request is planned. Cards that do not fit are shortened in steps (first lines 25 -> 10 ->
 // 5, outline 40 -> 10 -> 0); when even the shortest do not fit, a clear error before any request.
 // The card hook (decision 79) is called once per card, and its fields are shortened after it, never
-// grown. With u9 off, the cards of the 0.99.16 build (60 logs on 128K: a request the window refuses).
+// grown.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, estimateTokens, MemoryDocumentStore, type AskOptions, type CardContext, type ModelRequest } from "llm-large-files";
 import { renderCard, cardParts } from "../src/plan.js";
-import { UNITS, UNITS_0_99_16, type Units } from "../src/units.js";
 import { fakeModel, httpError, serviceLog, says, utf8 } from "./fake-model.js";
 
 const WINDOW = 128_000;
@@ -25,22 +24,20 @@ const headLines = (request: ModelRequest) => {
   return [...text.matchAll(/First lines:((?:\\n {2}\d+\|[^\\]*)+)/g)].map((found) => found[1]!.split("\\n").filter(Boolean).length);
 };
 
-async function ask(count: number, units?: Units, more: Partial<AskOptions> = {}) {
+async function ask(count: number, more: Partial<AskOptions> = {}) {
   const { files, ids } = await logs(count);
   // A provider that refuses a request larger than its window.
   const model = fakeModel([(request: ModelRequest) => (sizeOf(request) > WINDOW ? httpError(400, `The input token count (${sizeOf(request)}) exceeds the maximum number of tokens allowed (${WINDOW}).`) : says("The answer."))], { contextTokens: WINDOW });
   try {
-    const result = await askWithFiles({ files, model, documentIds: ids, messages: [{ role: "user", text: "How many ERROR lines are in all logs?" }], ...more, ...(units ? { [UNITS]: units } : {}) } as AskOptions);
+    const result = await askWithFiles({ files, model, documentIds: ids, messages: [{ role: "user", text: "How many ERROR lines are in all logs?" }], ...more });
     return { result, model };
   } catch (error) {
     return { error: error as Error, model };
   }
 }
 
-describe("cards counted and shortened in the plan (u9, E4)", () => {
-  it("answers 60 searched logs on 128K with shorter cards; u9 off is refused", { timeout: 60_000 }, async () => {
-    const off = await ask(60, UNITS_0_99_16);
-    expect(off.error).toBeDefined();
+describe("cards counted and shortened in the plan (E4)", () => {
+  it("answers 60 searched logs on 128K with shorter cards", { timeout: 60_000 }, async () => {
     const on = await ask(60);
     expect(on.error).toBeUndefined();
     expect(on.result!.answered).toBe(true);
@@ -63,7 +60,7 @@ describe("cards counted and shortened in the plan (u9, E4)", () => {
       seen.push(String(context.documentId));
       return { result: { ...context.result, first_lines: String(context.result.first_lines).replaceAll("ERROR", "E****") } };
     };
-    const { result, model } = await ask(60, undefined, { onCard });
+    const { result, model } = await ask(60, { onCard });
     expect(result!.answered).toBe(true);
     expect(seen).toHaveLength(60);
     expect(new Set(seen).size).toBe(60);
@@ -77,7 +74,7 @@ describe("cards counted and shortened in the plan (u9, E4)", () => {
     const meta = (await files.getMeta(ids[0]!))!;
     const lines = serviceLog(3_000).split("\n").slice(0, 25);
     const parts = cardParts(meta, lines);
-    expect(renderCard(meta, parts, false, "offered", undefined, { head: 25, outline: 40 })).toBe(renderCard(meta, parts));
-    expect(renderCard(meta, parts, false, "offered", undefined, { head: 5, outline: 0 }).length).toBeLessThan(renderCard(meta, parts).length);
+    expect(renderCard(meta, parts, false, "offered", { head: 25, outline: 40 })).toBe(renderCard(meta, parts));
+    expect(renderCard(meta, parts, false, "offered", { head: 5, outline: 0 }).length).toBeLessThan(renderCard(meta, parts).length);
   });
 });

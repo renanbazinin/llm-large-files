@@ -2,12 +2,11 @@
 // 0.99.16): its format comes from its MIME type or its bytes, and a stored result of it is known as a
 // workbook's by its numbered workbook lines. No request holds its lines both with and without "N|".
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
 import { laterResult } from "../src/model.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { rePresentStoredResult } from "../src/workbook-view.js";
 import { calls, fakeModel, says } from "./fake-model.js";
-import { book } from "./workbook-fixtures.js";
+import { book, STORED_0_99_15 } from "./workbook-fixtures.js";
 import { mixed, workbookForms } from "./workbook-scan.js";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -34,13 +33,14 @@ describe("a workbook named without an extension, stored on 0.99.15, asked on 0.9
   });
 });
 
-async function run(name: string): Promise<boolean[]> {
+async function run(name: "sales.xlsx" | "sales" | "Budget Q3"): Promise<boolean[]> {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 400 } });
   const doc = await files.ingest({ id: "sales", name, mimeType: XLSX_MIME, bytes: await book([{ name: "Sales", rows: Array.from({ length: 120 }, (_, i): [number, Array<string | number>] => [i + 1, i === 0 ? ["Region", "Amount"] : [`Region ${i}`, i * 10]]) }]) });
   expect(doc.format).toBe("xlsx");
   const ids = [doc.id];
-  const m1 = fakeModel([calls([{ id: "c1", name: "read_document", args: { document_id: doc.id, start_line: 1, end_line: 20 } }]), says("Done (L3).")]);
-  const first = await askWithFiles({ files, model: m1, documentIds: ids, messages: [{ role: "user", text: "Rows?" }], [UNITS]: ALL_UNITS_OFF } as AskOptions);
+  // The first question as 0.99.15 stored it: a read of lines 1-20, each numbered.
+  const first = STORED_0_99_15[`read-1-20/${name}`];
+  expect(String(first.toolTurns[0]!.calls[0]!.result.text)).toMatch(/^1\| ## Sheet 1: Sales/);
   const messages: ChatMessage[] = [{ role: "user", text: "Rows?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And later rows?" }];
   const m2 = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: doc.id, sheet: "Sales", start_row: 41, end_row: 42 } }]), says("Region 41.")]);
   await askWithFiles({ files, model: m2, documentIds: ids, messages });

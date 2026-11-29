@@ -3,26 +3,25 @@
 // "Row R (continued): ". A stored round of such a search is sent again as it was, not as a stand-in;
 // one stored by 0.99.15, with numbered lines around its matches, is shown again without them.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type ChatMessage } from "llm-large-files";
 import { laterResult } from "../src/model.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { rePresentStoredResult } from "../src/workbook-view.js";
 import { calls, fakeModel, says } from "./fake-model.js";
-import { book, SALES_BOOK } from "./workbook-fixtures.js";
+import { book, SALES_BOOK, STORED_0_99_15 } from "./workbook-fixtures.js";
 import { mixed, workbookForms } from "./workbook-scan.js";
 
 type Match = { line: number; text: string; before?: string[]; after?: string[] };
 
-async function library(units?: typeof ALL_UNITS_OFF) {
+async function library() {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
   const workbook = await files.ingest({ id: "sales", name: "sales.xlsx", bytes: await book(SALES_BOOK) });
-  const tools = units ? files.tools([workbook], { [UNITS]: units } as never) : files.tools([workbook]);
+  const tools = files.tools([workbook]);
   return { files, workbook, tools };
 }
 
 const aroundOf = (match: Match) => [...(match.before ?? []), ...(match.after ?? [])];
 
-describe("search context lines of a workbook with u2 on", () => {
+describe("search context lines of a workbook", () => {
   it("exact: the lines around a match are shown as rows, a piece of a split row with its mark", async () => {
     const { workbook, tools } = await library();
     const result = await tools.execute("search_document", { document_id: workbook.id, query: "North", mode: "exact", context_lines: 2 });
@@ -52,14 +51,6 @@ describe("search context lines of a workbook with u2 on", () => {
     for (const line of match.after ?? []) expect(line).not.toMatch(/^\d+\| /);
   });
 
-  it("u2 off: the lines around a match keep \"N|\", as 0.99.15 sent them", async () => {
-    const { workbook, tools } = await library(ALL_UNITS_OFF);
-    const result = await tools.execute("search_document", { document_id: workbook.id, query: "North", mode: "exact", context_lines: 2 });
-    const match = (result.matches as Match[])[0]!;
-    expect(match.before).toEqual(["4| Row 2: | East | 1200 |", "5| Row 3: | West | 900 |"]);
-    expect(match.after![1]).toMatch(/^8\| x/);
-  });
-
   it("laterResult keeps a 0.99.16 exact search with context (not dropped, unchanged)", async () => {
     const { workbook, tools } = await library();
     const result = await tools.execute("search_document", { document_id: workbook.id, query: "North", mode: "exact", context_lines: 2 });
@@ -68,9 +59,9 @@ describe("search context lines of a workbook with u2 on", () => {
     expect(later).toEqual(result);
   });
 
-  it("a stored 0.99.15 exact search with numbered context is shown again as rows", async () => {
-    const { workbook, tools } = await library(ALL_UNITS_OFF);
-    const stored = await tools.execute("search_document", { document_id: workbook.id, query: "North", mode: "exact", context_lines: 2 });
+  it("a stored 0.99.15 exact search with numbered context is shown again as rows", () => {
+    const stored = STORED_0_99_15["search-context"].result!;
+    expect((stored.matches as Match[])[0]!.before).toEqual(["4| Row 2: | East | 1200 |", "5| Row 3: | West | 900 |"]);
     const shown = rePresentStoredResult(stored, { name: "search_document" });
     expect(shown).not.toBe("unknown");
     const match = ((shown as Record<string, unknown>).matches as Match[])[0]!;
@@ -98,11 +89,10 @@ describe("search context lines of a workbook with u2 on", () => {
     for (const request of [...m1.requests, ...m2.requests]) expect(mixed(request)).toBe(false);
   });
 
-  it("a search with context stored with every unit off, asked again with defaults: no request is mixed", async () => {
+  it("a search with context stored on 0.99.15, asked again: no request is mixed", async () => {
     const { files, workbook } = await library();
     const ids = [workbook.id];
-    const m1 = fakeModel([calls([{ id: "c1", name: "search_document", args: { document_id: workbook.id, query: "North", mode: "exact", context_lines: 2 } }]), says("North is 300.")]);
-    const first = await askWithFiles({ files, model: m1, documentIds: ids, messages: [{ role: "user", text: "North?" }], [UNITS]: ALL_UNITS_OFF } as AskOptions);
+    const first = STORED_0_99_15["search-context"];
     const messages: ChatMessage[] = [{ role: "user", text: "North?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And West?" }];
     const m2 = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: workbook.id, sheet: "Sales", start_row: 2, end_row: 3 } }]), says("West is 900.")]);
     await askWithFiles({ files, model: m2, documentIds: ids, messages });

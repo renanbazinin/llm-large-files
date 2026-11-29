@@ -3,7 +3,6 @@
 // application did not expect, and the smaller fixes of the loop and of whole-file reads.
 import "./load-pdf-libraries.js";
 import { describe, expect, it } from "vitest";
-import { UNITS, UNITS_0_99_16 } from "../src/units.js";
 import { askWithFiles, createLargeFiles, DocumentsNotFoundError, DocumentStoreError, errorInfoOf, MemoryDocumentStore, type AskEvent, type GenerateText, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
 import { uploadAnswerOf } from "llm-large-files/node";
 import { eventErrorOf } from "../src/events.js";
@@ -356,7 +355,9 @@ describe("a call that pointed to a result shortened in its own turn", () => {
       const n = i + 1;
       return `2026-11-12T08:00:${String(n % 60).padStart(2, "0")}Z ${n % 50 === 0 ? "ERROR" : "INFO"} [w-${n % 8}] req=${(n * 2654435761 >>> 0).toString(16)} GET /api/orders/${n} took ${(n * 37) % 900}ms`;
     });
-    const contextTokens = 31_500;
+    // A window that holds the fourth read without shortening anything (since 0.99.17 the oldest
+    // result is shortened as soon as a call's cap does not fit): the first shortening is in the last turn.
+    const contextTokens = 33_500;
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { contextTokens, inlineTokens: 1_000, toolResultCharacters: 8_000 } });
     const meta = await files.ingest({ name: "app.log", bytes: utf8(lines.join("\n")) });
     const read = (from: number, count: number) => ({ name: "read_document", args: { document_id: meta.id, start_line: from, end_line: from + count - 1 } });
@@ -365,9 +366,7 @@ describe("a call that pointed to a result shortened in its own turn", () => {
       const list = turns[call - 1];
       return list ? calls(list.map((entry, index) => ({ id: `c${call}_${index}`, ...entry }))) : says("Done.");
     }], { toolFiles: "none", contextTokens });
-    // The 0.99.16 build (u8 and u9 off): u9 shortens in an order, and in a batch before the last
-    // request; u8 fits more of each read.
-    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("List the errors."), limits: { toolTurns: 8 }, [UNITS]: UNITS_0_99_16 } as Parameters<typeof askWithFiles>[0]);
+    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("List the errors."), limits: { toolTurns: 8 } });
     const rounds = (model.requests.at(-1)!.messages as ModelMessage[]).filter((message): message is ModelToolRound => message.role === "tools");
     const answerOf = (id: string) => rounds.flatMap((round) => round.answers).find((answer) => answer.call.id === id)?.result;
     // The first shortening of the question is in the last turn.

@@ -6,12 +6,10 @@
 // the answer needed the place. A record with no stored sources goes as stored, but citations of
 // removed files whose name is known are deleted (E14). Names come from the sources and a names map (E15).
 import { describe, expect, it } from "vitest";
-import { askWithFiles, assistantTurnOf, createLargeFiles, hideCitations, MemoryDocumentStore, type AskOptions, type AssistantTurnOptions, type CitationAnchor, type CitedSource } from "llm-large-files";
+import { askWithFiles, assistantTurnOf, createLargeFiles, hideCitations, MemoryDocumentStore, type CitationAnchor, type CitedSource } from "llm-large-files";
 import { fakeModel, says } from "llm-large-files/testing";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, UNITS, type Units } from "../src/units.js";
 import { book } from "./workbook-fixtures.js";
 
-const withUnits = (units: Units) => ({ [UNITS]: units }) as AssistantTurnOptions;
 
 /** A stored source, resolved unless it says otherwise. */
 const source = (documentId: string, name: string, from: number, to: number, more: Partial<CitedSource> = {}): CitedSource => ({
@@ -75,13 +73,6 @@ describe("HISTORY-CITES: the minimal edit (E13, u12)", () => {
       anchors: [anchor(["budget-1:34-34"]), anchor(["budget-1:40-42"]), anchor(["policy-1:17-17"])],
     };
     expect(assistantTurnOf(record, live, "keep")!.text).toBe("Marketing spent 412,000 (budget.xlsx, Budget, Row 32); rows L40-L42 hold the rest (budget.xlsx, Budget, Rows 38-40). Leave is 12 days (policy-1 L17).");
-  });
-
-  it("keeps workbook rows as written while u1 is off, and the whole text as stored with u12 off", () => {
-    const record = { modelText: "Marketing spent 412,000 (budget.xlsx L34). Unknown (L999).", text: "Marketing spent 412,000. Unknown.", sources: [budget], anchors: [anchor(["budget-1:34-34"])] };
-    expect(assistantTurnOf(record, live, "keep", withUnits({ ...ALL_UNITS_ON, u1: false, u2: false }))!.text).toBe("Marketing spent 412,000 (budget.xlsx L34). Unknown.");
-    expect(assistantTurnOf(record, live, "keep", withUnits({ ...ALL_UNITS_ON, u12: false }))!.text).toBe(record.modelText);
-    expect(assistantTurnOf(record, live, "keep", withUnits(ALL_UNITS_OFF))!.text).toBe(record.modelText);
   });
 
   it("deletes, with its separator, a citation of no file in a chat of two (the recorded chat-log-orders case), an ambiguous one and one past the end", () => {
@@ -165,7 +156,7 @@ describe("on records askWithFiles stored", () => {
 
   it("a 2-question workbook chat: the 0.99.15 L-citation goes back as a Row citation the converter reads, and nothing like \"(file, Sheet)\" reaches the text shown", async () => {
     const { files, meta } = await budgetLibrary();
-    const first = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 (budget.xlsx L8).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }], citationMarkers: "remove", ...withUnits(ALL_UNITS_OFF) } as AskOptions);
+    const first = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 (budget.xlsx L8).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }], citationMarkers: "remove" });
     expect(first.sources?.[0]?.locators).toEqual([{ kind: "row", sheetIndex: 1, sheet: "Budget", row: 6 }]);
     const turn = assistantTurnOf(first, [meta.id])!;
     expect(turn.text).toBe("Dept 4 spent 103 (budget.xlsx, Budget, Row 6).");

@@ -6,11 +6,10 @@
 // "forget" (default), "keep", "send" (0.99.16). AskResult.usedDocumentIds: the documents of the
 // evidence (files sent whole included) and of the sources.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type LargeFiles, type PrepareOptions } from "llm-large-files";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type LargeFiles } from "llm-large-files";
 import { calls, fakeModel, says, utf8 } from "llm-large-files/testing";
 import { REMOVED_NOTE } from "../src/history.js";
 import { laterResult } from "../src/model.js";
-import { ALL_UNITS_ON, UNITS, UNITS_0_99_16, type Units } from "../src/units.js";
 
 const SALARY = "Dana: 31,000 ILS a month.";
 const MEMO = "The office opens at 9.";
@@ -37,10 +36,9 @@ async function chat() {
 }
 
 /** The first request of a follow-up asked with `options`. */
-async function followUp(files: LargeFiles, messages: ChatMessage[], options: Partial<AskOptions> & { units?: Units } = {}) {
-  const { units, ...rest } = options;
+async function followUp(files: LargeFiles, messages: ChatMessage[], options: Partial<AskOptions> = {}) {
   const model = fakeModel([says("ok")]);
-  const result = await askWithFiles({ files, model, messages: [...messages, { role: "user", text: "And now?" }], documentIds: [], ...rest, ...(units ? { [UNITS]: units } : {}) } as AskOptions);
+  const result = await askWithFiles({ files, model, messages: [...messages, { role: "user", text: "And now?" }], documentIds: [], ...options });
   return { request: model.requests[0]!, sent: JSON.stringify(model.requests[0]!.messages), result };
 }
 
@@ -61,33 +59,13 @@ describe("documents left out of documentIds (E11, step 1)", () => {
     expect(request.messages[2]).toEqual({ role: "assistant", parts: [{ text: '[This answer is not shown: it used a file that was removed ("salary.txt").]' }] });
   });
 
-  it("\"keep\" sends the stand-ins and the answer; \"send\" sends what 0.99.16 sends, as u11 off does", async () => {
+  it("\"keep\" sends the stand-ins and the answer; \"send\" sends the stored rounds as they are", async () => {
     const { files, memo, first, history } = await chat();
     const keep = await followUp(files, history(first.usedDocumentIds), { documentIds: [memo.id], history: { unplanned: "keep" } });
     expect(keep.sent).not.toContain(SALARY);
     expect(keep.sent).toContain("Dana earns 31,000");
     const send = await followUp(files, history(first.usedDocumentIds), { documentIds: [memo.id], history: { unplanned: "send" } });
     expect(send.sent).toContain(SALARY);
-    const off = await followUp(files, history(first.usedDocumentIds), { documentIds: [memo.id], units: { ...ALL_UNITS_ON, u11: false } });
-    const build = await followUp(files, history(), { documentIds: [memo.id], units: UNITS_0_99_16 });
-    expect(off.sent).toBe(send.sent);
-    expect(JSON.stringify(off.request)).toBe(JSON.stringify(build.request));
-  });
-
-  it("sizes the plan on the stand-ins: the rounds are measured after the swap", async () => {
-    const { files, memo, first, history } = await chat();
-    const seen: number[] = [];
-    const measured: LargeFiles = { ...files, prepare: (ids: string[], used: { tokens: number; bytes: number }, options?: PrepareOptions) => { seen.push(used.bytes); return files.prepare(ids, used, options); } };
-    // A stored round made large, so the stand-in makes a difference the plan sees.
-    const big = history(first.usedDocumentIds).map((message) => (message.role === "tools" ? { ...message, calls: message.calls.map((call) => (call.args.document_id === "salary-1" ? { ...call, result: { ...call.result, text: `1| ${"x".repeat(20_000)}` } } : call)) } : message));
-    // u9 off: with it (E3, since 0.99.17) every stored round is planned at its stand-in's size anyway.
-    const noU9 = { ...ALL_UNITS_ON, u9: false };
-    await followUp(measured, big, { documentIds: [memo.id], history: { unplanned: "send" }, units: noU9 });
-    await followUp(measured, big, { documentIds: [memo.id], units: noU9 });
-    expect(seen[1]!).toBeLessThan(seen[0]! - 15_000);
-    // With u9 the large round is planned small in both.
-    await followUp(measured, big, { documentIds: [memo.id], history: { unplanned: "send" } });
-    expect(seen[2]!).toBeLessThan(seen[0]! - 15_000);
   });
 
   it("leaves an answer with no usedDocumentIds as it is (a record of an earlier version), and one whose files are planned", async () => {
@@ -112,9 +90,6 @@ describe("documents found missing at planning (E11, step 2)", () => {
     expect(sent).toContain(MEMO);
     expect(request.system).toMatch(/no longer available/);
     expect(request.messages[2]).toEqual({ role: "assistant", parts: [{ text: '[This answer is not shown: it used a file that was removed ("salary.txt").]' }] });
-    // u11 off: as 0.99.16, the stored rounds go as they are.
-    const off = await followUp(files, history(first.usedDocumentIds), { documentIds: [salary.id, memo.id], onMissingDocuments: "drop", units: { ...ALL_UNITS_ON, u11: false } });
-    expect(off.sent).toContain(SALARY);
   });
 });
 

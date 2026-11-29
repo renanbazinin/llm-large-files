@@ -2,14 +2,12 @@
 // `rows_with_terms`, the rows (a workbook's sheet and row) or the lines that hold the whole phrase
 // or every word of the query, phrase first. The passage's text stays as it was.
 import { describe, expect, it } from "vitest";
-import { createLargeFiles, MemoryDocumentStore, type ToolOptions } from "../src/index.js";
+import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
 import { linesWithTerms } from "../src/search.js";
 import { rowsWithTerms, rowsWithTermsField } from "../src/rows-with-terms.js";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import { utf8 } from "./fake-model.js";
 import { REL, RELS, S, zip } from "./xlsx-fixtures.js";
 
-const U6_OFF = { ...ALL_UNITS_ON, u6: false };
 type Passage = { lines: string; text: string; rows_with_terms?: unknown };
 
 describe("linesWithTerms", () => {
@@ -49,15 +47,12 @@ async function orders() {
   return { files, meta };
 }
 
-describe("a keyword search's passages (u6)", () => {
+describe("a keyword search's passages", () => {
   it("say which lines hold the terms, and keep their text as it was", async () => {
     const { files, meta } = await orders();
     const args = { document_id: meta.id, query: "refund", mode: "keywords", max_results: 3 };
     const on = await files.tools([meta]).execute("search_document", args) as { passages: Passage[] };
-    const off = await files.tools([meta], { [UNITS]: U6_OFF } as ToolOptions).execute("search_document", args) as { passages: Passage[] };
     expect(on.passages.length).toBe(3);
-    expect(off.passages.map(({ lines, text }) => ({ lines, text }))).toEqual(on.passages.map(({ lines, text }) => ({ lines, text })));
-    expect(off.passages.every((passage) => !("rows_with_terms" in passage))).toBe(true);
     for (const passage of on.passages) {
       const expected = passage.text.split("\n").flatMap((line) => (/^\d+\| \d+,refund,/.test(line) ? [Number(line.split("|")[0])] : []));
       expect(expected.length).toBeGreaterThan(0);

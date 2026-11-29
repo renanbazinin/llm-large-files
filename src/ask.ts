@@ -8,14 +8,13 @@ import { TOKEN_CLOSE, TOKEN_OPEN } from "./citation-tokens.js";
 import { SourceTracker } from "./source-tracker.js";
 import { locatorTextOf, readLinesOf } from "./locator-text.js";
 import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMode } from "./sources.js";
-import { evidenceOf, stubResult, stubResultFor, type Evidence } from "./evidence.js";
+import { evidenceOf, stubResult, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
-import { GIVEN_BUDGET, TOUCH_ON_USE, type AccessOptions, type LargeFiles, type PrepareOptions, type ToolOptions, type TouchOnUse } from "./library.js";
+import { GIVEN_BUDGET, TOUCH_ON_USE, type AccessOptions, type LargeFiles, type TouchOnUse } from "./library.js";
 import { checkConcurrency, inTurn, Limiter, modelSlotOf, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
 import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
 import { sheetNamesOf } from "./locators.js";
 import {
-  ANSWERED_INPUT_TOKENS,
   checkToolTurnVersion,
   DocumentsNotFoundError,
   errorKindOf,
@@ -62,16 +61,15 @@ import {
   unknownToolName,
 } from "./tools.js";
 import type { AnswerRemark, Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, HistoryOptions, PageImageOptions, PreparedContext, RemarksMode, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
-import { unitsOf, withUnits, type Units } from "./units.js";
 import { needsStandIn, showsRows } from "./workbook-view.js";
 import { cardsRedactedOf, checkedCardHook, describedVerdict, oncePerCard } from "./card-hook.js";
 import { wholeReadCost } from "./whole-cost.js";
-import { atStandInSize, BATCH_FROM, BATCH_TO, roomLeft, shrinkOrder } from "./room.js";
+import { atStandInSize, shrinkOrder } from "./room.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
 
 /**
  * Sent (invisibly to the user) when the model must stop using tools and answer. Since 0.99.16 it
- * asks "with citations", no longer "with line citations": the system text says in which form (u1).
+ * asks "with citations", no longer "with line citations": the system text says in which form.
  */
 export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
 /**
@@ -80,9 +78,6 @@ export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question us
  * 0.10.0. Not exported from the package.
  */
 export const FINAL_ANSWER_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
-/** The two closings of 0.99.15, sent with u1 off (src/units.ts; deleted after the A/B). */
-const FINAL_ANSWER_REQUEST_LINES = FINAL_ANSWER_REQUEST.replace("with citations", "with line citations");
-const FINAL_ANSWER_WITH_FILES_LINES = FINAL_ANSWER_WITH_FILES.replace("with citations", "with line citations");
 /** The same, when the only tool was `view_pages`: the text of the files is in the prompt, not in tool results. */
 export const FINAL_ANSWER_AFTER_PAGES = "Stop using tools now. Answer my question from the text of the files and the pages you looked at. Say plainly what you could not see or find. Answer in the language of my question.";
 /**
@@ -717,7 +712,7 @@ const sentAsFile = (meta: DocumentMeta): Evidence => ({
   ...(typeof meta.pages === "number" && Number.isFinite(meta.pages) && meta.pages >= 1 ? { pages: [[1, Math.trunc(meta.pages)]] } : {}),
 });
 
-/** The tools whose results show a workbook's lines without "N|" with u2 on (decision 61). */
+/** The tools whose results show a workbook's lines without "N|" (decision 61). */
 const ROWS_TOOLS = new Set<string>([TOOL_NAMES.read, TOOL_NAMES.search, TOOL_NAMES.overview]);
 
 /**
@@ -865,8 +860,6 @@ function cutToTokens(result: ToolResult, tokens: number): ToolResult {
 
 /** Bytes a character of a tool result may take in the request. */
 const BYTES_PER_CHARACTER = 3;
-/** Tool rounds whose results are kept in full when older ones are dropped to make room. */
-const ROUNDS_KEPT = [3, 2, 1];
 
 const NO_ROOM = "Not run: there is no room left in this conversation for another tool result. Answer now, from what the tools returned so far.";
 /** How the error of a whole-file read that sent its parts, and could read none of them, begins (`NothingReadError`). */
@@ -920,17 +913,17 @@ function pagesShown(result: ToolResult): number {
  * `tool_turns_left`, which counted the turns of that question, not of this one, and with no half of a
  * character in it (0.5.0 cut some search windows inside an emoji, and Claude's API refuses them).
  */
-const carriedResult = (result: ToolResult, call: ToolCall, units: Units): ToolResult => wellFormedJson(laterResult(result, call, units));
+const carriedResult = (result: ToolResult, call: ToolCall): ToolResult => wellFormedJson(laterResult(result, call));
 
 /**
  * The conversation as the loop keeps it: copies, so that nothing of the caller's is changed. Of a
  * stored tool round, only the calls are kept: its version is not sent to the model.
  */
-function toMessages(given: ChatMessage[], units: Units): ModelMessage[] {
+function toMessages(given: ChatMessage[]): ModelMessage[] {
   const messages = given.map((message): ModelMessage => {
     if (message.role === "tools") {
       checkToolTurnVersion(message);
-      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result, call, units) }));
+      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result, call) }));
       return { role: "tools", calls: answers.map((answer) => answer.call), answers };
     }
     const role = message.role === "user" ? "user" : "assistant";
@@ -981,8 +974,6 @@ class RequestMeter {
   private factor = 1;
   /** The least `factor` may be for the rest of the question: what a request refused as too large showed. */
   private floor = 1;
-  /** The last request the provider counted: its estimate and the count, in the library's tokens (E5, since 0.99.17). */
-  private reported: { estimated: number; counted: number } | undefined;
 
   constructor(private readonly pageTokens: number) {}
 
@@ -997,7 +988,7 @@ class RequestMeter {
       if (round.raw === undefined) bytes += Buffer.byteLength(sent) + 64;
     }
     for (const answer of round.answers) {
-      // A result's own size is kept: a round shortened one result at a time (u9) counts the others once.
+      // A result's own size is kept: a round shortened one result at a time counts the others once.
       let own = this.results.get(answer.result);
       if (!own) {
         const sent = JSON.stringify(answer.result);
@@ -1047,22 +1038,9 @@ class RequestMeter {
    * Takes note of what the provider counted for a request that was estimated at `estimated` tokens.
    * A report raises the estimate up to twice; it never lowers it below what a refusal showed.
    */
-  observe(estimated: number, counted: number | undefined, answered?: number): void {
+  observe(estimated: number, counted: number | undefined): void {
     if (!(estimated > 0 && typeof counted === "number" && counted > 0)) return;
     this.factor = Math.max(this.floor, Math.min(2, Math.max(1, counted / estimated)));
-    // The request's size: `answered`, the attempt that answered, when `counted` bills several.
-    this.reported = { estimated, counted: typeof answered === "number" && answered > 0 ? Math.min(answered, counted) : counted };
-  }
-
-  /**
-   * The tokens a request with these messages takes, from what the provider counted last (E5, since
-   * 0.99.17): that count, and the estimate of what was added or taken away since. Without a count,
-   * the estimate raised by the factor (`current`). What decides when to shorten in one batch, and
-   * the `room_left` of tool results; never the fitting, whose factor stays in [1, 2].
-   */
-  used(messages: ModelMessage[]): number {
-    const now = this.estimate(messages).tokens;
-    return this.reported ? Math.max(0, this.reported.counted + now - this.reported.estimated) : Math.ceil(now * this.factor);
   }
 
   /**
@@ -1076,8 +1054,6 @@ class RequestMeter {
     const ratio = estimated > 0 && typeof counted === "number" && counted > 0 ? counted / estimated : this.factor * 1.25;
     this.factor = Math.min(8, Math.max(this.factor, ratio));
     this.floor = this.factor;
-    // A count from before the refusal no longer says how large the requests are.
-    this.reported = undefined;
   }
 }
 
@@ -1386,9 +1362,6 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const ownCardHook: CardHook | undefined = givenCardHook === undefined ? options.onToolResult : givenCardHook ?? undefined;
   // Once per card per question: a document planned again (onMissingDocuments, a Replan) is not asked about twice.
   const cardHook = ownCardHook ? oncePerCard(ownCardHook, state.cardVerdicts ??= new Map()) : undefined;
-  // The prompt units of 0.99.16 (src/units.ts): an internal option, every unit on unless the evals
-  // turn some off. Passed by hand to everything that builds what the model is sent.
-  const units = unitsOf(options);
   // A question planned again goes on counting what its first try paid for.
   const usage = carried?.usage ?? new UsageMeter();
 
@@ -1423,16 +1396,16 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // in the conversation: a provider that clears old tool results on its side may have removed it.
   const canPoint = models.every((adapter) => !adapter.capabilities.clearsToolResults);
 
-  const messages = toMessages(options.messages, units);
-  // ---- R (0.99.17, E10/E11, u11): rounds and answers of documents this question does not plan. ----
+  const messages = toMessages(options.messages);
+  // ---- R (0.99.17, E10/E11): rounds and answers of documents this question does not plan. ----
   // Those left out of documentIds are known now: their stored calls go as the removed stand-in, and
   // the answers that used them as E9's, before anything is measured. Those found missing at
-  // planning are swapped after it (below). "send" (or u11 off) sends them as 0.99.16 did.
+  // planning are swapped after it (below). "send" sends them as 0.99.16 did.
   checkTurnFields(options.messages);
   const unplanned = unplannedMode(options.history);
-  const removesUnplanned = units.u11 && unplanned !== "send";
+  const removesUnplanned = unplanned !== "send";
   const usedBy = usedByTurn(options.messages, messages);
-  const attached = units.u13 ? attachedByTurn(options.messages, messages) : [];
+  const attached = attachedByTurn(options.messages, messages);
   const namesInHistory = storedNames(options.messages);
   const swapUnplanned = (gone: (id: string) => boolean) => {
     const swapped = withoutUnplanned(messages, { gone, mode: unplanned === "keep" ? "keep" : "forget", used: usedBy, names: namesInHistory, asked: messages.length });
@@ -1448,15 +1421,15 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // are planned for: the rounds of older questions as their stand-ins, with the pointer rule.
   // The messages before it, for documents found missing at planning: swapped there, then bound again.
   const unbound = historyBound ? [...messages] : undefined;
-  if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
+  if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, canPoint));
   const meter = new RequestMeter(pageTokens);
   // Measured again once the documents found missing are swapped (below): planning needs it first.
   let asText = textSize(messages, options.system);
   /** The whole-file read results the history policy keeps whole, as the messages are now (E1). */
   const kept = (): ReadonlySet<ToolResult> => (historyBound ? newestWholeReads(messages, historyBound.wholeReads) : new Set());
-  // u9 (E3, since 0.99.17): stored rounds are planned at their stand-ins' size, the whole reads the
+  // E3 (since 0.99.17): stored rounds are planned at their stand-ins' size, the whole reads the
   // policy keeps whole; the first request is then shortened to fit, as it would be anyway.
-  const earlier = units.u9 ? new RequestMeter(pageTokens).rounds(atStandInSize(messages, kept(), units)) : meter.rounds(messages);
+  const earlier = new RequestMeter(pageTokens).rounds(atStandInSize(messages, kept()));
   // Who asks: the documents are looked up, and every tool call reads them, for this owner and
   // scope. The question's signal goes with them, for a library that ends its waits for the store
   // with it (`AccessOptions.signal`).
@@ -1469,7 +1442,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // starts from the documents its first try planned: the function is not asked again about them.
   // The question stops when its signal aborts, whether the library does or not: a store call that
   // hangs (a network volume that does not answer) must not hold it, with any `LargeFiles`.
-  const planned = await planDocumentsOf(options, carried?.documentIds ?? options.documentIds, (ids) => until(files.prepare(ids, { tokens: asText.tokens + earlier.tokens, bytes: asText.bytes + earlier.bytes }, withUnits<PrepareOptions>({
+  const planned = await planDocumentsOf(options, carried?.documentIds ?? options.documentIds, (ids) => until(files.prepare(ids, { tokens: asText.tokens + earlier.tokens, bytes: asText.bytes + earlier.bytes }, {
     ...access,
     viewPages: options.viewPages !== false && canShowFiles,
     // The guide and the cards name `analyze_whole_document` only when the tools will have it.
@@ -1482,20 +1455,20 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // Only when every model reads files as they are: otherwise the options of 0.10.2, as they were.
     ...(sharedNative ? { nativeDocuments: { ...sharedNative, pageTokens } } : {}),
     ...(cardHook ? { onCard: cardHook } : {}),
-  }, units)), signal));
+  }), signal));
   const { prepared, documentIds } = planned;
   // The documents the question uses are kept, when they near their end (since 0.99.13).
   if (options.touchOnUse === true) await until(touchPlanned(files, [...prepared.plan.inline, ...prepared.plan.searchable], access), signal);
   /** The documents left out of the question ("drop"), by this try and by the first. */
   const missing = [...carried?.missing ?? [], ...planned.dropped];
-  // R (0.99.17, E11, u11): documents found missing at planning, swapped as the unlisted ones were.
+  // R (0.99.17, E11): documents found missing at planning, swapped as the unlisted ones were.
   // With the history policy, swapped in the messages before it, which is then applied again: a
   // removed stand-in never holds one of `wholeReads`' places (E1, E11), as for an unlisted document.
   if (removesUnplanned && missing.length > 0) {
     const gone = new Set(missing);
     if (unbound) messages.splice(0, messages.length, ...unbound);
     swapUnplanned((id) => gone.has(id));
-    if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, units, canPoint));
+    if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, canPoint));
     // What is sent now: the answers that used them go as E9's stand-in (G9). E2's history part is
     // measured further down, once the attachments lines are in.
     asText = textSize(messages, options.system);
@@ -1534,7 +1507,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
   const filesLine = sentFiles.length > 0 ? nativeFilesLine(sentFiles.map((sent) => sent.meta.name)) : "";
 
-  // R (0.99.17, E17, u13): the attachments line, a part of its own before the user's words in each
+  // R (0.99.17, E17): the attachments line, a part of its own before the user's words in each
   // turn that says which files came with it (before the documents go into the first turn).
   const attachmentsSize = { tokens: 0, bytes: 0 };
   if (attached.length > 0) {
@@ -1567,7 +1540,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const missingLine = missing.length > 0 ? missingFilesLine(missing.length) : "";
   // The fixed lines for the files sent whole (since 0.10.0): that their tables can still be counted
   // with the tools, and, when no file is searched, to cite their numbered lines.
-  const inlineLine = inlineInstruction(prepared, numbered, units);
+  const inlineLine = inlineInstruction(prepared, numbered);
   const system = [options.system?.trim(), prepared.instruction, inlineLine, missingLine].filter(Boolean).join("\n\n");
 
   // The size of what stays in every request: the text as asked, the documents, the tool guide.
@@ -1581,7 +1554,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     meter.fixed.tokens += estimateTokens(block);
     meter.fixed.bytes += jsonBytes(block);
   }
-  // R (0.99.17, u13): the attachments lines.
+  // R (0.99.17): the attachments lines.
   meter.fixed.tokens += attachmentsSize.tokens;
   meter.fixed.bytes += attachmentsSize.bytes;
   // The files sent as they are: each of their pages, as a page of `view_pages` is counted, and their base64.
@@ -1610,8 +1583,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const sentById = new Set(sentFiles.map((sent) => sent.meta.id));
   const evidence: Evidence[] = [...new Set(documentIds)].flatMap((id) => {
     const meta = inlineById.get(id);
-    // A workbook sent whole by this package's prepare with u2 on: its rows without "N|" (decision 61).
-    return meta ? [{ ...sentWhole(meta), ...(numbered && showsRows(meta, units) ? { presentation: "rows" as const } : {}) }, ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
+    // A workbook sent whole by this package's prepare: its rows without "N|" (decision 61).
+    return meta ? [{ ...sentWhole(meta), ...(numbered && showsRows(meta) ? { presentation: "rows" as const } : {}) }, ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
   });
   // With `citationMarkers` "remove" or "token" (`showCitations: false`), what is shown is the text
   // without its citations: `text` is what the model wrote, which the citations are read from, and
@@ -1635,7 +1608,6 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(sourcesOn && events.active ? { onCitation: (anchor: CitationAnchor, sources: CitedSource[]) => events.emit({ type: "citation", requestId: anchor.requestId, anchor, sources: (options.eventResults === true ? sources : withoutQuotes(sources)) as CitedSource[] }) } : {}),
       shownLength: () => shownText.length,
       ...(signal ? { signal } : {}),
-      units,
     })
     : undefined;
   // The documents whose card the hook changed: their sources are marked redacted (CARD-HOOK).
@@ -2006,9 +1978,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // The count of the model that answered, in the library's tokens by that model's own scale: how
     // much more than its scale says the text costs it, which the other model will see too. By the
     // larger scale of the two, a count of the model with the smaller one was taken for no more.
-    // The request's own size, for `meter.used`: the attempt that answered, when the count is of several (G8).
-    const answeredInput = (reply as { [ANSWERED_INPUT_TOKENS]?: unknown })[ANSWERED_INPUT_TOKENS];
-    meter.observe(estimated, typeof reply.usage?.inputTokens === "number" ? reply.usage.inputTokens / scaleOf(adapter) : undefined, typeof answeredInput === "number" ? answeredInput / scaleOf(adapter) : undefined);
+    meter.observe(estimated, typeof reply.usage?.inputTokens === "number" ? reply.usage.inputTokens / scaleOf(adapter) : undefined);
     if (reply.blockReason) blockReason = reply.blockReason;
     finishReason = reply.finishReason ?? finishReason;
     lastUsage = reply.providerUsage ?? lastUsage;
@@ -2077,7 +2047,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       version: TOOL_TURN_VERSION,
       calls: round.answers.map(({ call: { problem: _problem, ...call }, result: returned, files: shownFiles }) => ({
         ...call,
-        result: shownFiles?.length ? stubResultFor(call, returned, true, units) ?? returned : options.storeRounds === "compact" ? stubResultFor(call, returned, false, units) ?? returned : returned,
+        result: shownFiles?.length ? stubResult(call, returned, true) ?? returned : options.storeRounds === "compact" ? stubResult(call, returned, false) ?? returned : returned,
       })),
     })),
     plan: prepared.plan,
@@ -2164,36 +2134,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     return Math.floor(Math.min(tokenLimit - now.tokens, (byteLimit - now.bytes) / BYTES_PER_CHARACTER * fewest));
   };
   /**
-   * Makes room: the results of every tool round but the last `keep` are replaced by short
-   * stand-ins that say which lines or pages they showed. True when anything was replaced.
-   */
-  const shrink = (keep: number): boolean => {
-    const rounds = messages.flatMap((message, index) => (isRound(message) ? [index] : []));
-    let changed = false;
-    for (const index of rounds.slice(0, Math.max(0, rounds.length - keep))) {
-      const round = messages[index] as ModelToolRound;
-      let touched = false;
-      const answers = round.answers.map((answer): ToolAnswer => {
-        const stub = stubResultFor(answer.call, answer.result, (answer.files?.length ?? 0) > 0, units);
-        if (!stub) return answer;
-        touched = true;
-        return { call: answer.call, result: stub };
-      });
-      if (!touched) continue;
-      const smaller: ModelToolRound = { ...round, answers };
-      const owner = rawOwner.get(round);
-      if (owner) rawOwner.set(smaller, owner);
-      messages[index] = smaller;
-      changed = true;
-    }
-    if (changed) unpoint();
-    return changed;
-  };
-  /**
-   * u9 (E5, since 0.99.17): makes room in an order, one result at a time, in place of `shrink`'s
-   * rounds: the reads a later read covers, then the oldest results, until `fits`; then, while
-   * `lastFits` is given and false, the whole reads the history policy keeps. `keepLast` leaves the
-   * last round as it is, and the results its pointers point to. True when anything was shortened.
+   * Makes room (E5, since 0.99.17): results are replaced by short stand-ins that say which lines or
+   * pages they showed, in an order, one result at a time: the reads a later read covers, then the
+   * oldest results, until `fits`; then, while `lastFits` is given and false, the whole reads the
+   * history policy keeps. `keepLast` leaves the last round as it is, and the results its pointers
+   * point to. True when anything was shortened.
    */
   const shortenInOrder = (fits: () => boolean, lastFits?: () => boolean, keepLast = false): boolean => {
     const rounds = messages.flatMap((message, index) => (isRound(message) ? [index] : []));
@@ -2208,7 +2153,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (until()) return;
         const round = messages[index] as ModelToolRound;
         const answer = round.answers[position]!;
-        const stub = stubResultFor(answer.call, answer.result, (answer.files?.length ?? 0) > 0, units);
+        const stub = stubResult(answer.call, answer.result, (answer.files?.length ?? 0) > 0);
         if (!stub) continue;
         const smaller: ModelToolRound = { ...round, answers: round.answers.map((each, at) => (at === position ? { call: answer.call, result: stub } : each)) };
         const owner = rawOwner.get(round);
@@ -2222,20 +2167,6 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (changed) unpoint();
     return changed;
   };
-  /**
-   * u9: `shortenInOrder` toward a target (60% of the limit) that may be out of reach, when what it
-   * may not shorten (the documents sent whole, the system text, the turns of text, the last round)
-   * is already above it. Then nothing is shortened (the messages are put back as they were) and
-   * undefined is returned: reaching for it would shorten every result it may, on a request that
-   * needed one or two. Otherwise whether anything was shortened.
-   */
-  const shortenToward = (target: () => boolean, lastFits?: () => boolean, keepLast = false): boolean | undefined => {
-    const before = [...messages];
-    const changed = shortenInOrder(target, lastFits, keepLast);
-    if (target()) return changed;
-    messages.splice(0, messages.length, ...before);
-    return undefined;
-  };
   /** The earlier results the pointers of the round at `index` point to: a kept round still uses them. */
   const pointedFrom = (index: number | undefined): Set<ToolResult> => {
     const used = new Set<ToolResult>();
@@ -2245,7 +2176,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       if (pointer.result.already_shown !== true) continue;
       messages.slice(0, index).forEach((message, at) => {
         if (!isRound(message)) return;
-        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked, units)) used.add(answer.result);
+        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked)) used.add(answer.result);
       });
     }
     return used;
@@ -2257,7 +2188,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    * the old ones, with their provider.
    */
   function unpoint(): void {
-    unpointed(messages, canPoint, asked, units).forEach((message, index) => {
+    unpointed(messages, canPoint, asked).forEach((message, index) => {
       const before = messages[index]!;
       if (message === before) return;
       const owner = rawOwner.get(before as ModelToolRound);
@@ -2287,34 +2218,16 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     }
     if (!canShrink) return false;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
-    // u9: down to 60% of the limit in one step, the kept whole reads only to fit; and something at
-    // least, as `shortenUntil` does: the provider refused what the estimate let through. A last
-    // round of this question (what the refused request carried, which the model has not seen) is
-    // left, as `shortenUntil` leaves it while anything else can be shortened. When 60% is out of
-    // reach, only until it fits; that round last of all.
-    if (units.u9) {
-      const before = meter.current(messages).tokens;
-      const smaller = () => meter.current(messages).tokens < before;
-      const enough = () => smaller() && fits();
-      const unseen = messages.findLastIndex(isRound) >= asked;
-      const toward = shortenToward(() => smaller() && meter.current(messages).tokens <= BATCH_TO * tokenLimit, enough, unseen);
-      if (toward !== undefined) return toward;
-      const kept = shortenInOrder(enough, enough, unseen);
-      return enough() || !unseen ? kept : shortenInOrder(enough, enough) || kept;
-    }
-    return shortenUntil(fits);
-  };
-  /**
-   * Shortens old tool results until `fits`: those of every round but the last three, then two,
-   * then one, then all. True when anything was shortened.
-   */
-  const shortenUntil = (fits: () => boolean): boolean => {
-    let changed = false;
-    for (const keep of [...ROUNDS_KEPT, 0]) {
-      if (changed && fits()) break;
-      if (shrink(keep)) changed = true;
-    }
-    return changed;
+    // Until it fits, the kept whole reads only to fit; and something at least: the provider
+    // refused what the estimate let through. A last round of this question (what the refused
+    // request carried, which the model has not seen) is left while anything else can be shortened,
+    // and shortened last of all.
+    const before = meter.current(messages).tokens;
+    const smaller = () => meter.current(messages).tokens < before;
+    const enough = () => smaller() && fits();
+    const unseen = messages.findLastIndex(isRound) >= asked;
+    const kept = shortenInOrder(enough, enough, unseen);
+    return enough() || !unseen ? kept : shortenInOrder(enough, enough) || kept;
   };
   /**
    * Before the first request of the question: when the stored rounds of earlier questions make it
@@ -2327,32 +2240,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    */
   let firstSent = false;
   const preflight = () => {
-    if (firstSent) return batch(false);
+    if (firstSent) return;
     firstSent = true;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
-    // u9: down to 60% of the limit, the kept whole reads only to fit (only to fit when 60% is out
-    // of reach); then the batch (E5).
-    const shortened = units.u9
-      ? (!fits() && (shortenToward(() => meter.current(messages).tokens <= BATCH_TO * tokenLimit, fits) ?? shortenInOrder(fits, fits))) || batch(true)
-      : !fits() && shortenUntil(fits);
+    // Only until it fits, the kept whole reads last.
+    const shortened = !fits() && shortenInOrder(fits, fits);
     if (shortened && !carried?.steps.includes(RESULTS_SHORTENED)) step(RESULTS_SHORTENED, "results_shortened");
-  };
-  /**
-   * u9 (E5, since 0.99.17): before a request, one past 80% of the token limit, by what the provider
-   * counted last (`meter.used`), is shortened to 60% in one step, when 60% can be reached: the
-   * oldest results first, never the whole reads the history policy keeps, nor the last round.
-   * Before the first request every round is of an earlier question, which a model whose
-   * conversation may only grow takes shortened too; after it, only a model that may have it
-   * shortened. True when anything was.
-   */
-  const batch = (first: boolean): boolean => {
-    if (!units.u9 || (!first && !canShrink)) return false;
-    if (meter.used(messages) <= BATCH_FROM * tokenLimit) return false;
-    // Only when 60% can be reached: otherwise every result it may shorten would be, for a request
-    // that the next ones pass 80% with again (what it may not shorten is above 60%).
-    const shortened = shortenToward(() => meter.used(messages) <= BATCH_TO * tokenLimit, undefined, !first) ?? false;
-    if (shortened && !first) step(RESULTS_SHORTENED, "results_shortened");
-    return shortened;
   };
   /**
    * The window to plan the documents for again, in the models' tokens, after the first request was
@@ -2498,9 +2391,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // get_document_overview or analyze_whole_document, which refuses a file sent whole if it is
     // called. With no such table, the tool set of 0.9.
     const declare = toolable.length > 0
-      ? { declare: questionTools({ searchable, toolable, viewable }, generate !== undefined && searchable.some((meta) => canBeReadWhole(meta, budget)), units), inline: prepared.plan.inline.map((meta) => meta.id) }
+      ? { declare: questionTools({ searchable, toolable, viewable }, generate !== undefined && searchable.some((meta) => canBeReadWhole(meta, budget))), inline: prepared.plan.inline.map((meta) => meta.id) }
       : {};
-    const tools = files.tools([...searchable, ...toolable], withUnits<ToolOptions>({
+    const tools = files.tools([...searchable, ...toolable], {
       // The owner and scope the store holds are checked against the question's own, not against
       // the metadata handed in.
       access,
@@ -2515,18 +2408,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...deadlineOption(deadline),
       budget,
       ...declare,
-    }, units));
+    });
     tracker?.read(locatorTextOf(tools));
     const declarations = tools.declarations;
-    // u8 (E7, since 0.99.17): a read's cap grows with the room left, when neither the question nor
+    // E7 (since 0.99.17): a read's cap grows with the room left, when neither the question nor
     // the library (`GIVEN_BUDGET`; one of your own is taken to have given it) gave toolResultCharacters.
     const givenOfLibrary = (files as { [GIVEN_BUDGET]?: () => Partial<Budget> })[GIVEN_BUDGET];
-    const readsGrow = units.u8 && options.budget?.toolResultCharacters === undefined && typeof givenOfLibrary === "function" && givenOfLibrary().toolResultCharacters === undefined;
+    const readsGrow = options.budget?.toolResultCharacters === undefined && typeof givenOfLibrary === "function" && givenOfLibrary().toolResultCharacters === undefined;
     /** The documents a tool call found gone, told once each ("document_gone"). */
     const gone = new Set<string>();
     /** The file name of a document of the question, as the plan has it. */
     const metaOf = (id: unknown): DocumentMeta | undefined => (typeof id === "string" ? [...searchable, ...toolable, ...viewable].find((meta) => meta.id === id) : undefined);
-    const showsRowsOf = (meta: DocumentMeta | undefined) => meta !== undefined && showsRows(meta, units);
+    const showsRowsOf = (meta: DocumentMeta | undefined) => meta !== undefined && showsRows(meta);
     const nameOf = (id: string): string | undefined => metaOf(id)?.name;
     // The requests that use the tools are the chat's own, or an explorer model's: the same
     // conversation, and a line that says what its part is.
@@ -2546,7 +2439,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
      * requests: a read that lists items (`output: "items"`) is its parts alone; any other, its
      * parts, the merges of their notes and its answer.
      */
-    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output, units);
+    const priceOf = (meta: DocumentMeta, output: "answer" | "items" = "answer") => wholeReadCost(meta, budget, scaleOf(toolModel), output);
     /**
      * The ceiling on the input tokens of the question: `limits.inputTokens`, or by default the larger
      * of `DEFAULT_INPUT_TOKENS` and `toolTurns` times the first request, plus room for the
@@ -2711,7 +2604,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!isRound(message)) continue;
         // The rounds before `asked` are those of earlier questions, which an older version may have written.
         for (const answer of message.answers) {
-          const pointer = pointerTo(call, answer, at < asked, units);
+          const pointer = pointerTo(call, answer, at < asked);
           if (pointer) return pointer;
         }
       }
@@ -2734,7 +2627,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // request, or `toolTurns: 1`.
     const tablesOnly = !explorer && searchable.length === 0 && viewable.length === 0;
     if (tablesOnly && (1 + (carried?.answered ?? 0) >= maxTurns || spent())) {
-      const plainLine = inlineInstruction({ plan: prepared.plan }, numbered, units);
+      const plainLine = inlineInstruction({ plan: prepared.plan }, numbered);
       const plain = [options.system?.trim(), prepared.instruction, plainLine, missingLine].filter(Boolean).join("\n\n");
       // Its estimate, for a provider that reports no usage: no declarations, its own line.
       meter.fixed.tokens += -estimateTokens(sentTools) - (inlineLine ? estimateTokens(inlineLine) : 0) + (plainLine ? estimateTokens(plainLine) : 0);
@@ -2784,13 +2677,10 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // Every call must be answered, but not every call is run: a turn of sixty reads would build
       // a request that no model accepts, and a file can ask a model for exactly that.
       const run = reply.calls.slice(0, maxCalls);
-      // u8 (E7): a read may take an eighth of the room left, in its document's characters, up to
+      // E7: a read may take an eighth of the room left, in its document's characters, up to
       // MOST_READ_CHARACTERS, when that is more than the tool set's cap. At most eight calls a
-      // turn by default, so the caps of a turn stay within the room, as before. With u9, within the
-      // room up to the batch's line (80% of the limit) for a model that may have results shortened:
-      // eight reads at their caps then do not get the next request shortened.
-      const batchRoom = units.u9 && canShrink ? Math.floor(BATCH_FROM * tokenLimit - meter.used([...messages, pending])) : Number.POSITIVE_INFINITY;
-      const readRoom = readsGrow ? Math.max(0, Math.min(room(pending, []), batchRoom)) : 0;
+      // turn by default, so the caps of a turn stay within the room, as before.
+      const readRoom = readsGrow ? Math.max(0, room(pending, [])) : 0;
       const most = (call: ToolCall): number => {
         const own = tools.resultCharacters(call.name);
         if (!readsGrow || call.name !== TOOL_NAMES.read) return own;
@@ -2817,7 +2707,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         // A look at pages returns a file and a few words: the file has its own room, worked out when it runs.
         if (call.name === TOOL_NAMES.view) return { call, label };
         // A read that counts from the end is keyed by the lines it reads (since 0.99.17).
-        const key = toolCallKey(call.name, call.args, units, metaOf(call.args.document_id)?.lines);
+        const key = toolCallKey(call.name, call.args, metaOf(call.args.document_id)?.lines);
         if (key !== undefined && canPoint) {
           const twin = seen.get(key);
           if (twin !== undefined) return { call, label, twinOf: twin, pointer: { already_shown: true, note: `Not run: call ${twin + 1} of this turn is the same call, and its result is next to this one. Use it.` } };
@@ -2851,32 +2741,23 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const rateOf = (call: ToolCall) => 1 / charactersPerToken(metaOf(call.args.document_id));
       let left = 0;
       let dropped = false;
-      // Older rounds are shortened, a step at a time (`ROUNDS_KEPT`), until the calls have the room
+      // Older results are shortened, in the order of `shortenInOrder`, until the calls have the room
       // they need. A result that was shortened is no longer shown in full: a call that pointed to it
       // is run after all, and needs room of its own, so the room is counted again with it, and the
       // shortening goes on from where it stopped. Until 0.99.10 it was not counted: such a call
       // shared the room made for the others, and was cut, or not run, while older rounds could
       // still be shortened.
-      let level = 0;
       for (;;) {
         const sized = planned.filter(returnsText);
         const sizedRates = sized.map((plan) => rateOf(plan.call));
         const needed = sized.reduce((sum, plan, index) => sum + most(plan.call) * sizedRates[index]!, 0);
         left = room(pending, sizedRates);
         let shortened = false;
-        // u9 (E5): in the order of `shortenInOrder`, the last round and, until the end, the kept whole reads left.
+        // E5: in the order of `shortenInOrder`, the last round and, until the end, the kept whole reads left.
         const enough = () => room(pending, sizedRates) >= needed;
-        if (units.u9) {
-          if (canShrink && left < needed && shortenInOrder(enough, enough, true)) {
-            shortened = true;
-            left = room(pending, sizedRates);
-          }
-        }
-        while (!units.u9 && canShrink && level < ROUNDS_KEPT.length && left < needed) {
-          if (shrink(ROUNDS_KEPT[level++]!)) {
-            shortened = true;
-            left = room(pending, sizedRates);
-          }
+        if (canShrink && left < needed && shortenInOrder(enough, enough, true)) {
+          shortened = true;
+          left = room(pending, sizedRates);
         }
         if (!shortened) break;
         dropped = true;
@@ -2919,7 +2800,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         } else if (share < cap) {
           plan.limits = { ...plan.limits, maxResultCharacters: share };
         }
-        // u8: the cap of a read grown with the room, told to the tool set.
+        // The cap of a read grown with the room, told to the tool set.
         if (share !== undefined && cap > tools.resultCharacters(plan.call.name)) plan.limits = { ...plan.limits, [READ_CAP]: cap } as ToolCallLimits;
       });
       // A call made twice in the turn whose first was refused (no room, or not whole) is refused the
@@ -3117,15 +2998,6 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       };
 
       const turnsLeft = outOfRoom ? 0 : maxTurns - round - 1;
-      // u10 (E5, since 0.99.17): past half of the token limit, by what the provider counted last, a
-      // result says the room left once it and the results before it in the turn are in: measured as
-      // the next request will be (`meter.used`), the pages a result shows included.
-      const withRoomLeft = (call: ToolCall, result: ToolResult, files: ToolAnswer["files"] = []): ToolResult => {
-        if (!units.u10) return result;
-        const used = meter.used([...messages, { ...pending, answers: [...answers, { call, result, files }] }]);
-        const left = roomLeft(tokenLimit, used);
-        return left === undefined ? result : { ...result, room_left: left };
-      };
       const answers: ToolAnswer[] = [];
       try {
         const outputs: Array<Promise<ToolOutput>> = [];
@@ -3261,7 +3133,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           if (judged === "redacted" && output.result.redacted !== true) output = { ...output, result: { ...output.result, redacted: true } };
           if (pointer && !copied) {
             const line = step(`${label} — already shown above`);
-            const sent = withRoomLeft(call, { ...output.result, tool_turns_left: turnsLeft });
+            const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
             answers.push({ call, result: sent, files: [] });
             endTool(index, "already_shown", sent, line);
             continue;
@@ -3309,10 +3181,10 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
               if (read?.skipped && read.skipped.length > 0) shown = { ...shown, skippedParts: read.skipped.map(([from, to]): [number, number] => [from, to]) };
             }
           }
-          // A workbook's read, search or overview, shown without "N|" (u2): an L-number the model writes is then read by decision 61.
+          // A workbook's read, search or overview, shown without "N|": an L-number the model writes is then read by decision 61.
           if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shown = { ...shown, presentation: "rows" };
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
-          const sent = withRoomLeft(call, { ...output.result, tool_turns_left: turnsLeft }, output.files);
+          const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
           answers.push({ call, result: sent, files: output.files });
           const outcome: ToolOutcome = judged ?? (call.problem ? "error" : refusal ? "refused" : typeof output.result.error === "string" ? "error" : "ok");
           endTool(index, outcome, sent, line, shown, told);
@@ -3327,7 +3199,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }
       for (const [offset, call] of reply.calls.slice(maxCalls).entries()) {
         callsAnswered++;
-        const sent = withRoomLeft(call, { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft });
+        const sent: ToolResult = { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft };
         answers.push({ call, result: sent, files: [] });
         if (events.active) {
           startTool(maxCalls + offset, call, labelOf(call));
@@ -3352,7 +3224,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // their lines can be cited or their tables were counted: a model told "only what the tools
       // returned" said that a fact of a file shown in full was not there.
       const fromFiles = prepared.plan.inline.length > 0 && (numbered || toolable.length > 0);
-      let closing = searchable.length === 0 && toolable.length === 0 ? FINAL_ANSWER_AFTER_PAGES : fromFiles ? (units.u1 ? FINAL_ANSWER_WITH_FILES : FINAL_ANSWER_WITH_FILES_LINES) : units.u1 ? FINAL_ANSWER_REQUEST : FINAL_ANSWER_REQUEST_LINES;
+      let closing = searchable.length === 0 && toolable.length === 0 ? FINAL_ANSWER_AFTER_PAGES : fromFiles ? FINAL_ANSWER_WITH_FILES : FINAL_ANSWER_REQUEST;
       // No tool ran (the explorer needed none, the first reply was empty, or no turn was left for
       // tools): there is no tool result to answer from. The answering model gets the explorer's
       // calls and what they returned, and nothing else of it.

@@ -3,14 +3,13 @@
 // it: the answer streamed, the chat's earlier questions with their tool rounds and answers.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { askWithFiles, assistantTurnOf, pruneToolTurns, type AskEvent, type AskOptions, type AskResult, type AssistantTurnOptions, type ChatMessage, type CitationCheck } from "../../src/index.js";
+import { askWithFiles, assistantTurnOf, pruneToolTurns, type AskEvent, type AskResult, type ChatMessage, type CitationCheck } from "../../src/index.js";
 import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js";
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
 import { checkFact, citationsOf, describeFact, type Fact, type FactContext, type FactResult } from "./facts.js";
 import { lenientFetch, recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
 import { scoreCitations, type AnchorRun, type CitationScore, type SourceRun } from "./score.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON, offUnits, UNIT_NAMES, UNIT_NAMES_0_99_16, unitsOff, withUnits, type UnitName, type Units } from "../../src/units.js";
 
 export type RunMode = "record" | "replay" | "live";
 
@@ -87,11 +86,11 @@ export type CaseRun = {
   /** Replay only: why the replay does not match its recording (a changed prompt, a fact lost), else nothing. */
   replayProblems?: string[];
   /**
-   * The prompt units turned off for this run (src/units.ts, 0.99.16), in order: [] when every unit
-   * was on. In a case.json, the units it was recorded with; absent from a cassette recorded before
-   * 0.99.16, which replays with every unit off. Absent from runs of results files of earlier versions.
+   * In a results file of the live A/B of 0.99.16 or 0.99.17: the prompt units that version had
+   * turned off for the run. Read only to tell the arms of such a file apart (`armOf`, gate.ts);
+   * never written by this build, and absent from its runs.
    */
-  unitsOff?: UnitName[];
+  unitsOff?: string[];
   /** The tool turns each question was given (`--close-after`, the forced-closing variant, D33): absent for the case's own limits. */
   closeAfter?: number;
   /**
@@ -101,9 +100,12 @@ export type CaseRun = {
   guideHistory?: true;
 };
 
-/** What a recording keeps of its run besides the requests: what the replay compares its facts with. */
-/** A recording's case.json: the run, and since 0.99.17 the units it had on (`recordedUnits`). */
-type CaseFile = Omit<CaseRun, "mode" | "run" | "replayProblems"> & { unitsOn?: UnitName[] };
+/**
+ * A recording's case.json: what it keeps of its run besides the requests, which the replay compares
+ * its facts with. A case.json of 0.99.16 or 0.99.17 may also hold `unitsOff` and `unitsOn`: they are
+ * not read.
+ */
+type CaseFile = Omit<CaseRun, "mode" | "run" | "replayProblems">;
 
 export type RunCaseOptions = {
   mode: RunMode;
@@ -130,17 +132,12 @@ export type RunCaseOptions = {
   /** The input tokens the whole run may use: once `spent` reaches `max`, no more questions start. */
   cap?: { spent: number; max: number };
   /**
-   * The prompt units of the run (src/units.ts, `--units-off`). Defaults, in a replay, to those the
-   * cassette was recorded with (`recordedUnits`); in record and live, to every unit on.
-   */
-  units?: Units;
-  /**
    * Replay only (0.99.16, `eval:size`): answer each request with the recorded response of its hash,
    * else with the next one not used, whatever the request is: the recorded model turns, sent with
    * requests this build makes. Nothing is compared with the recording.
    */
   lenient?: boolean;
-  /** Each request body as it was sent (lenient replay and the size and hybrid modes). */
+  /** Each request body as it was sent (lenient replay: the size and fingerprint modes). */
   onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
   /** Each event of each question, and what the question gave back (the fingerprint mode). */
   onEvent?: (turn: number, event: AskEvent) => void;
@@ -149,7 +146,7 @@ export type RunCaseOptions = {
   closeAfter?: number;
   /**
    * Builds the history the chatbot guide's way (0.99.17, E30) for every case, not only those that
-   * ask for it (`EvalCase.guideHistory`): to measure which cassettes a unit of 0.99.17 changes. A
+   * ask for it (`EvalCase.guideHistory`): to measure which cassettes it changes. A
    * replay of a recording made so (its case.json's `guideHistory`) builds it so without this.
    */
   guideHistory?: boolean;
@@ -167,12 +164,12 @@ type Asked = { question: string; attachments?: string[]; result: AskResult };
  * files no longer there made stand-ins (`pruneToolTurns`), and its answer as `assistantTurnOf` sends
  * it ("forget"), then the question. `live`: the IDs of the files still there.
  */
-export function guideMessages(asked: readonly Asked[], question: { text: string; attachments?: string[] }, live: ReadonlySet<string>, names: Readonly<Record<string, string>> = {}, units: Units = ALL_UNITS_ON): ChatMessage[] {
+export function guideMessages(asked: readonly Asked[], question: { text: string; attachments?: string[] }, live: ReadonlySet<string>, names: Readonly<Record<string, string>> = {}): ChatMessage[] {
   const turn = (text: string, attachments?: string[]): ChatMessage => ({ role: "user", text, ...(attachments?.length ? { attachments } : {}) });
   return [
     ...asked.flatMap((earlier): ChatMessage[] => {
-      // The guide passes the names of every file of the chat; the run's units reach u12.
-      const answer = earlier.result.answered ? assistantTurnOf(earlier.result, live, "forget", withUnits<AssistantTurnOptions>({ names }, units)) : undefined;
+      // The guide passes the names of every file of the chat.
+      const answer = earlier.result.answered ? assistantTurnOf(earlier.result, live, "forget", { names }) : undefined;
       return [turn(earlier.question, earlier.attachments), ...pruneToolTurns(earlier.result.toolTurns, live), ...(answer ? [answer] : [])];
     }),
     turn(question.text, question.attachments),
@@ -223,32 +220,6 @@ export function checkAnswer(facts: Fact[], answer: Answer, context: FactContext,
   };
 }
 
-/**
- * The prompt units a cassette was recorded with, by its case.json: every unit off for a cassette
- * recorded before 0.99.16, which names none, so that the replay sends the bytes of 0.99.15. A
- * cassette of 0.99.16 has `unitsOff` only, of its own units: the units added since (0.99.17's u8-u13)
- * are off. Since 0.99.17 a recording also has `unitsOn`, which says it all: a unit it does not name
- * is off, so that units added later count as off too.
- */
-export function recordedUnits(recorded: { unitsOff?: unknown; unitsOn?: unknown } | undefined): Units {
-  if (recorded && Array.isArray(recorded.unitsOn)) {
-    const on = recorded.unitsOn.map((name) => String(name).trim().toLowerCase());
-    for (const name of on) if (!(UNIT_NAMES as readonly string[]).includes(name)) throw new TypeError(`case.json's unitsOn names ${JSON.stringify(name)}, which is not a unit.`);
-    return unitsOff(UNIT_NAMES.filter((name) => !on.includes(name)));
-  }
-  if (recorded && Array.isArray(recorded.unitsOff)) {
-    const later = UNIT_NAMES.filter((name) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(name));
-    return unitsOff([...recorded.unitsOff.map(String), ...later]);
-  }
-  return ALL_UNITS_OFF;
-}
-
-/** `recordedUnits` of the cassette in `folder`: every unit off when it has no case.json. */
-export function cassetteUnits(folder: string): Units {
-  const file = path.join(folder, "case.json");
-  return recordedUnits(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { unitsOff?: unknown; unitsOn?: unknown }) : undefined);
-}
-
 export const cassetteFolder = (cassettes: string, model: string, id: string) => path.join(cassettes, model, id);
 
 const empty = (turn: number, error: string): QuestionRun => ({
@@ -283,7 +254,6 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   } else {
     fetchImpl = options.fetch ?? globalThis.fetch;
   }
-  const units = options.units ?? (mode === "replay" ? recordedUnits(recorded) : ALL_UNITS_ON);
   // `limits.toolTurns` counts the answer's request: N tool turns, then the closing.
   const limits = options.closeAfter !== undefined ? { ...evalCase.limits, toolTurns: options.closeAfter + 1 } : evalCase.limits;
   // Each case run has its own memory of output limits (0.99.15): cases record, replay and run live
@@ -316,7 +286,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     const live = new Set<string>();
     if (guide) for (const id of new Set(evalCase.turns.flatMap((one) => one.documentIds))) if (await library.files.getMeta(id)) live.add(id);
     const chatNames = Object.fromEntries([...new Set(evalCase.turns.flatMap((one) => one.documentIds))].flatMap((id) => (library.names[id] ? [[id, library.names[id]!]] : [])));
-    const sent = guide ? guideMessages(asked, { text: turn.question, attachments }, live, chatNames, units) : [...messages];
+    const sent = guide ? guideMessages(asked, { text: turn.question, attachments }, live, chatNames) : [...messages];
     const recorder = runRecorder();
     const guard = new AbortController();
     const most = options.questionInputTokens ?? 1_500_000;
@@ -334,7 +304,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
     let result: AskResult | undefined;
     let error: string | undefined;
     try {
-      result = await askWithFiles(withUnits<AskOptions>({
+      result = await askWithFiles({
         files: library.files,
         model: adapter,
         documentIds: turn.documentIds,
@@ -355,7 +325,7 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
         signal: guard.signal,
         // A replay waits for no retry: the recorded failures come back at once.
         ...(mode === "replay" ? { retry: { sleep: async () => {} } } : {}),
-      }, units));
+      });
     } catch (thrown) {
       error = replay?.misses[0]?.message ?? (guard.signal.aborted ? String((guard.signal.reason as Error).message) : thrown instanceof Error ? `${thrown.name}: ${thrown.message}` : String(thrown));
     }
@@ -412,12 +382,11 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
   const run: CaseRun = {
     case: evalCase.id, model, mode, run: options.run ?? 1, language: evalCase.language, kinds: evalCase.kinds,
     questions, passed: questions.length > 0 && questions.every((question) => question.passed),
-    unitsOff: offUnits(units),
     ...(options.closeAfter !== undefined ? { closeAfter: options.closeAfter } : {}),
     ...(guide ? { guideHistory: true as const } : {}),
   };
   if (mode === "record") {
-    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, unitsOff: run.unitsOff, unitsOn: UNIT_NAMES.filter((name) => units[name]), ...(guide ? { guideHistory: true as const } : {}) };
+    const kept: CaseFile = { case: run.case, model, language: run.language, kinds: run.kinds, questions: run.questions, passed: run.passed, ...(guide ? { guideHistory: true as const } : {}) };
     writeFileSync(caseFile, `${JSON.stringify(kept, null, 1)}\n`);
   }
   if (mode === "replay" && options.lenient && recorded) {

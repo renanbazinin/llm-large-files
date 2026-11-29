@@ -1642,7 +1642,7 @@ function holdsName(lower: string, name: string): boolean {
 }
 
 /**
- * The lines of a passage that hold what a keyword search of `query` looks for (U6, decision 81):
+ * The lines of a passage that hold what a keyword search of `query` looks for (decision 81):
  * those that hold its whole phrase first, then those that hold every word of it, each in the
  * order of the text. A word is held when it, or one of its stems without prefix letters
  * (`searchTerms`), is found as a word (`isWordAt`), by the finders the ranking uses; function

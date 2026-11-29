@@ -1,5 +1,5 @@
 // The eval cases of 0.99.17's history cost (E30): a tight-window chat that passes half of the token
-// limit (room_left, u9, u10), and a five-question chat in two arms, every round full and history
+// limit, and a five-question chat in two arms, every round full and history
 // { fullQuestions: 2, wholeReads: 2 } (decision 2's A/B). None is recorded yet: a replay skips them.
 import { describe, expect, it } from "vitest";
 import { evalCases } from "../evals/cases.js";

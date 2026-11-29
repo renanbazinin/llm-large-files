@@ -5,12 +5,11 @@ import { createLargeFiles, MemoryDocumentStore, type ToolResult } from "../src/i
 import { deriveLocatorTables } from "../src/locators.js";
 import { placeOfRange } from "../src/not-shown.js";
 import { utf8 } from "./fake-model.js";
-import { U3_OFF, UNITS_ON, withUnitsOption } from "./u3-fixtures.js";
 
 async function ingested(name: string, bytes: Uint8Array) {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 }, keepOriginals: [] as never });
   const meta = await files.ingest({ name, bytes });
-  return { meta, on: files.tools([meta], withUnitsOption(UNITS_ON)), off: files.tools([meta], withUnitsOption(U3_OFF)) };
+  return { meta, on: files.tools([meta]) };
 }
 
 // No quoted field and no quoted line break: every text line is its own spreadsheet row.

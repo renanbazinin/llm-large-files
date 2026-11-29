@@ -11,7 +11,6 @@ import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen }
 import { TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta } from "./types.js";
 import { versionToken } from "./version-token.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 import { showsRows, withoutContinuedMark } from "./workbook-view.js";
 
 /** The longest quote a source carries. */
@@ -40,7 +39,7 @@ type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number
 /**
  * A line the model was sent, of a document: its text, and whether the result was one `onToolResult`
  * replaced. `placed`: a workbook line shown without "N|", whose line is known by its place in the
- * result (u2, since 0.99.16).
+ * result (since 0.99.16).
  */
 type SentLine = { text: string; redacted: boolean; placed?: true };
 
@@ -64,11 +63,6 @@ export type SourceTrackerOptions = {
   /** How much of the answer was shown so far: a chip is told once the text that holds its place was. */
   shownLength: () => number;
   signal?: AbortSignal;
-  /**
-   * The question's prompt units (src/units.ts): with u2, a workbook's lines were sent without "N|",
-   * and are known by their place in a result. Every unit on when not given. New in 0.99.16.
-   */
-  units?: Units;
 };
 
 export class SourceTracker {
@@ -116,10 +110,10 @@ export class SourceTracker {
     this.reader ??= reader;
   }
 
-  /** Whether a document's lines were sent without "N|": a workbook, with u2 on (decision 57). */
+  /** Whether a document's lines were sent without "N|", and are known by their place in a result: a workbook (decision 57). */
   private placed(id: string): boolean {
     const format = this.formats[id];
-    return format !== undefined && showsRows({ format }, this.options.units ?? ALL_UNITS_ON);
+    return format !== undefined && showsRows({ format });
   }
 
   /**
@@ -203,7 +197,7 @@ export class SourceTracker {
   }
 
   /**
-   * The lines of a result of a workbook shown without "N|" (u2): a read's text and each passage's at
+   * The lines of a result of a workbook shown without "N|": a read's text and each passage's at
    * the lines their `lines` give, an overview's first lines from line 1 and its last lines up to its
    * `lines`, each only when it shows exactly that many lines; `{ line, text }` matches as before. A
    * text still numbered (a round stored as it was) is read by its numbers.
@@ -263,7 +257,7 @@ export class SourceTracker {
           const line = record.line;
           if (!lines.has(line)) lines.set(line, { text: record.text, redacted });
           // The lines around a match, as the stored lines: without the "N| " the search writes (its own
-          // line's number only), and, shown as rows (u2), without a piece's mark (review F15 of 0.99.16).
+          // line's number only), and, shown as rows, without a piece's mark (review F15 of 0.99.16).
           const around = (text: unknown, at: number) => {
             if (typeof text !== "string" || lines.has(at)) return;
             const numbered = LINE_PREFIX.exec(text);

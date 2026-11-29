@@ -1,25 +1,14 @@
-// A whole-file read that lost parts says so (LOOP-5, new in 0.99.13), and changes nothing else that
-// is sent. One question, a read of an 8,000-line log in 29 parts, goes through the real gemini()
-// adapter and a fake fetch; every request body is compared with the golden bodies of 0.99.12
-// (test/fixtures/whole-read-failure-bodies, made from v0.99.12 by the probe 06-loop5-golden.mjs of
-// specs/05-quick-fixes). With no failure, every body is the same, byte for byte. When parts 2 and 5
-// answer 503 on every try, only two bodies change: the last step of the read, and the request
-// that gets its result. And a stand-in of an incomplete read keeps every field that says so.
-import { readFileSync } from "node:fs";
+// A whole-file read that lost parts says so (LOOP-5, new in 0.99.13). One question, a read of an
+// 8,000-line log in 29 parts, goes through the real gemini() adapter and a fake fetch. When parts 2
+// and 5 answer 503 on every try, the last step of the read and the request that gets its result
+// say so. And a stand-in of an incomplete read keeps every field that says so.
 import { describe, expect, it } from "vitest";
-import { answerInfoOf, askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, stubResult, type AskEvent, type ToolResult } from "llm-large-files";
+import { answerInfoOf, askWithFiles, createLargeFiles, MemoryDocumentStore, stubResult, type AskEvent, type ToolResult } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { fakeFetch, serviceLog, utf8 } from "llm-large-files/testing";
-import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
-import { ALL_UNITS_OFF, UNITS, withUnits } from "../src/units.js";
-// Recorded before the prompt units of 0.99.16 (src/units.ts): with every unit off, a question sends
-// these bytes (decision 82). The units' own bytes are tested by their own tests.
-const askWithFiles: typeof askWithFilesNow = (options) => askWithFilesNow(withUnits(options, ALL_UNITS_OFF));
 
 type Body = Record<string, any>;
-type Golden = Array<{ key: string; text: string }>;
 
-const golden = (name: "ok" | "fail"): Golden => JSON.parse(readFileSync(new URL(`./fixtures/whole-read-failure-bodies/${name}.json`, import.meta.url), "utf8")) as Golden;
 const CLOCK = () => new Date("2026-11-20T08:00:00.000Z");
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const say = (text: string) => json({ candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] });
@@ -29,7 +18,7 @@ const promptOf = (body: Body): string => body.contents?.[0]?.parts?.[0]?.text ??
 
 /**
  * The question, as the probe asks it: "fail" makes parts 2 and 5 answer 503 on every try (1 + 3
- * tries each, with no wait). The bodies are keyed and ordered as the golden ones: the first chat
+ * tries each, with no wait). The bodies are keyed and ordered: the first chat
  * request, the parts by number and try (they are sent a few at a time, in any order), the last
  * step of the read, and the closing chat request.
  */
@@ -59,17 +48,12 @@ async function question(scenario: "ok" | "fail") {
     budget: { inlineTokens: 2000, mapChunkTokens: 20000 },
     retry: { sleep: async () => {} },
     onEvent: (event) => events.push(event),
-    // The bytes of 0.99.12 are those of every prompt unit off (0.99.16): u4 checks the part notes,
-    // which here cite lines of other parts (test/whole-read-notes.test.ts).
-    [UNITS]: ALL_UNITS_OFF,
-  } as Parameters<typeof askWithFiles>[0]);
+  });
   const tries: Record<number, number> = {};
   const bodies = fetch.sent.map((sent, index) => {
     const body = sent.body as Body;
     const text = JSON.stringify(body);
-    // The parameters 0.99.15 declares are taken out of a chat request's tools, so the rest is
-    // compared with 0.99.12's bytes.
-    if (body.tools) return { key: `chat-${index}`, kind: "chat", text: JSON.stringify(withoutDeclaredIn09915(body)) };
+    if (body.tools) return { key: `chat-${index}`, kind: "chat", text };
     if (text.includes("<notes>")) return { key: "final", kind: "final", text };
     const part = Number(/part (\d+) of (\d+)/.exec(promptOf(body))?.[1]);
     tries[part] = (tries[part] ?? 0) + 1;
@@ -84,57 +68,33 @@ async function question(scenario: "ok" | "fail") {
   return { bodies, result, events, read };
 }
 
-/** The keys of the bodies that are not the golden ones, byte for byte. */
-function changed(bodies: Array<{ key: string; text: string }>, expected: Golden): string[] {
-  expect(bodies.map((body) => body.key)).toEqual(expected.map((body) => body.key));
-  const byKey = new Map(expected.map((body) => [body.key, body.text]));
-  return bodies.filter((body) => byKey.get(body.key) !== body.text).map((body) => body.key);
-}
-
 /** The function response of the closing chat request: the result of the read, as the model got it. */
 const functionResponseOf = (body: Body): Body => body.contents.flatMap((content: Body) => content.parts).find((part: Body) => part.functionResponse).functionResponse;
 
-describe("a whole-file read, request by request against 0.99.12", () => {
-  it("sends every body as 0.99.12 did when every part is read", async () => {
+describe("a whole-file read, request by request", () => {
+  it("sends 32 requests when every part is read, and says nothing of a loss", async () => {
     const { bodies, result, events, read } = await question("ok");
     expect(bodies).toHaveLength(32);
-    expect(changed(bodies, golden("ok"))).toEqual([]);
-    // (f) The step of a read that lost nothing is unchanged, and so are its notices.
+    // (f) The step of a read that lost nothing, and its notices.
     expect(result.steps).toContain("Read all of app.log for “Timeline of all errors” — 29 parts, 29 relevant");
     expect(read.note).toBeUndefined();
     expect(events.filter((event) => event.type === "notice").map((event) => event.type === "notice" && event.code)).toEqual(["searching_instead"]);
   });
 
-  it("changes only the last step of the read and the closing request when 2 of its 29 parts fail", async () => {
+  it("says in the last step of the read and in the closing request that 2 of its 29 parts failed", async () => {
     const { bodies, result, events, read } = await question("fail");
     expect(bodies).toHaveLength(38);
-    const expected = golden("fail");
-    expect(changed(bodies, expected)).toEqual(["final", "chat-closing"]);
 
-    // The last step of the read: only the line that says what the notes cover, and one sentence after it.
-    const was = JSON.parse(expected.find((body) => body.key === "final")!.text) as Body;
+    // The last step of the read: the line that says what the notes cover, and one sentence after it.
     const now = JSON.parse(bodies.find((body) => body.key === "final")!.text) as Body;
-    const before = promptOf(was).split("\n");
     const after = promptOf(now).split("\n");
-    const at = before.indexOf("These notes cover all 29 parts of app.log (2 part(s) could not be read). Parts with nothing relevant are omitted.");
+    const at = after.indexOf("These notes cover 27 of the 29 parts of app.log (2 part(s) could not be read). Parts with nothing relevant are omitted.");
     expect(at).toBeGreaterThan(0);
-    expect(after).toEqual([
-      ...before.slice(0, at),
-      "These notes cover 27 of the 29 parts of app.log (2 part(s) could not be read). Parts with nothing relevant are omitted.",
-      "Some parts could not be read, so the notes are incomplete. Say in the answer that it is incomplete.",
-      ...before.slice(at + 1),
-    ]);
-    now.contents[0].parts[0].text = promptOf(was);
-    expect(JSON.stringify(now)).toBe(JSON.stringify(was));
+    expect(after[at + 1]).toBe("Some parts could not be read, so the notes are incomplete. Say in the answer that it is incomplete.");
 
-    // The closing chat request: only the note of the read's result.
-    const closingWas = JSON.parse(expected.find((body) => body.key === "chat-closing")!.text) as Body;
+    // The closing chat request: the note of the read's result.
     const closingNow = JSON.parse(bodies.find((body) => body.key === "chat-closing")!.text) as Body;
-    const response = functionResponseOf(closingNow).response;
-    expect(response.note).toBe("Incomplete: 2 of the 29 parts could not be read, so this answer misses what they hold. Tell the user it is incomplete.");
-    expect(functionResponseOf(closingWas).response.note).toBeUndefined();
-    delete response.note;
-    expect(JSON.stringify(closingNow)).toBe(JSON.stringify(closingWas));
+    expect(functionResponseOf(closingNow).response.note).toBe("Incomplete: 2 of the 29 parts could not be read, so this answer misses what they hold. Tell the user it is incomplete.");
 
     // The result keeps its count of the parts that failed, and the note.
     expect(read).toMatchObject({ parts_read: 29, parts_with_relevant_content: 27, parts_that_failed: 2, note: expect.stringMatching(/^Incomplete: 2 of the 29 parts/) });

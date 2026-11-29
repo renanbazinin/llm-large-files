@@ -13,7 +13,6 @@ import { topRowsResultFields } from "./table-top-rows.js";
 import { totalsResultFields } from "./table-totals.js";
 import { olderTextNote } from "./text-versions.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** The most columns a result names; past them, "… N more". */
 const SHOWN_COLUMNS = 60;
@@ -36,7 +35,7 @@ function extremesInRows(extremes: Record<string, number[]>, rows: ReadonlyMap<nu
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
-/** The fields of the result that list rows by their line, each entry given its `row` after its `line` (U3). */
+/** The fields of the result that list rows by their line, each entry given its `row` after its `line`. */
 const LISTED_ROW_FIELDS = ["total_rows_left_out", "total_rows_counted", "possible_total_rows", "printed_total_check", "top_rows"] as const;
 
 /** The areas' fields, with `row` after `line` in each entry of the lists of rows, where the row is known. */
@@ -77,15 +76,13 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
 
 /**
  * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
- * "groups"). `inline` is true for a document sent whole, whose result says how to cite its lines.
- * `units` are the question's prompt units (src/units.ts, 0.99.16): with u1 the `cite` field is given
- * for a searched document too, and for a workbook names its sheet and Excel rows (`citeField`); u3
- * owns the groups' sheet and rows. `rowsOfLines` gives the row of each line listed, where it is
- * certain (u3).
+ * "groups"). Since 0.99.16 the `cite` field is given for a searched document as for one sent
+ * whole, and for a workbook names its sheet and Excel rows (`citeField`). `rowsOfLines` gives the
+ * row of each line listed, where it is certain.
  */
-export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean, units: Units = ALL_UNITS_ON, rowsOfLines?: ReadonlyMap<number, number>): ToolResult {
-  // U3 (CIT-12): the rows of the lines the result lists, where each is certain (src/result-places.ts).
-  const rowsOf = units.u3 && rowsOfLines && rowsOfLines.size > 0 ? rowsOfLines : undefined;
+export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, rowsOfLines?: ReadonlyMap<number, number>): ToolResult {
+  // CIT-12: the rows of the lines the result lists, where each is certain (src/result-places.ts).
+  const rowsOf = rowsOfLines && rowsOfLines.size > 0 ? rowsOfLines : undefined;
   const groups = result.groups.map((group) => {
     const rowNumbers = rowsOf ? allRows(group.lines, rowsOf) : undefined;
     const extremeRows = rowsOf && group.extremes ? extremesInRows(group.extremes, rowsOf) : undefined;
@@ -100,8 +97,8 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
       ...(rowNumbers ? { row_numbers: rowNumbers } : {}),
     };
   });
-  // U3: a workbook's sheet by its name, and the row of the header.
-  const sheet = units.u3 && meta.format === "xlsx" ? SHEET_TABLE.exec(result.table)?.[1] : undefined;
+  // A workbook's sheet by its name, and the row of the header.
+  const sheet = meta.format === "xlsx" ? SHEET_TABLE.exec(result.table)?.[1] : undefined;
   const headerRow = rowsOf?.get(result.headerLine);
   const shownColumns = result.columns.slice(0, SHOWN_COLUMNS);
   const base = {
@@ -131,21 +128,21 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
     : {};
   // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
   // result says how to cite the lines it lists, with the file's name (since 0.10.0).
-  const cite = citeField(result, meta, inline, units);
+  const cite = citeField(result, meta);
   return { ...base, ...note, groups, ...cite };
 }
 
 /**
- * How the result says to cite it, from its first group. With u1 off, 0.99.15's: the lines, for a
- * document sent whole only. With u1 (0.99.16, D14), for a searched document too, and for a
- * workbook its sheet and Excel rows ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
+ * How the result says to cite it, from its first group: the lines, for a document sent whole and,
+ * since 0.99.16 (D14), for a searched one too; for a workbook its sheet and Excel rows
+ * ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
  */
-function citeField(result: AggregateResult, meta: DocumentMeta, inline: boolean, units: Units): { cite?: string } {
+function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string } {
   const first = result.groups[0];
   const lines = first?.lines ?? [];
-  if (lines.length === 0 || !(inline || units.u1)) return {};
+  if (lines.length === 0) return {};
   const rows = first?.sheetRows;
-  const sheet = units.u1 && meta.format === "xlsx" ? sheetOfTable(result.table) : undefined;
+  const sheet = meta.format === "xlsx" ? sheetOfTable(result.table) : undefined;
   if (sheet !== undefined && rows && rows.length === lines.length) return { cite: `Cite the rows in your answer by sheet and Row number, like (${meta.name}, ${sheet}, ${rows.map((row) => `Row ${row}`).join(", ")}).` };
   return { cite: `Cite the lines listed in your answer, like (${meta.name} ${lines.map((line) => `L${line}`).join(", ")}).` };
 }

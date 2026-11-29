@@ -1,7 +1,9 @@
 // CARD-HOOK's byte gate (D23, offline plan item 14): a card hook that changes nothing sends what no
 // hook sends. Every recorded case is replayed with a hook on its cards that returns undefined, and
 // with one that gives the same result back (the card is then written again from it): each request
-// must match its recording, byte for byte. The evals pass no hook of their own.
+// must be the one the same replay sends with no hook, byte for byte (by its hash). The replays are
+// lenient: the recordings are of 0.99.15, whose requests this build no longer sends. The evals pass
+// no hook of their own.
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +28,7 @@ function withCardHook(files: LargeFiles, hook: CardHook): { files: LargeFiles; s
 
 describe("a card hook that changes nothing", () => {
   for (const [name, hook] of [["returns undefined", () => undefined], ["gives the same result back", (context) => ({ result: context.result })]] as Array<[string, CardHook]>) {
-    it(`${name}: every recorded request is sent as recorded`, async () => {
+    it(`${name}: every request is the one sent with no hook`, async () => {
       const library = await evalLibrary();
       const hooked = withCardHook(library.files, hook);
       const problems: string[] = [];
@@ -34,9 +36,16 @@ describe("a card hook that changes nothing", () => {
       for (const model of MODELS) {
         for (const evalCase of evalCases(library.facts)) {
           if (!existsSync(path.join(CASSETTES, model, evalCase.id, "case.json"))) continue;
-          const run = await runCase({ mode: "replay", evalCase, model, library: { ...library, files: hooked.files }, cassettes: CASSETTES });
+          const sent = async (files: LargeFiles) => {
+            const hashes: string[] = [];
+            const run = await runCase({ mode: "replay", lenient: true, evalCase, model, library: { ...library, files }, cassettes: CASSETTES, onRequest: ({ hash }) => hashes.push(hash) });
+            return { hashes, errors: [...(run.replayProblems ?? []), ...run.questions.flatMap((question) => (question.error ? [question.error] : []))] };
+          };
+          const plain = await sent(library.files);
+          const withHook = await sent(hooked.files);
           replayed++;
-          if (run.replayProblems?.length) problems.push(`${model}/${evalCase.id}: ${run.replayProblems.join("; ")}`);
+          if (withHook.errors.length) problems.push(`${model}/${evalCase.id}: ${withHook.errors.join("; ")}`);
+          else if (withHook.hashes.join() !== plain.hashes.join()) problems.push(`${model}/${evalCase.id}: the requests with the hook are not those without it`);
         }
       }
       expect(replayed).toBe(108);

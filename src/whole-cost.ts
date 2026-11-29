@@ -5,7 +5,6 @@
 import { estimateMerges, ITEMS_FRAME_TOKENS, PART_HEADING_TOKENS, PART_MARK_TOKENS, PART_OUTPUT_TOKENS, partsHaveHeadings, REQUEST_FRAME_TOKENS } from "./map-reduce.js";
 import { estimateParts } from "./plan.js";
 import type { Budget, DocumentMeta } from "./types.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 
 /** The merges of notes a read makes, worked out from the rounds of `analyzeWholeDocument` (src/map-reduce.ts). */
 export { estimateMerges };
@@ -47,21 +46,19 @@ export type WholeReadCost = {
  * longer rules of a list: no merge and no answer. A part read again in halves, when its list does
  * not fit the output limit, is not in the price, as a part halved by an answer read is not.
  *
- * `units`: the question's prompt units (0.99.16): with u6 each part's frame carries the document's
- * mark (`PART_MARK_TOKENS`).
+ * Since 0.99.16 each part's frame carries the document's mark (`PART_MARK_TOKENS`).
  */
 export function wholeReadCost(
   meta: Pick<DocumentMeta, "estimatedTokens" | "lines" | "textBytes" | "jsonBytes"> & Partial<Pick<DocumentMeta, "format" | "outline">>,
   budget: Budget,
   scale: number,
   output: "answer" | "items" = "answer",
-  units: Units = ALL_UNITS_ON,
 ): WholeReadCost {
   const parts = estimateParts(meta, budget);
   const lines = Math.max(1, meta.lines);
   // The first part starts at line 1, under no heading.
   const headings = partsHaveHeadings(meta) ? (parts - 1) * PART_HEADING_TOKENS : 0;
-  const numbered = meta.estimatedTokens + 1.2 * lineNumberDigits(lines) + 1.5 * lines + headings + (units.u6 ? parts * PART_MARK_TOKENS : 0);
+  const numbered = meta.estimatedTokens + 1.2 * lineNumberDigits(lines) + 1.5 * lines + headings + parts * PART_MARK_TOKENS;
   if (output === "items") return { inputTokens: Math.ceil((numbered + parts * ITEMS_FRAME_TOKENS) * scale), requests: parts, parts, merges: 0 };
   const merges = estimateMerges(parts, PART_OUTPUT_TOKENS, budget.mapChunkTokens);
   const tokens = numbered + parts * REQUEST_FRAME_TOKENS + merges.inputTokens + merges.finalTokens + REQUEST_FRAME_TOKENS;

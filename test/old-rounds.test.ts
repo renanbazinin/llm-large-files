@@ -1,17 +1,16 @@
-// OLD-ROUNDS (decision 62), the offline gate of CIT-11: a chat stored on 0.99.15 (every unit off)
-// with a workbook read, a keyword search, a read under 700 characters and an aggregate with an
+// OLD-ROUNDS (decision 62), the offline gate of CIT-11: a chat stored on 0.99.15
+// (STORED_0_99_15 of test/workbook-fixtures.ts) with a workbook read, a keyword search, a read under 700 characters and an aggregate with an
 // "(file L7)" cite, asked on 0.99.16: no request holds a workbook line both with and without "N|",
 // through toMessages and the three exporters, and what was shown again is what was stored without
 // its numbers.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, compactToolTurns, createLargeFiles, MemoryDocumentStore, type AskOptions, type ChatMessage, type ToolTurn } from "llm-large-files";
+import { askWithFiles, compactToolTurns, createLargeFiles, MemoryDocumentStore, type ChatMessage, type ToolTurn } from "llm-large-files";
 import { anthropicToolTurns } from "llm-large-files/anthropic";
 import { geminiToolTurns } from "llm-large-files/gemini";
 import { openAiToolTurns } from "llm-large-files/openai";
 import { laterResult } from "../src/model.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { calls, fakeModel, says } from "./fake-model.js";
-import { book, SALES_BOOK } from "./workbook-fixtures.js";
+import { book, SALES_BOOK, STORED_0_99_15 } from "./workbook-fixtures.js";
 import { mixed, workbookForms } from "./workbook-scan.js";
 
 /** A workbook too large to send whole, and a small one sent whole whose aggregate says how to cite its lines. */
@@ -22,36 +21,27 @@ async function library() {
   return { files, large, small };
 }
 
-/** The stored rounds of a first question asked with every unit off: what 0.99.15 stored. */
+/**
+ * What 0.99.15 stored of a first question over the two workbooks ("Region 40, and the total?"): a
+ * read of lines 1-60, a keyword search, a read of lines 44-45, an aggregate of the small workbook
+ * and an overview, in one round, and the answer "Region 40 is 400 (sales.xlsx L43); the total is 3
+ * (budget.xlsx L3, L4).".
+ */
 async function storedOn0_99_15() {
   const { files, large, small } = await library();
-  const ids = [large.id, small.id];
-  const model = fakeModel([
-    calls([
-      { id: "c1", name: "read_document", args: { document_id: large.id, start_line: 1, end_line: 60 } },
-      { id: "c2", name: "search_document", args: { document_id: large.id, query: "Region 40 long", mode: "keywords", max_results: 2 } },
-      { id: "c3", name: "read_document", args: { document_id: large.id, start_line: 44, end_line: 45 } },
-      { id: "c4", name: "aggregate_table", args: { document_id: small.id, metrics: ["sum:B"] } },
-      { id: "c5", name: "get_document_overview", args: { document_id: large.id } },
-    ]),
-    says("Region 40 is 400 (sales.xlsx L43); the total is 3 (budget.xlsx L3, L4)."),
-  ]);
-  const first = await askWithFiles({ files, model, documentIds: ids, messages: [{ role: "user", text: "Region 40, and the total?" }], [UNITS]: ALL_UNITS_OFF } as AskOptions);
-  return { files, ids, large, small, first, firstRequests: model.requests };
+  return { files, ids: [large.id, small.id], large, small, first: STORED_0_99_15["old-rounds"] };
 }
 
 const results = (turns: ToolTurn[]) => turns.flatMap((turn) => turn.calls.map((call) => call.result));
 
 describe("a chat stored on 0.99.15, asked on 0.99.16 (OLD-ROUNDS)", () => {
   it("stored the shapes the gate needs, with \"N|\"", async () => {
-    const { first, firstRequests } = await storedOn0_99_15();
+    const { first } = await storedOn0_99_15();
     const [read, search, small, aggregate] = results(first.toolTurns);
     expect(String(read!.text)).toMatch(/^1\| ## Sheet 1: Sales/);
     expect(JSON.stringify(search)).toMatch(/\d+\| Row \d+: /);
     expect(JSON.stringify(small).length).toBeLessThan(700);
     expect(String(aggregate!.cite)).toMatch(/\(budget\.xlsx L\d+/);
-    // 0.99.15 itself mixed nothing.
-    for (const request of firstRequests) expect(workbookForms(request).plain).toBe(0);
   });
 
   it("sends no request with a workbook both with and without \"N|\"", async () => {
@@ -68,15 +58,6 @@ describe("a chat stored on 0.99.15, asked on 0.99.16 (OLD-ROUNDS)", () => {
     const sent = JSON.stringify(model.requests[0]!.messages);
     expect(sent).not.toContain("Cite the lines listed in your answer");
     expect(sent).toContain('"rows_matched"');
-  });
-
-  it("is mixed with u2 off, as 0.99.15 is not: the stored round is sent as it was", async () => {
-    const { files, ids, first } = await storedOn0_99_15();
-    const messages: ChatMessage[] = [{ role: "user", text: "?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And then?" }];
-    const model = fakeModel([says("Done.")]);
-    await askWithFiles({ files, model, documentIds: ids, messages, [UNITS]: ALL_UNITS_OFF } as AskOptions);
-    expect(JSON.stringify(model.requests[0]!.messages)).toContain("Cite the lines listed in your answer");
-    expect(workbookForms(model.requests[0]).plain).toBe(0);
   });
 
   it("shows again what was stored, without its numbers", async () => {
@@ -121,6 +102,5 @@ describe("a chat stored on 0.99.15, asked on 0.99.16 (OLD-ROUNDS)", () => {
     expect(stored!.calls[0]!.result).toEqual({ document: "sales.xlsx", dropped: true, lines: "3-4", total_lines: 9, note: "These lines were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them." });
     const { result, ...call } = odd.calls[0]!;
     expect(laterResult(result, call)).toEqual({ document: "sales.xlsx", dropped: true, lines: "3-4", total_lines: 9, note: "This result was shown to you in an earlier question, in a form that is no longer sent. Call the tool again if you need it." });
-    expect(laterResult(result, call, ALL_UNITS_OFF)).toBe(result);
   });
 });

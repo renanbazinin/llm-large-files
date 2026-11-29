@@ -1,7 +1,6 @@
 // The contract between the tool loop (`askWithFiles`) and a model provider. An adapter turns a
 // neutral request into the provider's own, sends it, and reads the reply back. Everything else
 // (planning, tools, limits, retries, usage, the forced answer) is the loop's, once, for every provider.
-import { ALL_UNITS_ON, type Units } from "./units.js";
 import { brand, branded } from "./errors.js";
 import { rePresentStoredResult, storedStandIn } from "./workbook-view.js";
 import type { DocumentsCapability, GenerateText, ToolDeclaration, ToolFile, ToolFileType, ToolResult } from "./types.js";
@@ -106,27 +105,22 @@ export function checkToolTurnVersion(turn: ToolTurn): void {
 /**
  * A result of a stored tool round, as it is sent again in a later question: without
  * `tool_turns_left`, which counted the tool turns its own question had left, not those of the
- * later one. The same result when it has none. `call` is the call the result answered, and `units`
- * the question's prompt units (src/units.ts): every unit on for the exporters, which have no
- * question (0.99.16). Every stored round passes here: `toMessages`, and `geminiToolTurns`,
- * `openAiToolTurns` and `anthropicToolTurns`.
+ * later one. The same result when it has none. `call` is the call the result answered. Every
+ * stored round passes here: `toMessages`, and `geminiToolTurns`, `openAiToolTurns` and
+ * `anthropicToolTurns`.
  *
- * With u2 (OLD-ROUNDS, decision 62), a workbook's read, passages and overview stored by an earlier
- * version are shown as this one shows them, without "N|", and an aggregate's "(file L7)" cite
- * sentence is left out, so that no request shows a workbook both with and without "N|". A result
- * of a workbook that still holds numbered lines in a shape that is not known is sent as a stand-in
- * (`storedStandIn`).
+ * Since 0.99.16 (OLD-ROUNDS, decision 62), a workbook's read, passages and overview stored by an
+ * earlier version are shown as this one shows them, without "N|", and an aggregate's "(file L7)"
+ * cite sentence is left out, so that no request shows a workbook both with and without "N|". A
+ * result of a workbook that still holds numbered lines in a shape that is not known is sent as a
+ * stand-in (`storedStandIn`).
  */
-export function laterResult(result: ToolResult, call: Pick<ToolCall, "name" | "args">, units: Units = ALL_UNITS_ON): ToolResult {
+export function laterResult(result: ToolResult, call: Pick<ToolCall, "name" | "args">): ToolResult {
   if (result === null || typeof result !== "object") return result;
-  let shown = result;
-  if (units.u2) {
-    const again = rePresentStoredResult(result, call);
-    shown = again === "unknown" ? storedStandIn(result) : again;
-  }
-  // `room_left` (u10, since 0.99.17) counted the room of that question too.
-  if (!("tool_turns_left" in shown) && !("room_left" in shown)) return shown;
-  const { tool_turns_left: _left, room_left: _room, ...rest } = shown;
+  const again = rePresentStoredResult(result, call);
+  const shown = again === "unknown" ? storedStandIn(result) : again;
+  if (!("tool_turns_left" in shown)) return shown;
+  const { tool_turns_left: _left, ...rest } = shown;
   return rest;
 }
 
@@ -158,13 +152,6 @@ export type ModelUsage = {
   /** The part of `outputTokens` that went on thinking, where the provider says. */
   thoughtTokens: number;
 };
-
-/**
- * On a `ModelReply`, the input tokens of the attempt that answered, when `usage.inputTokens` counts
- * more than one attempt (Anthropic's `fallbacks`, each attempt billed): the size of the request,
- * which `askWithFiles` measures its requests by (`room_left`, the batch). Internal (0.99.17).
- */
-export const ANSWERED_INPUT_TOKENS = Symbol.for("llm-large-files.answeredInputTokens");
 
 export type ModelReply = {
   /** What the model wrote for the user in this reply. Thoughts are not part of it. */

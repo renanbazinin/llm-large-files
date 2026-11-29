@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, ModelRequestError, type AskEvent, type AskOptions, type CardContext, type PrepareOptions, type ToolResult, type ToolResultContext } from "../src/index.js";
 import { CARD_HEAD_CHARACTERS } from "../src/card-hook.js";
 import { CARD_LINES } from "../src/plan.js";
-import { ALL_UNITS_OFF, UNITS } from "../src/units.js";
 import { sseMessageOf } from "../src/node/index.js";
 import { fakeModel, says, utf8 } from "./fake-model.js";
 
@@ -77,13 +76,10 @@ describe("a card verdict", () => {
   it("undefined, or the same result given back, writes the card it would be with no hook, byte for byte", async () => {
     for (const make of [people, notes, log]) {
       const { files, meta } = await make();
-      for (const units of [undefined, ALL_UNITS_OFF]) {
-        const withUnits = units ? { [UNITS]: units } : {};
-        const plain = await preparedCard(files, meta.id, withUnits as PrepareOptions);
-        expect(await preparedCard(files, meta.id, { ...withUnits, onCard: () => undefined } as PrepareOptions)).toBe(plain);
-        expect(await preparedCard(files, meta.id, { ...withUnits, onCard: (context) => ({ result: context.result }) } as PrepareOptions)).toBe(plain);
-        expect(await preparedCard(files, meta.id, { ...withUnits, onCard: (context) => ({ result: structuredClone(context.result) }) } as PrepareOptions)).toBe(plain);
-      }
+      const plain = await preparedCard(files, meta.id);
+      expect(await preparedCard(files, meta.id, { onCard: () => undefined } as PrepareOptions)).toBe(plain);
+      expect(await preparedCard(files, meta.id, { onCard: (context) => ({ result: context.result }) } as PrepareOptions)).toBe(plain);
+      expect(await preparedCard(files, meta.id, { onCard: (context) => ({ result: structuredClone(context.result) }) } as PrepareOptions)).toBe(plain);
     }
   });
 

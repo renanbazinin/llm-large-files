@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import {
   askWithFiles,
   createLargeFiles,
@@ -758,8 +757,9 @@ describe("the answer of a whole-file read in a turn with other calls", () => {
       if (turn === 5) return calls([{ name: "analyze_whole_document", args: { document_id: small.id, task: "Why did the jobs fail?" } }, search("worker-1"), search("worker-2"), search("worker-3")]);
       return says("Answered.");
     }], { contextTokens: 64_000, appendOnly: true, generateText });
-    // With reads of their tool set's cap (u8 off): reads sized to the room (0.99.17) leave less of it by turn 5.
-    const result = await askWithFiles({ files, model, documentIds: [big.id, small.id], messages: question("Why?"), [UNITS]: { ...ALL_UNITS_ON, u8: false } } as Parameters<typeof askWithFiles>[0]);
+    // With reads of a cap that is given (7,000 characters, a little under this window's default):
+    // reads sized to the room, and fitted to the last line (0.99.17), leave less of it by turn 5.
+    const result = await askWithFiles({ files, model, documentIds: [big.id, small.id], messages: question("Why?"), budget: { toolResultCharacters: 7_000 } });
     const [whole, ...searches] = roundsOf(model.requests.at(-1)!.messages).at(-1)!.answers.map((each) => each.result);
     expect(searches.map((each) => each.error)).toEqual([undefined, undefined, undefined]);
     // Four calls in about 12,000 characters of room: an even share would have cut the answer to a quarter of it.

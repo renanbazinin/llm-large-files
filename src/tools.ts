@@ -26,7 +26,6 @@ import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-n
 import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
-import { ALL_UNITS_ON, type Units } from "./units.js";
 import { presentedAround, presentedLines, showsRows } from "./workbook-view.js";
 import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
@@ -158,7 +157,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   },
 };
 
-// u1 (0.99.16, D14): aggregate_table's last sentence when a workbook is among the files: where the
+// Since 0.99.16 (D14): aggregate_table's last sentence when a workbook is among the files: where the
 // groups' rows are, not their lines. Other questions keep 0.99.15's.
 const AGGREGATE_LINES_SENTENCE = "Each group lists the lines of its first rows, to cite.";
 const AGGREGATE_FOR_WORKBOOKS: ToolDeclaration = { ...DECLARATIONS.aggregate, description: DECLARATIONS.aggregate.description.replace(AGGREGATE_LINES_SENTENCE, "Each group lists where its first rows are, to cite.") };
@@ -168,12 +167,12 @@ const DECLARATION_ORDER = ["search", "read", "overview", "aggregate", "analyze",
 
 /**
  * A declaration as a question with a workbook among its documents declares it: aggregate_table's
- * last sentence (u1, D14), and read_document with a sheet and rows (u2, decision 59). Any other
+ * last sentence (D14), and read_document with a sheet and rows (decision 59). Any other
  * declaration, or any question without a workbook, as it is.
  */
-function forWorkbooks(declaration: ToolDeclaration, workbooks: boolean, units: Units): ToolDeclaration {
-  if (workbooks && units.u1 && declaration === DECLARATIONS.aggregate) return AGGREGATE_FOR_WORKBOOKS;
-  if (workbooks && units.u2 && declaration === READ_DECLARATION) return READ_ROWS_DECLARATION;
+function forWorkbooks(declaration: ToolDeclaration, workbooks: boolean): ToolDeclaration {
+  if (workbooks && declaration === DECLARATIONS.aggregate) return AGGREGATE_FOR_WORKBOOKS;
+  if (workbooks && declaration === READ_DECLARATION) return READ_ROWS_DECLARATION;
   return declaration;
 }
 
@@ -186,13 +185,13 @@ function forWorkbooks(declaration: ToolDeclaration, workbooks: boolean, units: U
  * name that is not a tool's is left out. New in 0.10.0.
  */
 export function declarationsFor(names: readonly ToolName[], options: { workbooks?: boolean } = {}): ToolDeclaration[] {
-  return declarationsOf(names, options.workbooks === true, ALL_UNITS_ON);
+  return declarationsOf(names, options.workbooks === true);
 }
 
-/** `declarationsFor` with the question's units. */
-function declarationsOf(names: readonly ToolName[], workbooks: boolean, units: Units): ToolDeclaration[] {
+/** `declarationsFor`, told whether a workbook is among the documents. */
+function declarationsOf(names: readonly ToolName[], workbooks: boolean): ToolDeclaration[] {
   const wanted = new Set<string>(names);
-  return DECLARATION_ORDER.filter((key) => wanted.has(TOOL_NAMES[key])).map((key) => forWorkbooks(DECLARATIONS[key], workbooks, units));
+  return DECLARATION_ORDER.filter((key) => wanted.has(TOOL_NAMES[key])).map((key) => forWorkbooks(DECLARATIONS[key], workbooks));
 }
 
 /** Says so when a tool that returns files is run through `execute`, which has nowhere to put them. */
@@ -237,8 +236,8 @@ const notesLeftOutNote = (leftOut: number, relevant: number): string =>
 
 /**
  * The note of a read whose parts could not all be read, even after their retries: its answer misses
- * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5). Since 0.99.16 (u4,
- * D21) it names the parts' places in words when each is certain, and never their lines.
+ * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5). Since 0.99.16
+ * (D21) it names the parts' places in words when each is certain, and never their lines.
  */
 const failedPartsNote = (failed: number, parts: number, places?: readonly string[]): string =>
   `Incomplete: ${failed} of the ${parts} parts could not be read${places?.length ? ` (${places.join("; ")})` : ""}, so this answer misses what they hold. Tell the user it is incomplete.`;
@@ -505,12 +504,10 @@ function searchScope(args: Record<string, unknown>): { fromLine?: number; toLine
  * A call's arguments as its tool reads them, with the defaults filled in: two calls with the same
  * key get the same result from a file that has not changed. Undefined for a tool whose calls are
  * not compared (a whole-file read has a count of its own; a look at pages returns a file).
- * `units` are the question's (every unit on when not given): with u2 off, read_document takes no
- * sheet or rows, and a read's key is that of 0.99.15 whatever the call carries. With the file's
- * `total` lines (since 0.99.17), a read that counts from the end (a negative line) has the key of
- * the lines it reads; without it, a key of its own.
+ * With the file's `total` lines (since 0.99.17), a read that counts from the end (a negative line)
+ * has the key of the lines it reads; without it, a key of its own.
  */
-export function toolCallKey(name: string, args: Record<string, unknown>, units: Units = ALL_UNITS_ON, total?: number): string | undefined {
+export function toolCallKey(name: string, args: Record<string, unknown>, total?: number): string | undefined {
   const id = typeof args.document_id === "string" && args.document_id ? args.document_id : undefined;
   if (!id) return undefined;
   if (name === TOOL_NAMES.search) {
@@ -534,9 +531,8 @@ export function toolCallKey(name: string, args: Record<string, unknown>, units: 
       ? [name, id, args.query, mode, integer(args.max_results, 5, 1, 10), ...scope]
       : [name, id, args.query, mode, groupBy ? integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS) : integer(args.max_results, DEFAULT_GREP_RESULTS, 1, MAX_GREP_RESULTS), groupBy ? 0 : integer(args.context_lines, 0, 0, 5), caseSensitive, ...scope]);
   }
-  // A read by sheet and rows (u2, since 0.99.16) is keyed by them too. With u2 off they are not read
-  // (readDocument ignores them), so they are not keyed either.
-  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args, total), ...(units.u2 && readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
+  // A read by sheet and rows (since 0.99.16) is keyed by them too.
+  if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args, total), ...(readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
   if (name === TOOL_NAMES.aggregate) {
     try {
       return JSON.stringify([name, id, aggregateRequest(args)]);
@@ -555,11 +551,9 @@ export function toolCallKey(name: string, args: Record<string, unknown>, units: 
  * is run, and may get more. A read of lines inside a read that is shown in full is pointed to.
  * `stored` is true for a result in the tool rounds of an earlier question, which an older version
  * may have written: 0.5.0 cut the text of a read of one long line without saying so (no
- * `text_cut`), so a read of one line from there is not taken as shown in full. `units` are the
- * question's (every unit on when not given): with u2 off, a sheet or rows the call carries are not
- * read, as readDocument does not read them.
+ * `text_cut`), so a read of one line from there is not taken as shown in full.
  */
-export function alreadyShown(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false, units: Units = ALL_UNITS_ON): ToolResult | undefined {
+export function alreadyShown(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
   const { result } = earlier;
   if (earlier.call.name !== call.name || earlier.call.args.document_id !== call.args.document_id) return undefined;
   if (result.dropped === true || result.already_shown === true || typeof result.error === "string" || result.truncated === true) return undefined;
@@ -580,7 +574,7 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
     && result.matches.length < result.total_matching_lines && typeof result.note !== "string") return undefined;
   const document = typeof result.document === "string" ? { document: result.document } : {};
   // A read by sheet and rows (since 0.99.16) does not know its lines before it runs: only the same call is pointed to.
-  if (call.name === TOOL_NAMES.read && !(units.u2 && readsRows(call.args))) {
+  if (call.name === TOOL_NAMES.read && !readsRows(call.args)) {
     const shown = typeof result.lines === "string" ? /^(\d+)-(\d+)$/.exec(result.lines) : null;
     const total = result.total_lines;
     if (!shown || typeof total !== "number") return undefined;
@@ -600,8 +594,8 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
       note: `Not run: lines ${from}-${to} are already shown above in full, in the result that has lines ${first}-${last} of this file, and the file has not changed. Use them. To see more, read other lines.`,
     };
   }
-  const key = toolCallKey(call.name, call.args, units);
-  if (key === undefined || key !== toolCallKey(earlier.call.name, earlier.call.args, units)) return undefined;
+  const key = toolCallKey(call.name, call.args);
+  if (key === undefined || key !== toolCallKey(earlier.call.name, earlier.call.args)) return undefined;
   return {
     ...document,
     already_shown: true,
@@ -677,7 +671,7 @@ export function toolResultSummary(label: string, result: ToolResult): string {
     const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.parts_not_read || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
-  // A read by sheet and rows (u2, since 0.99.16): its label names rows, and its `lines` are stored
+  // A read by sheet and rows (since 0.99.16): its label names rows, and its `lines` are stored
   // lines, never its rows. It says only that it was cut short of the rows asked (review F50), or
   // stopped inside a row that does not fit one read (`row_note`, review R2-workbook-3).
   const rowRead = typeof result.lines === "string" && typeof result.total_lines === "number" ? ROW_READ_LABEL.exec(label) : null;
@@ -825,22 +819,19 @@ export function createDocumentTools(options: {
    * (`LargeFilesOptions.dateOrder`). Defaults to "day-first". New in 0.99.15.
    */
   dateOrder?: DateOrder;
-  /** The question's prompt units (src/units.ts): every unit on when not given. New in 0.99.16. */
-  units?: Units;
   /** How many parts of a whole-file read are read at once (`ToolOptions.wholeReadConcurrency`). Defaults to 4. New in 0.99.17. */
   wholeReadConcurrency?: number;
   /**
-   * True when a document of the question is a workbook: with u1, aggregate_table's description says
-   * where the rows of its groups are (D14); with u2, read_document is declared with a sheet and rows
+   * True when a document of the question is a workbook: aggregate_table's description says
+   * where the rows of its groups are (D14), and read_document is declared with a sheet and rows
    * to read by (decision 59). Defaults to false. New in 0.99.16.
    */
   workbooks?: boolean;
 }): ToolSet {
-  const units = options.units ?? ALL_UNITS_ON;
   checkConcurrency("wholeReadConcurrency", options.wholeReadConcurrency);
   // The question's deadline, from `askWithFiles` (E23, since 0.99.17): its whole-file reads keep to it.
   const deadline = deadlineIn(options);
-  // U3 (CIT-12, NOT-READ-WORDS): the locator tables of the documents searched, for the notes' words.
+  // CIT-12, NOT-READ-WORDS: the locator tables of the documents searched, for the notes' words.
   const places = createPlaces();
   const allowed = new Set(options.documentIds);
   const viewable = new Set(options.loadOriginal ? options.viewableIds ?? [] : []);
@@ -849,13 +840,13 @@ export function createDocumentTools(options: {
   const declared = options.declare ? new Set<string>(options.declare) : undefined;
   // The text tools are left out only when there are pages to look at and no document to search.
   const textTools = allowed.size > 0 || viewable.size === 0;
-  // A workbook in the question: aggregate_table's last sentence (u1, D14), and read_document takes
-  // a sheet and rows (u2, decision 59).
+  // A workbook in the question: aggregate_table's last sentence (D14), and read_document takes
+  // a sheet and rows (decision 59).
   const workbooks = options.workbooks === true;
-  const declarations = options.declare ? declarationsOf(options.declare, workbooks, units) : [
+  const declarations = options.declare ? declarationsOf(options.declare, workbooks) : [
     ...(textTools ? [DECLARATIONS.search, DECLARATIONS.read, DECLARATIONS.overview, ...(options.tables ? [DECLARATIONS.aggregate] : []), ...(options.generate && options.wholeReads !== false ? [DECLARATIONS.analyze] : [])] : []),
     ...(viewable.size > 0 ? [DECLARATIONS.view] : []),
-  ].map((declaration) => forWorkbooks(declaration, workbooks, units));
+  ].map((declaration) => forWorkbooks(declaration, workbooks));
   const known = new Set(declarations.map((declaration) => declaration.name));
   // With `declare`, the tool set answers the tools it declares and no other: a call of one it does
   // not declare (a whole-file read, many requests) is not run.
@@ -921,7 +912,7 @@ export function createDocumentTools(options: {
    * whole read of its file on the next turn, the first the model can call it on (its ceilings on
    * input tokens and requests, with that turn's request counted, its whole reads made). New in 0.10.0.
    */
-  const wholeFileHintFor = (document: DocumentSource, start: number, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined => {
+  const wholeFileHintFor = (document: DocumentSource, shown: number, cut: boolean, limits: ToolCallLimits): string | undefined => {
     const id = document.meta.id;
     if (!wholeReadsDeclared || !options.generate || inline.has(id) || failedWholeReads.has(id) || (wholeReads.get(id) ?? 0) >= maxWholeReads) return undefined;
     const requests = typeof limits.maxRequests === "number" && !Number.isNaN(limits.maxRequests) ? limits.maxRequests : Number.POSITIVE_INFINITY;
@@ -930,7 +921,7 @@ export function createDocumentTools(options: {
     const parts = estimateParts(document.meta, options.budget);
     // Metadata that does not give its size (a record an application kept in part): as `canBeReadWhole`, not held back.
     if (Number.isFinite(parts) && (parts > options.budget.maxMapChunks || parts > requests)) return undefined;
-    return wholeFileHint(document.lineCount, start, shown, cut, units.u3);
+    return wholeFileHint(shown, cut);
   };
   // When no limit is given with a call: three eighths of a request, so that two looks still fit.
   const defaultFileBytes = Math.floor((options.budget.maxRequestBytes - REQUEST_BYTES_MARGIN) * 3 / 8);
@@ -1012,8 +1003,8 @@ export function createDocumentTools(options: {
   }
 
   /** What `read_document` (src/read-tool.ts) needs of this tool set. */
-  // u8 (E7, since 0.99.17): a read's cap may be the one askWithFiles gave it (`READ_CAP`).
-  const readTool: ReadTool = { documentFor, limitOf: (limits) => limitOf(limits, units.u8 ? Math.max(cap, readCapOf(limits) ?? cap) : cap), viewable, wholeFileHint: wholeFileHintFor, units };
+  // E7 (since 0.99.17): a read's cap may be the one askWithFiles gave it (`READ_CAP`).
+  const readTool: ReadTool = { documentFor, limitOf: (limits) => limitOf(limits, Math.max(cap, readCapOf(limits) ?? cap)), viewable, wholeFileHint: wholeFileHintFor };
 
   /** The tools that return JSON. `signal` is the call's (`signalOf`). */
   const handlers: Record<string, (args: Record<string, unknown>, limits: ToolCallLimits, hooks: ToolCallHooks, signal: AbortSignal | undefined) => Promise<ToolResult>> = {
@@ -1022,11 +1013,11 @@ export function createDocumentTools(options: {
       const document = await documentFor(args, signal);
       const query = text(args.query, "query");
       const mode = args.mode === "exact" || args.mode === "regex" ? args.mode : "keywords";
-      const rows = showsRows(document.meta, units);
-      // Page numbers are added only for a PDF whose pages can be looked at: they are what
-      // view_pages takes. Everything else gets the results of 0.2.0 unchanged. With u3, every PDF
-      // gets them (FMT-07), and the printed label where it is not the page's number (FMT-10).
-      const paged = viewable.has(document.meta.id) || (units.u3 && document.meta.format === "pdf");
+      const rows = showsRows(document.meta);
+      // Page numbers are added for a PDF whose pages can be looked at: they are what view_pages
+      // takes. Since 0.99.16, every PDF gets them (FMT-07), and the printed label where it is not
+      // the page's number (FMT-10).
+      const paged = viewable.has(document.meta.id) || document.meta.format === "pdf";
       const groupBy = groupByOf(args.group_by);
       const { fromLine, toLine, order, wholeWord, caseSensitive, includePrefixed, allowPrefixes } = searchScope(args);
       const total = document.lineCount;
@@ -1041,11 +1032,11 @@ export function createDocumentTools(options: {
         const topK = integer(args.max_results, 5, 1, 10);
         const ranked = await rankSource(document, query, topK, signal, ranged ? range : undefined);
         const texts = await Promise.all(ranked.map((passage) => document.readLines(passage.from, passage.to)));
-        // U3: the section each passage starts in, the header rows of the tables they start inside,
+        // The section each passage starts in, the header rows of the tables they start inside,
         // and the pieces of split lines they show.
-        const starts = units.u3 ? await Promise.all(ranked.map((passage, index) => placeOfStart(document, passage.from, texts[index]![0], signal))) : undefined;
-        const headers = starts ? [...new Map(starts.flatMap((start) => start.headers).map((header) => [header.line, header])).values()].sort((one, other) => one.line - other.line).slice(0, 5) : [];
-        const pieces = units.u3 && document.meta.format !== "xlsx" ? ranked.map((passage) => piecesIn(document.meta, passage.from, passage.to)) : undefined;
+        const starts = await Promise.all(ranked.map((passage, index) => placeOfStart(document, passage.from, texts[index]![0], signal)));
+        const headers = [...new Map(starts.flatMap((start) => start.headers).map((header) => [header.line, header])).values()].sort((one, other) => one.line - other.line).slice(0, 5);
+        const pieces = document.meta.format !== "xlsx" ? ranked.map((passage) => piecesIn(document.meta, passage.from, passage.to)) : undefined;
         return fit({
           document: document.meta.name,
           mode,
@@ -1053,8 +1044,8 @@ export function createDocumentTools(options: {
           ...(headers.length > 0 ? { table_headers: headers } : {}),
           passages: await Promise.all(ranked.map(async (passage, index) => {
             const pages = paged ? document.pagesOfLines(passage.from, passage.to) : undefined;
-            const labels = units.u3 ? pageLabelsOf(document.meta, pages) : undefined;
-            const section = starts?.[index]!.section;
+            const labels = pageLabelsOf(document.meta, pages);
+            const section = starts[index]!.section;
             const continued = pieces?.[index] ?? [];
             return {
               lines: `${passage.from}-${passage.to}`,
@@ -1062,11 +1053,11 @@ export function createDocumentTools(options: {
               ...(labels ? { page_labels: labels } : {}),
               ...(section ? { section } : {}),
               score: passage.score,
-              // A workbook with u2 on: its rows without "N|" (decision 57).
+              // A workbook: its rows without "N|" (decision 57).
               text: rows ? await presentedLines(document, texts[index]!, passage.from) : numberLines(texts[index]!, passage.from),
               ...(continued.length > 0 ? { continued_lines: continued } : {}),
-              // The rows of the passage that hold the query (U6, decision 81): the text is not changed.
-              ...(units.u6 ? rowsWithTermsField(query, texts[index]!, passage.from, document.meta) : {}),
+              // The rows of the passage that hold the query (decision 81): the text is not changed.
+              ...rowsWithTermsField(query, texts[index]!, passage.from, document.meta),
             };
           })),
           ...(pieces?.some((lines) => lines.length > 0) ? { continued_note: CONTINUED_NOTE } : {}),
@@ -1106,26 +1097,26 @@ export function createDocumentTools(options: {
       const grepped = await (regex ? inRegexTurn(grep) : grep());
       const shownMatches = [...(grepped.first ? [grepped.first] : []), ...grepped.matches, ...(grepped.last ? [grepped.last] : [])];
       const where = await locationsOf(document, shownMatches, signal);
-      // U3: a workbook hit's row, and where a piece of a split line starts (HL2).
+      // A workbook hit's row, and where a piece of a split line starts (HL2).
       const located = [...shownMatches, ...(grepped.running ? [grepped.running.first] : [])];
-      const hitRows = units.u3 ? await workbookRowsOf(document, located.map((match) => match.line), new Map(located.map((match) => [match.line, match.text]))) : undefined;
-      // A workbook with u2 on: the lines around a match as the reads show them, without "N|" (review F11 of 0.99.16).
+      const hitRows = await workbookRowsOf(document, located.map((match) => match.line), new Map(located.map((match) => [match.line, match.text])));
+      // A workbook: the lines around a match as the reads show them, without "N|" (review F11 of 0.99.16).
       const around = async (match: LineMatch): Promise<LineMatch> => (match.before?.length || match.after?.length ? { ...match, ...(await presentedAround(document, match, hitRows?.get(match.line))) } : match);
       const result = rows && grepped.matches.some((match) => match.before !== undefined)
         ? { ...grepped, matches: await Promise.all(grepped.matches.map(around)), ...(grepped.last ? { last: await around(grepped.last) } : {}) }
         : grepped;
       const placed = (match: LineMatch): LineMatch => {
         const page = paged ? document.pageOfLine(match.line) : undefined;
-        const label = units.u3 ? pageLabelOf(document.meta, page) : undefined;
+        const label = pageLabelOf(document.meta, page);
         const section = where.section(match.line);
         const row = hitRows?.get(match.line);
-        const continues = units.u3 && document.meta.format !== "xlsx" ? startOfPiece(document.meta, match.line) : undefined;
+        const continues = document.meta.format !== "xlsx" ? startOfPiece(document.meta, match.line) : undefined;
         if (!page && !section && row === undefined && continues === undefined) return match;
         const { line, ...rest } = match;
         return { line, ...(page ? { page } : {}), ...(label ? { page_label: label } : {}), ...(section ? { section } : {}), ...(row !== undefined ? { row } : {}), ...(continues !== undefined ? { continues_line: continues } : {}), ...rest };
       };
-      // U3 (NOT-READ-WORDS): the words of the places a note leaves out, for the formats that have them.
-      const placeOf = units.u3 && result.totalMatchingLines >= 2 && !result.groups ? await places.of(document, signal) : undefined;
+      // NOT-READ-WORDS: the words of the places a note leaves out, for the formats that have them.
+      const placeOf = result.totalMatchingLines >= 2 && !result.groups ? await places.of(document, signal) : undefined;
       const base = {
         document: document.meta.name,
         mode,
@@ -1176,9 +1167,9 @@ export function createDocumentTools(options: {
       const first = Math.min(30, lineCount);
       const firstRead = await document.readLines(1, first);
       const lastRead = lineCount > 30 ? await document.readLines(tail, lineCount) : [];
-      // A workbook with u2 on: its lines without "N|", its sheets counted as sheets, its outline
+      // A workbook: its lines without "N|", its sheets counted as sheets, its outline
       // without line numbers (decisions 57, 64).
-      const rows = showsRows(meta, units);
+      const rows = showsRows(meta);
       const shownAs = async (lines: string[], from: number) => (rows ? presentedLines(document, lines, from) : numberLines(lines, from));
       // Each table, with its header and its rows (TOOLS-10, since 0.99.15).
       const tables = await overviewTables(document, signal);
@@ -1234,9 +1225,9 @@ export function createDocumentTools(options: {
       const document = await documentFor(args, signal);
       const request = aggregateRequest(args);
       const result = await aggregateTable(document, request, signal, { dateOrder: options.dateOrder ?? "day-first" });
-      // U3: the rows of the lines the result lists, in a workbook or a CSV file.
-      const rows = units.u3 ? await aggregateRows(document, result, signal) : undefined;
-      return fit(aggregateToolResult(result, request, document.meta, inline.has(document.meta.id), units, rows), "groups", limit);
+      // The rows of the lines the result lists, in a workbook or a CSV file.
+      const rows = await aggregateRows(document, result, signal);
+      return fit(aggregateToolResult(result, request, document.meta, rows), "groups", limit);
     },
 
     async [TOOL_NAMES.analyze](args, limits, hooks, signal) {
@@ -1277,7 +1268,6 @@ export function createDocumentTools(options: {
         signal,
         ...(options.retry ? { retry: options.retry } : {}),
         ...(typeof limits.maxRequests === "number" && Number.isFinite(limits.maxRequests) ? { maxRequests: limits.maxRequests } : {}),
-        units,
         // Parts read at once (E21), and the question's deadline (E23), since 0.99.17.
         ...(options.wholeReadConcurrency !== undefined ? { concurrency: options.wholeReadConcurrency } : {}),
         ...(deadline ? { deadline } : {}),
@@ -1532,7 +1522,7 @@ export function createDocumentTools(options: {
         const how = mode === "keywords" ? "" : groupBy ? `, counted by ${groupBy}` : order === "last" ? ", the last ones" : "";
         return `Search ${file} (${mode}) for “${sliceWhole(String(args.query ?? ""), 80)}”${where}${how}`;
       }
-      if (name === TOOL_NAMES.read && units.u2 && readsRows(args)) {
+      if (name === TOOL_NAMES.read && readsRows(args)) {
         // A read by sheet and rows (since 0.99.16): its rows, never the sheet's name (text of the document).
         const whole = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.trunc(Number(value)));
         const [startRow, endRow] = [whole(args.start_row), whole(args.end_row)];

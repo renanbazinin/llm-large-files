@@ -4,31 +4,36 @@
 import type { EvalCase } from "../cases.js";
 import type { CaseRun } from "./runner.js";
 import { countCitations } from "./score.js";
-import { UNIT_NAMES, UNIT_NAMES_0_99_16 } from "../../src/units.js";
 
 /**
  * A fact that held in every baseline run of its model and case, and failed in a run now. `arm`: the
- * run's arm (`armOf`) when it is not every unit on with no forced closing.
+ * run's arm (`armOf`) when it has one.
  */
 export type LostFact = { model: string; case: string; question: number; fact: string; runs: number; of: number; detail?: string; arm?: string };
 
 const keyOf = (model: string, id: string, question: number, fact: string) => [model, id, question, fact].join("\u0000");
 
+// A results file of the live A/B of 0.99.16 or 0.99.17 says in each run which prompt units that
+// version had turned off (`CaseRun.unitsOff`). This build has no such switches and writes none: the
+// names are kept here only to tell the arms of such a file apart.
+const NAMED_BY_0_99_16 = ["u1", "u2", "u3", "u4", "u6", "u7"];
+const ADDED_BY_0_99_17 = ["u8", "u9", "u10", "u11", "u12", "u13"];
+
 /**
- * A run of the control arm of the live A/B: every unit off (0.99.16). A run of 0.99.16 names only
- * its own units (u1-u7); one of 0.99.17 is the control when it has those of 0.99.17 off too.
+ * A run of the control arm of such a file: everything off. A run of 0.99.16 names only its own
+ * six; one of 0.99.17 is the control when it has the six that version added off too.
  */
 export const isControl = (run: CaseRun) => {
-  if (run.unitsOff === undefined || !UNIT_NAMES_0_99_16.every((unit) => run.unitsOff!.includes(unit))) return false;
-  const later = UNIT_NAMES.filter((unit) => !(UNIT_NAMES_0_99_16 as readonly string[]).includes(unit));
-  const named = later.filter((unit) => run.unitsOff!.includes(unit));
-  return named.length === 0 || named.length === later.length;
+  if (run.unitsOff === undefined || !NAMED_BY_0_99_16.every((unit) => run.unitsOff!.includes(unit))) return false;
+  const named = ADDED_BY_0_99_17.filter((unit) => run.unitsOff!.includes(unit));
+  return named.length === 0 || named.length === ADDED_BY_0_99_17.length;
 };
 
 /**
- * The arm of a run in an A/B (0.99.16, F51), in words: the units it turned off ("units off: all",
- * "units off: u3") and its forced closing ("close after 1"); "" for every unit on with no forced
- * closing (a run before 0.99.16 too). One results file may hold several arms: they are never pooled.
+ * The arm of a run in an A/B (0.99.16, F51), in words: what a results file of 0.99.16 or 0.99.17
+ * says it turned off ("units off: all", "units off: u3") and its forced closing ("close after 1");
+ * "" for a run that says neither (any run of this build without a forced closing). One results file
+ * may hold several arms: they are never pooled.
  */
 export function armOf(run: CaseRun): string {
   const parts: string[] = [];

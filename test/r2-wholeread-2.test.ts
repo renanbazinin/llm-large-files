@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLargeFiles, MemoryDocumentStore, type GenerateText, type ToolOptions } from "../src/index.js";
-import { ALL_UNITS_ON, UNITS } from "../src/units.js";
+import { createLargeFiles, MemoryDocumentStore, type GenerateText } from "../src/index.js";
 import { utf8 } from "./fake-model.js";
 
 describe("R2-wholeread-2: a part's place in words when its last line has no clause number", () => {
@@ -28,7 +27,7 @@ describe("R2-wholeread-2: a part's place in words when its last line has no clau
       if (system.startsWith("You merge")) return "Merged notes.";
       return "The answer.";
     };
-    const tools = files.tools([meta], { generate, retry: { retries: 0 }, [UNITS]: ALL_UNITS_ON } as ToolOptions);
+    const tools = files.tools([meta], { generate, retry: { retries: 0 } });
     const result = await tools.execute("analyze_whole_document", { document_id: meta.id, task: "List the late fees." });
     const final = sent.find((r) => r.system.startsWith("You write a complete answer"))?.prompt ?? sent.at(-1)!.prompt;
     const singles = [...final.matchAll(/\(clause (\d+)\)|could not be read: clause (\d+)\b/gu)].map((x) => x[0]);

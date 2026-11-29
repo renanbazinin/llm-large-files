@@ -12,7 +12,6 @@ import { laterResult } from "../src/model.js";
 import { alreadyShown } from "../src/tools.js";
 import { isRemovedStandIn, REMOVED_NOTE, removedStandIn, unpointed } from "../src/history.js";
 import { needsStandIn, rePresentStoredResult } from "../src/workbook-view.js";
-import { ALL_UNITS_OFF, ALL_UNITS_ON } from "../src/units.js";
 
 const salaryRead = { id: "c1", name: "read_document", args: { document_id: "salary-1", start_line: 1 }, result: { document: "salary.txt", lines: "1-1", total_lines: 1, text: "1| Dana: 31,000 ILS a month." } };
 const memoRead = { id: "c2", name: "read_document", args: { document_id: "memo-1", start_line: 1 }, result: { document: "memo.txt", lines: "1-1", total_lines: 1, text: "1| The office opens at 9." } };
@@ -108,8 +107,7 @@ describe("the guards: a removed stand-in stays as it is (E11)", () => {
     const removed = removedStandIn(workbook.result);
     expect(rePresentStoredResult(removed, workbook)).toBe(removed);
     expect(needsStandIn(removed, workbook)).toBe(false);
-    expect(laterResult(removed, workbook, ALL_UNITS_ON)).toBe(removed);
-    expect(laterResult(removed, workbook, ALL_UNITS_OFF)).toBe(removed);
+    expect(laterResult(removed, workbook)).toBe(removed);
     const pruned = pruneToolTurns([{ role: "tools", version: 1, calls: [workbook, salaryRead] }], []);
     expect(compactToolTurns(pruned)).toEqual(pruned);
   });

@@ -7,8 +7,6 @@ import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, TOOL_NAMES, type GenerateText, type ToolCallLimits, type ToolSet } from "../src/index.js";
 import { canBeReadWhole, estimateParts } from "../src/plan.js";
 import { wholeReadCost } from "../src/whole-cost.js";
-import type { ToolOptions } from "../src/library.js";
-import { ALL_UNITS_ON, withUnits } from "../src/units.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 
 const notes: GenerateText = async () => "The worker answered in time (L1).";
@@ -26,8 +24,6 @@ const readWith = async (tools: ToolSet, id: string, limits: ToolCallLimits, star
 
 /** The hint of a read that shows `shown` lines of a file of `total`. */
 const hint = (shown: number, _total?: number) => `Only ${shown} ${shown === 1 ? "line fits" : "lines fit"} here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.`;
-/** The hint as 0.99.15 wrote it, and as a question with u3 off (src/units.ts) still does: with the file's lines. */
-const hintOfLines = (shown: number, total: number) => `Only ${shown} ${shown === 1 ? "line fits" : "lines fit"} here. To read all ${total} lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.`;
 
 /** The lines a read shows, from its `lines`. */
 const shownOf = (result: Record<string, unknown>) => {
@@ -48,9 +44,6 @@ describe("read_document's whole_file", () => {
     // The other fields are those of a read without it: the same lines, the same text.
     const plain = await read(files.tools([log]), log.id);
     expect({ ...cut, whole_file: undefined }).toEqual({ ...plain, whole_file: undefined });
-    // With u3 off, the hint counts the file's lines (NOT-READ-WORDS, decision 71).
-    const old = await read(files.tools([log], withUnits<ToolOptions>({ generate: notes }, { ...ALL_UNITS_ON, u3: false })), log.id);
-    expect(old.whole_file).toBe(hintOfLines(shownOf(old), 400));
   });
 
   it("is left off a read that was not cut: all the lines asked for fit", async () => {

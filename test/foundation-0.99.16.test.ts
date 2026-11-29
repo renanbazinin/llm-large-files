@@ -7,7 +7,7 @@ import { utf8 } from "llm-large-files/testing";
 import { EXTRACTED_META_FIELDS, extractedMetaFields, MAX_PAGE_LABELS, storedMetaFields } from "../src/meta-fields.js";
 import { cardFrame, cardParts, renderCard } from "../src/plan.js";
 import { READ_DECLARATION, requestedLines } from "../src/read-tool.js";
-import { firstAndLastMatches, fit, wholeFileHint } from "../src/search-notes.js";
+import { firstAndLastMatches, fit } from "../src/search-notes.js";
 
 describe("DocumentMeta.pageLabels (decision 72)", () => {
   it("is an extracted field, checked: labels cut to 16 characters, without control characters and direction marks, none equal to its page", () => {
@@ -71,8 +71,6 @@ describe("the moves of 0.99.16, with no change of a byte", () => {
       document: "a", note: "3 of the 5 matching lines are shown: the first 2 and the last (line 9). To see the ones in between, search again with from_line 3, or count them with group_by.", next_from_line: 3, matches: [match(1), match(2), match(9)],
     });
     expect(fit({ list: ["a".repeat(100), "b".repeat(100), "c".repeat(100)] }, "list", 250)).toEqual({ list: ["a".repeat(100)], note: "Showing 1 of 3 results to stay within the size limit. Narrow the query or read specific lines." });
-    expect(wholeFileHint(1_348, 1, 16, false)).toBe("Only 16 lines fit here. To read all 1,348 lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.");
-    expect(wholeFileHint(1_348, 1_200, 0, true)).toBe("Not even one line fits here: the text of line 1,200 is cut. To read all 1,348 lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.");
   });
 
   it("a card is written from its parts, not from what the metadata holds of them", async () => {
