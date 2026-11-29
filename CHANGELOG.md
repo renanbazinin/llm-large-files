@@ -82,7 +82,8 @@ These changes in behavior may need a line in an application:
 - **Stored rounds from before 0.99.16** (OLD-ROUNDS): `askWithFiles`, `geminiToolTurns`,
   `openAiToolTurns` and `anthropicToolTurns` send a stored workbook read, passages, overview or
   search context lines without "N|" (a workbook known by its format, or, when its name has no
-  other format's extension such as .md or .txt, by numbered lines only a workbook writes), leave out an old `aggregate_table` "(file L7)" cite sentence, and send a stand-in
+  other format's extension such as .md or .csv, by numbered lines only a workbook writes; .txt
+  names no format, so a .txt name is judged by its lines), leave out an old `aggregate_table` "(file L7)" cite sentence, and send a stand-in
   for a workbook result with numbered lines in a shape they do not know. `compactToolTurns`
   replaces such a result with its stand-in whatever its size. `ToolTurn` keeps `version: 1`.
 - **During a rolling deploy**, a round stored by 0.99.16 and read by 0.99.15 goes back to the model
@@ -198,7 +199,7 @@ These changes in behavior may need a line in an application:
 - **`checkCitations` and `attributedCitations` read lists** ("שורות 96, 106, 116", "lines 96, 106",
   "(x L96, 106)") as one citation per number; `result.citations.cited` can count more citations
   than before. Inside brackets without a plural head, a later number counts only when a comma, a
-  colon, the bracket, "…", another number, "etc."/"וכו׳", another citation or a file name follows
+  colon, the bracket (with a sentence's "." before it or not), "…", another number, "etc."/"וכו׳", another citation or a file name follows
   it, as the hider reads it, so "(app.log L1203, 3 times)" reads one citation and "(app.log L1203,
   1209, etc.)" two. A number with a leading zero, or followed by a date or time part ("2024-03",
   "2024-03-01", "10:30"), is never a list number, after a plural head too: "(app.log L1203,
@@ -213,7 +214,8 @@ These changes in behavior may need a line in an application:
     citation whole in the text, or "(file, Sales)" behind: it is now hidden with the citation, and
     the chip opens the row in that sheet. A sheet written before a citation carries on to the next
     ones in the brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2,
-    Costs; Row 3, Sales)" gives row 2 of Costs and row 3 of Sales). The recorded "(Sheet 1 L4–L12)" and "(Sheet 1 L8)" now
+    Costs; Row 3, Sales)" gives row 2 of Costs and row 3 of Sales), and so is one joined to the
+    citation before it by a word ("Row 2 in Costs and Row 3 in Sales", "שורה 2 בגיליון Costs"). The recorded "(Sheet 1 L4–L12)" and "(Sheet 1 L8)" now
     resolve to rows 2–6 and row 5 and leave nothing in the text.
   - A markdown link around a citation ("[(report.xlsx Row 8)](report.xlsx)") left "[]" or
     "[](file)": it goes whole.
