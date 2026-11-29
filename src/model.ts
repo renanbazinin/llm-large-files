@@ -124,8 +124,9 @@ export function laterResult(result: ToolResult, call: Pick<ToolCall, "name" | "a
     const again = rePresentStoredResult(result, call);
     shown = again === "unknown" ? storedStandIn(result) : again;
   }
-  if (!("tool_turns_left" in shown)) return shown;
-  const { tool_turns_left: _left, ...rest } = shown;
+  // `room_left` (u10, since 0.99.17) counted the room of that question too.
+  if (!("tool_turns_left" in shown) && !("room_left" in shown)) return shown;
+  const { tool_turns_left: _left, room_left: _room, ...rest } = shown;
   return rest;
 }
 

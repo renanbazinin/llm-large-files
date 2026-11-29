@@ -287,6 +287,8 @@ export async function runCase(options: RunCaseOptions): Promise<CaseRun> {
         system: SYSTEM,
         ...(evalCase.budget ? { budget: evalCase.budget } : {}),
         ...(limits ? { limits } : {}),
+        // The case's history policy (0.99.17, E1): absent, every stored round goes back full.
+        ...(evalCase.history ? { history: evalCase.history } : {}),
         ...(evalCase.onMissingDocuments ? { onMissingDocuments: evalCase.onMissingDocuments } : {}),
         // Streamed, as the chatbot shows answers.
         streamText: true,

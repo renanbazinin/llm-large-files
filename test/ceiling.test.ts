@@ -3,6 +3,7 @@
 // whole-file reads; at most 2 whole-file reads per question; and a read that failed is refused
 // with its own reason, not priced again (LLF-058).
 import { describe, expect, it } from "vitest";
+import { ALL_UNITS_ON, UNITS } from "../src/units.js";
 import {
   askWithFiles,
   createLargeFiles,
@@ -155,7 +156,8 @@ describe("a ceiling that is set", () => {
       });
       return calls(reads, { usage });
     }]);
-    const result = await askWithFiles({ files, model, documentIds: [id], messages: question("q"), limits: { inputTokens: 400_000 }, onEvent: record.onEvent });
+    // Reads of the tool set's cap (u8 off): sized to the room (0.99.17), the second turn would pass the ceiling.
+    const result = await askWithFiles({ files, model, documentIds: [id], messages: question("q"), limits: { inputTokens: 400_000 }, onEvent: record.onEvent, [UNITS]: { ...ALL_UNITS_ON, u8: false } } as Parameters<typeof askWithFiles>[0]);
     // The answer's request was the last that fit: its second try would have passed the ceiling
     // (before this, it was sent, and the question spent 610,304 tokens).
     expect(model.requests.map((request) => request.toolChoice)).toEqual(["auto", "auto", "none"]);

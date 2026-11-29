@@ -5,6 +5,7 @@
 // shortened, failed the question.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, ModelRequestError, type AskEvent, type ChatMessage, type LargeFiles, type ModelMessage, type ModelRequest, type ToolTurn } from "llm-large-files";
+import { UNITS, UNITS_0_99_16, type Units } from "../src/units.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 
 /** Four earlier questions, each with a stored read of 200 lines: about 13,700 estimated tokens a round. */
@@ -38,18 +39,19 @@ const windowOf = (window: number, events: AskEvent[], then: Parameters<typeof fa
   return typeof then === "function" ? then({} as ModelRequest, 0, {}) : then;
 };
 
-async function ask(files: LargeFiles, documentIds: string[], messages: ChatMessage[], contextTokens: number, script: (events: AskEvent[]) => Parameters<typeof fakeModel>[0], appendOnly = false) {
+async function ask(files: LargeFiles, documentIds: string[], messages: ChatMessage[], contextTokens: number, script: (events: AskEvent[]) => Parameters<typeof fakeModel>[0], appendOnly = false, units?: Units) {
   const events: AskEvent[] = [];
   const model = fakeModel(script(events), appendOnly ? { appendOnly: true } : {});
-  const result = await askWithFiles({ files, model, documentIds, messages, budget: budget(contextTokens), onEvent: (event) => events.push(event) });
+  const result = await askWithFiles({ files, model, documentIds, messages, budget: budget(contextTokens), onEvent: (event) => events.push(event), ...(units ? { [UNITS]: units } : {}) } as Parameters<typeof askWithFiles>[0]);
   return { model, result, events };
 }
 
 describe("the first request of a question with stored rounds too large for it", () => {
   it("is sent with their results shortened, and is not refused", async () => {
     const { files, meta, messages } = await history();
-    // The window holds the request with one stored round in full, not two.
-    const { model, result, events } = await ask(files, [meta.id], messages, 30_000, (seen) => [windowOf(29_000, seen, says("From what was read before."))]);
+    // The window holds the request with one stored round in full, not two. By round (u9 off, the
+    // 0.99.16 build): the last round is kept.
+    const { model, result, events } = await ask(files, [meta.id], messages, 30_000, (seen) => [windowOf(29_000, seen, says("From what was read before."))], false, UNITS_0_99_16);
     expect(model.requests).toHaveLength(1);
     expect(dropped(model.requests[0]!.messages)).toEqual([true, true, true, false]);
     expect(result).toMatchObject({ answered: true, text: "From what was read before.", steps: ["Older tool results were shortened to make room in the request"] });
@@ -79,11 +81,24 @@ describe("the first request of a question with stored rounds too large for it", 
   it("is shortened for a model whose conversation may only grow, which failed the question before", async () => {
     const { files, meta, messages } = await history();
     const search = { name: "search_document", args: { document_id: meta.id, query: "ERROR", mode: "exact" } };
-    const { model, result } = await ask(files, [meta.id], messages, 30_000, (seen) => [windowOf(29_000, seen, calls([search])), windowOf(29_000, seen, says("51 errors."))], true);
+    const { model, result } = await ask(files, [meta.id], messages, 30_000, (seen) => [windowOf(29_000, seen, calls([search])), windowOf(29_000, seen, says("51 errors."))], true, UNITS_0_99_16);
     expect(result).toMatchObject({ answered: true, text: "51 errors." });
     expect(dropped(model.requests[0]!.messages)).toEqual([true, true, true, false]);
     // The rounds of this question are not shortened: only the stored ones were, before anything was sent.
     expect(dropped(model.requests[1]!.messages)).toEqual([true, true, true, false, false]);
+  });
+
+  it("with u9 (E5), is shortened to 60% of the token limit in one step, for a model whose conversation may only grow too", async () => {
+    const { files, meta, messages } = await history();
+    const search = { name: "search_document", args: { document_id: meta.id, query: "ERROR", mode: "exact" } };
+    const sizes: number[] = [];
+    const { model, result, events } = await ask(files, [meta.id], messages, 30_000, (seen) => [windowOf(29_000, seen, calls([search])), windowOf(29_000, seen, says("51 errors."))], true);
+    for (const event of events) if (event.type === "request.start") sizes.push(event.estimatedInputTokens ?? 0);
+    expect(result).toMatchObject({ answered: true, text: "51 errors.", steps: expect.arrayContaining([SHORTENED]) });
+    expect(dropped(model.requests[0]!.messages)).toEqual([true, true, true, true]);
+    expect(sizes[0]).toBeLessThanOrEqual(0.6 * 29_000);
+    // Once sent, the model's own rounds are left as they are.
+    expect(dropped(model.requests[1]!.messages)).toEqual([true, true, true, true, false]);
   });
 
   it("is shortened in a question with no file to search", async () => {

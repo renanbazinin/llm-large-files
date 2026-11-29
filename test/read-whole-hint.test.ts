@@ -234,15 +234,17 @@ describe("read_document's whole_file in askWithFiles", () => {
 
   it("is left off when the whole read, called on the next turn, would pass the question's ceiling on requests", async () => {
     const { files, log } = await library();
-    const parts = estimateParts(log, files.budget);
-    // One request made, one for the next turn, which calls the read; the read takes its parts, a
-    // merge and its answer; and one is the answer of the question.
-    const [cut, read] = await twoTurns(files, log.id, undefined, { requests: parts + 5 });
+    // One request made, one for the next turn, which calls the read; the read takes its parts, its
+    // merges and its answer as its price counts them (E6, since 0.99.17); and one is the answer of
+    // the question.
+    const price = wholeReadCost(log, files.budget, 1).requests;
+    expect(price).toBeGreaterThanOrEqual(estimateParts(log, files.budget) + 1);
+    const [cut, read] = await twoTurns(files, log.id, undefined, { requests: price + 3 });
     expect(cut).toHaveProperty("whole_file");
     expect(read).toHaveProperty("answer");
     expect(read).not.toHaveProperty("error");
     // One fewer: no hint, and the read the hint would point at is refused on the next turn.
-    const [over, refused] = await twoTurns(files, log.id, undefined, { requests: parts + 4 });
+    const [over, refused] = await twoTurns(files, log.id, undefined, { requests: price + 2 });
     expect(shownOf(over!)).toBe(shownOf(cut!));
     expect(over).not.toHaveProperty("whole_file");
     expect(String(refused!.error)).toMatch(/^Not run: reading all of app\.log takes about [\d,]+ model requests/);

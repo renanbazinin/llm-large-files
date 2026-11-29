@@ -9,14 +9,14 @@ task, where there is one.
 ```ts
 import {
   askWithFiles, askStream, partialResultOf, DocumentsNotFoundError, UsageMeter, TOOL_TURN_VERSION,
-  evidenceOf, mergeRanges, stubResult, compactToolTurns, DEFAULT_INPUT_TOKENS, answerInfoOf, checkCitations,
+  evidenceOf, mergeRanges, stubResult, compactToolTurns, boundHistory, DEFAULT_INPUT_TOKENS, answerInfoOf, checkCitations,
   hideCitations, CitationHider,
   EXPLORER_INSTRUCTION, FINAL_ANSWER_REQUEST, FINAL_ANSWER_AFTER_PAGES, FINAL_ANSWER_WITHOUT_TOOLS,
   createQuestionRegistry, QUESTION_ID_PATTERN, QuestionConflictError,
 } from "llm-large-files";
 import type {
   AskOptions, AskLimits, AskResult, MissingDocumentsAction, MissingDocumentsContext,
-  ToolResultContext, ToolResultVerdict, CitationCheck, LineCitation, AnswerInfo,
+  ToolResultContext, ToolResultVerdict, CitationCheck, LineCitation, AnswerInfo, HistoryOptions,
   QuestionAskOptions, QuestionRegistry, QuestionRegistryOptions, QuestionRegistryStats,
   ChatMessage, ChatTurn, ToolTurn,
   ModelAdapter, ModelCapabilities, ModelRequest, ModelMessage, ModelTextMessage, ModelToolRound,
@@ -61,7 +61,8 @@ Contents:
 - **Evidence and ranges:** [`Evidence`](#evidence), [`NumberRange`](#numberrange),
   [`evidenceOf(call, result)`](#evidenceofcall-result), [`mergeRanges(ranges)`](#mergerangesranges),
   [`stubResult(call, result, hadFiles?)`](#stubresultcall-result-hadfiles),
-  [`compactToolTurns(turns)`](#compacttoolturnsturns)
+  [`compactToolTurns(turns)`](#compacttoolturnsturns),
+  [`boundHistory(messages, history)`](#boundhistorymessages-history)
 
 The rest of the main entry is on three other pages: [library and documents](./library.md)
 (`createLargeFiles`, the budget, stores, extractors, document types), [errors and
@@ -317,6 +318,7 @@ The options of `askWithFiles`.
 | `questionId` | `string` | none | A stable ID of this question, made by the client for the turn, such as a UUID, and the same when the request is sent again: 1 to 128 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or a digit ([`QUESTION_ID_PATTERN`](#question-ids)). Every event of the question (`EventBase.questionId`) and its result carry it. On its own it only labels the question: [`createQuestionRegistry()`](#question-ids) runs questions by it. It is never sent to the model: the requests are the same with and without it. Another value is a `TypeError` before any request. New in 0.99.9. |
 | `eventResults` | `boolean` | `false` | Put each tool result in its `tool.end` event (`result`), and `toolTurns` in the result that `run.finish` and `run.error` carry. Off by default: results hold the text of the documents, and events are often sent on to a browser. The result `askWithFiles` returns always has `toolTurns`. Either way, since 0.99.13, a tool error that quotes the document (the column names of a table, the sheet names of a workbook) reaches `tool.end.error` and the steps in the library's words, with a count; the model, and `result` with `eventResults`, get it whole ([what events carry](./events.md#tool-errors-that-quote-the-document)). New in 0.7.0. |
 | `storeRounds` | `"full" \| "compact"` | `"full"` | How `result.toolTurns` holds the results of the question's calls. `"full"`: as the model had them. `"compact"`: each large result replaced by its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), as [`compactToolTurns`](#compacttoolturnsturns) makes it, so a stored question takes a few hundred bytes for most calls instead of up to 24,000 characters (the stand-in of a whole-file read keeps its notes, up to 6,000 characters). A later question sends the stand-ins, and the model reads again what it needs, at the price of a tool call. The requests of this question are the same either way. Another value is a `TypeError`. New in 0.10.2. |
+| `history` | [`HistoryOptions`](#historyoptions) | none | How much of the stored tool rounds goes back to the model whole. `{ fullQuestions: 2, wholeReads: 2 }`: the rounds of the last 2 earlier questions as stored, and the newest 2 whole-file read results of the chat whole; every other result of an older question as its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), so a long chat's requests stop growing with it. Worked out from `messages` alone on every question; what you store stays full. Left out (or with neither count), every stored round goes back as stored. See [`HistoryOptions`](#historyoptions). New in 0.99.17. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
 | `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`, unless `onCard` is given ([`CardContext` and `CardHook`](#cardcontext-and-cardhook)). New in 0.10.0. |
@@ -354,11 +356,21 @@ every tool. `Infinity` sets no ceiling.
 
 **The default ceiling** (new in 0.10.0). A question that sets no `inputTokens` has one: the larger
 of [`DEFAULT_INPUT_TOKENS`](#default_input_tokens) (1,000,000) and `toolTurns` times the estimate
-of its first request, plus room for its whole-file reads. That room is as many reads as
+of its first request, plus room for its whole-file reads. Since 0.99.17 it counts the question's
+own work: its first request is taken without the history it sends again (the turns and stored
+rounds before the question, as they are sent), and each chat request counts against it its input
+less that history part, measured again after any shortening. So the ceiling no longer grows with
+the chat, and a question in a long chat meets it where the same question asked first would; the
+history's own cost is bounded by `history`, not by the ceiling. `usage` still counts every token. That room is as many reads as
 `wholeReadsPerQuestion` and the documents that can be read whole allow (`wholeDocumentReads` of
 each), each at the price of the dearest of them, and 0 when no document can be read whole. So a
 read of a 1.77 MB log, about 1.5M tokens, still runs, and a question of 4 tool turns over a 3 MB log
 does not come near the ceiling. Set `inputTokens: Infinity` for the behavior of 0.9.
+
+A whole-file read is priced, in requests, at its parts, the merges of their notes and its answer,
+as its token price counts them, plus the answer of the question (since 0.99.17; before, its parts
+and 3). The merges are counted for notes as long as the output limit allows, so with
+`limits.requests` set a read may be refused a few requests sooner than it would need.
 
 `askGemini` also takes `maxToolTurns` and `maxToolCallsPerTurn`, the names these had before 0.5.0
 (see [gemini](./gemini.md)). Guide: [costs and limits](../guides/costs-and-limits.md).
@@ -1457,9 +1469,10 @@ type ToolAnswer = { call: ToolCall; result: ToolResult; files?: ToolFile[] };
 A tool call with what the tool returned for it: its JSON result
 ([`ToolResult`](./tools.md#toolresult)) and the files that belong to it
 ([`ToolFile`](./tools.md#toolfile)), such as the pages of `view_pages`. Each result the loop adds in
-a question has `tool_turns_left`, the tool turns left at that point. A stand-in that later replaces
-it (`dropped: true`) does not, and a result of a stored round is sent in a later question without
-it.
+a question has `tool_turns_left`, the tool turns left at that point, and, once the request passes
+half of its token limit, `room_left` (since 0.99.17): the tokens left, rounded down to 1,000. A
+stand-in that later replaces it (`dropped: true`) does not, and a result of a stored round is sent
+in a later question without them.
 
 ### `SendHooks`
 
@@ -1778,6 +1791,46 @@ is not a number, is a `TypeError`, as in `askWithFiles` (since 0.99.9).
 for (const turn of await turns.find({ sessionId, createdAt: { $lt: dayAgo } }).toArray()) {
   await turns.updateOne({ _id: turn._id }, { $set: { toolTurns: compactToolTurns(turn.toolTurns) } });
 }
+```
+
+### `HistoryOptions`
+
+```ts
+type HistoryOptions = { fullQuestions?: number; wholeReads?: number; unplanned?: "forget" | "keep" | "send" };
+```
+
+`AskOptions.history`, and the policy [`boundHistory`](#boundhistorymessages-history) applies. New in
+0.99.17.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `fullQuestions` | `number` | 2 when `wholeReads` is given | How many earlier questions keep their tool rounds as stored. A user turn starts a question; the question being asked is not counted. The results of older questions go back as their stand-ins: a read says which lines it showed, a search which lines it found, a whole-file read keeps the first 6,000 characters of its answer. |
+| `wholeReads` | `number` | 2 when `fullQuestions` is given | How many whole-file read results of the conversation, the newest first, stay whole even in older questions: they cost many requests to make again. A read that failed, a stand-in, or a removed file's result is not counted. |
+| `unplanned` | `"forget" \| "keep" \| "send"` | `"forget"` | What becomes of the history of a document that is not planned in this question; see [conversations](../guides/conversations.md). It turns no bounding on by itself. |
+
+Each count is a whole number from 0, or `Infinity` (everything whole); another value, or a
+`history` that is not an object, is a `TypeError` before any request. A pointer of a kept question
+("already shown above") to a result that is now a stand-in becomes a note to call it again. The
+stored rounds are planned for at their stand-ins' size, and when the request does not fit its
+window, older results are shortened first: those a later read covers, then the oldest, the whole
+reads kept here last.
+
+### boundHistory(messages, history)
+
+```ts
+declare function boundHistory(messages: readonly ChatMessage[], history: HistoryOptions): ChatMessage[];
+```
+
+The conversation with [`HistoryOptions`](#historyoptions) applied, as `askWithFiles({ history })`
+sends it: for an application that sends its history through `geminiToolTurns`, `openAiToolTurns`
+or `anthropicToolTurns`, which take tool rounds only and cannot count questions. Each stored result
+is given as a later question shows it, as the exporters show it. Pure: it returns copies. Send what
+it returns, and store the conversation as it was, full. With neither count given, it returns the
+messages as they are. New in 0.99.17.
+
+```ts
+const sent = boundHistory([...stored, { role: "user", text: question }], { fullQuestions: 2, wholeReads: 2 });
+const turns = sent.filter((message): message is ToolTurn => message.role === "tools");
 ```
 
 ### stubResult(call, result, hadFiles?)

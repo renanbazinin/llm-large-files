@@ -179,7 +179,12 @@ other calls of the tool set go on.
 window). The answer of `analyze_whole_document` may have up to the larger of that and 40,000.
 `view_pages` returns a short JSON result and is limited in pages and bytes instead. A loop can
 lower the cap of one call with [`ToolCallLimits.maxResultCharacters`](#toolcalllimits), never below
-600 characters. A result that is too large is cut, and says so:
+600 characters. Since 0.99.17, when neither the library nor the question gave
+`toolResultCharacters`, `askWithFiles` lets a `read_document` call take up to an eighth of the room
+left in its request (in the file's own characters per token), at most 64,000 characters, when that
+is more than the cap; a given value is always the cap. A read that does not fit shows the most
+lines that fit (before 0.99.17, it was cut in steps of seven tenths). A result that is too large is
+cut, and says so:
 
 - A list (the matches or passages of a search, the outline of an overview) loses entries from its
   end, keeping at least one, and its `note` becomes "Showing K of N results to stay within the size
@@ -1771,6 +1776,13 @@ of this unless you write it.
   `toolTurns` keep it, but the rounds of an earlier question passed back in `messages` are sent
   without it, since it counted the turns of their own question (since 0.6.0). `geminiToolTurns`,
   `openAiToolTurns` and `anthropicToolTurns` leave it out too.
+- **`room_left`** (since 0.99.17). Once the request passes half of its token limit, by what the
+  provider counted for the last request and the estimate of what was added since, each result
+  also says the tokens left under that limit once it and the results before it in the turn are
+  in, rounded down to 1,000. Below half it is left out. It counts against the question's own limit
+  (the window less what is kept for the answer), not the model's whole window: Claude Sonnet 4.5
+  and Haiku 4.5 also get the API's own token warning, a different number. Like `tool_turns_left`,
+  it is not sent again in a later question.
 - **A call made again.** A call whose result is still in the conversation in full (the same
   search with the same arguments as the tool reads them, the same overview, the same read, or a
   read of lines inside a read shown in full), in this question or in the tool rounds of an earlier

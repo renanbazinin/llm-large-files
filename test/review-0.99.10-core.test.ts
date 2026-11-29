@@ -3,6 +3,7 @@
 // application did not expect, and the smaller fixes of the loop and of whole-file reads.
 import "./load-pdf-libraries.js";
 import { describe, expect, it } from "vitest";
+import { UNITS, UNITS_0_99_16 } from "../src/units.js";
 import { askWithFiles, createLargeFiles, DocumentsNotFoundError, DocumentStoreError, errorInfoOf, MemoryDocumentStore, type AskEvent, type GenerateText, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
 import { uploadAnswerOf } from "llm-large-files/node";
 import { eventErrorOf } from "../src/events.js";
@@ -364,7 +365,9 @@ describe("a call that pointed to a result shortened in its own turn", () => {
       const list = turns[call - 1];
       return list ? calls(list.map((entry, index) => ({ id: `c${call}_${index}`, ...entry }))) : says("Done.");
     }], { toolFiles: "none", contextTokens });
-    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("List the errors."), limits: { toolTurns: 8 } });
+    // The 0.99.16 build (u8 and u9 off): u9 shortens in an order, and in a batch before the last
+    // request; u8 fits more of each read.
+    const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("List the errors."), limits: { toolTurns: 8 }, [UNITS]: UNITS_0_99_16 } as Parameters<typeof askWithFiles>[0]);
     const rounds = (model.requests.at(-1)!.messages as ModelMessage[]).filter((message): message is ModelToolRound => message.role === "tools");
     const answerOf = (id: string) => rounds.flatMap((round) => round.answers).find((answer) => answer.call.id === id)?.result;
     // The first shortening of the question is in the last turn.
