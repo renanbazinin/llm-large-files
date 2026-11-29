@@ -1235,7 +1235,9 @@ A plain turn of the user or of the model. `"model"` is taken as `"assistant"`.
   file I just uploaded" has an answer; the document's `document_id` is added when two files of the
   question share the name, and a file no longer planned reads `"invoice.txt", no longer available`.
   The documents' text stays where it is. The turns before it are byte for byte as they were; a
-  removal rewrites the line of its turn, one prompt-cache miss from that turn on.
+  removal rewrites the line of its turn, one prompt-cache miss from that turn on, and so does a
+  second file of the same name in the question (the line of an older turn that names the first then
+  adds its `document_id`).
 - `usedDocumentIds` (an assistant turn; new in 0.99.17): the documents the answer used, from
   `result.usedDocumentIds`. When one of them is not planned in this question, the turn goes back as
   `[This answer is not shown: it used a file that was removed ("salary.txt").]` in place of its
@@ -1902,8 +1904,8 @@ when it has none. New in 0.99.17.
   written; a workbook's line citation goes back in the current form, `(budget.xlsx, Budget, Row 32)`;
   any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
   the words the user saw when the sentence needed the place. Never guessed. A record with no
-  `sources` (stored before 0.99.14) goes as stored, less the citations of removed files whose name
-  is known.
+  `sources` (stored before 0.99.14) goes as stored, less the citations that name removed files
+  whose name is known (not one that names no file, or a name a file still there shares).
 - `names`: file names by document ID for files the record does not name, removed files above all:
   keep a removed file's name with the chat. `sheets`: a workbook's sheet names, for citations that
   name a sheet.

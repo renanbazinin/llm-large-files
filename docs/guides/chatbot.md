@@ -385,7 +385,8 @@ app.post("/api/chat", express.json(), async (req, res) => {
   0.99.17). That turn then starts with `[Attached with this message: "invoice.txt"]`, so "the file
   I just uploaded" has an answer; the files' text stays where it is. Once such a file is removed,
   the line says it is no longer available, which changes that turn: one miss of the prompt cache
-  from there, as the removed file's stand-ins cause anyway.
+  from there, as the removed file's stand-ins cause anyway. So does a second upload of the same
+  name: the older turn's line then adds the first file's `document_id`.
 - `remarks: "hide"` (new in 0.99.17): text the model writes before it calls a tool ("יש 51
   שגיאות… אבדוק שוב.") is shown as it streams, then taken back when the request ends, with a
   `remark` notice that has `discardText` and `keepChars`; `text` and `modelText` hold the answer
