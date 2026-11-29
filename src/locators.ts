@@ -133,8 +133,13 @@ export function pageLabelsKnownThrough(pageLabels: unknown): number {
   return Array.isArray(last) && typeof last[0] === "number" ? last[0] : 0;
 }
 
-/** Where a CSV line leaves its record: inside a quoted field or not, and whether the field it ends in is blank so far. */
-export type CsvQuote = { readonly quoted: boolean; readonly blank: boolean };
+/**
+ * Where a CSV line leaves its record: inside a quoted field or not, and whether the field it ends in
+ * is blank so far. `pendingQuote`: the piece ended on a quote inside a quoted field, cut at 2,000
+ * characters before the character that tells whether it closes the field or is the first of an
+ * escaped `""`; the next piece settles it.
+ */
+export type CsvQuote = { readonly quoted: boolean; readonly blank: boolean; readonly pendingQuote?: true };
 /** The state at the start of a CSV line outside a quoted field. */
 export const CSV_LINE_START: CsvQuote = Object.freeze({ quoted: false, blank: true });
 
@@ -144,24 +149,37 @@ export const CSV_LINE_START: CsvQuote = Object.freeze({ quoted: false, blank: tr
  * the field is still blank; inside one, two quotes are one, and a single quote closes it. A quote
  * anywhere else (an inch mark: `ruler 12"`) is a character of its field. A line that starts a new
  * record starts from `CSV_LINE_START`; a quoted line break, or the piece of a line split at 2,000
- * characters, goes on from the state the line above ended in. New in 0.99.16.
+ * characters, goes on from the state the line above ended in. `nextIsPiece`: the next stored line
+ * is a piece of this one, so a quote at the very end of `text` inside a quoted field is held
+ * (`pendingQuote`) until that piece's first character says whether it closes the field. New in 0.99.16.
  */
-export function csvQuoteAfter(text: string, separator: string, before: CsvQuote): CsvQuote {
+export function csvQuoteAfter(text: string, separator: string, before: CsvQuote, nextIsPiece = false): CsvQuote {
   let { quoted, blank } = before;
-  for (let at = 0; at < text.length; at++) {
+  let at = 0;
+  if (before.pendingQuote) {
+    // The quote that ended the piece above: with this piece's first quote it is an escaped `""`.
+    if (text[0] === '"') {
+      blank = false;
+      at = 1;
+    } else quoted = false;
+  }
+  let pendingQuote = false;
+  for (; at < text.length; at++) {
     const character = text[at]!;
     if (quoted) {
       if (character === '"') {
         if (text[at + 1] === '"') {
           blank = false;
           at++;
-        } else quoted = false;
+        } else if (at === text.length - 1 && nextIsPiece) pendingQuote = true;
+        else quoted = false;
       } else if (blank && !/\s/.test(character)) blank = false;
     } else if (character === '"' && blank) quoted = true;
     else if (character === separator) blank = true;
     else if (blank && !/\s/.test(character)) blank = false;
   }
-  return quoted === before.quoted && blank === before.blank ? before : { quoted, blank };
+  if (pendingQuote) return { quoted, blank, pendingQuote: true };
+  return quoted === before.quoted && blank === before.blank && !before.pendingQuote ? before : { quoted, blank };
 }
 
 /** The first `count` lines of `lines` that hold more than spaces, from which a CSV file's separator is found. */
@@ -342,7 +360,7 @@ export function deriveLocatorTables(document: LocatorDocument): LocatorTables {
           row++;
           t.records.push({ line: i + 1, row });
         }
-        state = csvQuoteAfter(lines[i]!, separator, state.quoted || piece ? state : CSV_LINE_START);
+        state = csvQuoteAfter(lines[i]!, separator, state.quoted || piece ? state : CSV_LINE_START, continuation?.has(i + 2) === true);
       }
       // A file that ends inside a quote was not read as a CSV parser reads it: no row is certain.
       t.csvReliable = !state.quoted;
