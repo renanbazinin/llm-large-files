@@ -376,10 +376,17 @@ unless set. The `remarks` option changes `text` and `modelText` only when `"hide
 - **Sources**
   - A follow-up question that the model answered with no tool call, from what an earlier question
     read, got an unresolved chip (`document_not_in_hand`) for a citation that was right, or a
-    `lineTalk` verdict of a wrong workbook row (`wrongWorkbookRow`) for a right one. The file's
-    text is now read for such a question before its citations are placed, and `lineTalk` does not
-    call a row wrong when it has no text of the file, or when the sentence names no cell of the
-    row.
+    `lineTalk` verdict of a wrong workbook row (`wrongWorkbookRow`) for a right one. The text of
+    the files the earlier questions read is now read before the model is asked, so a citation
+    such a follow-up needs in words is said by its place ("row 3 of sheet Sales", not "row 3"),
+    and `lineTalk` does not call a row wrong when it has no text of the file, or when the sentence
+    names no cell of the row.
+  - A file whose text could not be read for its sources (the read failed or gave nothing) held
+    its chips, and every chip after them, to the end of the question. They are now told in their
+    place, by the file's metadata. A file whose text is larger than 16 MB gets the same chip in
+    the middle of an answer as at its end, where it got `document_not_in_hand` before.
+  - `lineTalk` called every row of a CSV shifted (`csvShifted`, harmful) when the file's text was
+    not in hand. A row is now called shifted only by the text of the file or by its wrapped lines.
 - **Tables**
   - A header of several rows that is repeated inside a table (a PDF table that goes on to the next
     page) was counted as data rows by the card's table profile and by `get_document_overview`: 4

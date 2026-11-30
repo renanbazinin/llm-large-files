@@ -316,17 +316,18 @@ export function markdown(results: Results, cases: EvalCase[], lost?: LostFact[],
     return own?.rerun ? [{ group, one, own }] : [];
   }));
   if (doubtful.length) {
-    lines.push("", "### To rerun before judging", "", `No failure of the gate: a case with fewer than ${RUNS_TO_JUDGE} runs whose pass rate is lower than the baseline's (or that failed some runs, when the baseline has no run of it), and that is no regression by the rule of the compare. A few runs can only raise the question. Run each to ${RUNS_TO_JUDGE} runs, and the baseline's build to ${RUNS_TO_JUDGE} runs of the same cases, before calling one a regression:`, "");
-    for (const { group, one, own } of doubtful) lines.push(`- **${group.name}/${one.case}**: ${passesOf(one.passes, one.runs, one.turns)} runs passed, ${own.baseline ? `against ${own.baseline.passes} of ${own.baseline.runs} in the baseline` : "and the baseline has no run of the case"}.`);
+    lines.push("", "### To rerun before judging", "", `No failure of the gate: a case with fewer than ${RUNS_TO_JUDGE} runs whose pass rate is lower than the baseline's (or that failed some runs, when the baseline has no run of it), and that is no regression by the rule of the compare; and a case that has its ${RUNS_TO_JUDGE} runs and a pass rate lower by 50 points or more than a baseline of fewer than ${RUNS_TO_JUDGE} runs. A few runs can only raise the question. Run each to ${RUNS_TO_JUDGE} runs, and the baseline's build to ${RUNS_TO_JUDGE} runs of the same cases, before calling one a regression:`, "");
+    for (const { group, one, own } of doubtful) lines.push(`- **${group.name}/${one.case}**: ${passesOf(one.passes, one.runs, one.turns)} runs passed, ${own.baseline ? `against ${own.baseline.passes} of ${own.baseline.runs} in the baseline` : "and the baseline has no run of the case"}${own.baselineLacks ? `. This build has its ${RUNS_TO_JUDGE} runs: the baseline's build lacks ${own.baselineLacks}` : ""}.`);
     const commands: string[] = [];
     for (const group of groups) {
       const lacking = new Map<number, string[]>();
-      for (const entry of doubtful) if (entry.group === group) lacking.set(RUNS_TO_JUDGE - entry.one.runs, [...(lacking.get(RUNS_TO_JUDGE - entry.one.runs) ?? []), entry.one.case]);
+      // A case that has its runs gets no command here: its question is the baseline's build's to answer.
+      for (const entry of doubtful) if (entry.group === group && entry.one.runs < RUNS_TO_JUDGE) lacking.set(RUNS_TO_JUDGE - entry.one.runs, [...(lacking.get(RUNS_TO_JUDGE - entry.one.runs) ?? []), entry.one.case]);
       const closeAfter = group.runs[0]!.closeAfter;
       for (const [more, ids] of [...lacking].sort(([left], [right]) => left - right)) commands.push(liveCommand({ cases: ids, model: group.model, k: more, ...(against?.resultsFile ? { results: against.resultsFile } : {}), ...(closeAfter !== undefined ? { closeAfter } : {}) }));
     }
-    lines.push("", "```bash", ...commands, "```");
-    lines.push("", "Each command adds its runs to the results file. The baseline's runs come from a checkout of its build, into a results file of its own; then `npm run eval:compare -- --control <the baseline's runs> --treatment <these runs>` checks both with one checker and labels each difference.");
+    if (commands.length) lines.push("", "```bash", ...commands, "```");
+    lines.push("", `${commands.length ? "Each command adds its runs to the results file. " : ""}The baseline's runs come from a checkout of its build, into a results file of its own; then \`npm run eval:compare -- --control <the baseline's runs> --treatment <these runs>\` checks both with one checker and labels each difference.`);
   }
   for (const group of groups) {
     lines.push("", `## ${group.name}`, "");

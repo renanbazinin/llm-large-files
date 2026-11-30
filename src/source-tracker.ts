@@ -69,8 +69,10 @@ export class SourceTracker {
   private readonly tables = new Map<string, LocatorTables>();
   private readonly lines = new Map<string, string[]>();
   private readonly loading = new Map<string, Promise<void>>();
-  /** The documents whose text an anchor asked for, as no round had, and was not given: asked for once. */
+  /** The documents whose text cannot be had: a read of it gave none or failed, or it is too large to read. Asked for once. */
   private readonly unread = new Set<string>();
+  /** The documents a stored round read before there was a reader: read once there is one. */
+  private readonly wanted = new Set<string>();
   private readonly sent = new Map<string, Map<number, SentLine>>();
   private readonly aggregates: AggregateSide[] = [];
   /** The line numbers the results gave in their fields, by document: how an L-number on a workbook shown as rows is read (decision 61). */
@@ -104,9 +106,16 @@ export class SourceTracker {
     if (this.metas.has(documentId)) this.redactedDocuments.add(documentId);
   }
 
-  /** The reader of the documents' stored text: the tool set's, once there is one. */
+  /**
+   * The reader of the documents' stored text: the tool set's, once there is one. The documents the
+   * stored rounds read are read at once, before the model is asked: a follow-up answered with no
+   * tool call has their tables when its text comes, as a question that calls a tool has.
+   */
   read(reader: LocatorTextReader | undefined): void {
-    this.reader ??= reader;
+    if (this.reader || !reader) return;
+    this.reader = reader;
+    for (const id of this.wanted) void this.load(id);
+    this.wanted.clear();
   }
 
   /** Whether a document's lines were sent without "N|", and are known by their place in a result: a workbook (decision 57). */
@@ -283,19 +292,32 @@ export class SourceTracker {
     this.wholeReads.set(documentId, known);
   }
 
-  /** Loads a document's text and derives its locator tables, once. */
+  /**
+   * Loads a document's text and derives its locator tables, once. A document whose text cannot be
+   * had is kept in `unread`, whoever asked for it: a read that gave none or failed, and a text too
+   * large to read. Before there is a reader, the document is kept for `read`.
+   */
   load(id: string): Promise<void> {
-    if (this.tables.has(id)) return Promise.resolve();
+    if (this.tables.has(id) || this.unread.has(id)) return Promise.resolve();
     let pending = this.loading.get(id);
     if (pending) return pending;
     const meta = this.metas.get(id);
+    if (!meta) return Promise.resolve();
     const read = this.reader;
-    if (!meta || !read || meta.textBytes > LOCATOR_TEXT_BYTES) return Promise.resolve();
+    if (!read) {
+      this.wanted.add(id);
+      return Promise.resolve();
+    }
+    if (meta.textBytes > LOCATOR_TEXT_BYTES) {
+      this.unread.add(id);
+      return Promise.resolve();
+    }
     pending = read(id, this.options.signal)
       .then((text) => {
         if (typeof text === "string") this.derive(meta, text.split("\n"));
+        else this.unread.add(id);
       })
-      .catch(() => undefined);
+      .catch(() => void this.unread.add(id));
     this.loading.set(id, pending);
     return pending;
   }
@@ -366,17 +388,16 @@ export class SourceTracker {
 
   /**
    * Whether every document an anchor may name has its tables, or cannot get them. A document whose
-   * text nothing has asked for yet is read now: one that only a stored round read (those are added
-   * before there is a reader, as in a follow-up answered with no tool call), or that no round read.
-   * The anchor waits while that read is on its way, as for any other. Once the read has given no
-   * text, the anchor waits no longer, and is resolved without it.
+   * text nothing has asked for yet is read now: one that no round read, as in an answer from the
+   * card alone. The anchor waits while a read is on its way, whoever began it. Once the read has
+   * given no text (`unread`), the anchor waits no longer, and is resolved without it.
    */
   private ready(waiting: Waiting): boolean {
     let ready = true;
     for (const id of this.idsOf(waiting.entry)) {
       if (this.tables.has(id) || this.unread.has(id)) continue;
-      if (!this.loading.has(id)) void this.load(id).then(() => this.tables.has(id) || this.unread.add(id));
-      if (this.loading.has(id)) ready = false;
+      void this.load(id);
+      if (this.loading.has(id) && !this.unread.has(id)) ready = false;
     }
     return ready;
   }
@@ -411,8 +432,9 @@ export class SourceTracker {
       const read = inSpan.find((one) => one.from === number.from && one.to === number.to);
       return { ...(ids.length === 1 ? { documentId: ids[0]! } : {}), ids, ...number, ...(read ? { written: this.raw.slice(read.start, read.end) } : {}) };
     });
-    // At the end, a document whose text was not read in time is known by its metadata alone.
-    const tablesOf = (id: string) => this.tables.get(id) ?? (final && this.metas.has(id) ? deriveLocatorTables({ meta: this.metas.get(id)! }) : undefined);
+    // A document whose text cannot be had, and at the end one whose text was not read in time, is
+    // known by its metadata alone: the same chip whether the text streams or not.
+    const tablesOf = (id: string) => this.tables.get(id) ?? ((final || this.unread.has(id)) && this.metas.has(id) ? deriveLocatorTables({ meta: this.metas.get(id)! }) : undefined);
     const keys: string[] = [];
     let status: CitationAnchor["status"] = "resolved";
     for (const citation of group) {

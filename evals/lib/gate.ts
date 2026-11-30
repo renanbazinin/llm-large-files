@@ -161,6 +161,8 @@ export type LiveJudgement = {
   failures: string[];
   /** Set when more runs can help: the passes that raise the question, in words. */
   rerun?: string;
+  /** With `rerun`, when the case has its 12 runs: the runs the baseline's build lacks to have 12 too. */
+  baselineLacks?: number;
 };
 
 /**
@@ -172,10 +174,13 @@ export type LiveJudgement = {
  * - a baseline fact lost in every run, or in a case that is a regression.
  * A rerun is asked for only when one can help: the gate does not fail the case, the case is not
  * known to fail on the model, it has fewer than 12 runs, and its pass rate is lower than the
- * baseline's (or it failed some runs and the baseline has no run of it). A case whose runs equal
- * the baseline's or are better, and one that has its 12 runs, is not listed. 3 runs can only raise
- * a question. A `failsOn` entry that is stale is found by the replay and the recheck, on the
- * recorded answer, as before.
+ * baseline's (or it failed some runs and the baseline has no run of it). A case that has its 12
+ * runs is still listed when its pass rate is lower than the baseline's by 50 points or more and
+ * the baseline has fewer than 12 runs (6 of 12 against 3 of 3): the rule of the compare cannot
+ * call that a regression, and it is the baseline's build that lacks runs (`baselineLacks`). Any
+ * other case that has its 12 runs, and one whose runs equal the baseline's or are better, is not
+ * listed. 3 runs can only raise a question. A `failsOn` entry that is stale is found by the replay
+ * and the recheck, on the recorded answer, as before.
  */
 export function judgeLive(evalCase: EvalCase, runs: CaseRun[], baseline: CaseRun[] = []): LiveJudgement {
   const counts = (list: CaseRun[]): Counts => ({ passes: list.filter((run) => run.passed).length, runs: list.length });
@@ -190,8 +195,19 @@ export function judgeLive(evalCase: EvalCase, runs: CaseRun[], baseline: CaseRun
   if (regression) failures.push(`a regression: ${now.passes} of ${now.runs} runs passed, ${beside}.`);
   for (const fact of lostFacts(baseline, runs)) if (regression || fact.runs === fact.of) failures.push(`lost against the baseline: ${lostWords(fact)}`);
   const lower = before ? now.passes * before.runs < before.passes * now.runs : now.passes < now.runs;
-  const rerun = failures.length === 0 && !known && lower && now.runs < RUNS_TO_JUDGE;
-  return { now, ...(before ? { baseline: before } : {}), ...(label ? { label } : {}), known, failures, ...(rerun ? { rerun: `${now.passes} of ${now.runs} runs passed${failedIn(runs)}, ${beside}.` } : {}) };
+  // The case has its 12 runs and a drop of 50 points, and the baseline too few runs to confirm it.
+  const lacks = before && now.runs >= RUNS_TO_JUDGE && before.runs < RUNS_TO_JUDGE && (before.passes * now.runs - now.passes * before.runs) * 2 >= before.runs * now.runs ? RUNS_TO_JUDGE - before.runs : 0;
+  const rerun = failures.length === 0 && !known && lower && (now.runs < RUNS_TO_JUDGE || lacks > 0);
+  const words = `${now.passes} of ${now.runs} runs passed${failedIn(runs)}, ${beside}`;
+  return {
+    now,
+    ...(before ? { baseline: before } : {}),
+    ...(label ? { label } : {}),
+    known,
+    failures,
+    ...(rerun ? { rerun: lacks ? `${words}: lower by 50 points or more, and the baseline's build lacks ${lacks} runs to confirm it.` : `${words}.` } : {}),
+    ...(rerun && lacks ? { baselineLacks: lacks } : {}),
+  };
 }
 
 /**

@@ -301,7 +301,10 @@ It asks for a rerun only when one can help: the gate does not fail the case, the
 `failsOn` entry for that model, it has fewer than 12 runs, and its pass rate is lower than the
 baseline's (or it failed some runs and the baseline has no run of it). The run prints such a case
 (`TO RERUN …`), and the report lists it under "To rerun before judging" with the `eval:live`
-command that brings it to 12 runs. With `--results` on a file that already holds runs, the gate
+command that brings it to 12 runs. A case that has its 12 runs is still printed and listed when
+its pass rate is lower by 50 points or more than a baseline of fewer than 12 runs (6 of 12
+against the 3 of 3 of `evals/baseline/0.99.15.json`): the rule of the compare needs 12 runs on
+both sides, so the listing says how many runs the baseline's build lacks. With `--results` on a file that already holds runs, the gate
 judges those runs of the model and case with the new ones, as the report does. "Facts lost
 against the baseline" lists every lost fact with its "in N of M runs", and marks as confirmed
 those lost in every run or in a case that is a regression. On 0.99.17's A/B (118 cases, 3 runs of

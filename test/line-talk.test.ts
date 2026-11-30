@@ -51,6 +51,33 @@ describe("lineTalk on a workbook whose text is not in hand", () => {
   }
 });
 
+describe("lineTalk on the rows of a CSV", () => {
+  // Line 3 holds a quoted field that goes on to line 4: from line 4 on, a line is no longer its row.
+  const CSV = ["id,customer,note", "1,Acme Ltd,paid", "2,Blue Sky,\"late", "by a week\"", "3,Cedar Works,paid", "4,Delta Group,paid"];
+  const table = { id: "orders", name: "orders.csv", format: "csv" as const, lines: CSV.length, wrappedLines: 0 };
+  const read: LineTalkFile = { ...table, lineAt: (line) => CSV[line - 1] };
+
+  it("calls a row shifted by the text of the file: from the first line that starts inside a quoted field", () => {
+    expect(classOf("Blue Sky is in row 3.", read)).toMatchObject({ classes: ["csvRow"], verdict: "harmless" });
+    expect(classOf("Cedar Works is in row 5.", read)).toMatchObject({ classes: ["csvShifted"], verdict: "harmful" });
+  });
+
+  it("calls no row shifted when the text is not in hand, with no reader of its lines as with one that gives no line", () => {
+    for (const file of [table, { ...table, lineAt: () => undefined }] as LineTalkFile[]) {
+      for (const text of ["Blue Sky is in row 3.", "Cedar Works is in row 5.", "ראו שורות 3 ו-5."]) expect(classOf(text, file), text).toMatchObject({ classes: ["csvRow"], harmfulMentions: 0, verdict: "harmless" });
+      // What needs no text is still told: a row past the end of the file.
+      expect(classOf("It is in row 700.", file).classes).toEqual(["outOfRange"]);
+    }
+  });
+
+  it("tells which file was judged without its text, and still calls a row shifted by the wrapped lines the metadata tells", () => {
+    const asked: string[] = [];
+    lineTalkOf("Cedar Works is in row 5.", [table], (file) => asked.push(file.id));
+    expect(asked).toEqual(["orders"]);
+    expect(classOf("Cedar Works is in row 5.", { ...table, wrappedLines: 1 }).classes).toEqual(["csvShifted"]);
+  });
+});
+
 describe("lineTalk on a workbook whose text is in hand", () => {
   it("gives \"Row 7\" and \"שורה 7\" the same class when the sentence names no cell of either line", () => {
     const english = classOf("The department is in Row 7.", withText);

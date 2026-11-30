@@ -1236,7 +1236,9 @@ both have at least 3 runs, the baseline passed every run and the build none, or 
 least 12 runs and the pass rate is lower by 50 percentage points or more (the compare's rule too).
 A case with fewer than 12 runs and a pass rate lower than the baseline's, that is no regression,
 does not fail: the report lists it under "To rerun before judging", with the command that brings
-it to 12 runs. 3 runs can only raise a question.
+it to 12 runs. A case that has its 12 runs stays listed there when its pass rate is lower by 50
+points or more than a baseline of fewer than 12 runs (6 of 12 against 3 of 3): it is the
+baseline's build that lacks runs. 3 runs can only raise a question.
 
 Record and live each write a report, `evals/results/<mode>.md`, with the runs as JSON beside it
 (`<mode>.json`, answers included). A replay or a recheck writes one only when given `--results`.

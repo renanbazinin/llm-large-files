@@ -128,6 +128,27 @@ describe("the live gate: a rerun is asked for only when one can help", () => {
     expect(judgeLive(evalCase, runs(10, 12), runs(3, 3))).toEqual({ now: { passes: 10, runs: 12 }, baseline: { passes: 3, runs: 3 }, label: "differs", known: false, failures: [] });
     expect(judgeLive(evalCase, runs(7, 13), runs(12, 12)).rerun).toBeUndefined();
     expect(judgeLive(evalCase, runs(6, 12)).rerun).toBeUndefined();
+    // Lower by 42 points than a baseline of 3 runs, and by 33 than one of 6: no drop of 50 points.
+    expect(judgeLive(evalCase, runs(7, 12), runs(3, 3)).rerun).toBeUndefined();
+    expect(judgeLive(evalCase, runs(6, 12), runs(5, 6)).rerun).toBeUndefined();
+  });
+
+  it("keeps a case of 12 runs listed when it is lower by 50 points than a baseline of fewer than 12: the baseline's build lacks the runs", () => {
+    // 6 of 12 against the 3 of 3 of evals/baseline/0.99.15.json. The rule of the compare needs 12 runs on both sides to call it a regression.
+    const half = judgeLive(evalCase, runs(6, 12), runs(3, 3));
+    expect(half).toMatchObject({ label: "differs", failures: [], baselineLacks: 9 });
+    expect(half.rerun).toBe("6 of 12 runs passed (failed: question 1: number 18), against 3 of 3 in the baseline: lower by 50 points or more, and the baseline's build lacks 9 runs to confirm it.");
+    expect(judgeLive(evalCase, runs(1, 12), runs(3, 3))).toMatchObject({ label: "differs", failures: [], baselineLacks: 9 });
+    expect(judgeLive(evalCase, runs(2, 14), runs(5, 6))).toMatchObject({ label: "differs", failures: [], baselineLacks: 6, rerun: expect.stringMatching(/the baseline's build lacks 6 runs/) });
+    // Fewer than 12 runs of its own: the case is run first, as before, and nothing is said of the baseline's build yet.
+    const short = judgeLive(evalCase, runs(1, 3), runs(3, 3));
+    expect(short.rerun).toBe("1 of 3 runs passed (failed: question 1: number 18), against 3 of 3 in the baseline.");
+    expect(short.baselineLacks).toBeUndefined();
+    // With 12 runs on both sides it is a regression, and a failure. A case known to fail is not listed.
+    expect(judgeLive(evalCase, runs(6, 12), runs(12, 12))).toMatchObject({ label: "regression", failures: expect.arrayContaining([expect.stringMatching(/^a regression/)]) });
+    expect(judgeLive(evalCase, runs(6, 12), runs(12, 12)).baselineLacks).toBeUndefined();
+    expect(judgeLive(knownOn("m"), runs(6, 12), runs(3, 3))).toMatchObject({ known: true, failures: [] });
+    expect(judgeLive(knownOn("m"), runs(6, 12), runs(3, 3)).rerun).toBeUndefined();
   });
 
   it("asks for none for a baseline fact lost in some runs of a case whose runs equal the baseline's", () => {
@@ -225,6 +246,24 @@ describe("the report of a live run against the baseline", () => {
     const text = markdown({ title: "T", notes: [], runs: uneven }, [evalCase, third, other], [], { baseline: [...runs(3, 3), ...as("d", runs(3, 3))], resultsFile: "live.json" });
     expect(text).toContain("```bash\nnpm run eval:live -- --cases c --models m --k 6 --results live.json\nnpm run eval:live -- --cases e --models m --k 9 --results live.json\n```");
     expect(text).not.toContain("**m/d**:");
+  });
+
+  it("lists a case of 12 runs that is lower by 50 points than a baseline of 3, with no command of this build for it", () => {
+    // "d" has its 12 runs and passed 6, against 3 of 3: listed, with what the baseline's build lacks. "c" still lacks runs of its own.
+    const some = [...runs(2, 3), ...as("d", runs(6, 12))];
+    const before = [...runs(3, 3), ...as("d", runs(3, 3))];
+    const text = markdown({ title: "T", notes: [], runs: some }, [evalCase, other], lostFacts(before, some), { baseline: before, resultsFile: "live.json" });
+    const section = text.slice(text.indexOf("### To rerun before judging"), text.indexOf("\n## m"));
+    expect(section).toContain("- **m/d**: 6 of 12 runs passed, against 3 of 3 in the baseline. This build has its 12 runs: the baseline's build lacks 9.\n");
+    expect(section).toContain("```bash\nnpm run eval:live -- --cases c --models m --k 9 --results live.json\n```");
+    expect(section).not.toContain("--k 0");
+    // Alone, it is listed with no command of this build at all.
+    const alone = as("d", runs(6, 12));
+    const only = markdown({ title: "T", notes: [], runs: alone }, [other], lostFacts(as("d", runs(3, 3)), alone), { baseline: as("d", runs(3, 3)), resultsFile: "live.json" });
+    const own = only.slice(only.indexOf("### To rerun before judging"), only.indexOf("\n## m"));
+    expect(own).toContain("- **m/d**: 6 of 12 runs passed, against 3 of 3 in the baseline. This build has its 12 runs: the baseline's build lacks 9.\n");
+    expect(own).not.toContain("```bash");
+    expect(own).toContain("The baseline's runs come from a checkout of its build");
   });
 });
 

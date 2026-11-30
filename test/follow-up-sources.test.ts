@@ -131,11 +131,21 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       expect(citations(first).map((event) => event.anchor.status)).toEqual(["resolved"]);
     });
 
-    it("the follow-up is told its chip, resolved, with the piece after the one that ends its line: its read begins there", async () => {
+    it("the follow-up is told its chip where a question that calls a tool is: the read of what its stored rounds read began before the model was asked", async () => {
       const { files, workbook } = await library();
       const { second } = await chat(files, workbook.id, ROWS, FIRST, SECOND, { streamText: true });
-      expect(told(second)).toEqual(["West sold 90", "0", ".\nThat", " is the othe", "<citation>", "r one.", "<request.end>"]);
+      expect(told(second)).toEqual(["West sold 90", "0", ".\nThat", "<citation>", " is the othe", "r one.", "<request.end>"]);
       expect(citations(second).map((event) => [event.anchor.status, event.sources.map((source) => source.reason)])).toEqual([["resolved", ["row_in_written_sheet"]]]);
+    });
+
+    it("a citation the follow-up needs in words is said by its place, as in the question that read the file", async () => {
+      const { files, workbook } = await library();
+      // A list of citations only: each is a place the answer needs, put in words where it stood.
+      const { first, second } = await chat(files, workbook.id, ROWS, "- (figures.xlsx, Sales, Row 2)\n- That is the first.", "- (figures.xlsx, Sales, Row 3)\n- That is the other one.", { streamText: true });
+      expect(first.result.text).toBe("- row 2 of sheet Sales\n- That is the first.");
+      expect(second.requests).toBe(1);
+      expect(second.result.text).toBe("- row 3 of sheet Sales\n- That is the other one.");
+      expect(second.result.anchors).toMatchObject([{ status: "resolved", kind: "converted" }]);
     });
   });
 
@@ -150,12 +160,10 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       },
     });
     const answer = "West sold 900 (figures.xlsx, Sales, Row 3), in Row 3 of the sheet.\nThat is the other one.";
-    /** The chip as the metadata alone gives it, at the end of the question: the sheet written, and no row. */
+    /** The chip as the metadata alone gives it: the sheet written, and no row. */
     const BY_METADATA = { key: "figures:3-3@Sales", documentId: "figures", basis: "outline", reason: "row_form_without_row_table", locators: [{ kind: "sheet", sheetIndex: 1, sheet: "Sales" }] };
-    /** The chip as it was told before a follow-up's text was read: the document, not in hand. */
-    const NOT_IN_HAND = { key: "figures:3-3@Sales", documentId: "figures", basis: "none", reason: "document_not_in_hand", locators: [{ kind: "document" }] };
 
-    it("a reader that gives nothing: the question does not wait, its chip is told at its end by the metadata, and no row is called wrong", async () => {
+    it("a reader that gives nothing: the question does not wait, its chip is told by the metadata before its request ends, and no row is called wrong", async () => {
       const { files, workbook } = await library();
       let reads = 0;
       const { second } = await chat(files, workbook.id, ROWS, "East sold 1200.\n", answer, { files: withReader(files, async () => void reads++) });
@@ -164,20 +172,29 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       // Asked for once, however many times the chip was looked at.
       expect(reads).toBe(1);
       expect(second.result.sources).toMatchObject([BY_METADATA]);
-      expect(told(second)).toEqual(["West sold 900, in Row 3 of the sheet.\nThat is the other one.", "<request.end>", "<citation>"]);
+      // The read had given nothing before the answer came: the chip is not held to the end of the question.
+      expect(told(second)).toEqual(["West sold 900, in Row 3 of the sheet.\nThat is the other one.", "<citation>", "<request.end>"]);
       expect(second.result.lineTalk).toMatchObject({ verdict: "harmless", left: { mentions: 1, harmless: { excelRow: 1 }, harmful: { wrongWorkbookRow: 0 } } });
     });
 
-    it("a reader that gives nothing, as the text streams: the chip is told as it was before, unresolved, once the read has given nothing", async () => {
+    it("a reader that gives nothing, as the text streams: the same chip, by the metadata, with the piece that ends its line", async () => {
       const { files, workbook } = await library();
       let reads = 0;
       const { second } = await chat(files, workbook.id, ROWS, "East sold 1200.\n", answer, { files: withReader(files, async () => void reads++), streamText: true });
       expect(reads).toBe(1);
-      expect(second.result.anchors).toMatchObject([{ status: "unresolved" }]);
-      expect(second.result.sources).toMatchObject([NOT_IN_HAND]);
-      // With the piece after the one that ends its line, and not held to the end of the question.
-      expect(told(second)).toEqual(["West sold 90", "0", ", in R", "ow 3 of the", " sheet.\nThat", " is the other", "<citation>", " one.", "<request.end>"]);
+      // What the question that does not stream is told (above), not "document_not_in_hand".
+      expect(second.result.sources).toMatchObject([BY_METADATA]);
+      expect(citations(second).map((event) => event.sources.map((source) => source.reason))).toEqual([["row_form_without_row_table"]]);
+      expect(told(second)).toEqual(["West sold 90", "0", ", in R", "ow 3 of the", " sheet.\nThat", "<citation>", " is the other", " one.", "<request.end>"]);
       expect(second.result.lineTalk).toMatchObject({ verdict: "harmless", left: { harmful: { wrongWorkbookRow: 0 } } });
+    });
+
+    it("a reader that gives nothing: the sources and anchors are the same whether the text streams or not", async () => {
+      const { files, workbook } = await library();
+      const asked = async (streamText: boolean) => (await chat(files, workbook.id, ROWS, "East sold 1200.\n", answer, { files: withReader(files, async () => undefined), ...(streamText ? { streamText } : {}) })).second.result;
+      const [whole, streamed] = [await asked(false), await asked(true)];
+      expect(streamed.sources).toEqual(whole.sources);
+      expect(streamed.anchors?.map(({ status, kind, sources }) => ({ status, kind, sources }))).toEqual(whole.anchors?.map(({ status, kind, sources }) => ({ status, kind, sources })));
     });
 
     it("a reader that fails: as one that gives nothing", async () => {
@@ -214,10 +231,16 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       const order = (asked: Asked) => told(asked).filter((one) => one.startsWith("<")).join("");
       const read = await ask(files);
       expect(read.result.sources).toMatchObject([{ key: "orders:3-3", basis: "text", reason: "csv_record", locators: [{ kind: "row", row: 3 }] }, { key: "figures:2-2@Sales", basis: "text", locators: [{ kind: "row", sheet: "Sales", row: 2 }] }]);
+      // A CSV with no text has no row to give: its chip is the document, as at the end of a question.
       const unread = await ask(withReader(files, async (id, real) => (id === table.id ? undefined : real(id))));
-      expect(unread.result.sources).toMatchObject([{ key: "orders:3-3", basis: "none", reason: "document_not_in_hand" }, { key: "figures:2-2@Sales", basis: "text", locators: [{ kind: "row", sheet: "Sales", row: 2 }] }]);
-      // Both chips before the answer's request ends, either way: neither is held to the end of the question.
-      for (const asked of [read, unread]) expect(order(asked)).toBe("<request.end><citation><citation><request.end>");
+      expect(unread.result.sources).toMatchObject([{ key: "orders:3-3", basis: "none", reason: "no_text" }, { key: "figures:2-2@Sales", basis: "text", locators: [{ kind: "row", sheet: "Sales", row: 2 }] }]);
+      // The read of the file the tool read gives nothing: its chip is told by the metadata, and holds no chip after it.
+      const failed = await ask(withReader(files, async (id, real) => (id === workbook.id ? undefined : real(id))));
+      expect(failed.result.sources).toMatchObject([{ key: "orders:3-3", basis: "text", reason: "csv_record" }, { key: "figures:2-2@Sales", basis: "outline", locators: [{ kind: "sheet", sheet: "Sales" }] }]);
+      const thrown = await ask(withReader(files, async (id, real) => (id === workbook.id ? Promise.reject(new Error("gone")) : real(id))));
+      expect(thrown.result.sources).toEqual(failed.result.sources);
+      // Both chips before the answer's request ends, each way: neither is held to the end of the question.
+      for (const asked of [read, unread, failed, thrown]) expect(order(asked)).toBe("<request.end><citation><citation><request.end>");
     });
   });
 });

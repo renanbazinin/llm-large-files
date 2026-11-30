@@ -2,7 +2,8 @@
 // and hashes only, never text of the answer or the files. Ported from the review's line-talk.mjs,
 // which is its specification. New in 0.99.14. Since 0.99.17 a row of a workbook is called wrong
 // only by the text of the file: not when that text is not in hand, and not when the sentence names
-// no cell of the row or of the text line of that number.
+// no cell of the row or of the text line of that number. A row of a CSV is called shifted by the
+// text of the file too, or by its wrapped lines, which the metadata tells.
 import { createHash } from "node:crypto";
 import type { DocumentFormat } from "./types.js";
 import type { LineTalk } from "./sources.js";
@@ -44,15 +45,15 @@ export function lineTalkOf(text: string, files: readonly LineTalkFile[], needs?:
   const plainText = normalized(text);
   const lineAt = (file: LineTalkFile, line: number) => file.lineAt?.(line) ?? "";
   // The first line of a CSV that starts inside a quoted field: rows and lines part from there.
+  // With no text to look at there is none, as with a reader that gives no line: a row is called
+  // shifted only by the text of the file, as a row of a workbook is called wrong (0.99.17).
   const breaks = new Map<string, number>();
   const firstBreak = (file: LineTalkFile) => {
     let at = breaks.get(file.id);
     if (at !== undefined) return at;
     at = Infinity;
-    if (!file.lineAt) {
-      at = 0;
-      needs?.(file);
-    } else {
+    if (!file.lineAt) needs?.(file);
+    else {
       let open = false;
       for (let line = 1; line <= file.lines; line++) {
         if (open) {
