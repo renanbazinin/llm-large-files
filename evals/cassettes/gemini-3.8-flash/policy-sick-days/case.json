@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 1.5",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 90",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -29,12 +31,53 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 1.5",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 90",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7531,
    "cachedInputTokens": 0,
-   "outputTokens": 308,
-   "thoughtTokens": 241,
-   "ms": 3789,
+   "outputTokens": 307,
+   "thoughtTokens": 239,
+   "ms": 3681,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -63,20 +106,81 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10019,
-     "ms": 3786,
+     "ms": 3670,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7531,
       "cachedInputTokens": 0,
-      "outputTokens": 308,
-      "thoughtTokens": 241
+      "outputTokens": 307,
+      "thoughtTokens": 239
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 4.1 במסמך, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים** (מדיניות משאבי אנוש 2026.docx L33)."
+   "answer": "לפי נוהל מדיניות משאבי אנוש, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים**.",
+   "modelText": "לפי נוהל מדיניות משאבי אנוש, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים** (מדיניות משאבי אנוש 2026.docx L33).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 99,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:33-33"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:33-33",
+     "documentId": "policy-1",
+     "from": 33,
+     "to": 33,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

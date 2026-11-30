@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 4790",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "answers in Hebrew",
@@ -25,27 +26,54 @@
     }
    ],
    "passed": true,
-   "requests": 13,
-   "inputTokens": 46823,
-   "cachedInputTokens": 7899,
-   "outputTokens": 32178,
-   "thoughtTokens": 16548,
-   "ms": 180544,
+   "modelFacts": [
+    {
+     "fact": "number 37 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "number 4790",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 38,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 38,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 6,
+     "withChip": 2
+    }
+   },
+   "requests": 16,
+   "inputTokens": 51725,
+   "cachedInputTokens": 6462,
+   "outputTokens": 47989,
+   "thoughtTokens": 22294,
+   "ms": 256406,
    "ceilingReached": false,
    "citations": {
-    "checked": 39,
-    "supported": 39,
+    "checked": 38,
+    "supported": 38,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
-     {
-      "document": "הסכם שירותי ניקיון.md",
-      "documentId": "cleaning-1",
-      "from": 5,
-      "to": 164,
-      "form": "line",
-      "status": "supported"
-     },
      {
       "document": "הסכם שירותי ניקיון.md",
       "documentId": "cleaning-1",
@@ -366,14 +394,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5851,
-     "ms": 2367,
+     "estimatedInputTokens": 4970,
+     "ms": 3484,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3940,
-      "cachedInputTokens": 0,
-      "outputTokens": 112,
-      "thoughtTokens": 78
+      "inputTokens": 2984,
+      "cachedInputTokens": 964,
+      "outputTokens": 173,
+      "thoughtTokens": 139
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -385,14 +413,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6668,
-     "ms": 8507,
+     "estimatedInputTokens": 5890,
+     "ms": 3764,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4849,
-      "cachedInputTokens": 2747,
-      "outputTokens": 702,
-      "thoughtTokens": 658
+      "inputTokens": 4060,
+      "cachedInputTokens": 1763,
+      "outputTokens": 234,
+      "thoughtTokens": 199
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -404,14 +432,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7608,
-     "ms": 20980,
+     "estimatedInputTokens": 6779,
+     "ms": 7087,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6531,
-      "cachedInputTokens": 4067,
-      "outputTokens": 2547,
-      "thoughtTokens": 2347
+      "inputTokens": 5226,
+      "cachedInputTokens": 3171,
+      "outputTokens": 649,
+      "thoughtTokens": 394
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -424,13 +452,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 1 of 4",
      "callId": "call_3",
-     "ms": 14832,
+     "ms": 19756,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2236,
+      "inputTokens": 2340,
       "cachedInputTokens": 0,
-      "outputTokens": 1993,
-      "thoughtTokens": 1114
+      "outputTokens": 2923,
+      "thoughtTokens": 1730
      }
     },
     {
@@ -440,13 +468,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 2 of 4",
      "callId": "call_3",
-     "ms": 30953,
+     "ms": 40795,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2238,
+      "inputTokens": 2342,
       "cachedInputTokens": 0,
-      "outputTokens": 2281,
-      "thoughtTokens": 1317
+      "outputTokens": 3198,
+      "thoughtTokens": 1960
      }
     },
     {
@@ -456,13 +484,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 3 of 4",
      "callId": "call_3",
-     "ms": 32107,
+     "ms": 39000,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2235,
+      "inputTokens": 2339,
       "cachedInputTokens": 0,
-      "outputTokens": 2403,
-      "thoughtTokens": 1356
+      "outputTokens": 2964,
+      "thoughtTokens": 1751
      }
     },
     {
@@ -472,13 +500,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 4 of 4",
      "callId": "call_3",
-     "ms": 26399,
+     "ms": 33435,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1636,
+      "inputTokens": 1740,
       "cachedInputTokens": 0,
-      "outputTokens": 1644,
-      "thoughtTokens": 1047
+      "outputTokens": 1807,
+      "thoughtTokens": 1165
      }
     },
     {
@@ -486,15 +514,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 1: 1 of 2",
+     "detail": "round 1: 1 of 3",
      "callId": "call_3",
-     "ms": 22130,
+     "ms": 15235,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2105,
+      "inputTokens": 1480,
       "cachedInputTokens": 0,
-      "outputTokens": 3475,
-      "thoughtTokens": 1923
+      "outputTokens": 2016,
+      "thoughtTokens": 1007
      }
     },
     {
@@ -502,15 +530,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 1: 2 of 2",
+     "detail": "round 1: 2 of 3",
      "callId": "call_3",
-     "ms": 18022,
+     "ms": 11572,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1910,
+      "inputTokens": 1546,
       "cachedInputTokens": 0,
-      "outputTokens": 2651,
-      "thoughtTokens": 1331
+      "outputTokens": 1468,
+      "thoughtTokens": 190
      }
     },
     {
@@ -518,46 +546,94 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 2: 1 of 1",
+     "detail": "round 1: 3 of 3",
      "callId": "call_3",
-     "ms": 56252,
+     "ms": 23937,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6234,
-      "cachedInputTokens": 1085,
-      "outputTokens": 8957,
-      "thoughtTokens": 4971
+      "inputTokens": 2171,
+      "cachedInputTokens": 0,
+      "outputTokens": 3642,
+      "thoughtTokens": 1722
      }
     },
     {
      "requestId": "req_11",
      "role": "reader",
-     "purpose": "final",
+     "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "the answer",
+     "detail": "round 2: 1 of 2",
      "callId": "call_3",
-     "ms": 23271,
+     "ms": 52664,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3056,
-      "cachedInputTokens": 0,
-      "outputTokens": 3332,
-      "thoughtTokens": 406
+      "inputTokens": 5182,
+      "cachedInputTokens": 564,
+      "outputTokens": 8167,
+      "thoughtTokens": 4052
      }
     },
     {
      "requestId": "req_12",
+     "role": "reader",
+     "purpose": "merge",
+     "model": "gemini-3.8-flash",
+     "detail": "round 2: 2 of 2",
+     "callId": "call_3",
+     "ms": 13760,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2219,
+      "cachedInputTokens": 0,
+      "outputTokens": 1995,
+      "thoughtTokens": 0
+     }
+    },
+    {
+     "requestId": "req_13",
+     "role": "reader",
+     "purpose": "merge",
+     "model": "gemini-3.8-flash",
+     "detail": "round 3: 1 of 1",
+     "callId": "call_3",
+     "ms": 48806,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4477,
+      "cachedInputTokens": 0,
+      "outputTokens": 7420,
+      "thoughtTokens": 3592
+     }
+    },
+    {
+     "requestId": "req_14",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_3",
+     "ms": 59489,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4138,
+      "cachedInputTokens": 0,
+      "outputTokens": 9219,
+      "thoughtTokens": 4393
+     }
+    },
+    {
+     "requestId": "req_15",
      "role": "answer",
      "purpose": "closing",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 10693,
-     "ms": 14907,
+     "estimatedInputTokens": 11648,
+     "ms": 16186,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9853,
+      "inputTokens": 9481,
       "cachedInputTokens": 0,
-      "outputTokens": 2081,
+      "outputTokens": 2114,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -565,7 +641,1043 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי קריאה וניתוח מלא של כל סעיפי הסכם הניקיון (סעיפים 1 עד 160, שורות L5–L164), להלן הפירוט המדויק:\n\n### רשימת הסעיפים שבהם הספק משלם כסף או שמקוזז/מופחת ממנו כסף בגין הפרה או איחור:\n\n1. **סעיף 3** (L7): קיזוז של **810 ש\"ח** מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\n2. **סעיף 7** (L11): קיזוז של **1,490 ש\"ח** מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\n3. **סעיף 11** (L15): קיזוז של **2,170 ש\"ח** מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **סעיף 16** (L20): קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n5. **סעיף 20** (L24): קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **סעיף 24** (L28): קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **סעיף 28** (L32): קנס בסך **360 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n8. **סעיף 32** (L36): קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **סעיף 37** (L41): פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **סעיף 41** (L45): פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **סעיף 45** (L49): פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **סעיף 49** (L53): פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **סעיף 53** (L57): פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **סעיף 58** (L62): הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לרהוט במהלך הניקיון.\n15. **סעיף 62** (L66): הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **סעיף 66** (L70): הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **סעיף 70** (L74): הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת המשמרת.\n18. **סעיף 74** (L78): הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **סעיף 79** (L83): קיזוז של **4,330 ש\"ח** מכל תשלום לספק בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **סעיף 83** (L87): קיזוז של **310 ש\"ח** מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\n21. **סעיף 87** (L91): קיזוז של **990 ש\"ח** מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\n22. **סעיף 91** (L95): קיזוז של **1,670 ש\"ח** מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **סעיף 95** (L99): קיזוז של **2,350 ש\"ח** מכל תשלום לספק בגין אי מילוי סבונים ומגבות נייר.\n24. **סעיף 100** (L104): קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **סעיף 104** (L108): קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **סעיף 108** (L112): קנס בסך **4,560 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n27. **סעיף 112** (L116): קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **סעיף 116** (L120): קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **סעיף 121** (L125): פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **סעיף 125** (L129): פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **סעיף 129** (L133): פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **סעיף 133** (L137): פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **סעיף 137** (L141): פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **סעיף 142** (L146): הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **סעיף 146** (L150): הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **סעיף 150** (L154): הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת המשמרת.\n37. **סעיף 154** (L158): הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### סיכום:\n* **כמות הסעיפים:** ישנם בדיוק **37 סעיפים** כאלה.\n* **הסכום הגבוה ביותר מביניהם:** **4,790 ש\"ח** (מופיע בסעיף **137**, שורה L141)."
+   "answer": "על פי קריאת כל 160 הסעיפים בהסכם שירותי הניקיון:\n\n### 1. כמות הסעיפים\nבהסכם ישנם בדיוק **37 סעיפים** שבהם הספק משלם כסף, או שמנכים/מקזזים ממנו כסף עקב הפרה, מחדל או איחור (בניסוחים של קנס, פיצוי מוסכם, קיזוז או הפחתה מהתמורה החודשית).\n\nלהלן פירוט כל 37 הסעיפים:\n1. **סעיף 3:** קיזוז בסך **810 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n2. **סעיף 7:** קיזוז בסך **1,490 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n3. **סעיף 11:** קיזוז בסך **2,170 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **סעיף 16:** קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n5. **סעיף 20:** קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **סעיף 24:** קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **סעיף 28:** קנס בסך **360 ש\"ח** בגין נזק לריהוט במהלך הניקיון.\n8. **סעיף 32:** קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **סעיף 37:** פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **סעיף 41:** פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **סעיף 45:** פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **סעיף 49:** פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **סעיף 53:** פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **סעיף 58:** הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לריהוט במהלך הניקיון.\n15. **סעיף 62:** הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **סעיף 66:** הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **סעיף 70:** הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n18. **סעיף 74:** הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **סעיף 79:** קיזוז בסך **4,330 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **סעיף 83:** קיזוז בסך **310 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n21. **סעיף 87:** קיזוז בסך **990 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n22. **סעיף 91:** קיזוז בסך **1,670 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **סעיף 95:** קיזוז בסך **2,350 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n24. **סעיף 100:** קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **סעיף 104:** קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **סעיף 108:** קנס בסך **4,560 ש\"ח** בגין נזק לריהוט במהלך הניקיון.\n27. **סעיף 112:** קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **סעיף 116:** קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **סעיף 121:** פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **סעיף 125:** פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **סעיף 129:** פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **סעיף 133:** פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **סעיף 137:** פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **סעיף 142:** הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **סעיף 146:** הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **סעיף 150:** הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n37. **סעיף 154:** הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### 2. הסכום הגבוה ביותר\nהסכום הגבוה ביותר מביניהם הוא **4,790 ש\"ח**, והוא מופיע ב**סעיף 137**:\n> \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\"ח, ללא צורך בהוכחת נזק.\"",
+   "modelText": "על פי קריאת כל 160 הסעיפים בהסכם שירותי הניקיון:\n\n### 1. כמות הסעיפים\nבהסכם ישנם בדיוק **37 סעיפים** שבהם הספק משלם כסף, או שמנכים/מקזזים ממנו כסף עקב הפרה, מחדל או איחור (בניסוחים של קנס, פיצוי מוסכם, קיזוז או הפחתה מהתמורה החודשית).\n\nלהלן פירוט כל 37 הסעיפים:\n1. **סעיף 3 (L7):** קיזוז בסך **810 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n2. **סעיף 7 (L11):** קיזוז בסך **1,490 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n3. **סעיף 11 (L15):** קיזוז בסך **2,170 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **סעיף 16 (L20):** קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n5. **סעיף 20 (L24):** קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **סעיף 24 (L28):** קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **סעיף 28 (L32):** קנס בסך **360 ש\"ח** בגין נזק לריהוט במהלך הניקיון.\n8. **סעיף 32 (L36):** קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **סעיף 37 (L41):** פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **סעיף 41 (L45):** פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **סעיף 45 (L49):** פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **סעיף 49 (L53):** פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **סעיף 53 (L57):** פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **סעיף 58 (L62):** הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לריהוט במהלך הניקיון.\n15. **סעיף 62 (L66):** הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **סעיף 66 (L70):** הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **סעיף 70 (L74):** הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n18. **סעיף 74 (L78):** הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **סעיף 79 (L83):** קיזוז בסך **4,330 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **סעיף 83 (L87):** קיזוז בסך **310 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n21. **סעיף 87 (L91):** קיזוז בסך **990 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n22. **סעיף 91 (L95):** קיזוז בסך **1,670 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **סעיף 95 (L99):** קיזוז בסך **2,350 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n24. **סעיף 100 (L104):** קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **סעיף 104 (L108):** קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **סעיף 108 (L112):** קנס בסך **4,560 ש\"ח** בגין נזק לריהוט במהלך הניקיון.\n27. **סעיף 112 (L116):** קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **סעיף 116 (L120):** קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **סעיף 121 (L125):** פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **סעיף 125 (L129):** פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **סעיף 129 (L133):** פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **סעיף 133 (L137):** פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **סעיף 137 (L141):** פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **סעיף 142 (L146):** הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **סעיף 146 (L150):** הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **סעיף 150 (L154):** הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n37. **סעיף 154 (L158):** הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### 2. הסכום הגבוה ביותר\nהסכום הגבוה ביותר מביניהם הוא **4,790 ש\"ח**, והוא מופיע ב**סעיף 137** (L141):\n> \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\"ח, ללא צורך בהוכחת נזק.\"",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 164,
+      "document_id": "cleaning-1",
+      "start_line": 1
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "^\\d+\\.",
+      "mode": "regex",
+      "document_id": "cleaning-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "output": "answer",
+      "document_id": "cleaning-1",
+      "task": "עבור על כל 160 הסעיפים בהסכם (סעיפים 1 עד 160).\nמצא, רשום ומנה את כל הסעיפים שבהם הספק משלם כסף (קנס, פיצוי, שיפוי וכו'), או שמנכים/מנוכים/מקזזים ממנו כסף, בגלל הפרה, איחור, אי ביצוע, ליקוי, נזק, אי התייצבות, השארת דלת פתוחה וכד' - בכל ניסוח שהוא.\nפרט עבור כל סעיף כזה: מספר הסעיף (והשורה), נוסח הסעיף, הסיבה, והסכום בש\"ח.\nבסיום, ציין במפורש:\n1. כמה סעיפים כאלה יש בדיוק בכל ההסכם.\n2. מהו הסכום הגבוה ביותר מביניהם ובאיזה סעיף/סעיפים הוא מופיע."
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 273,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:7-7"
+     ]
+    },
+    {
+     "at": 343,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:11-11"
+     ]
+    },
+    {
+     "at": 417,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:15-15"
+     ]
+    },
+    {
+     "at": 496,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:20-20"
+     ]
+    },
+    {
+     "at": 565,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:24-24"
+     ]
+    },
+    {
+     "at": 649,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:28-28"
+     ]
+    },
+    {
+     "at": 711,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:32-32"
+     ]
+    },
+    {
+     "at": 778,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:36-36"
+     ]
+    },
+    {
+     "at": 851,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:41-41"
+     ]
+    },
+    {
+     "at": 932,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:45-45"
+     ]
+    },
+    {
+     "at": 1018,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:49-49"
+     ]
+    },
+    {
+     "at": 1099,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:53-53"
+     ]
+    },
+    {
+     "at": 1181,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:57-57"
+     ]
+    },
+    {
+     "at": 1261,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:62-62"
+     ]
+    },
+    {
+     "at": 1346,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:66-66"
+     ]
+    },
+    {
+     "at": 1437,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:70-70"
+     ]
+    },
+    {
+     "at": 1524,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:74-74"
+     ]
+    },
+    {
+     "at": 1626,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:78-78"
+     ]
+    },
+    {
+     "at": 1706,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:83-83"
+     ]
+    },
+    {
+     "at": 1782,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:87-87"
+     ]
+    },
+    {
+     "at": 1854,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:91-91"
+     ]
+    },
+    {
+     "at": 1927,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:95-95"
+     ]
+    },
+    {
+     "at": 2007,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:99-99"
+     ]
+    },
+    {
+     "at": 2083,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:104-104"
+     ]
+    },
+    {
+     "at": 2169,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:108-108"
+     ]
+    },
+    {
+     "at": 2233,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:112-112"
+     ]
+    },
+    {
+     "at": 2304,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:116-116"
+     ]
+    },
+    {
+     "at": 2377,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:120-120"
+     ]
+    },
+    {
+     "at": 2448,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:125-125"
+     ]
+    },
+    {
+     "at": 2535,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:129-129"
+     ]
+    },
+    {
+     "at": 2617,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:133-133"
+     ]
+    },
+    {
+     "at": 2700,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:137-137"
+     ]
+    },
+    {
+     "at": 2781,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:141-141"
+     ]
+    },
+    {
+     "at": 2863,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:146-146"
+     ]
+    },
+    {
+     "at": 2953,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:150-150"
+     ]
+    },
+    {
+     "at": 3041,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:154-154"
+     ]
+    },
+    {
+     "at": 3144,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:158-158"
+     ]
+    },
+    {
+     "at": 3311,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:141-141"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "cleaning-1:7-7",
+     "documentId": "cleaning-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "3"
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:11-11",
+     "documentId": "cleaning-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "7"
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:15-15",
+     "documentId": "cleaning-1",
+     "from": 15,
+     "to": 15,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "11"
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:20-20",
+     "documentId": "cleaning-1",
+     "from": 20,
+     "to": 20,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "16"
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:24-24",
+     "documentId": "cleaning-1",
+     "from": 24,
+     "to": 24,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "20"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:28-28",
+     "documentId": "cleaning-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "24"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:32-32",
+     "documentId": "cleaning-1",
+     "from": 32,
+     "to": 32,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "28"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:36-36",
+     "documentId": "cleaning-1",
+     "from": 36,
+     "to": 36,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "32"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:41-41",
+     "documentId": "cleaning-1",
+     "from": 41,
+     "to": 41,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "37"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:45-45",
+     "documentId": "cleaning-1",
+     "from": 45,
+     "to": 45,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "41"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:49-49",
+     "documentId": "cleaning-1",
+     "from": 49,
+     "to": 49,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "45"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:53-53",
+     "documentId": "cleaning-1",
+     "from": 53,
+     "to": 53,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "49"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:57-57",
+     "documentId": "cleaning-1",
+     "from": 57,
+     "to": 57,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "53"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:62-62",
+     "documentId": "cleaning-1",
+     "from": 62,
+     "to": 62,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "58"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:66-66",
+     "documentId": "cleaning-1",
+     "from": 66,
+     "to": 66,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "62"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:70-70",
+     "documentId": "cleaning-1",
+     "from": 70,
+     "to": 70,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "66"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:74-74",
+     "documentId": "cleaning-1",
+     "from": 74,
+     "to": 74,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "70"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:78-78",
+     "documentId": "cleaning-1",
+     "from": 78,
+     "to": 78,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "74"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:83-83",
+     "documentId": "cleaning-1",
+     "from": 83,
+     "to": 83,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "79"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:87-87",
+     "documentId": "cleaning-1",
+     "from": 87,
+     "to": 87,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "83"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:91-91",
+     "documentId": "cleaning-1",
+     "from": 91,
+     "to": 91,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "87"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:95-95",
+     "documentId": "cleaning-1",
+     "from": 95,
+     "to": 95,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "91"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:99-99",
+     "documentId": "cleaning-1",
+     "from": 99,
+     "to": 99,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "95"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:104-104",
+     "documentId": "cleaning-1",
+     "from": 104,
+     "to": 104,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "100"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:108-108",
+     "documentId": "cleaning-1",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "104"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:112-112",
+     "documentId": "cleaning-1",
+     "from": 112,
+     "to": 112,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "108"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:116-116",
+     "documentId": "cleaning-1",
+     "from": 116,
+     "to": 116,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "112"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:120-120",
+     "documentId": "cleaning-1",
+     "from": 120,
+     "to": 120,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "116"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:125-125",
+     "documentId": "cleaning-1",
+     "from": 125,
+     "to": 125,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "121"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:129-129",
+     "documentId": "cleaning-1",
+     "from": 129,
+     "to": 129,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "125"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:133-133",
+     "documentId": "cleaning-1",
+     "from": 133,
+     "to": 133,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "129"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:137-137",
+     "documentId": "cleaning-1",
+     "from": 137,
+     "to": 137,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "133"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:141-141",
+     "documentId": "cleaning-1",
+     "from": 141,
+     "to": 141,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "137"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:146-146",
+     "documentId": "cleaning-1",
+     "from": 146,
+     "to": 146,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "142"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:150-150",
+     "documentId": "cleaning-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "146"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:154-154",
+     "documentId": "cleaning-1",
+     "from": 154,
+     "to": 154,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "150"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:158-158",
+     "documentId": "cleaning-1",
+     "from": 158,
+     "to": 158,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "154"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 5,
+     "times": 48
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

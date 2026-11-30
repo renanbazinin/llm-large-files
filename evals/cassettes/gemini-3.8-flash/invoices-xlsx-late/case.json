@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 750",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -21,50 +22,81 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 750",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 308447,
-   "cachedInputTokens": 154234,
-   "outputTokens": 386,
-   "thoughtTokens": 279,
-   "ms": 8979,
+   "inputTokens": 280911,
+   "cachedInputTokens": 138244,
+   "outputTokens": 235,
+   "thoughtTokens": 102,
+   "ms": 8009,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
-    "unchecked": 0,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 4,
     "unsupported": [],
     "cited": [
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 10,
-      "to": 10,
-      "form": "line",
-      "status": "supported"
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 14,
-      "to": 14,
-      "form": "line",
-      "status": "supported"
+      "from": 12,
+      "to": 12,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "חשבוניות 2026.xlsx",
       "documentId": "invoices-xlsx-1",
-      "from": 3002,
-      "to": 3002,
-      "form": "line",
-      "status": "supported"
+      "from": 3000,
+      "to": 3000,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -80,14 +112,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 165364,
-     "ms": 4710,
+     "estimatedInputTokens": 165489,
+     "ms": 4057,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154089,
-      "cachedInputTokens": 1927,
-      "outputTokens": 116,
-      "thoughtTokens": 61
+      "inputTokens": 140309,
+      "cachedInputTokens": 0,
+      "outputTokens": 104,
+      "thoughtTokens": 41
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -99,21 +131,157 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 165547,
-     "ms": 4156,
+     "estimatedInputTokens": 165713,
+     "ms": 3754,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154358,
-      "cachedInputTokens": 152307,
-      "outputTokens": 270,
-      "thoughtTokens": 218
+      "inputTokens": 140602,
+      "cachedInputTokens": 138244,
+      "outputTokens": 131,
+      "thoughtTokens": 61
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס \"באיחור\" (חשבוניות 2026.xlsx L6, L10, L14, L3002)."
+   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"**.",
+   "modelText": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"** (לדוגמה: \"חשבוניות 2026.xlsx\", חשבוניות, Row 4, Row 8, Row 12, ועד Row 3000).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "table": "חשבוניות",
+      "document_id": "invoices-xlsx-1",
+      "filters": [
+       {
+        "column": "סטטוס",
+        "value": "באיחור",
+        "op": "="
+       }
+      ],
+      "metrics": [
+       "count"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 49,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-xlsx-1:4-4@חשבוניות",
+      "invoices-xlsx-1:8-8@חשבוניות",
+      "invoices-xlsx-1:12-12@חשבוניות",
+      "invoices-xlsx-1:3000-3000@חשבוניות"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-xlsx-1:4-4@חשבוניות",
+     "documentId": "invoices-xlsx-1",
+     "from": 4,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "חשבוניות",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "invoices-xlsx-1:8-8@חשבוניות",
+     "documentId": "invoices-xlsx-1",
+     "from": 8,
+     "to": 8,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "חשבוניות",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "invoices-xlsx-1:12-12@חשבוניות",
+     "documentId": "invoices-xlsx-1",
+     "from": 12,
+     "to": 12,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "חשבוניות",
+       "row": 12
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "invoices-xlsx-1:3000-3000@חשבוניות",
+     "documentId": "invoices-xlsx-1",
+     "from": 3000,
+     "to": 3000,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "חשבוניות",
+       "row": 3000
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 75,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

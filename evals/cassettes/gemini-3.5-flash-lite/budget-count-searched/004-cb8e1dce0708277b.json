@@ -1,0 +1,245 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "cb8e1dce0708277b",
+  "bytes": 22123,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2244 chars #8e26913d"
+      },
+      {
+       "text": "45 chars #6f91a3f8"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{4 keys} #1342dcc8",
+        "id": "call_1715080870573870336"
+       },
+       "thoughtSignature": "204 chars #235da4bf"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "call_1715080870573870336",
+        "response": "{14 keys} #8105e5da"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{4 keys} #bd05ab60",
+        "id": "25 chars #f7cdf430"
+       },
+       "thoughtSignature": "204 chars #118d3ce1"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #f7cdf430",
+        "response": "{7 keys} #f594ccfa"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #f6c4b367",
+        "id": "25 chars #c0b8e5ce"
+       },
+       "thoughtSignature": "204 chars #a6dfcc6b"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #c0b8e5ce",
+        "response": "{5 keys} #3052bdcc"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2062 chars #ceca6b4b"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7839,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"דיקת הנתונים מתוך הקובץ (תקציב מחלקות 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 23,\"totalTokenCount\": 7860,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.xlsx, גיליון תקציב), נמצא כי ב-**23** מחלקות הבי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 47,\"totalTokenCount\": 7884,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"צוע ברבעון 1 היה גבוה מהתקציב.\\n\\nלהלן פירוט המחלקות ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 72,\"totalTokenCount\": 7909,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בהן הביצוע ברבעון 1 עלה על התקציב (עמודה B לעומת עמודה C):\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 101,\"totalTokenCount\": 7938,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\n1. **רכש - מרכז** (תקציב: 187, ביצוע: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 126,\"totalTokenCount\": 7963,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"195) - (תקציב מחלקות 2026.xlsx, תקציב, Row 5)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 155,\"totalTokenCount\": 7992,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n2. **כספים - צפון** (תקציב: 261, ביצוע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 179,\"totalTokenCount\": 8016,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \": 284) - (תקציב מחלקות 2026.xlsx, תק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 203,\"totalTokenCount\": 8040,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ציב, Row 7)\\n3. **כספים - דרום** (תקציב:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 227,\"totalTokenCount\": 8064,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 335, ביצוע: 373) - (תקציב מחלקות 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 251,\"totalTokenCount\": 8088,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.xlsx, תקציב, Row 9)\\n4. **שיווק - דרום\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 275,\"totalTokenCount\": 8112,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** (תקציב: 446, ביצוע: 461) - (תק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 299,\"totalTokenCount\": 8136,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ציב מחלקות 2026.xlsx, תקציב, Row 12)\\n5\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 323,\"totalTokenCount\": 8160,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". **מכירות - מרכז** (תקציב: 170, ביצוע: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 347,\"totalTokenCount\": 8184,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"200) - (תקציב מחלקות 2026.xlsx, תקציב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 371,\"totalTokenCount\": 8208,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", Row 14)\\n6. **משאבי אנוש - צפון** (תקצי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 395,\"totalTokenCount\": 8232,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ב: 244, ביצוע: 289) - (תקציב מחלקות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 419,\"totalTokenCount\": 8256,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 2026.xlsx, תקציב, Row 16)\\n7. **משאבי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 443,\"totalTokenCount\": 8280,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" אנוש - מרכז** (תקציב: 281, ביצוע: 28\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 467,\"totalTokenCount\": 8304,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"8) - (תקציב מחלקות 2026.xlsx, תקציב, Row\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 491,\"totalTokenCount\": 8328,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 17)\\n8. **מערכות מידע - צפון** (תקציב: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 515,\"totalTokenCount\": 8352,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"355, ביצוע: 377) - (תקציב מחלקות 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 539,\"totalTokenCount\": 8376,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.xlsx, תקציב, Row 19)\\n9. **מערכות מידע -\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 563,\"totalTokenCount\": 8400,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" דרום** (תקציב: 429, ביצוע: 466) - (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 587,\"totalTokenCount\": 8424,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"תקציב מחלקות 2026.xlsx, תקציב, Row 21)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 611,\"totalTokenCount\": 8448,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n10. **לוגיסטיקה - דרום** (תקציב: 190\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 635,\"totalTokenCount\": 8472,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", ביצוע: 204) - (תקציב מחלקות 2026.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 659,\"totalTokenCount\": 8496,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"xlsx, תקציב, Row 24)\\n11. **שירות לקוחות - מרכז**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 683,\"totalTokenCount\": 8520,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (תקציב: 264, ביצוע: 293) - (תקצי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 707,\"totalTokenCount\": 8544,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ב מחלקות 2026.xlsx, תקציב, Row 26)\\n12\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 731,\"totalTokenCount\": 8568,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". **הנדסה - צפון** (תקציב: 338, ביצוע: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 755,\"totalTokenCount\": 8592,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"382) - (תקציב מחלקות 2026.xlsx, תקציב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 779,\"totalTokenCount\": 8616,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", Row 28)\\n13. **הנדסה - מרכז** (תקציב:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 803,\"totalTokenCount\": 8640,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 375, ביצוע: 381) - (תקציב מחלקות 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 827,\"totalTokenCount\": 8664,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.xlsx, תקציב, Row 29)\\n14. **בקרת אי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 851,\"totalTokenCount\": 8688,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"כות - צפון** (תקציב: 449, ביצוע: 470)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 875,\"totalTokenCount\": 8712,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" - (תקציב מחלקות 2026.xlsx, תקציב, Row 3\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 899,\"totalTokenCount\": 8736,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1)\\n15. **בקרת איכות - דרום** (תקציב: 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 923,\"totalTokenCount\": 8760,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"73, ביצוע: 209) - (תקציב מחלקות 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 947,\"totalTokenCount\": 8784,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6.xlsx, תקציב, Row 33)\\n16. **משפטית - דרום\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 971,\"totalTokenCount\": 8808,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** (תקציב: 284, ביצוע: 297) - (תק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 995,\"totalTokenCount\": 8832,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ציב מחלקות 2026.xlsx, תקציב, Row 36)\\n1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1019,\"totalTokenCount\": 8856,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"7. **ביטחון - מרכז** (תקציב: 358, ביצוע:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1043,\"totalTokenCount\": 8880,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 386) - (תקציב מחלקות 2026.xlsx, תקצי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1067,\"totalTokenCount\": 8904,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ב, Row 38)\\n18. **תפעול - צפון** (תקציב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1091,\"totalTokenCount\": 8928,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \": 432, ביצוע: 475) - (תקציב מחלקות \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1115,\"totalTokenCount\": 8952,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2026.xlsx, תקציב, Row 40)\\n19. **תפעול\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1139,\"totalTokenCount\": 8976,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" - מרכז** (תקציב: 469, ביצוע: 474) -\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1163,\"totalTokenCount\": 9000,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (תקציב מחלקות 2026.xlsx, תקציב, Row 41\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1187,\"totalTokenCount\": 9024,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \")\\n20. **פיתוח עסקי - צפון** (תקציב: 193, ביצוע:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1216,\"totalTokenCount\": 9053,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 213) - (תקציב מחלקות 2026.xlsx, תקצי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1240,\"totalTokenCount\": 9077,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ב, Row 43)\\n21. **פיתוח עסקי - דרום** (תק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1264,\"totalTokenCount\": 9101,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ציב: 267, ביצוע: 302) - (תקציב מחלק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1288,\"totalTokenCount\": 9125,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות 2026.xlsx, תקציב, Row 45)\\n22. **ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1312,\"totalTokenCount\": 9149,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"דרכה - דרום** (תקציב: 378, ביצוע: 390\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1336,\"totalTokenCount\": 9173,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \") - (תקציב מחלקות 2026.xlsx, תקציב, Row \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1360,\"totalTokenCount\": 9197,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"48)\\n23. **אחזקה - מרכז** (תקציב: 4\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1384,\"totalTokenCount\": 9221,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"52, ביצוע: 479) - (תקציב מחלקות 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1408,\"totalTokenCount\": 9245,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6.xlsx, תקציב, Row 50)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1421,\"totalTokenCount\": 9258,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3tF+r8IYKh1Ijq5kOT/nOg1XtHeBbD4X5IUCrO8qd/4QaBeP3gdctlBaCJWLHqOlrcG59m3CVwzVnMIBg70ofZH5hrEmXQubFIqkNgogDCrHE7q0G8ITPVelzq+lg0Axt5rlYm8+4t+j+j4dX/LHfRQ7sLwkwLal2Y3fvHj86jQxY9pRKRwfrbUNABsgGEr\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7837,\"candidatesTokenCount\": 1421,\"totalTokenCount\": 9258,\"cachedContentTokenCount\": 4051,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7837}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4051}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa9zJJcaH28oPh47i-Qk\"}\r\n\r\n"
+  ]
+ }
+}

@@ -145,9 +145,16 @@ describe("a model request that fails", () => {
       return httpError(0, "The model could not be reached (terminated).");
     }]);
     const shown: string[] = [];
-    await expect(askWithFiles({ files, model: broken, documentIds: [meta.id], messages: question("?"), retry: quickRetry().retry, onText: (delta) => shown.push(delta) })).rejects.toMatchObject({ status: 0 });
+    await expect(askWithFiles({ files, model: broken, documentIds: [meta.id], messages: question("?"), retry: quickRetry().retry, onText: (delta) => shown.push(delta), onEvent: () => undefined })).rejects.toMatchObject({ status: 0 });
+    // Cut after its text began: not sent again, with the events listened to or not.
     expect(broken.requests).toHaveLength(1);
     expect(shown).toEqual(["The answer is "]);
+    const alone = fakeModel([(_request, _call, hooks) => {
+      hooks.onText?.("The answer is ");
+      return httpError(0, "The model could not be reached (terminated).");
+    }]);
+    await expect(askWithFiles({ files, model: alone, documentIds: [meta.id], messages: question("?"), retry: quickRetry().retry, onText: () => undefined })).rejects.toMatchObject({ status: 0 });
+    expect(alone.requests).toHaveLength(1);
 
     // The same failure before any text was shown: a connection that failed is worth another try.
     const unreachable = fakeModel([httpError(0, "The model could not be reached."), says("alpha")]);
@@ -611,7 +618,7 @@ describe("what a question read", () => {
     const { tool_turns_left: _left, ...stored } = first.toolTurns[1]!.calls[0]!.result;
     expect(earlier!.answers[0]!.result).toEqual(stored);
     // The card of the file is still at the start of the first user turn.
-    expect(textOf(sent[0])).toMatch(/^--- Large attached file: app\.log ---/);
+    expect(textOf(sent[0])).toMatch(/^--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
   });
 
   it("goes to an answering model of another kind without the explorer's own turns", async () => {
@@ -748,7 +755,9 @@ describe("the answer of a whole-file read in a turn with other calls", () => {
       if (turn === 5) return calls([{ name: "analyze_whole_document", args: { document_id: small.id, task: "Why did the jobs fail?" } }, search("worker-1"), search("worker-2"), search("worker-3")]);
       return says("Answered.");
     }], { contextTokens: 64_000, appendOnly: true, generateText });
-    const result = await askWithFiles({ files, model, documentIds: [big.id, small.id], messages: question("Why?") });
+    // With reads of a cap that is given (7,000 characters, a little under this window's default):
+    // reads sized to the room, and fitted to the last line (0.99.17), leave less of it by turn 5.
+    const result = await askWithFiles({ files, model, documentIds: [big.id, small.id], messages: question("Why?"), budget: { toolResultCharacters: 7_000 } });
     const [whole, ...searches] = roundsOf(model.requests.at(-1)!.messages).at(-1)!.answers.map((each) => each.result);
     expect(searches.map((each) => each.error)).toEqual([undefined, undefined, undefined]);
     // Four calls in about 12,000 characters of room: an even share would have cut the answer to a quarter of it.

@@ -1,0 +1,116 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "85544fa90643a4e7",
+  "bytes": 12505,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3117 chars #13d567b9"
+      },
+      {
+       "text": "37 chars #1cf8cc12"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #67f9f325",
+        "id": "call_9679025651062467717"
+       },
+       "thoughtSignature": "204 chars #8084fbd5"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_9679025651062467717",
+        "response": "{7 keys} #4770f093"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "327 chars #57158525"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 2,\"totalTokenCount\": 4447,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קציב של מחלקת **\\\"כספים - צפון\\\"** ברבעון \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 23,\"totalTokenCount\": 4468,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1 הוא **261** אלפי ש\\\"ח (תקציב מחלקות 2026.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 49,\"totalTokenCount\": 4494,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"xlsx, Row 7). \\n\\n(הערה: נתוני הביצוע לאותו רבעון ע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 73,\"totalTokenCount\": 4518,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ומדים על 284 אלפי ש\\\"ח).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 86,\"totalTokenCount\": 4531,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3s03A/KRcuUoR+fsQ/D6RjxJI2kxAf+LBZZkrzZGm4XH4X4zQCYtIpd1Dqv0tDashAr6Diu+aeXLO2j3cXLvf9LUCYeC6/X+BIx9f6icFWjYMwEqSk5STyhdM28sGTr5KCWHaVgqm9i/mRh8KcRbnDoaOdhgOq5u1gI/kMgdvoDV1B2gOQp86zz2xE5YnTh\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4445,\"candidatesTokenCount\": 86,\"totalTokenCount\": 4531,\"cachedContentTokenCount\": 2021,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4445}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2021}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"1VwMa9ScJ52LkdUP55ePqQI\"}\r\n\r\n"
+  ]
+ }
+}

@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 750",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -21,19 +22,59 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 750",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 308386,
-   "cachedInputTokens": 147399,
-   "outputTokens": 79,
+   "inputTokens": 280862,
+   "cachedInputTokens": 131017,
+   "outputTokens": 99,
    "thoughtTokens": 0,
-   "ms": 3160,
+   "ms": 2879,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 1,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "חשבוניות 2026.xlsx",
+      "documentId": "invoices-xlsx-1",
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -47,11 +88,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 165364,
-     "ms": 1807,
+     "estimatedInputTokens": 165489,
+     "ms": 1303,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154089,
+      "inputTokens": 140309,
       "cachedInputTokens": 0,
       "outputTokens": 55,
       "thoughtTokens": 0
@@ -66,13 +107,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 165547,
-     "ms": 1234,
+     "estimatedInputTokens": 165706,
+     "ms": 1408,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 154297,
-      "cachedInputTokens": 147399,
-      "outputTokens": 24,
+      "inputTokens": 140553,
+      "cachedInputTokens": 131017,
+      "outputTokens": 44,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -80,7 +121,88 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ישנן 750 חשבוניות בסטטוס 'באיחור' בגיליון."
+   "answer": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור'.",
+   "modelText": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור' (חשבוניות 2026.xlsx, חשבוניות, Row 4).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "invoices-xlsx-1",
+      "metrics": [
+       "count"
+      ],
+      "filters": [
+       {
+        "op": "=",
+        "column": "סטטוס",
+        "value": "באיחור"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 45,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-xlsx-1:4-4@חשבוניות"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-xlsx-1:4-4@חשבוניות",
+     "documentId": "invoices-xlsx-1",
+     "from": 4,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "חשבוניות",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 36,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

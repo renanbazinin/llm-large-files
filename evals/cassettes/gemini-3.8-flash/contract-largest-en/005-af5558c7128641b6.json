@@ -1,0 +1,211 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "af5558c7128641b6",
+  "bytes": 25619,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2338 chars #1fdba0c2"
+      },
+      {
+       "text": "68 chars #aed93e91"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #eb220aa3",
+        "id": "25 chars #581a9c22"
+       },
+       "thoughtSignature": "532 chars #e302ce8b"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #581a9c22",
+        "response": "{7 keys} #466e35b8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #f650786f",
+        "id": "25 chars #dbadf68a"
+       },
+       "thoughtSignature": "380 chars #87af0481"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #dbadf68a",
+        "response": "{6 keys} #b455abd8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #db67f405",
+        "id": "25 chars #d7683790"
+       },
+       "thoughtSignature": "3308 chars #6436123f"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #d7683790",
+        "response": "{5 keys} #5aafb409"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #c53a678f",
+        "id": "call_5111091706690940990"
+       },
+       "thoughtSignature": "304 chars #4e533ec8"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_5111091706690940990",
+        "response": "{6 keys} #74c1aafe"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1774 chars #3203a6b9"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The largest fine in the contract is **48,000 NIS**, specified\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 17,\"totalTokenCount\": 6335,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" in **clause 148** (line 150):\\n\\n\\u003e **148.** בגין דליפת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 45,\"totalTokenCount\": 6363,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 69,\"totalTokenCount\": 6387,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בסך 48,000 ש\\\"ח, בנוסף לכל סעד אחר.  \\n*(\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 93,\"totalTokenCount\": 6411,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"In the event of a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 119,\"totalTokenCount\": 6437,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" a fine of 48,000 NIS, in addition to any other remedy).*\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6084,\"candidatesTokenCount\": 138,\"totalTokenCount\": 6456,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpEICo4IAVjVB3sFv3oarau8qd8chcRfSmTuCqFfrYmFHDF7ND+mIbMF85yiKjhqP5AOgwuxF5kJ/cHxTzaTUpMzzo1I6SwNrgTLkt+WA3bd6gngwYi7zoGpQYKYquU8CvLOkaJYZ75HaZk6zVyuroLpgXa35FcVykofw4sPLBzQz8XkfsBYqe8VJMqF1sZaFJtBSl4g5acXIDlJyRYxkCvCyNqX62uBts3ibB239l3baE7K6jPj7Uplzp1DswYPTcg1WGxkh+p43ApVuuH8z/FqgK8Ngow6Xi30vPxJxKyLFO6B+wds2AaLF0GaJC+BxY6k4h7Yb+JtOSSEDiZpcdfw3LcICgZGS+RcSlRxyLGRjJ6qCwFIoeB5EaQnE+EHyNstYJiQFp8JAl8J8w0/b2FAJ9jsQyRgtthk8IrylP110RssqVxx2qCoH6JGNLkyDQSUvSq3sEXC491mXz56/irFOWZIsoSuftFBy1JvTMNkFAcsuHaWt3eTifkKzPgEzVybP2sdkCXPYB8dY4ocaoTOUY6R02YaHWJ62Coc92dArJkI3w1+A+v51a/DhDddXMqwI1LPJv0TfkMIn9Toh6cT7PRyRhjpC8dsv2+p7FAXeuGf903KHXvwuAzWdSkRcAi3eakvhjI+sRu5/vNK4yN+3wlQzQJRjbTIGadwTAHQO2xHtHCHaB3Mrg9Gm7YCWLApeDNGEMDHejTxyP9MFBmOzDtDCScZFs7tWnWVK0+cL6qfgelvunQ/rFTzBdjSLbvlntLC55BDNeO4pODwhX46E8TK8tBGGEzETuMsMsSswx15tl/UQ+ComlObGYFVT/zxN3m6x9H4FelRXwnokwPxXQBDxHkktsLX4VyMH10RK0sJEfKORmDPCKV09ogMEGyfMvuHKsRnZyrTe9A9ZcaBH/GV3MJD30Ib6a8kXUDdToOMGi5Dke2nw+2BdDkWvkBaJZWJKm0pZbbtqjVogrMAriBP2uwng39MWyXBRH47SezgA0w56avS4cG6sIdRD86vBsd4d5W6OPavCAUlKpEkKSs/aCceg7NRLjTn7o8qCMZinG/FkLIuaw4+uQZitrT2R10JKNgD4Iqs8qBwqXOFtsNRakNGDeDCwlvEm11E31OVRiI682QZi65QrZ8cXCvJyAchOT7bVJcQ2q64ULrpUSxIgnaWLniJlE2fSlbrQimr3EHPBjY4khWR4X1np6XHsx7G48suIgAyavCRr8YG2FPO0b9pplHWROenDNQXkJ8ljQU/n/rI83yKv10yF7CeNLDWDm5G9OE",
+   "78GkdcAwNPO7JRizqXGuSElH2S6dSQ5v04/KN3a7Uuii4MRBzAnoED84u6FZ3aZVigQk2ehWd4/hC9dInXesVjqmDm0y9IwfU\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7065,\"candidatesTokenCount\": 138,\"totalTokenCount\": 7437,\"cachedContentTokenCount\": 4665,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7065}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4665}],\"thoughtsTokenCount\": 234,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"kV0Ma7voAYWDxN8P1JTRiA8\"}\r\n\r\n"
+  ]
+ }
+}

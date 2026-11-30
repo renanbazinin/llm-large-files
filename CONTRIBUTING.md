@@ -34,8 +34,8 @@ past it: raise each such timeout to fit the test's time there ([Tests](#tests)).
 `@vitest/coverage-v8` asks for the exact version of `vitest`: raise both together.
 `node scripts/check-tarball.mjs` builds and packs the package, and checks the tarball as npm
 installs it ([publishing](docs/publishing.md#what-the-release-workflow-does)); it needs the network.
-`npm run eval:replay` replays the eval cases from their recordings, without the network or a key
-([The evals](#the-evals)).
+`npm run eval:fingerprint` is a tool for a refactor: it compares what the build sends and shows on
+the recorded eval cases with a fingerprint you wrote before your change ([The evals](#the-evals)).
 
 `npm run perf` builds the package, then runs the performance budgets (`scripts/perf.ts`): 100
 uploads ingested at once, and a log of 100 MB ingested and searched, each against a bar of time or
@@ -70,8 +70,9 @@ other versions of the optional peer `unpdf` (its rows of unpdf 2 with `@napi-rs/
 that real pages are drawn), `package` (Node 22.12.0, the newest 22, and 26) runs
 `scripts/check-tarball.mjs` on the packed tarball, `coverage` (Node 24) runs `npm run coverage`,
 which fails the job when a test fails or a total is under its threshold, `evals-replay` (Node 24)
-runs `npm run eval:replay`, and `perf` (Node 22) runs `npm run perf` alone on its runner: a bar
-that no run of three met fails it. Files use LF line endings (`.gitattributes`).
+runs `npm run eval:replay`, and `perf` (Node 22) runs `npm run perf`
+alone on its runner: a bar that no run of three met fails it. Files use LF line endings
+(`.gitattributes`).
 
 ## Rules the code keeps
 
@@ -101,6 +102,38 @@ that no run of three met fails it. Files use LF line endings (`.gitattributes`).
   any change to them makes the provider's prompt cache miss once. Change them on purpose, and say
   so in the changelog. What else is public is listed under "Versioning" in
   [docs/publishing.md](docs/publishing.md).
+
+## Before a change grows the code
+
+0.99.16 and 0.99.17 were built with 12 internal switches, three review rounds each, and rules for
+citation shapes that no model had written. Before the release the switches were deleted, and so
+were the rules no recorded answer reached. These rules are what that cost taught.
+
+- **Agree on the design first.** Before a release is built, its architecture choices (3 to 6 of
+  them) and its non-goals are written down and agreed with the maintainer: a new parser, a stored
+  field, a tool field or argument, a public option, prompt text. The build decides only what is
+  inside them.
+- **A parser rule needs a recorded shape.** The code that reads what a model writes (citations,
+  notes, remarks) gets a new rule only for a shape that a recorded answer holds.
+  `test/citation-readers-recorded.test.ts` reads every answer of `evals/cassettes`, and grows when
+  they are recorded again. A shape that nobody recorded fails open: the text stays as the model
+  wrote it, and the docs list it once as a limit.
+- **Two kinds of finding.** Wrong data (a number tied to the wrong file, text of a removed file
+  kept), a leak, a crash or unbounded work is always fixed. A miss of text-guessing code is fixed
+  only under the rule above.
+- **Stop when fixes undo fixes.** When most findings of a review round in one module are
+  regressions of the round before, the rounds stop there and the module's design is discussed. A
+  reviewer may also answer "the decision is wrong" or "this module needs a redesign".
+- **Compare releases, not switches.** The control of a live comparison is a checkout of the
+  previous tag that runs its own evals. No switch in `src/` rebuilds the requests of an older
+  version.
+- **Delete first.** A new module or abstraction is proposed after the dead code around it is
+  deleted, not before: what is left is often small enough to need none.
+- **A refactor proves itself.** Write the fingerprint before it (`npm run eval:fingerprint --
+  --write`) and compare after it (`npm run eval:fingerprint`): it stays unchanged, or the commit
+  names the cassettes that moved and why. A test is deleted only with the feature it tests.
+- **Tests say what the code does.** A new test file is named for a behavior. The finding that
+  asked for a case is a short tag on the case, not the file's name.
 
 ## Tests
 
@@ -203,65 +236,210 @@ adapters with a fake `fetch`, recorded replies, timers, live tests that cost lit
 `evals/` holds the eval suite: Hebrew and English questions over synthetic files that
 `evals/fixtures.ts` builds, each with the facts its answer must hold (`evals/cases.ts`), run through
 `askWithFiles` with Gemini as the company chatbot asks them. `evals/cassettes` keeps a recording of
-each case on each model, and `evals/baseline/0.9.0.md` the report of 0.9.0, which later versions are
-compared with. It is not published, and the tests do not run it: it has its own Vitest config,
-`vitest.evals.config.ts`. [Testing](docs/guides/testing.md#the-librarys-own-evals) lists every
-option of `evals/cli.mjs`.
+each case on each model, and `evals/baseline/0.99.15.json` the runs of 0.99.15, which a recording
+or a live run is compared with by default. It is not published, and the tests do not run it: it
+has its own Vitest config, `vitest.evals.config.ts`.
+[Testing](docs/guides/testing.md#the-librarys-own-evals) lists every option of `evals/cli.mjs`.
 
 ```bash
-npm run eval:replay                          # every case from evals/cassettes: no network, no key
+npm run eval:replay                          # the strict replay of evals/cassettes: no network, no key
+npm run eval:fingerprint                     # for a refactor: this build against a fingerprint written before it
 npm run eval:recheck                         # the facts checked again on the recorded answers
+npm run eval:compare -- --control a.json --treatment b.json   # two results files, one checker: no key
 GEMINI_API_KEY=… npm run eval:record         # each case once on each model, recorded again
-GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times: pass^3
+GEMINI_API_KEY=… npm run eval:live -- --k 3  # each case three times
 ```
 
-CI replays them on every pull request (`evals-replay`). A change that changes what the library
-sends a model (a prompt, a tool description, the tool guide, a card, the planning of a question, the
-part, merge and final prompts of a whole-file read) fails it with "prompt changed: re-record",
-naming the case, the request and the first field that differs. The whole-file prompts are covered
-by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails when such a
-case's recording holds no whole read. When the change is meant, record the cassettes again in the
-same pull request:
+**A tool for a refactor: `npm run eval:fingerprint`.** It is run by hand, and CI does not run it.
+It replays every cassette leniently (its recorded model turns answered in order, whatever the
+request) and compares the hash and size of each request the build sends, and a digest of each
+question's events and result, with `evals/results/fingerprint.json`, a file of your checkout that
+git does not keep. Before a refactor, write it on the commit you start from
+(`npm run eval:fingerprint -- --write`); after it, `npm run eval:fingerprint` names every cassette
+that moved. The strict replay sees a request that changed; the fingerprint also sees an event or a
+field of the result that did. `EVAL_FINGERPRINT_DUMP=<folder>` writes what each digest read, one
+file per cassette, to compare two builds. It says nothing of quality: the recorded turns answer
+other requests than those they were recorded for.
+
+**The strict replay: `npm run eval:replay`.** It fails a request that differs from its recording
+with "prompt changed: re-record", naming the case, the request and the first field that differs,
+and checks that a fact an answer held when it was recorded holds again. The whole-file prompts are
+covered by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`): a replay fails
+when such a case's recording holds no whole read. CI runs it on every pull request
+(`evals-replay`). The cassettes are recordings of this build: they were
+recorded again for 0.99.17, 59 cases on each model, after 0.99.16 and 0.99.17 changed the requests
+of the recordings of 0.99.15. A change that moves a request on purpose records them again:
 
 - Record with `npm run eval:record`, with a Gemini API key in `GEMINI_API_KEY`: every case, on
-  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 2 million input tokens. `--cases id,id`
-  records only those. Load the key into the environment without printing it, and never write it to
-  a file: a cassette redacts the key header and the `key` parameter, and a test fails when a file
-  under `evals/` holds a Google API key.
+  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 6.6 million input tokens (0.99.17's
+  recording; 44% of them were cached). `--cases id,id` records only those. Load the key into the
+  environment without printing it, and never write it to a file: a cassette redacts the key header
+  and the `key` parameter, and a test fails when a file under `evals/` holds a Google API key.
 - Review the diff: each request file keeps the outline of the request's fields, so the diff shows
   which ones changed, and `case.json` whether each fact held. A fact that held before and fails now
   is a finding of the change: say so in the pull request.
 - Run `npm run eval:live -- --k 3` before a release, and on a change that may make models use tools
-  differently: a recording is one run, and a live run varies. Record and live fail a case when a
-  question ends with an error, when a case not marked `failsOn090` (nor `failsOn` for that model)
-  misses pass^k, or when a fact that held in every run of `evals/baseline/0.9.0.json` fails now.
-  The report figures the release gates and lists the facts lost.
+  differently: a recording is one run, and a live run varies. A recording fails a case when a
+  question ends with an error, when a case with no `failsOn` entry for that model fails a fact, or
+  when a fact that held in every run of the baseline fails now: it is one run, and is recorded
+  again. A live run has its own gate, described below. The report figures the release gates and
+  lists the facts lost.
 - A change to a fact, with no request changed, needs no recording: `npm run eval:recheck` checks
   the facts again on the recorded answers and writes them to each `case.json`. Until it is run, a
   replay fails with "facts changed". Review the diff the same way. It rewrites every `case.json`
   it replays: keep only those of the cases you changed (`--cases id,id`), and revert the rest.
 
+**The live gate (since 0.99.17).** A live run is a few runs of a model that answers a little
+differently each time, so one miss in three fails nothing. A live run fails a case when:
+
+- a question ends with an error, or was not asked;
+- no run passes, and the case has no `failsOn` entry for that model;
+- it is a regression against the baseline, by the rule of the compare below;
+- a baseline fact is lost in every run.
+
+It asks for a rerun only when one can help: the gate does not fail the case, the case has no
+`failsOn` entry for that model, it has fewer than 12 runs, and its pass rate is lower than the
+baseline's (or it failed some runs and the baseline has no run of it). The run prints such a case
+(`TO RERUN …`), and the report lists it under "To rerun before judging" with the `eval:live`
+command that brings it to 12 runs. A case that has its 12 runs is still printed and listed when
+its pass rate is lower by 50 points or more than a baseline of fewer than 12 runs (6 of 12
+against the 3 of 3 of `evals/baseline/0.99.15.json`): the rule of the compare needs 12 runs on
+both sides, so the listing says how many runs the baseline's build lacks. With `--results` on a file that already holds runs, the gate
+judges those runs of the model and case with the new ones, as the report does. "Facts lost
+against the baseline" lists every lost fact with its "in N of M runs", and marks as confirmed
+those lost in every run or in a case that is a regression. On 0.99.17's A/B (118 cases, 3 runs of
+each) this gate fails no case and asks to rerun 7.
+
+**Comparing two builds: `npm run eval:compare`.** It takes two results files as `eval:live` writes
+them, a control and a treatment (one arm in each), checks every run of both again with this
+build's facts, and writes a plain diff. It needs no key, makes no run and reads no cassette. With
+`--results out.json` it writes the comparison there and its Markdown beside it; without, the
+Markdown goes to the output.
+
+```bash
+npm run eval:compare -- --control runs/0.99.15.json --treatment runs/this-build.json --results evals/results/compare.json
+```
+
+It says how many runs changed verdict when checked again, and for each model the cases compared
+and the passes of all their runs in each arm. Then it lists the cases whose pass rates differ, one
+row each, with the passes of each arm, the difference in percentage points, and a label (`labelOf`
+in `evals/lib/gate.ts`, the rule the live gate uses too):
+
+- **regression**: both arms have at least 3 runs, the control passed every run and the treatment
+  none; or both have at least 12 runs and the treatment's pass rate is lower by 50 points or more
+  (2 of 12 against 12 of 12).
+- **improvement**: the mirror of each.
+- **differs**: any other difference. Nothing is judged. When an arm has fewer than 12 runs, the
+  row says how many more each arm needs, and the report ends with the `eval:live` command of each
+  arm for those cases. Copy the control's file first when it is the committed baseline.
+
+Cases with equal pass rates are only counted, and cases only one file holds are listed apart.
+
+On the rerun of four Flash cases of 0.99.17's A/B, 6 runs in each arm, `ledger-credits-lrm` read 6
+of 6 against 3 of 6 as the two files were written, each checked by its own build. Compared, it is
+6 of 6 against 6 of 6: three runs of the treatment that failed now pass. `cleaning-sanctions` (5
+of 6 against 4 of 6) and `diary-planted-nothing` (3 of 6 against 5 of 6) differ, with 6 more runs
+for each arm.
+
+The rules of practice, for anyone who reads a live run:
+
+- Check both arms with one checker. A fact changes between releases, and two results files each
+  hold the verdicts of the build that wrote them. The compare mode checks both again.
+- 3 runs can only raise a question. `log-tight-window` read 4 of 6 against 1 of 6, then 6 of 12
+  against 6 of 12 once 6 more runs were made in each arm.
+- Rerun a doubtful case to 12 runs in each arm before calling it worse.
+- A case with no control cannot be called a regression: a case the baseline has no run of is
+  listed apart, and is not compared.
+
+**The report per question (since 0.99.17).** A chat of several questions passes only when every
+question passes, so one hard question hid the others. The row of such a case gives each question's
+passes after the case's own, `0 of 3 (by question: 3/3, 3/3, 0/3, 3/3, 3/3)`, and so do the compare
+mode's rows. A case of one question is shown as before. For a failed fact the report prints the
+answer of the failing question in the run its detail is from, and names that run: the answer whole
+up to 400 characters, else its first 200 and its last 200, since a total given after its rows
+stands at the end.
+
 **Known failures by model: `failsOn`.** A case of `evals/cases.ts` can list the models whose
 recorded answer is known to fail one of its facts, each with why:
 `failsOn: { "gemini-3.8-flash": "…" }` (`Record<model, why>`, new in 0.99.13). It is a finding of
 the eval, kept until a fix makes the answer pass, and the report lists it under "Known to fail on a
-model". Record and live do not fail such a case on that model for a missed pass^k; a fact lost
-against the baseline still fails it. Replay and recheck fail the other way: when a listed model's
+model". A recording does not fail such a case on that model for a failed fact, and a live run does
+not fail it for passing no run; a fact lost against the baseline still fails a recording, and a
+live run when it is lost in every run. Replay and recheck fail the other way: when a listed model's
 recorded answer passes every fact, the entry is stale ("known to fail, and passes"), and is taken
-out. `failsOn090` stays as it was: why a case fails on 0.9.0, for every model.
+out. `failsOn090` says why a case fails on 0.9.0, for every model: the report lists it, and no
+gate reads it, since the baseline is 0.99.15's. On the recordings of 0.99.17 three cases have
+`failsOn` entries: `cleaning-sanctions` (Flash-Lite), and `chat-five-questions` and
+`chat-five-questions-history` (both models). Each failed three recordings and most runs of the
+live A/B of 2026-11-29.
 
 **The `rows` fact.** `{ rows: { document, valid } }` checks that every sheet row an answer names
 ("Row 32", "שורה 55, 108, 161", "שורות 5, 7 ו-9", a range by its two ends) is one of `valid`, the
 Excel rows of the answer in that workbook, so a right number told with a wrong row fails. Line
 citations (L55) are not rows, and an answer that names no row passes. When a wrong row is the text
 line of a right one, the detail says so ("row 55 is text line 55, Excel row 53"): the model counted
-lines, not Excel rows. Five cases have it (`sales-east`, `sales-east-searched`, `sales-hebrew`,
-`budget-units`, `budget-which-row`), and it fails exactly 2 recorded answers, both in `failsOn`:
-Flash on `sales-hebrew` and Flash-Lite on `budget-units`. `test/evals-rows-fact.test.ts` checks that
-the recorded failures and the `failsOn` entries are the same list. `npm run eval:recheck` needs no
-key.
+lines, not Excel rows. Six cases have it (`sales-east`, `sales-east-searched`, `sales-hebrew`,
+`budget-units`, `budget-which-row`, and 0.99.17's `budget-chat-rows`), and it fails no answer of
+the recordings of 0.99.17, in the text shown or in what the model wrote (on those of 0.99.15 it
+failed what Flash-Lite wrote on `budget-units` and `budget-which-row`, both then in `failsOn`).
+`test/evals-rows-fact.test.ts` checks that the recorded failures and the `failsOn` entries of
+these cases are the same list. `npm run eval:recheck` needs no key.
 
-The cassettes stay small (the folder is well under 5 MB, which a test checks): they keep hashes and
+**What the facts read (since 0.99.16).** Facts are checked on the text the user sees
+(`citationMarkers: "remove"`): `case.json`'s `answer` is that text, and `modelText` the model's own
+text when it differs. `rows` and `mustNotClaim` facts are also checked on `modelText` and reported
+apart (`modelFacts`, `modelPassed`): a `failsOn` entry stays while `modelText` still fails, even when
+the text shown passes. `mustCite` reads `result.sources`. Numbers of citations ("L12", "line 12",
+"[6]", "⟦6⟧") and of rows ("Row 6", "שורה 6") are no answer, unless the fact is of `kind: "row"`.
+Each question also keeps its tool calls with their arguments and errors, its chips, its sources (no
+quotes), its `lineTalk` and its citation score.
+
+**The number fact (since 0.99.17).** `{ number, tolerance }` passes when the number is anywhere in
+the answer, within its tolerance (0.005 when it names none), read as above. From 0.99.16 the number
+had to be in the answer's first 3 non-empty lines, and an answer that listed its rows and gave the
+right total after them failed, on both arms of the A/B, about half the time. Whether the answer
+leads with its number (it is in those first 3 lines) is now reported and gates nothing: `leads` on
+the result of a number fact that passed, and one line of the report's gates, "Answers that lead
+with their number", as "X of Y" over the number facts that passed. On the recordings of 0.99.17,
+73 of 75 lead on Flash-Lite and 69 of 77 on Flash. A fact tied to a label (`near`) reads the number
+after the label on its line, and, when the label ends its line (only spaces, a colon, emphasis or
+a list marker follow it), on the next non-empty line: "Total:" then "- 500". A numeric
+`mustNotClaim` compares within 0.005, as a number fact does. The `anywhere` flag is gone: it asked
+for what every number fact now does.
+
+**Size and the forced closing (0.99.16).** A results file that holds several arms (runs with
+another `--close-after`, or the arms a results file of the live A/B of 0.99.16 or 0.99.17 names)
+is reported per arm: totals, gates and lost facts never pool them, and the phase-2 table pairs
+each arm with the control of the same model and closing.
+
+```bash
+npm run eval:size                          # offline size replay: this build's requests against the recorded ones
+npm run eval:live -- --close-after 1 --k 3 --cases <ids>   # the forced-closing variant (live)
+```
+
+`npm run eval:size` replays each cassette's recorded model turns leniently (its recorded turns
+answered in order, whatever the request) and compares the bytes of the requests this build makes
+with those the cassette recorded. It fails when a model's total is over +3% (`--size-limit`) or
+when a case errors; cases over +3% are listed to explain, and recorded calls that now return an
+error are listed. Output in `evals/results/size.json` and `size.md` (not committed). The baseline
+of record and live is `evals/baseline/0.99.15.json`, merged from 0.99.15's A/B and recording by
+`evals/merge-results.mjs` (its 6 tables cases have 1 run each). A case marked `awaitsRecording`
+is skipped by replay, recheck, size and fingerprint until it is recorded. None is marked now:
+`orders-row-searched`, and 0.99.17's `log-tight-window`, `chat-five-questions`,
+`chat-five-questions-history` and `budget-chat-rows`, were first recorded with the cassettes of
+0.99.17, and the baseline has no run of them.
+
+**History the guide's way (0.99.17).** A case with `history` asks every question with that policy
+(`chat-five-questions-history` against `chat-five-questions`: decision 2's A/B). A case with
+`guideHistory: true` builds its history as the chatbot guide does: remove mode, `pruneToolTurns`,
+`assistantTurnOf`, `history: { fullQuestions: 2, wholeReads: 2 }`, and the files new with a
+question (never the first) as its `attachments`. `--guide-history on` (or `EVAL_GUIDE_HISTORY`)
+does that for every case, to name the cassettes it changes; the runs then say `guideHistory:
+true`, and so does the case.json of a recording made with it, whose replay then builds the history
+the guide's way without the flag.
+
+The cassettes stay small (the folder is under 5 MB, which a test checks; the recordings of 0.99.17
+take 4.2 MB of it): they keep hashes and
 outlines of the requests, not their text. The files of the evals are synthetic, built by code: add
 no real document. A new case goes in `evals/cases.ts`, with facts worked out in
 `evals/fixtures.ts` from the numbers the file is built with, and is recorded with `--cases`.

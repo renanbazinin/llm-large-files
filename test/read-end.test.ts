@@ -1,9 +1,10 @@
 // read_document with a start_line past the end of the file (READ-END, 0.99.13, decision 11). Until
 // 0.99.13 it was clamped to the last line: in a sparse workbook, "Row 400" passed as a line read the
 // last row of a hidden sheet, with no error. It is now refused, as search_document refuses a
-// from_line past the end, and a workbook's error says which line holds the row asked for and each
-// sheet's rows and lines. Those name the sheets: events, steps and SSE get only the first sentence
-// (principle 9, as aggregate_table's column errors).
+// from_line past the end, and a workbook's error says which sheet holds the row asked for and each
+// sheet's rows (rows only, since 0.99.16: test/read-rows.test.ts too). Those name the sheets:
+// events, steps and SSE get only the first sentence (principle 9, as aggregate_table's column
+// errors).
 import { describe, expect, it } from "vitest";
 import { askStream, createLargeFiles, MemoryDocumentStore, type AskEvent, type ModelRequest } from "llm-large-files";
 import { writeSseEvents } from "llm-large-files/node";
@@ -36,41 +37,44 @@ async function library() {
 }
 
 describe("read_document past the end of the file", () => {
-  it("refuses a workbook's start_line past its 13 lines, naming the line of Row 400 and each sheet's rows and lines", async () => {
+  it("refuses a workbook's start_line past its 13 lines, naming the sheet of Row 400 and each sheet's rows", async () => {
     const { workbook, tools } = await library();
     expect(workbook.lines).toBe(13);
     expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 400 })).toEqual({
-      error: 'start_line 400 is past the end of the file, which has 13 lines. A line of a workbook is not its row: Row 400 is on line 7 (sheet "מלאי"). Its sheets: sheet "מלאי", rows 1–1048 on lines 3–8; sheet "ישן", rows 1–8 on lines 12–13.',
+      error: 'start_line 400 is past the end of the file, which has 13 lines. To read a workbook\'s rows, give sheet and start_row. Row 400 is in sheet "מלאי". Its sheets: sheet "מלאי", rows 1–1048; sheet "ישן", rows 1–8.',
     });
     // A start sent as text is read the same way.
-    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: "400" })).toMatchObject({ error: expect.stringContaining("Row 400 is on line 7") });
+    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: "400" })).toMatchObject({ error: expect.stringContaining('Row 400 is in sheet "מלאי"') });
   });
 
   it("refuses the line after the last, and reads the last line as before", async () => {
     const { workbook, tools } = await library();
     expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 14 })).toEqual({
-      error: 'start_line 14 is past the end of the file, which has 13 lines. A line of a workbook is not its row: no sheet has a Row 14. Its sheets: sheet "מלאי", rows 1–1048 on lines 3–8; sheet "ישן", rows 1–8 on lines 12–13.',
+      error: 'start_line 14 is past the end of the file, which has 13 lines. To read a workbook\'s rows, give sheet and start_row. No sheet has a Row 14. Its sheets: sheet "מלאי", rows 1–1048; sheet "ישן", rows 1–8.',
     });
-    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 13 })).toEqual({ document: "מלאי.xlsx", lines: "13-13", total_lines: 13, text: "13| Row 8: | x | 1 |", note: "End of file." });
+    expect(await tools.execute("read_document", { document_id: workbook.id, start_line: 13 })).toEqual({ document: "מלאי.xlsx", lines: "13-13", section: "Sheet 2: ישן (hidden sheet)", total_lines: 13, text: "Row 8: | x | 1 |", note: "End of file." });
   });
 
   it("names a row in every sheet that has it", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const meta = await files.ingest({ name: "two.xlsx", bytes: await book([{ name: "East", rows: [[1, ["a"]], [30, ["b"]]] }, { name: "West", rows: [[30, ["c"]]] }]) });
     const result = await files.tools([meta]).execute("read_document", { document_id: meta.id, start_line: 30 });
-    expect(result.error).toBe(`start_line 30 is past the end of the file, which has ${meta.lines} lines. A line of a workbook is not its row: Row 30 is on line 4 (sheet "East"), and on line 8 (sheet "West"). Its sheets: sheet "East", rows 1–30 on lines 3–4; sheet "West", row 30 on line 8.`);
+    expect(result.error).toBe(`start_line 30 is past the end of the file, which has ${meta.lines} lines. To read a workbook's rows, give sheet and start_row. Row 30 is in sheet "East", and in sheet "West". Its sheets: sheet "East", rows 1–30; sheet "West", row 30.`);
   });
 
-  it("refuses a log's start_line past its end in the words search_document uses for from_line", async () => {
+  it("refuses a log's start_line past its end in the words search_document uses for from_line, and says how to read the end", async () => {
     const { log, tools } = await library();
     const search = await tools.execute("search_document", { document_id: log.id, query: "line", mode: "exact", from_line: 9999 });
     expect(search).toEqual({ error: "from_line 9999 is past the end of the file, which has 50 lines." });
-    expect(await tools.execute("read_document", { document_id: log.id, start_line: 9999 })).toEqual({ error: String(search.error).replace("from_line", "start_line") });
-    expect(await tools.execute("read_document", { document_id: log.id, start_line: 51 })).toEqual({ error: "start_line 51 is past the end of the file, which has 50 lines." });
+    // Since 0.99.17 (E27) the read's refusal goes on to say how to read the end.
+    const fromEnd = " A negative start_line counts from the end: -50 reads the last 50 lines.";
+    expect(await tools.execute("read_document", { document_id: log.id, start_line: 9999 })).toEqual({ error: `${String(search.error).replace("from_line", "start_line")}${fromEnd}` });
+    expect(await tools.execute("read_document", { document_id: log.id, start_line: 51 })).toEqual({ error: `start_line 51 is past the end of the file, which has 50 lines.${fromEnd}` });
     expect(await tools.execute("read_document", { document_id: log.id, start_line: 50 })).toMatchObject({ lines: "50-50", note: "End of file." });
-    // A start that is not a number reads from line 1, as before (a negative one too: 0.99.17).
+    // A start that is not a number reads from line 1, as before. A negative one counts from the end
+    // since 0.99.17 (OQ-2, decision 12): -5 is line 46, and an end before it reads it alone.
     expect(await tools.execute("read_document", { document_id: log.id, start_line: "x", end_line: 2 })).toMatchObject({ lines: "1-2" });
-    expect(await tools.execute("read_document", { document_id: log.id, start_line: -5, end_line: 2 })).toMatchObject({ lines: "1-2" });
+    expect(await tools.execute("read_document", { document_id: log.id, start_line: -5, end_line: 2 })).toMatchObject({ lines: "46-46" });
   });
 
   it("refuses a start past the end after a read that showed the last line, with no pointer to that line", async () => {
@@ -79,7 +83,8 @@ describe("read_document past the end of the file", () => {
     const model = fakeModel([calls([read("c1", { start_line: 1, end_line: 50 })]), calls([read("c2", { start_line: 400 }), read("c3", { start_line: 40 })]), says("Done.")]);
     await askStream({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "Line 400?" }] }).result;
     const answers = model.requests.at(-1)!.messages.flatMap((message) => (message.role === "tools" ? message.answers.map((answer) => answer.result) : []));
-    expect(answers[1]).toEqual({ error: "start_line 400 is past the end of the file, which has 50 lines.", tool_turns_left: 9 });
+    // Since 0.99.17 (E27) the refusal says how to read the end.
+    expect(answers[1]).toEqual({ error: "start_line 400 is past the end of the file, which has 50 lines. A negative start_line counts from the end: -50 reads the last 50 lines.", tool_turns_left: 9 });
     // A start within the lines shown is still pointed to them.
     expect(answers[2]).toMatchObject({ lines: "40-50", already_shown: true });
   });
@@ -100,7 +105,7 @@ describe("read_document past the end of the file", () => {
     const off = await run(false);
     // The model gets the whole error, with each sheet's range.
     const sent = JSON.stringify(off.requests.at(-1)!.messages.filter((message) => message.role === "tools"));
-    expect(sent).toContain(`${refusal} A line of a workbook is not its row: Row 400 is on line 4 (sheet \\"QZSHEETA\\")`);
+    expect(sent).toContain(`${refusal} To read a workbook's rows, give sheet and start_row. Row 400 is in sheet \\"QZSHEETA\\"`);
     for (const name of SHEETS) {
       expect(JSON.stringify(off.events), name).not.toContain(name);
       expect(off.sse, name).not.toContain(name);

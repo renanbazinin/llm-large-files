@@ -1,0 +1,146 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "5162da92c3027c19",
+  "bytes": 18620,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2244 chars #8e26913d"
+      },
+      {
+       "text": "78 chars #1d542709"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #c10c085f",
+        "id": "call_1130503203430333940"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_1130503203430333940",
+        "response": "{4 keys} #9c94800d"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "145 chars #06301dce"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "59 chars #35c947ad"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2062 chars #ceca6b4b"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"המ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 1,\"totalTokenCount\": 6546,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"חלקה **\\\"כספים - צפון\\\"** מופיעה ב**ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 19,\"totalTokenCount\": 6564,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ורה 7** בגיליון (תקציב מחלקות 2026.xlsx,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 43,\"totalTokenCount\": 6588,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תקציב, Row 7). \\n\\nהתקציב שלה ברבעון 1 הוא **2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 67,\"totalTokenCount\": 6612,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"61** (אלפי ש\\\"ח).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 77,\"totalTokenCount\": 6622,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3vw8KUwLi8KeyHOtYpwivDJxH6Z6V4erZWctf3TmekOw05/zUOzHfKwqI1o0tR0n09H1Gg12krI21AQn5DDD/0C9pulxsT8y1YuCaXkgqCuTGO3b4zYZmayYtcN8n2zMSr7poqpkNm9IkauCCREpTLkPZGdrI+Cx4utemwfcRGdwMQnAiw9wxm0XB05U+2b\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6545,\"candidatesTokenCount\": 77,\"totalTokenCount\": 6622,\"cachedContentTokenCount\": 4052,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6545}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4052}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"2FwMa5n2B4qdkdUP14_KiAw\"}\r\n\r\n"
+  ]
+ }
+}

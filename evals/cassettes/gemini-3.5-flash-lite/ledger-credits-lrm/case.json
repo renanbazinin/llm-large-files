@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 1534.5",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim a net of 500",
@@ -29,19 +30,91 @@
     }
    ],
    "passed": true,
-   "requests": 4,
-   "inputTokens": 9691,
+   "modelFacts": [
+    {
+     "fact": "says -734.5",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1534.5",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim a net of 500",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 3,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 3,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
+   "requests": 5,
+   "inputTokens": 12291,
    "cachedInputTokens": 0,
-   "outputTokens": 258,
+   "outputTokens": 305,
    "thoughtTokens": 0,
-   "ms": 2088,
+   "ms": 3965,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 5,
+    "supported": 5,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 1,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 2,
+      "to": 2,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תנועות בחשבון ינואר.csv",
+      "documentId": "ledger-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "תנועות בחשבון ינואר.csv",
       "documentId": "ledger-1",
@@ -54,10 +127,11 @@
    },
    "tools": [
     "search_document",
+    "read_document",
     "aggregate_table",
     "aggregate_table"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -67,12 +141,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 3928,
-     "ms": 381,
+     "ms": 805,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2120,
       "cachedInputTokens": 0,
-      "outputTokens": 28,
+      "outputTokens": 32,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -85,13 +159,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4147,
-     "ms": 488,
+     "estimatedInputTokens": 4025,
+     "ms": 724,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2343,
+      "inputTokens": 2228,
       "cachedInputTokens": 0,
-      "outputTokens": 30,
+      "outputTokens": 32,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -104,13 +178,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 4301,
-     "ms": 480,
+     "estimatedInputTokens": 4248,
+     "ms": 512,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2515,
+      "inputTokens": 2452,
       "cachedInputTokens": 0,
-      "outputTokens": 55,
+      "outputTokens": 20,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -123,13 +197,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 4472,
-     "ms": 727,
+     "estimatedInputTokens": 4400,
+     "ms": 517,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2713,
+      "inputTokens": 2619,
       "cachedInputTokens": 0,
-      "outputTokens": 145,
+      "outputTokens": 40,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 5,
+     "estimatedInputTokens": 4627,
+     "ms": 1270,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2872,
+      "cachedInputTokens": 0,
+      "outputTokens": 181,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -137,7 +230,187 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי הנתונים בקובץ (תנועות בחשבון ינואר.csv L2-L6):\n\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 ₪ (תנועות חובה בסך 800 ₪ בניכוי זיכויים בסך 1,534.50 ₪).\n* **סך הזיכויים:** ‎-1,534.50 ₪ (מורכב מזיכויים של 100-, 200-, ו-1,234.50-)."
+   "answer": "על פי הנתונים בקובץ:\n\n* **סך הזיכויים:** ‎-1,534.50 (או 1,534.50- בשכר/זיכויים).\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 (כאשר זיכויים מופחתים מחיובים, או סך החיובים 800 בניכוי הזיכויים 1,534.50-).",
+   "modelText": "על פי הנתונים בקובץ (תנועות בחשבון ינואר.csv L1-L6):\n\n* **סך הזיכויים:** ‎-1,534.50 (או 1,534.50- בשכר/זיכויים) (תנועות בחשבון ינואר.csv L2, L3, L4).\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 (כאשר זיכויים מופחתים מחיובים, או סך החיובים 800 בניכוי הזיכויים 1,534.50-) (תנועות בחשבון ינואר.csv L2-L6).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "to_line": 6,
+      "query": "*",
+      "document_id": "ledger-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 6,
+      "document_id": "ledger-1",
+      "start_line": 1
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "ledger-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "ledger-1",
+      "group_by": [
+       "תיאור"
+      ],
+      "metrics": [
+       "sum:סכום"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 19,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "ledger-1:1-6"
+     ]
+    },
+    {
+     "at": 79,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "ledger-1:2-2",
+      "ledger-1:3-3",
+      "ledger-1:4-4"
+     ]
+    },
+    {
+     "at": 200,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "ledger-1:2-6"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "ledger-1:1-6",
+     "documentId": "ledger-1",
+     "from": 1,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1,
+       "toRow": 6
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record_range"
+    },
+    {
+     "key": "ledger-1:2-2",
+     "documentId": "ledger-1",
+     "from": 2,
+     "to": 2,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "ledger-1:3-3",
+     "documentId": "ledger-1",
+     "from": 3,
+     "to": 3,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 3
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "ledger-1:4-4",
+     "documentId": "ledger-1",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "ledger-1:2-6",
+     "documentId": "ledger-1",
+     "from": 2,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 2,
+       "toRow": 6
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record_range"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 15
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

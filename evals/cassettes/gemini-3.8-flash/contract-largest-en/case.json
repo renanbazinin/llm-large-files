@@ -13,20 +13,54 @@
    "facts": [
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 148",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
-   "requests": 6,
-   "inputTokens": 39338,
-   "cachedInputTokens": 22533,
-   "outputTokens": 1631,
-   "thoughtTokens": 1296,
-   "ms": 21256,
+   "modelFacts": [
+    {
+     "fact": "number 48000",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 148",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
+   "requests": 5,
+   "inputTokens": 26881,
+   "cachedInputTokens": 14014,
+   "outputTokens": 1497,
+   "thoughtTokens": 1215,
+   "ms": 20513,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -48,10 +82,9 @@
     "search_document",
     "search_document",
     "search_document",
-    "read_document",
     "read_document"
    ],
-   "reads": 2,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -60,14 +93,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5789,
-     "ms": 2663,
+     "estimatedInputTokens": 4904,
+     "ms": 3234,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3884,
+      "inputTokens": 2920,
       "cachedInputTokens": 0,
-      "outputTokens": 109,
-      "thoughtTokens": 70
+      "outputTokens": 88,
+      "thoughtTokens": 55
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -79,14 +112,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7184,
-     "ms": 2598,
+     "estimatedInputTokens": 6301,
+     "ms": 2126,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5455,
-      "cachedInputTokens": 2751,
-      "outputTokens": 75,
-      "thoughtTokens": 28
+      "inputTokens": 4479,
+      "cachedInputTokens": 1766,
+      "outputTokens": 64,
+      "thoughtTokens": 23
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -98,14 +131,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 8345,
-     "ms": 3334,
+     "estimatedInputTokens": 7456,
+     "ms": 7718,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6710,
-      "cachedInputTokens": 4009,
-      "outputTokens": 198,
-      "thoughtTokens": 158
+      "inputTokens": 5723,
+      "cachedInputTokens": 3028,
+      "outputTokens": 922,
+      "thoughtTokens": 888
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -117,14 +150,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 8427,
-     "ms": 2155,
+     "estimatedInputTokens": 7532,
+     "ms": 2598,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6957,
-      "cachedInputTokens": 4678,
-      "outputTokens": 62,
-      "thoughtTokens": 26
+      "inputTokens": 6694,
+      "cachedInputTokens": 4555,
+      "outputTokens": 51,
+      "thoughtTokens": 15
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -136,40 +169,120 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 5,
-     "estimatedInputTokens": 9028,
-     "ms": 6601,
+     "estimatedInputTokens": 7891,
+     "ms": 4820,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7585,
-      "cachedInputTokens": 5532,
-      "outputTokens": 880,
-      "thoughtTokens": 844
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_6",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 6,
-     "estimatedInputTokens": 9344,
-     "ms": 3897,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 8747,
-      "cachedInputTokens": 5563,
-      "outputTokens": 307,
-      "thoughtTokens": 170
+      "inputTokens": 7065,
+      "cachedInputTokens": 4665,
+      "outputTokens": 372,
+      "thoughtTokens": 234
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148** (line 150):\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n> *(For a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy.)*"
+   "answer": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148**:\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n*(In the event of a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy).*",
+   "modelText": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148** (line 150):\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n*(In the event of a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy).*",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "query": "קנס",
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "mode": "exact",
+      "query": "קנס",
+      "from_line": 109
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "פיצוי",
+      "mode": "exact",
+      "document_id": "contract-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 148,
+      "document_id": "contract-1",
+      "end_line": 153
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 79,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:150-150"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "contract-1:150-150",
+     "documentId": "contract-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "148"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 10,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

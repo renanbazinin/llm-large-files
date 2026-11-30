@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 18",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 21",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "cites policy-1 at \"18 ימי חופשה\"",
@@ -33,12 +35,57 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 18",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 21",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "cites policy-1 at \"18 ימי חופשה\"",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 1,
    "inputTokens": 7546,
    "cachedInputTokens": 0,
-   "outputTokens": 130,
+   "outputTokens": 140,
    "thoughtTokens": 0,
-   "ms": 1293,
+   "ms": 1637,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -75,12 +122,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10037,
-     "ms": 1267,
+     "ms": 1575,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7546,
       "cachedInputTokens": 0,
-      "outputTokens": 130,
+      "outputTokens": 140,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -88,7 +135,91 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (policy-1 L17).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** יש להגיש את הבקשה במערכת לפחות **21 ימים** לפני תחילת החופשה (policy-1 L19)."
+   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית.\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (policy-1 L17).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה (policy-1 L19).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 125,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:17-17"
+     ]
+    },
+    {
+     "at": 272,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:19-19"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:17-17",
+     "documentId": "policy-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:19-19",
+     "documentId": "policy-1",
+     "from": 19,
+     "to": 19,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 13,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -108,12 +239,47 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says נועה ברק",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
-   "inputTokens": 7696,
+   "inputTokens": 7706,
    "cachedInputTokens": 4065,
-   "outputTokens": 59,
+   "outputTokens": 43,
    "thoughtTokens": 0,
-   "ms": 913,
+   "ms": 853,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -141,13 +307,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10199,
-     "ms": 910,
+     "estimatedInputTokens": 10212,
+     "ms": 846,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7696,
+      "inputTokens": 7706,
       "cachedInputTokens": 4065,
-      "outputTokens": 59,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -155,7 +321,68 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, אם המנהל הישיר נעדר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק** (policy-1 L21)."
+   "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק.",
+   "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ((policy-1 L21)).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 71,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:21-21"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:21-21",
+     "documentId": "policy-1",
+     "from": 21,
+     "to": 21,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.3"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 15,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

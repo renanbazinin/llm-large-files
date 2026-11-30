@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 150",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -25,12 +26,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 150",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 1,
    "inputTokens": 7540,
-   "cachedInputTokens": 5498,
-   "outputTokens": 366,
-   "thoughtTokens": 281,
-   "ms": 3763,
+   "cachedInputTokens": 0,
+   "outputTokens": 428,
+   "thoughtTokens": 333,
+   "ms": 5338,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -59,20 +96,80 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10028,
-     "ms": 3721,
+     "ms": 5317,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7540,
-      "cachedInputTokens": 5498,
-      "outputTokens": 366,
-      "thoughtTokens": 281
+      "cachedInputTokens": 0,
+      "outputTokens": 428,
+      "thoughtTokens": 333
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי הטבלה בסעיף 6.2 במסמך (מדיניות משאבי אנוש 2026.docx L51-L53):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** לא נדרש."
+   "answer": "לפי טבלת תקרות ההחזר החודשיות (סעיף 6.2):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** **לא נדרש**.",
+   "modelText": "לפי טבלת תקרות ההחזר החודשיות (סעיף 6.2):\n\n* **התקרה החודשית להחזר הוצאות טלפון נייד:** 150 ש\"ח.\n* **אישור מנהל:** **לא נדרש** (מדיניות משאבי אנוש 2026.docx L51–L53).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 126,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:51-53"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:51-53",
+     "documentId": "policy-1",
+     "from": 51,
+     "to": 53,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_common_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 37,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

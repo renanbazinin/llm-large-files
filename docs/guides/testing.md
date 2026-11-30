@@ -478,7 +478,7 @@ Gemini error's `details`), unless you pass `kind`:
 
 | Kind | A fake throws | The loop sends it again |
 | --- | --- | --- |
-| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes, up to `retry.retries` times (3) |
+| `rate_limit` | `new ModelRequestError("Too many requests.", 429)` | Yes: with no named wait, 4 times from 2 s (since 0.99.17), or `retry.retries` times when you give it; with a named wait, `retry.retries` times (3) |
 | `quota` | `new ModelRequestError("You exceeded your current quota.", 429, { code: "insufficient_quota" })` | No |
 | `server` | `new ModelRequestError("The model is overloaded.", 503)` | Yes |
 | `timeout` | `new ModelRequestError("The model sent nothing for 600 s.", 0, { kind: "timeout" })` | Once |
@@ -548,7 +548,8 @@ describe("a question that fails", () => {
 
     expect(result.text).toBe("8 payments failed.");
     expect(model.requests).toHaveLength(2);
-    expect(waits).toEqual([500]);
+    // A 429 that names no wait starts at 2 s (since 0.99.17; another error at 500 ms).
+    expect(waits).toEqual([2_000]);
     // A request that failed and was sent again counts once.
     expect(result.usage.requests).toBe(1);
   });
@@ -586,10 +587,17 @@ Notes on these tests:
 
 - **Waits.** The loop sends a failed request again after a real wait: up to 500 ms the first
   time, then twice as long each time, with jitter that takes up to half off each wait. With
-  `random: () => 1` the waits are exactly 500, 1,000 and 2,000 ms. In tests, pass
-  `retry: { retries: 0 }` to get the error at once, or a `sleep` that records the waits and
-  returns at once, as above. Both are fields of
+  `random: () => 1` the waits are exactly 500, 1,000 and 2,000 ms. Since 0.99.17 a 429 that names
+  no wait, when `retries` is not given, waits 2, 4, 8 and 16 s at that jitter (4 retries, 30 s in
+  all): a test that throws one without a `sleep` of its own waits that long. In tests, pass
+  `retry: { retries: 0 }` to get the error at once (a 429 too), or a `sleep` that records the waits
+  and returns at once, as above. Both are fields of
   [`RetryOptions`](../reference/errors-and-retries.md#retryoptions).
+- **A deadline** (`limits.answerWithinMs`, since 0.99.17) is counted by `Date.now()`, and a part
+  waiting for a turn of `maxConcurrentModelRequests` gives up on a timer: fake timers that move
+  both (`vi.useFakeTimers()`, then `vi.advanceTimersByTimeAsync`) move the deadline too. Or keep real
+  time small: `answerWithinMs: 400` cuts off at 200 ms, so a fake part reader that waits 100 ms a
+  part reads two rounds of parts, and the read names the others "not read: no time left".
 - **`partialResultOf(error)`** gives what the question found and used before it failed: its steps,
   evidence, tool rounds and usage, with `answered: false`. Test that your application keeps them.
   Its `usage` is a copy taken when the question failed: a request of a fake that was still running
@@ -1177,17 +1185,26 @@ answers right. It is not part of the package. To run it, clone the repository an
 
 ```bash
 npm run eval:replay                        # every case from its recording: no network, no key
+npm run eval:fingerprint                   # for a refactor: this build against a fingerprint written before it
 npm run eval:recheck                       # the facts checked again on the recorded answers
+npm run eval:compare -- --control a.json --treatment b.json   # two results files compared: no key
 GEMINI_API_KEY=… npm run eval:record       # each case once against the Gemini API, recorded
 GEMINI_API_KEY=… npm run eval:live -- --k 3
 ```
 
+- **Fingerprint** (since 0.99.17) is a tool for a refactor, run by hand. It answers each
+  cassette's recorded model turns in order, whatever the request, and compares the hash and size
+  of every request the build sends, and a digest of every question's events and result, with
+  `evals/results/fingerprint.json`, which git does not keep: write it before the refactor with
+  `-- --write`, and compare after it. It says nothing of quality.
 - **Replay** answers each request from `evals/cassettes`, and checks the facts again on the
-  recorded answers. CI runs it on every pull request. A request that changed fails with
+  recorded answers. A request that changed fails with
   "prompt changed: re-record", with the case, the request and the first field that differs (the
   method, the URL, or a field of the body). A fact that held when recorded must hold again. A case
   that asks for a whole-file read must have made one when it was recorded, so its part, merge and
-  final requests are in its cassette and a change to those prompts fails too.
+  final requests are in its cassette and a change to those prompts fails too. CI runs it on every
+  pull request: the cassettes are recordings of the build (they were
+  recorded again for 0.99.17).
 - **Recheck** is a replay that writes each case's facts, checked on its recorded answer, to the
   cassette. Run it after you change a fact and no request: a replay whose facts changed since the
   recording fails with "facts changed" until you do. Since 0.99.13 a replay or a recheck also
@@ -1197,22 +1214,45 @@ GEMINI_API_KEY=… npm run eval:live -- --k 3
   cassette holds no request text and no project ID. Request headers are written from a short list
   (content-type, accept, anthropic-version, anthropic-beta); every other header value, and every
   URL parameter but `alt` and `api-version`, is written as `<redacted>`.
-- **Live** runs each case k times. A case passes only when every run passes (pass^k): a real model
-  answers a little differently each time. A workflow of the repository runs it every week and on
-  demand, once the repository has the `GEMINI_API_KEY` secret; until then it skips with a notice.
+- **Live** runs each case k times: a real model answers a little differently each time. The
+  report says of each case how many runs passed, and whether every one did (pass^k). A workflow of
+  the repository runs it every week and on demand, once the repository has the `GEMINI_API_KEY`
+  secret; until then it skips with a notice.
+- **Compare** (since 0.99.17) takes two results files, a control and a treatment
+  (`--control a.json --treatment b.json`), checks every run of both again with the build's facts,
+  and lists each case whose pass rates differ as a regression, an improvement, or a difference
+  that nothing is said of. It makes no run and needs no key. Two files each hold the verdicts of
+  the build that wrote them, so two builds are compared this way, not by their two reports.
 
-Record and live fail a case when a question ends with an error (a refused key, a quota), when a case
-not known to fail on 0.9.0 (`failsOn090`), nor on that model (`failsOn`, 0.99.13), misses pass^k,
-or when a fact that held in every run of the baseline fails now. Each writes a report, `evals/results/<mode>.md`, with the runs as JSON beside it
+Record fails a case when a question ends with an error (a refused key, a quota), when a case not
+known to fail on that model (`failsOn`, 0.99.13) fails a fact, or when a fact that held in every
+run of the baseline fails now: a recording is one run, and is recorded again.
+
+Live has its own gate since 0.99.17: one failed run of three fails nothing, since a case that has
+not changed gives it about as often as one that has. A live run fails a case when a question ends
+with an error or is not asked, when no run passes and the case is not known to fail on that model,
+when a baseline fact is lost in every run, or when the case is a regression against the baseline:
+both have at least 3 runs, the baseline passed every run and the build none, or both have at
+least 12 runs and the pass rate is lower by 50 percentage points or more (the compare's rule too).
+A case with fewer than 12 runs and a pass rate lower than the baseline's, that is no regression,
+does not fail: the report lists it under "To rerun before judging", with the command that brings
+it to 12 runs. A case that has its 12 runs stays listed there when its pass rate is lower by 50
+points or more than a baseline of fewer than 12 runs (6 of 12 against 3 of 3): it is the
+baseline's build that lacks runs. 3 runs can only raise a question.
+
+Record and live each write a report, `evals/results/<mode>.md`, with the runs as JSON beside it
 (`<mode>.json`, answers included). A replay or a recheck writes one only when given `--results`.
-The report gives, for each case and model, whether it passed, the requests (mean and median), the
-share of questions answered in one request, reads and whole reads per question, input tokens, the
-cached share, latency, whether the question's input-token ceiling was reached, and the line
-citations checked per answer. For each model it figures the release gates: counts right, Hebrew
-lookups right, Hebrew answered in Hebrew, citations inside what the tools showed, the requests of
-inline-table questions, and the facts lost against the baseline, which it lists. The baseline is
-the report of 0.9.0, `evals/baseline/0.9.0.md` (runs in `0.9.0.json`). Its answers are kept, so its
-facts are checked again as the cases say now.
+The report gives, for each case and model, how many runs passed, for a chat of several questions
+the passes of each question too (`0 of 3 (by question: 3/3, 3/3, 0/3, 3/3, 3/3)`), the requests
+(mean and median), the share of questions answered in one request, reads and whole reads per
+question, input tokens, the cached share, latency, whether the question's input-token ceiling was
+reached, and the line citations checked per answer. For each model it figures the release gates:
+counts right, Hebrew lookups right, Hebrew answered in Hebrew, citations inside what the tools
+showed, the requests of inline-table questions, and the facts lost against the baseline, which it
+lists, each as confirmed or not. One line is reported and gates nothing: of the number facts
+that passed, how many the answer leads with. The baseline is 0.99.15's own runs,
+`evals/baseline/0.99.15.json` (its report is `0.99.15.md` beside it). Its answers are kept, so
+its facts are checked again as the cases say now.
 
 | Option | What it does |
 | --- | --- |
@@ -1222,19 +1262,24 @@ facts are checked again as the cases say now.
 | `--results file.json` | Adds the runs to this file, and writes its report beside it. |
 | `--title "…"` | The title of the report. |
 | `--notes notes.md` | Markdown put under the report's title. |
-| `--baseline file.json` | The results to compare facts with (`evals/baseline/0.9.0.json` by default; `none` for no comparison). |
+| `--baseline file.json` | The results to compare facts with (`evals/baseline/0.99.15.json` by default; `none` for no comparison). |
 | `--max-input-tokens N` | No question starts once the run has used this many input tokens. |
 | `--question-input-tokens N` | A question that uses more is stopped (1,500,000 by default). |
 | `--concurrency N` | Cases run at once (4 against the API, 8 in a replay, by default). Each case has its own memory of output limits (0.99.15), so a case replays alone, in any order or at once; before, a replay ran one case at a time in the order of the cases. |
 | `--order reverse` | The cases in reverse order: a check that no case depends on another (new in 0.99.15). |
+| `--control file.json` | The compare mode: the results file of the control arm (new in 0.99.17). |
+| `--treatment file.json` | The compare mode: the results file of the treatment arm. With `--results out.json` the comparison is written there with its `.md`; without, its Markdown goes to the output. |
 
-`node evals/cli.mjs report --results file.json` writes the report of a results file again.
+`node evals/cli.mjs report --results file.json` writes the report of a results file again, and
+`node evals/cli.mjs compare --control a.json --treatment b.json` is the compare mode
+(`npm run eval:compare`).
 
-A fact is a number (to a tolerance, and next to its label when the value belongs to one row), a
-text the answer must say or must not say, a line the answer must cite, or the language: a Hebrew
-question is answered with at least 60% Hebrew letters, once citations, file names, numbers, code,
-identifiers, names and Latin glosses are left out. Facts read the answer without its markdown
-emphasis.
+A fact is a number anywhere in the answer (to a tolerance, and next to its label when the value
+belongs to one row; until 0.99.17 it had to be in the answer's first 3 lines, which is now only
+reported), a text the answer must say or must not say, a line the answer must cite, or the
+language: a Hebrew question is answered with at least 60% Hebrew letters, once citations, file
+names, numbers, code, identifiers, names and Latin glosses are left out. Facts read the answer
+without its markdown emphasis.
 
 The record and replay under it is internal to `evals/` for now. It becomes public in
 `llm-large-files/testing` in 0.10.x, for recording the questions of your own app the same way;

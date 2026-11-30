@@ -15,6 +15,8 @@
  * - `sheet`: a sheet of a workbook (its number from 1, and its name), when no row is certain: a
  *   total computed over the sheet, a heading line, or a row number that may be read two ways.
  * - `page`: a page of a PDF, counted from 1 (not the label printed on it). `toPage` for a range.
+ *   `pageLabel` and `toPageLabel`: the label printed on the page (or the last page of the range),
+ *   where the PDF gives one that is not the page's number (new in 0.99.17).
  * - `slide`: a slide of a deck, counted from 1. `notes: true` when the line is in its speaker notes.
  * - `section`: a part of a DOCX, HTML or Markdown file: its headings, from the top one, and the
  *   number written at the start of the cited line itself ("3.1", "5.", "(ב)").
@@ -26,7 +28,7 @@ export type SourceLocator =
   | { kind: "row"; sheetIndex?: number; sheet?: string; row: number; toRow?: number }
   | { kind: "cell"; sheetIndex: number; sheet?: string; row: number; column: string }
   | { kind: "sheet"; sheetIndex: number; sheet?: string }
-  | { kind: "page"; page: number; toPage?: number }
+  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string }
   | { kind: "slide"; slide: number; toSlide?: number; notes?: true }
   | { kind: "section"; headings?: string[]; numbering?: string }
   | { kind: "line"; line?: number; toLine?: number; time?: string }
@@ -61,7 +63,9 @@ export type SourceSeen = "shown" | "noted" | "part_failed" | "not_noted" | "past
 export type CitedSource = {
   /**
    * `${documentId}:${from}-${to}`, the same in every event and in the result; "?:from-to" when the
-   * citation names no file and the question has several.
+   * citation names no file and the question has several. A citation that names a sheet of a
+   * workbook ("(sales.xlsx, Costs, Row 2)") adds "@" and the sheet's name ("doc:2-2@Costs"), so that
+   * the same row number of two sheets is two sources (since 0.99.17).
    */
   key: string;
   /** The document. Absent when it could not be decided (no file named, or two files of the name). */
@@ -104,6 +108,12 @@ export type CitedSource = {
   quote?: string;
   /** True when `onToolResult` changed the tool result the quote was cut from. */
   redacted?: true;
+  /**
+   * True on a source of a file that is not part of the chat any more, as `pruneSources` keeps it:
+   * its key, file and lines, with no locators, quote or candidates. Never set by `askWithFiles`.
+   * New in 0.99.17.
+   */
+  removed?: true;
 };
 
 /**
@@ -112,7 +122,8 @@ export type CitedSource = {
 export type CitationAnchor = {
   /**
    * The place in `AskResult.text`, in UTF-16 units: the text of the question's `text` events
-   * joined, from `run.start` or the last notice with `discardText`. Always at most `text.length`.
+   * joined, from `run.start` or the last notice with `discardText`, less what such a notice took
+   * back past its `keepChars` (since 0.99.17). Always at most `text.length`.
    * Never inside code, never at the start of a line, and outside emphasis.
    */
   at: number;

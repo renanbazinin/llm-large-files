@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type GenerateText, type ToolRequestStart } from "../src/index.js";
 import { PART_OUTPUT_TOKENS, TooManyPartsError } from "../src/map-reduce.js";
-import { estimateMerges } from "../src/whole-cost.js";
+import { estimateMerges, wholeReadCost } from "../src/whole-cost.js";
 import { calls, fakeModel, says, serviceLog, utf8 } from "./fake-model.js";
 
 /** Notes of a part of about 2,600 tokens, as in probe3: three of them fill a batch of 8,000. */
@@ -159,10 +159,20 @@ describe("a question with limits.requests", () => {
       request.onUsage?.({ inputTokens: 1_000, outputTokens: 3_000 });
       return request.system.startsWith("You write a complete answer") ? "The answer (L1)." : LONG_NOTES;
     };
-    const model = fakeModel([calls([{ id: "a", name: "analyze_whole_document", args: { document_id: meta.id, task: "list every failure" } }]), says("answer")], { generateText });
+    const read = () => fakeModel([calls([{ id: "a", name: "analyze_whole_document", args: { document_id: meta.id, task: "list every failure" } }]), says("answer")], { generateText });
+    // Since 0.99.17 (E6) a read is priced at wholeReadCost(...).requests + 1, its merges counted for
+    // notes as long as the output limit: more than the 32 of probe3, where parts + 3 let it run.
+    const model = read();
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "q" }], limits: { requests: 32 } });
     expect(result.usage.requests).toBeLessThanOrEqual(32);
     expect(result.answered).toBe(true);
-    expect(result.toolTurns[0]!.calls[0]!.result).toMatchObject({ parts_read: 27, notes_left_out: expect.any(Number) });
+    const price = wholeReadCost(meta, result.budget, 1).requests + 1;
+    expect(price).toBeGreaterThan(31);
+    expect(String(result.toolTurns[0]!.calls[0]!.result.error)).toBe(`Not run: reading all of big.log takes about ${price} model requests, and 31 are left of the 32 this question may make. Use search_document and read_document.`);
+    // With the requests it is priced at, it runs, and stays within them.
+    const priced = await askWithFiles({ files, model: read(), documentIds: [meta.id], messages: [{ role: "user", text: "q" }], limits: { requests: price + 1 } });
+    expect(priced.usage.requests).toBeLessThanOrEqual(price + 1);
+    expect(priced.answered).toBe(true);
+    expect(priced.toolTurns[0]!.calls[0]!.result).toMatchObject({ parts_read: 27 });
   });
 });

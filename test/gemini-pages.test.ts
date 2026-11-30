@@ -124,11 +124,12 @@ describe("askGemini with PDFs whose pages can be shown", () => {
     const result = await askGemini({ files, endpoint, fetch: gemini.fetch, documentIds: [meta.id], messages: question("What is on page 4?"), onActivity: (value) => activity.push(value) });
     const [first, second] = gemini.bodies;
     expect(result.plan.searchable.map((document) => document.name)).toEqual(["report.pdf"]);
-    expect(toolNames(first!)).toEqual(["search_document", "read_document", "get_document_overview", "aggregate_table", "analyze_whole_document", "view_pages"]);
+    // The PDF holds no table: no aggregate_table (decision 78, since 0.99.16).
+    expect(toolNames(first!)).toEqual(["search_document", "read_document", "get_document_overview", "analyze_whole_document", "view_pages"]);
     expect(first!.contents[0].parts[0].text).toContain("To see a picture, a chart or the layout of a page, look at the page with view_pages.");
     // Both parts of the guide: the one of 0.2.0, then the one about pages.
     const system = systemOf(first!);
-    expect(system.startsWith(GUIDE_0_2_0(`"report.pdf" (document_id ${meta.id})`, true))).toBe(true);
+    expect(system.startsWith(GUIDE_0_2_0(`"report.pdf" (document_id ${meta.id})`))).toBe(true);
     expect(system).toContain("You can look at the real pages of these PDFs with view_pages");
     expect(activity[0]).toBe("Too large to read at once: report.pdf. Searching instead…");
 
@@ -343,7 +344,7 @@ describe("prepare with viewPages", () => {
 
     const plain = await files.prepare(ids, base, { owner: "alice" });
     expect(plain.viewable).toEqual([]);
-    expect(plain.instruction).toBe(GUIDE_0_2_0(`"large.pdf" (document_id ${large.id})`, true));
+    expect(plain.instruction).toBe(GUIDE_0_2_0(`"large.pdf" (document_id ${large.id})`));
     expect(plain.blocks.get(large.id)).not.toContain("view_pages");
 
     const prepared = await files.prepare(ids, base, { owner: "alice", viewPages: true });

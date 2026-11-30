@@ -21,7 +21,8 @@
     },
     {
      "fact": "number 48000",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     },
     {
      "fact": "answers in Hebrew",
@@ -29,16 +30,55 @@
     }
    ],
    "passed": true,
-   "requests": 16,
-   "inputTokens": 52287,
-   "cachedInputTokens": 8735,
-   "outputTokens": 44180,
-   "thoughtTokens": 18156,
-   "ms": 227862,
+   "modelFacts": [
+    {
+     "fact": "says 45 days",
+     "status": "pass"
+    },
+    {
+     "fact": "says four hours",
+     "status": "pass"
+    },
+    {
+     "fact": "number 48000",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 49,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 49,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 6,
+     "withChip": 6
+    }
+   },
+   "requests": 17,
+   "inputTokens": 44821,
+   "cachedInputTokens": 6371,
+   "outputTokens": 50094,
+   "thoughtTokens": 28519,
+   "ms": 239764,
    "ceilingReached": false,
    "citations": {
-    "checked": 11,
-    "supported": 11,
+    "checked": 70,
+    "supported": 70,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -61,8 +101,40 @@
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
+      "from": 16,
+      "to": 16,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 26,
+      "to": 26,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
       "from": 4,
       "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 24,
+      "to": 24,
       "form": "line",
       "status": "supported"
      },
@@ -77,8 +149,40 @@
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
+      "from": 19,
+      "to": 19,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 29,
+      "to": 29,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
       "from": 22,
       "to": 22,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 32,
+      "to": 32,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 42,
+      "to": 42,
       "form": "line",
       "status": "supported"
      },
@@ -93,6 +197,22 @@
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
+      "from": 21,
+      "to": 21,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 31,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
       "from": 17,
       "to": 17,
       "form": "line",
@@ -101,16 +221,16 @@
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
-      "from": 3,
-      "to": 3,
+      "from": 27,
+      "to": 27,
       "form": "line",
       "status": "supported"
      },
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
-      "from": 10,
-      "to": 10,
+      "from": 37,
+      "to": 37,
       "form": "line",
       "status": "supported"
      },
@@ -125,8 +245,400 @@
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
+      "from": 38,
+      "to": 38,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 48,
+      "to": 48,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 13,
+      "to": 13,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 33,
+      "to": 33,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 20,
+      "to": 20,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 38,
+      "to": 38,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
       "from": 5,
       "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 15,
+      "to": 15,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 25,
+      "to": 25,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 87,
+      "to": 87,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 166,
+      "to": 166,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 34,
+      "to": 34,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 113,
+      "to": 113,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 193,
+      "to": 193,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 60,
+      "to": 60,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 140,
+      "to": 140,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 92,
+      "to": 92,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 171,
+      "to": 171,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 39,
+      "to": 39,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 118,
+      "to": 118,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 198,
+      "to": 198,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 145,
+      "to": 145,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 97,
+      "to": 97,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 177,
+      "to": 177,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 44,
+      "to": 44,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 124,
+      "to": 124,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 71,
+      "to": 71,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 155,
+      "to": 155,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 102,
+      "to": 102,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 182,
+      "to": 182,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 129,
+      "to": 129,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 76,
+      "to": 76,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 81,
+      "to": 81,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 161,
+      "to": 161,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 108,
+      "to": 108,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 187,
+      "to": 187,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 55,
+      "to": 55,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 134,
+      "to": 134,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
       "form": "line",
       "status": "supported"
      }
@@ -145,14 +657,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5840,
-     "ms": 3299,
+     "estimatedInputTokens": 4955,
+     "ms": 2959,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3935,
+      "inputTokens": 2971,
       "cachedInputTokens": 0,
-      "outputTokens": 196,
-      "thoughtTokens": 162
+      "outputTokens": 169,
+      "thoughtTokens": 135
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -164,14 +676,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6599,
-     "ms": 11817,
+     "estimatedInputTokens": 5843,
+     "ms": 9045,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4863,
-      "cachedInputTokens": 2747,
-      "outputTokens": 1125,
-      "thoughtTokens": 836
+      "inputTokens": 4004,
+      "cachedInputTokens": 1763,
+      "outputTokens": 608,
+      "thoughtTokens": 396
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -184,13 +696,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 1 of 5",
      "callId": "call_2",
-     "ms": 24446,
+     "ms": 8630,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2295,
+      "inputTokens": 2264,
       "cachedInputTokens": 0,
-      "outputTokens": 3329,
-      "thoughtTokens": 1790
+      "outputTokens": 1087,
+      "thoughtTokens": 0
      }
     },
     {
@@ -200,13 +712,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 2 of 5",
      "callId": "call_2",
-     "ms": 48612,
+     "ms": 29794,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2334,
+      "inputTokens": 2303,
       "cachedInputTokens": 0,
-      "outputTokens": 3334,
-      "thoughtTokens": 2168
+      "outputTokens": 3185,
+      "thoughtTokens": 1872
      }
     },
     {
@@ -216,13 +728,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 3 of 5",
      "callId": "call_2",
-     "ms": 44578,
+     "ms": 28985,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2306,
+      "inputTokens": 2275,
       "cachedInputTokens": 0,
-      "outputTokens": 2776,
-      "thoughtTokens": 1260
+      "outputTokens": 3196,
+      "thoughtTokens": 2204
      }
     },
     {
@@ -232,13 +744,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 4 of 5",
      "callId": "call_2",
-     "ms": 47938,
+     "ms": 30819,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2315,
+      "inputTokens": 2284,
       "cachedInputTokens": 0,
-      "outputTokens": 3227,
-      "thoughtTokens": 1970
+      "outputTokens": 2852,
+      "thoughtTokens": 1799
      }
     },
     {
@@ -248,13 +760,13 @@
      "model": "gemini-3.8-flash",
      "detail": "part 5 of 5",
      "callId": "call_2",
-     "ms": 13556,
+     "ms": 12118,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1209,
+      "inputTokens": 1178,
       "cachedInputTokens": 0,
-      "outputTokens": 1650,
-      "thoughtTokens": 990
+      "outputTokens": 1610,
+      "thoughtTokens": 997
      }
     },
     {
@@ -262,15 +774,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 1: 1 of 3",
+     "detail": "round 1: 1 of 4",
      "callId": "call_2",
-     "ms": 13250,
+     "ms": 14840,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3057,
+      "inputTokens": 1354,
       "cachedInputTokens": 0,
-      "outputTokens": 1919,
-      "thoughtTokens": 0
+      "outputTokens": 2028,
+      "thoughtTokens": 1040
      }
     },
     {
@@ -278,15 +790,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 1: 2 of 3",
+     "detail": "round 1: 2 of 4",
      "callId": "call_2",
-     "ms": 43512,
+     "ms": 16980,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6258,
-      "cachedInputTokens": 1097,
-      "outputTokens": 6380,
-      "thoughtTokens": 2257
+      "inputTokens": 1580,
+      "cachedInputTokens": 0,
+      "outputTokens": 2537,
+      "thoughtTokens": 1328
      }
     },
     {
@@ -294,15 +806,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 1: 3 of 3",
+     "detail": "round 1: 3 of 4",
      "callId": "call_2",
-     "ms": 10425,
+     "ms": 13096,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 1005,
+      "inputTokens": 1260,
       "cachedInputTokens": 0,
-      "outputTokens": 1341,
-      "thoughtTokens": 692
+      "outputTokens": 1861,
+      "thoughtTokens": 1027
      }
     },
     {
@@ -310,15 +822,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 2: 1 of 2",
+     "detail": "round 1: 4 of 4",
      "callId": "call_2",
-     "ms": 39039,
+     "ms": 16037,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4542,
+      "inputTokens": 1946,
       "cachedInputTokens": 0,
-      "outputTokens": 5951,
-      "thoughtTokens": 3032
+      "outputTokens": 2638,
+      "thoughtTokens": 1423
      }
     },
     {
@@ -326,15 +838,15 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 2: 2 of 2",
+     "detail": "round 2: 1 of 2",
      "callId": "call_2",
-     "ms": 10114,
+     "ms": 23372,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 983,
+      "inputTokens": 2447,
       "cachedInputTokens": 0,
-      "outputTokens": 1311,
-      "thoughtTokens": 673
+      "outputTokens": 3261,
+      "thoughtTokens": 1680
      }
     },
     {
@@ -342,54 +854,1559 @@
      "role": "reader",
      "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "round 3: 1 of 1",
+     "detail": "round 2: 2 of 2",
      "callId": "call_2",
-     "ms": 21240,
+     "ms": 95004,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3892,
-      "cachedInputTokens": 0,
-      "outputTokens": 3135,
-      "thoughtTokens": 0
+      "inputTokens": 4616,
+      "cachedInputTokens": 578,
+      "outputTokens": 10361,
+      "thoughtTokens": 8069
      }
     },
     {
      "requestId": "req_14",
      "role": "reader",
-     "purpose": "final",
+     "purpose": "merge",
      "model": "gemini-3.8-flash",
-     "detail": "the answer",
+     "detail": "round 3: 1 of 1",
      "callId": "call_2",
-     "ms": 39986,
+     "ms": 22323,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3481,
+      "inputTokens": 3411,
       "cachedInputTokens": 0,
-      "outputTokens": 5776,
-      "thoughtTokens": 2007
+      "outputTokens": 5569,
+      "thoughtTokens": 2928
      }
     },
     {
      "requestId": "req_15",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_2",
+     "ms": 45259,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2910,
+      "cachedInputTokens": 0,
+      "outputTokens": 6714,
+      "thoughtTokens": 3363
+     }
+    },
+    {
+     "requestId": "req_16",
      "role": "tools",
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 10812,
-     "ms": 20318,
+     "estimatedInputTokens": 9563,
+     "ms": 17207,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9812,
-      "cachedInputTokens": 4891,
-      "outputTokens": 2730,
-      "thoughtTokens": 319
+      "inputTokens": 8018,
+      "cachedInputTokens": 4030,
+      "outputTokens": 2418,
+      "thoughtTokens": 258
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "להלן סיכום מלא ומפורט של חוזה שירותי תחזוקה מס' 2026/114 שנערך בין חברת **אורן מערכות בע\"מ (\"המזמין\")** לבין חברת **קור-טק שירותים בע\"מ (\"הספק\")** (חוזה שירותי תחזוקה.docx L1–L2).\n\n---\n\n### א. מה הספק מתחייב לעשות\n1. **זמני הגעה לקריאות שירות (מחסן באשדוד):** הגעת טכנאי בתוך **4 שעות** מקריאה דחופה, ובתוך **יומיים** מקריאה רגילה (L6).\n2. **מלאי חלקי חילוף (מפעל בקריית גת):** החזקת מלאי זמין של חלקי חילוף לשירות המפעל (L4).\n3. **תיאום השבתות (מפעל בקריית גת):** תיאום מראש עם מנהל האתר של כל עבודה המחייבת השבתה (L9).\n4. **ביקורי תחזוקה ודיווח (מרכז לוגיסטיקה בחולון):** ביצוע ביקור תחזוקה חודשי ומסירת דוח על הביקור (L22).\n5. **מנהל לקוח ייעודי:** מינוי מנהל לקוח יחיד אשר ירכז את כלל הקשר והתקשורת מול המזמין (L11).\n6. **ביטוחים:** ביטוח כלל עובדי הספק בביטוח חבות מעבידים ובביטוח אחריות כלפי צד שלישי (L17).\n\n---\n\n### ב. מה המזמין מתחייב / זכאי לעשות\n1. **תשלום התמורה:** תשלום התמורה לספק בתוך **45 ימים** מיום קבלת חשבונית מס כדין (L3).\n2. **ביקורת ופיקוח (זכות):** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בכפוף לתיאום מראש (L10).\n\n---\n\n### ג. התחייבויות הדדיות וכלליות\n1. **שמירת סודיות:** שני הצדדים מתחייבים לשמור בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות (L8).\n2. **שינוי תנאי החוזה:** כל שינוי בהיקף השירות ייעשה בכתב בלבד ובחתימת שני הצדדים (L5).\n\n*(הערת מבנה: סעיפי ההתחייבויות השוטפות הללו חוזרים על עצמם בנוסח זהה לאורך החוזה במספר מחזורים).*\n\n---\n\n### ד. מקרים בהם הספק משלם קנס וסכומי הקנסות\nלאורך החוזה מוגדרים 37 סעיפי קנסות (מרביתם במדרגות קבועות של 1,750 ש\"ח המתאפסות מדי פעם, לצד קנסות מיוחדים):\n\n| # | עילת הקנס | אתר / מיקום | סכום הקנס | ציטוט מקור |\n|---|---|---|---|---|\n| 1 | איחור בתגובה לקריאת שירות דחופה | מרכז הלוגיסטיקה בחולון | 1,000 ש\"ח | L7 |\n| 2 | אי-עמידה בזמני תיקון (לפי נספח השירות) | משרדים בתל אביב | 2,750 ש\"ח | L12 |\n| 3 | השבתת מערכת הקירור מעבר ל-4 שעות | מפעל בקריית גת | 4,500 ש\"ח | L18 |\n| 4 | אי-הגשת דוח תחזוקה חודשי במועד | סניף בחיפה | 6,250 ש\"ח | L23 |\n| 5 | החלפת טכנאי ללא הודעה מוקדמת | מחסן באשדוד | 8,000 ש\"ח | L28 |\n| 6 | שימוש בחלקי חילוף לא מקוריים | מרכז הלוגיסטיקה בחולון | 9,750 ש\"ח | L34 |\n| 7 | הפרת הוראות בטיחות באתר | משרדים בתל אביב | 11,500 ש\"ח | L39 |\n| 8 | אובדן ציוד של המזמין | מפעל בקריית גת | 13,250 ש\"ח | L44 |\n| 9 | אי-ביצוע תחזוקה מונעת במועד | סניף בחיפה | 15,000 ש\"ח | L49 |\n| 10 | עבודה ללא אישור כניסה בתוקף | מחסן באשדוד | 16,750 ש\"ח | L55 |\n| 11 | אי-תיעוד קריאת שירות במערכת | מרכז הלוגיסטיקה בחולון | 18,500 ש\"ח | L60 |\n| 12 | איחור באספקת חלקי חילוף | כללי | **5% מערך ההזמנה לכל שבוע איחור** | L65 |\n| 13 | איחור בתגובה לקריאת שירות דחופה | מפעל בקריית גת | 22,000 ש\"ח | L71 |\n| 14 | אי-עמידה בזמני תיקון (לפי נספח השירות) | סניף בחיפה | 23,750 ש\"ח | L76 |\n| 15 | השבתת מערכת הקירור מעבר ל-4 שעות | מחסן באשדוד | 1,500 ש\"ח | L81 |\n| 16 | אי-הגשת דוח תחזוקה חודשי במועד | מרכז הלוגיסטיקה בחולון | 3,250 ש\"ח | L87 |\n| 17 | החלפת טכנאי ללא הודעה מוקדמת | משרדים בתל אביב | 5,000 ש\"ח | L92 |\n| 18 | שימוש בחלקי חילוף לא מקוריים | מפעל בקריית גת | 6,750 ש\"ח | L97 |\n| 19 | הפרת הוראות בטיחות באתר | סניף בחיפה | 8,500 ש\"ח | L102 |\n| 20 | אובדן ציוד של המזמין | מחסן באשדוד | 10,250 ש\"ח | L108 |\n| 21 | אי-ביצוע תחזוקה מונעת במועד | מרכז הלוגיסטיקה בחולון | 12,000 ש\"ח | L113 |\n| 22 | עבודה ללא אישור כניסה בתוקף | משרדים בתל אביב | 13,750 ש\"ח | L118 |\n| 23 | אי-תיעוד קריאת שירות במערכת | מפעל בקריית גת | 15,500 ש\"ח | L124 |\n| 24 | השארת פסולת באתר לאחר עבודה | סניף בחיפה | 17,250 ש\"ח | L129 |\n| 25 | איחור בתגובה לקריאת שירות דחופה | מחסן באשדוד | 19,000 ש\"ח | L134 |\n| 26 | אי-עמידה בזמני תיקון (לפי נספח השירות) | מרכז הלוגיסטיקה בחולון | 20,750 ש\"ח | L140 |\n| 27 | השבתת מערכת הקירור מעבר ל-4 שעות | משרדים בתל אביב | 22,500 ש\"ח | L145 |\n| 28 | דליפת מידע של לקוחות המזמין באחריות הספק | כללי (בנוסף לכל סעד אחר) | **48,000 ש\"ח** | L150 |\n| 29 | החלפת טכנאי ללא הודעה מוקדמת | סניף בחיפה | 2,000 ש\"ח | L155 |\n| 30 | שימוש בחלקי חילוף לא מקוריים | מחסן באשדוד | 3,750 ש\"ח | L161 |\n| 31 | הפרת הוראות בטיחות באתר | מרכז הלוגיסטיקה בחולון | 5,500 ש\"ח | L166 |\n| 32 | אובדן ציוד של המזמין | משרדים בתל אביב | 7,250 ש\"ח | L171 |\n| 33 | אי-ביצוע תחזוקה מונעת במועד | מפעל בקריית גת | 9,000 ש\"ח | L177 |\n| 34 | עבודה ללא אישור כניסה בתוקף | סניף בחיפה | 10,750 ש\"ח | L182 |\n| 35 | אי-תיעוד קריאת שירות במערכת | מחסן באשדוד | 12,500 ש\"ח | L187 |\n| 36 | השארת פסולת באתר לאחר עבודה | מרכז הלוגיסטיקה בחולון | 14,250 ש\"ח | L193 |\n| 37 | איחור בתגובה לקריאת שירות דחופה | משרדים בתל אביב | 16,000 ש\"ח | L198 |"
+   "answer": "להלן סיכום מלא ומפורט של חוזה שירותי תחזוקה מס' 2026/114, שנערך בין **חברת אורן מערכות בע\"מ** (\"המזמין\") לבין **חברת קור-טק שירותים בע\"מ** (\"הספק\"):\n\n---\n\n### 1. מה הספק מתחייב לעשות (התחייבויות הספק)\n* **זמני הגעה ותגובה לקריאות שירות:** טכנאי מטעם הספק יגיע למחסן באשדוד בתוך **ארבע שעות** מקבלת קריאה דחופה, ובתוך **יומיים** מקבלת קריאה רגילה.\n* **החזקת מלאי חלקי חילוף:** החזקת מלאי חלקי חילוף זמין לצורך שירות המפעל בקריית גת.\n* **תיאום מראש של השבתות:** תיאום מראש עם מנהל האתר של כל עבודה במפעל בקריית גת המחייבת השבתה.\n* **תחזוקה שוטפת ודיווח:** ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח מפורט על הביקור.\n* **מנהל לקוח ייעודי:** מינוי מנהל לקוח אחד אשר ירכז את הקשר השוטף מול המזמין.\n* **ביטוחים:** ביטוח עובדי הספק בביטוח חבות מעבידים ובביטוח אחריות כלפי צד שלישי.\n* **סודיות:** שמירה בסוד של כל מידע שהגיע לידי הספק במסגרת ההתקשרות.\n\n---\n\n### 2. מה המזמין מתחייב / רשאי לעשות\n* **תנאי תשלום:** המזמין מתחייב לשלם את התמורה בתוך **45 ימים** מיום קבלת חשבונית מס כדין.\n* **ביקורת איכות שירות:** המזמין רשאי לבצע ביקורת על איכות השירות הניתן על ידי הספק בכל עת, בתיאום מראש.\n* **סודיות הדדית:** המזמין מחויב אף הוא לשמור בסוד כל מידע שהגיע אליו במסגרת ההתקשרות.\n* **שינויים בהסכם:** כל שינוי בהיקף השירות דורש הסכמה בכתב וחתימת שני הצדדים.\n\n---\n\n### 3. מקרים בהם הספק משלם קנס וסכומי הקנסות\n\nבחוזה מוגדרים קנסות ספציפיים לפי אתרים וסניפים, לצד קנסות כלליים:\n\n#### א. מרכז הלוגיסטיקה בחולון\n1. **איחור בתגובה לקריאת שירות דחופה:** 1,000 ש\"ח.\n2. **אי-הגשת דוח תחזוקה חודשי במועד:** 3,250 ש\"ח.\n3. **הפרת הוראות בטיחות באתר:** 5,500 ש\"ח.\n4. **שימוש בחלקי חילוף לא מקוריים:** 9,750 ש\"ח.\n5. **אי-ביצוע תחזוקה מונעת במועד:** 12,000 ש\"ח.\n6. **השארת פסולת באתר לאחר העבודה:** 14,250 ש\"ח.\n7. **אי-תיעוד קריאת שירות במערכת:** 18,500 ש\"ח.\n8. **אי-עמידה בזמני תיקון:** 20,750 ש\"ח.\n\n#### ב. המשרדים בתל אביב\n1. **אי-עמידה בזמני התיקון שנקבעו בנספח השירות:** 2,750 ש\"ח.\n2. **החלפת טכנאי ללא הודעה מוקדמת:** 5,000 ש\"ח.\n3. **אובדן ציוד של המזמין:** 7,250 ש\"ח.\n4. **הפרת הוראות בטיחות באתר:** 11,500 ש\"ח.\n5. **עבודה ללא אישור כניסה בתוקף:** 13,750 ש\"ח.\n6. **איחור בתגובה לקריאת שירות דחופה:** 16,000 ש\"ח.\n7. **השבתת מערכת הקירור מעבר לארבע שעות:** 22,500 ש\"ח.\n\n#### ג. המפעל בקריית גת\n1. **השבתת מערכת הקירור מעבר לארבע שעות:** 4,500 ש\"ח.\n2. **שימוש בחלפים לא מקוריים:** 6,750 ש\"ח.\n3. **אי-ביצוע תחזוקה מונעת במועד:** 9,000 ש\"ח.\n4. **אובדן ציוד של המזמין:** 13,250 ש\"ח.\n5. **אי-תיעוד קריאת שירות במערכת:** 15,500 ש\"ח.\n6. **איחור בתגובה לקריאת שירות דחופה:** 22,000 ש\"ח.\n\n#### ד. סניף חיפה\n1. **החלפת טכנאי ללא הודעה מוקדמת:** 2,000 ש\"ח.\n2. **אי-הגשת דוח תחזוקה חודשי במועד:** 6,250 ש\"ח.\n3. **הפרת הוראות בטיחות באתר:** 8,500 ש\"ח.\n4. **עבודה ללא אישור כניסה בתוקף:** 10,750 ש\"ח.\n5. **אי-ביצוע תחזוקה מונעת במועד:** 15,000 ש\"ח.\n6. **השארת פסולת באתר:** 17,250 ש\"ח.\n7. **אי-עמידה בזמני תיקון שנקבעו בנספח השירות:** 23,750 ש\"ח.\n\n#### ה. המחסן באשדוד\n1. **השבתת מערכת הקירור מעבר לארבע שעות:** 1,500 ש\"ח.\n2. **שימוש בחלקי חילוף לא מקוריים:** 3,750 ש\"ח.\n3. **החלפת טכנאי ללא הודעה מוקדמת:** 8,000 ש\"ח.\n4. **אובדן ציוד של המזמין:** 10,250 ש\"ח.\n5. **אי-תיעוד קריאת שירות במערכת:** 12,500 ש\"ח.\n6. **עבודה ללא אישור כניסה בתוקף:** 16,750 ש\"ח.\n7. **איחור בתגובה לקריאה דחופה:** 19,000 ש\"ח.\n\n#### ו. קנסות כלליים (אינם משויכים לאתר מסוים)\n1. **איחור באספקת חלקי חילוף:** קנס של **5% מערך ההזמנה** לכל שבוע איחור.\n2. **דליפת מידע של לקוחות המזמין באחריות הספק:** קנס קבוע בסך **48,000 ש\"ח** לכל מקרה (בנוסף לכל סעד אחר לפי דין).",
+   "modelText": "להלן סיכום מלא ומפורט של חוזה שירותי תחזוקה מס' 2026/114, שנערך בין **חברת אורן מערכות בע\"מ** (\"המזמין\") לבין **חברת קור-טק שירותים בע\"מ** (\"הספק\") (חוזה שירותי תחזוקה.docx, L1–L2):\n\n---\n\n### 1. מה הספק מתחייב לעשות (התחייבויות הספק)\n* **זמני הגעה ותגובה לקריאות שירות:** טכנאי מטעם הספק יגיע למחסן באשדוד בתוך **ארבע שעות** מקבלת קריאה דחופה, ובתוך **יומיים** מקבלת קריאה רגילה (L6, L16, L26 וכו').\n* **החזקת מלאי חלקי חילוף:** החזקת מלאי חלקי חילוף זמין לצורך שירות המפעל בקריית גת (L4, L14, L24 וכו').\n* **תיאום מראש של השבתות:** תיאום מראש עם מנהל האתר של כל עבודה במפעל בקריית גת המחייבת השבתה (L9, L19, L29 וכו').\n* **תחזוקה שוטפת ודיווח:** ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח מפורט על הביקור (L22, L32, L42 וכו').\n* **מנהל לקוח ייעודי:** מינוי מנהל לקוח אחד אשר ירכז את הקשר השוטף מול המזמין (L11, L21, L31 וכו').\n* **ביטוחים:** ביטוח עובדי הספק בביטוח חבות מעבידים ובביטוח אחריות כלפי צד שלישי (L17, L27, L37 וכו').\n* **סודיות:** שמירה בסוד של כל מידע שהגיע לידי הספק במסגרת ההתקשרות (L8, L38, L48 וכו').\n\n---\n\n### 2. מה המזמין מתחייב / רשאי לעשות\n* **תנאי תשלום:** המזמין מתחייב לשלם את התמורה בתוך **45 ימים** מיום קבלת חשבונית מס כדין (L3, L13, L33 וכו').\n* **ביקורת איכות שירות:** המזמין רשאי לבצע ביקורת על איכות השירות הניתן על ידי הספק בכל עת, בתיאום מראש (L10, L20, L30 וכו').\n* **סודיות הדדית:** המזמין מחויב אף הוא לשמור בסוד כל מידע שהגיע אליו במסגרת ההתקשרות (L8, L38 וכו').\n* **שינויים בהסכם:** כל שינוי בהיקף השירות דורש הסכמה בכתב וחתימת שני הצדדים (L5, L15, L25 וכו').\n\n---\n\n### 3. מקרים בהם הספק משלם קנס וסכומי הקנסות\n\nבחוזה מוגדרים קנסות ספציפיים לפי אתרים וסניפים, לצד קנסות כלליים:\n\n#### א. מרכז הלוגיסטיקה בחולון\n1. **איחור בתגובה לקריאת שירות דחופה:** 1,000 ש\"ח (L7).\n2. **אי-הגשת דוח תחזוקה חודשי במועד:** 3,250 ש\"ח (L87).\n3. **הפרת הוראות בטיחות באתר:** 5,500 ש\"ח (L166).\n4. **שימוש בחלקי חילוף לא מקוריים:** 9,750 ש\"ח (L34).\n5. **אי-ביצוע תחזוקה מונעת במועד:** 12,000 ש\"ח (L113).\n6. **השארת פסולת באתר לאחר העבודה:** 14,250 ש\"ח (L193).\n7. **אי-תיעוד קריאת שירות במערכת:** 18,500 ש\"ח (L60).\n8. **אי-עמידה בזמני תיקון:** 20,750 ש\"ח (L140).\n\n#### ב. המשרדים בתל אביב\n1. **אי-עמידה בזמני התיקון שנקבעו בנספח השירות:** 2,750 ש\"ח (L12).\n2. **החלפת טכנאי ללא הודעה מוקדמת:** 5,000 ש\"ח (L92).\n3. **אובדן ציוד של המזמין:** 7,250 ש\"ח (L171).\n4. **הפרת הוראות בטיחות באתר:** 11,500 ש\"ח (L39).\n5. **עבודה ללא אישור כניסה בתוקף:** 13,750 ש\"ח (L118).\n6. **איחור בתגובה לקריאת שירות דחופה:** 16,000 ש\"ח (L198).\n7. **השבתת מערכת הקירור מעבר לארבע שעות:** 22,500 ש\"ח (L145).\n\n#### ג. המפעל בקריית גת\n1. **השבתת מערכת הקירור מעבר לארבע שעות:** 4,500 ש\"ח (L18).\n2. **שימוש בחלפים לא מקוריים:** 6,750 ש\"ח (L97).\n3. **אי-ביצוע תחזוקה מונעת במועד:** 9,000 ש\"ח (L177).\n4. **אובדן ציוד של המזמין:** 13,250 ש\"ח (L44).\n5. **אי-תיעוד קריאת שירות במערכת:** 15,500 ש\"ח (L124).\n6. **איחור בתגובה לקריאת שירות דחופה:** 22,000 ש\"ח (L71).\n\n#### ד. סניף חיפה\n1. **החלפת טכנאי ללא הודעה מוקדמת:** 2,000 ש\"ח (L155).\n2. **אי-הגשת דוח תחזוקה חודשי במועד:** 6,250 ש\"ח (L23).\n3. **הפרת הוראות בטיחות באתר:** 8,500 ש\"ח (L102).\n4. **עבודה ללא אישור כניסה בתוקף:** 10,750 ש\"ח (L182).\n5. **אי-ביצוע תחזוקה מונעת במועד:** 15,000 ש\"ח (L49).\n6. **השארת פסולת באתר:** 17,250 ש\"ח (L129).\n7. **אי-עמידה בזמני תיקון שנקבעו בנספח השירות:** 23,750 ש\"ח (L76).\n\n#### ה. המחסן באשדוד\n1. **השבתת מערכת הקירור מעבר לארבע שעות:** 1,500 ש\"ח (L81).\n2. **שימוש בחלקי חילוף לא מקוריים:** 3,750 ש\"ח (L161).\n3. **החלפת טכנאי ללא הודעה מוקדמת:** 8,000 ש\"ח (L28).\n4. **אובדן ציוד של המזמין:** 10,250 ש\"ח (L108).\n5. **אי-תיעוד קריאת שירות במערכת:** 12,500 ש\"ח (L187).\n6. **עבודה ללא אישור כניסה בתוקף:** 16,750 ש\"ח (L55).\n7. **איחור בתגובה לקריאה דחופה:** 19,000 ש\"ח (L134).\n\n#### ו. קנסות כלליים (אינם משויכים לאתר מסוים)\n1. **איחור באספקת חלקי חילוף:** קנס של **5% מערך ההזמנה** לכל שבוע איחור (L65).\n2. **דליפת מידע של לקוחות המזמין באחריות הספק:** קנס קבוע בסך **48,000 ש\"ח** לכל מקרה (בנוסף לכל סעד אחר לפי דין) (L150).",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 202,
+      "document_id": "contract-1",
+      "start_line": 1
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "document_id": "contract-1",
+      "output": "answer",
+      "task": "סכם באופן מלא ומפורט את כל סעיפי החוזה מתחילתו ועד סופו (כל 202 השורות):\n1. מה הספק מתחייב לעשות (חובות הספק, כולל זמני תגובה, תחזוקה, ביטוח, חלפים, מנהל לקוח, סודיות וכד').\n2. מה המזמין מתחייב או רשאי לעשות (תשלום, ביקורת, סודיות וכד').\n3. פירוט מלא של כל סעיפי הקנסות: באילו מקרים (אירועים/הפרות ובאילו אתרים/סניפים) הספק משלם קנס, ומהו הסכום המדויק בכל מקרה."
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 147,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:1-2"
+     ]
+    },
+    {
+     "at": 345,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:6-6",
+      "contract-1:16-16",
+      "contract-1:26-26"
+     ]
+    },
+    {
+     "at": 430,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:4-4",
+      "contract-1:14-14",
+      "contract-1:24-24"
+     ]
+    },
+    {
+     "at": 525,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:9-9",
+      "contract-1:19-19",
+      "contract-1:29-29"
+     ]
+    },
+    {
+     "at": 629,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:22-22",
+      "contract-1:32-32",
+      "contract-1:42-42"
+     ]
+    },
+    {
+     "at": 708,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:11-11",
+      "contract-1:21-21",
+      "contract-1:31-31"
+     ]
+    },
+    {
+     "at": 790,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:17-17",
+      "contract-1:27-27",
+      "contract-1:37-37"
+     ]
+    },
+    {
+     "at": 859,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:8-8",
+      "contract-1:38-38",
+      "contract-1:48-48"
+     ]
+    },
+    {
+     "at": 993,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:3-3",
+      "contract-1:13-13",
+      "contract-1:33-33"
+     ]
+    },
+    {
+     "at": 1098,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:10-10",
+      "contract-1:20-20",
+      "contract-1:30-30"
+     ]
+    },
+    {
+     "at": 1185,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:8-8",
+      "contract-1:38-38"
+     ]
+    },
+    {
+     "at": 1263,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:5-5",
+      "contract-1:15-15",
+      "contract-1:25-25"
+     ]
+    },
+    {
+     "at": 1464,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:7-7"
+     ]
+    },
+    {
+     "at": 1514,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:87-87"
+     ]
+    },
+    {
+     "at": 1557,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:166-166"
+     ]
+    },
+    {
+     "at": 1605,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:34-34"
+     ]
+    },
+    {
+     "at": 1653,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:113-113"
+     ]
+    },
+    {
+     "at": 1702,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:193-193"
+     ]
+    },
+    {
+     "at": 1750,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:60-60"
+     ]
+    },
+    {
+     "at": 1791,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:140-140"
+     ]
+    },
+    {
+     "at": 1878,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:12-12"
+     ]
+    },
+    {
+     "at": 1926,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:92-92"
+     ]
+    },
+    {
+     "at": 1966,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:171-171"
+     ]
+    },
+    {
+     "at": 2010,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:39-39"
+     ]
+    },
+    {
+     "at": 2058,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:118-118"
+     ]
+    },
+    {
+     "at": 2110,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:198-198"
+     ]
+    },
+    {
+     "at": 2165,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:145-145"
+     ]
+    },
+    {
+     "at": 2244,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:18-18"
+     ]
+    },
+    {
+     "at": 2287,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:97-97"
+     ]
+    },
+    {
+     "at": 2334,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:177-177"
+     ]
+    },
+    {
+     "at": 2375,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:44-44"
+     ]
+    },
+    {
+     "at": 2423,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:124-124"
+     ]
+    },
+    {
+     "at": 2475,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:71-71"
+     ]
+    },
+    {
+     "at": 2542,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:155-155"
+     ]
+    },
+    {
+     "at": 2592,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:23-23"
+     ]
+    },
+    {
+     "at": 2635,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:102-102"
+     ]
+    },
+    {
+     "at": 2683,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:182-182"
+     ]
+    },
+    {
+     "at": 2731,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:49-49"
+     ]
+    },
+    {
+     "at": 2768,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:129-129"
+     ]
+    },
+    {
+     "at": 2829,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:76-76"
+     ]
+    },
+    {
+     "at": 2905,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:81-81"
+     ]
+    },
+    {
+     "at": 2953,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:161-161"
+     ]
+    },
+    {
+     "at": 3001,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:28-28"
+     ]
+    },
+    {
+     "at": 3042,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:108-108"
+     ]
+    },
+    {
+     "at": 3090,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:187-187"
+     ]
+    },
+    {
+     "at": 3138,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:55-55"
+     ]
+    },
+    {
+     "at": 3184,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:134-134"
+     ]
+    },
+    {
+     "at": 3306,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:65-65"
+     ]
+    },
+    {
+     "at": 3421,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:150-150"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "contract-1:1-2",
+     "documentId": "contract-1",
+     "from": 1,
+     "to": 2,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_common_heading_no_number"
+    },
+    {
+     "key": "contract-1:6-6",
+     "documentId": "contract-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:16-16",
+     "documentId": "contract-1",
+     "from": 16,
+     "to": 16,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "14"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:26-26",
+     "documentId": "contract-1",
+     "from": 26,
+     "to": 26,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "24"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:4-4",
+     "documentId": "contract-1",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:14-14",
+     "documentId": "contract-1",
+     "from": 14,
+     "to": 14,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "12"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:24-24",
+     "documentId": "contract-1",
+     "from": 24,
+     "to": 24,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "22"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:9-9",
+     "documentId": "contract-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "7"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:19-19",
+     "documentId": "contract-1",
+     "from": 19,
+     "to": 19,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "17"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:29-29",
+     "documentId": "contract-1",
+     "from": 29,
+     "to": 29,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "27"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:22-22",
+     "documentId": "contract-1",
+     "from": 22,
+     "to": 22,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "20"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:32-32",
+     "documentId": "contract-1",
+     "from": 32,
+     "to": 32,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "30"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:42-42",
+     "documentId": "contract-1",
+     "from": 42,
+     "to": 42,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "40"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:11-11",
+     "documentId": "contract-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "9"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:21-21",
+     "documentId": "contract-1",
+     "from": 21,
+     "to": 21,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "19"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:31-31",
+     "documentId": "contract-1",
+     "from": 31,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "29"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:17-17",
+     "documentId": "contract-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "15"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:27-27",
+     "documentId": "contract-1",
+     "from": 27,
+     "to": 27,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "25"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:37-37",
+     "documentId": "contract-1",
+     "from": 37,
+     "to": 37,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "35"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:8-8",
+     "documentId": "contract-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "6"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:38-38",
+     "documentId": "contract-1",
+     "from": 38,
+     "to": 38,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "36"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:48-48",
+     "documentId": "contract-1",
+     "from": 48,
+     "to": 48,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "46"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:3-3",
+     "documentId": "contract-1",
+     "from": 3,
+     "to": 3,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:13-13",
+     "documentId": "contract-1",
+     "from": 13,
+     "to": 13,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "11"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:33-33",
+     "documentId": "contract-1",
+     "from": 33,
+     "to": 33,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "31"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:10-10",
+     "documentId": "contract-1",
+     "from": 10,
+     "to": 10,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "8"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:20-20",
+     "documentId": "contract-1",
+     "from": 20,
+     "to": 20,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "18"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:30-30",
+     "documentId": "contract-1",
+     "from": 30,
+     "to": 30,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "28"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:5-5",
+     "documentId": "contract-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:15-15",
+     "documentId": "contract-1",
+     "from": 15,
+     "to": 15,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "13"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:25-25",
+     "documentId": "contract-1",
+     "from": 25,
+     "to": 25,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "23"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:7-7",
+     "documentId": "contract-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "5"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:87-87",
+     "documentId": "contract-1",
+     "from": 87,
+     "to": 87,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "85"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:166-166",
+     "documentId": "contract-1",
+     "from": 166,
+     "to": 166,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "164"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:34-34",
+     "documentId": "contract-1",
+     "from": 34,
+     "to": 34,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "32"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:113-113",
+     "documentId": "contract-1",
+     "from": 113,
+     "to": 113,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "111"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:193-193",
+     "documentId": "contract-1",
+     "from": 193,
+     "to": 193,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "191"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:60-60",
+     "documentId": "contract-1",
+     "from": 60,
+     "to": 60,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "58"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:140-140",
+     "documentId": "contract-1",
+     "from": 140,
+     "to": 140,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "138"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:12-12",
+     "documentId": "contract-1",
+     "from": 12,
+     "to": 12,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "10"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:92-92",
+     "documentId": "contract-1",
+     "from": 92,
+     "to": 92,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "90"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:171-171",
+     "documentId": "contract-1",
+     "from": 171,
+     "to": 171,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "169"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:39-39",
+     "documentId": "contract-1",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "37"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:118-118",
+     "documentId": "contract-1",
+     "from": 118,
+     "to": 118,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "116"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:198-198",
+     "documentId": "contract-1",
+     "from": 198,
+     "to": 198,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "196"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:145-145",
+     "documentId": "contract-1",
+     "from": 145,
+     "to": 145,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "143"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:18-18",
+     "documentId": "contract-1",
+     "from": 18,
+     "to": 18,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "16"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:97-97",
+     "documentId": "contract-1",
+     "from": 97,
+     "to": 97,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "95"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:177-177",
+     "documentId": "contract-1",
+     "from": 177,
+     "to": 177,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "175"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:44-44",
+     "documentId": "contract-1",
+     "from": 44,
+     "to": 44,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "42"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:124-124",
+     "documentId": "contract-1",
+     "from": 124,
+     "to": 124,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "122"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:71-71",
+     "documentId": "contract-1",
+     "from": 71,
+     "to": 71,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "69"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:155-155",
+     "documentId": "contract-1",
+     "from": 155,
+     "to": 155,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "153"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:23-23",
+     "documentId": "contract-1",
+     "from": 23,
+     "to": 23,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "21"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:102-102",
+     "documentId": "contract-1",
+     "from": 102,
+     "to": 102,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "100"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:182-182",
+     "documentId": "contract-1",
+     "from": 182,
+     "to": 182,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "180"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:49-49",
+     "documentId": "contract-1",
+     "from": 49,
+     "to": 49,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "47"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:129-129",
+     "documentId": "contract-1",
+     "from": 129,
+     "to": 129,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "127"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:76-76",
+     "documentId": "contract-1",
+     "from": 76,
+     "to": 76,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "74"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:81-81",
+     "documentId": "contract-1",
+     "from": 81,
+     "to": 81,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "79"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:161-161",
+     "documentId": "contract-1",
+     "from": 161,
+     "to": 161,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "159"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:28-28",
+     "documentId": "contract-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "26"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:108-108",
+     "documentId": "contract-1",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "106"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:187-187",
+     "documentId": "contract-1",
+     "from": 187,
+     "to": 187,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "185"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:55-55",
+     "documentId": "contract-1",
+     "from": 55,
+     "to": 55,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "53"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:134-134",
+     "documentId": "contract-1",
+     "from": 134,
+     "to": 134,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "132"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:65-65",
+     "documentId": "contract-1",
+     "from": 65,
+     "to": 65,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "63"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:150-150",
+     "documentId": "contract-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "148"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 31,
+     "times": 80
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

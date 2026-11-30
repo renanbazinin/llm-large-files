@@ -25,16 +25,51 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says thousands of shekels",
+     "status": "pass"
+    },
+    {
+     "fact": "names only row 1 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
-   "inputTokens": 4149,
-   "cachedInputTokens": 1905,
-   "outputTokens": 399,
-   "thoughtTokens": 307,
-   "ms": 6780,
+   "inputTokens": 4130,
+   "cachedInputTokens": 0,
+   "outputTokens": 222,
+   "thoughtTokens": 158,
+   "ms": 3172,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 1,
     "unsupported": [],
     "cited": [
@@ -45,22 +80,6 @@
       "to": 1,
       "form": "row",
       "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 3,
-      "to": 3,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 1,
-      "to": 1,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -74,21 +93,84 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6008,
-     "ms": 6761,
+     "estimatedInputTokens": 6133,
+     "ms": 3157,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4149,
-      "cachedInputTokens": 1905,
-      "outputTokens": 399,
-      "thoughtTokens": 307
+      "inputTokens": 4130,
+      "cachedInputTokens": 0,
+      "outputTokens": 222,
+      "thoughtTokens": 158
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון התקציב (Row 1, L3):\n\n* **כותרת הגיליון:** \"תקציב מחלקות 2026 (באלפי ש\"ח)\" (שם הגיליון עצמו הוא \"תקציב\", L1).\n* **יחידות הסכומים:** הסכומים מוצגים ב**אלפי ש\"ח**."
+   "answer": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח**.",
+   "modelText": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (תקציב מחלקות 2026.xlsx, תקציב, Row 1).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 75,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:1-1@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:1-1@תקציב",
+     "documentId": "budget-1",
+     "from": 1,
+     "to": 1,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 37,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

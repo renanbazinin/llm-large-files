@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 22046.34",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -25,12 +26,47 @@
     }
    ],
    "passed": true,
-   "requests": 2,
-   "inputTokens": 245303,
-   "cachedInputTokens": 122615,
-   "outputTokens": 409,
-   "thoughtTokens": 313,
-   "ms": 8107,
+   "modelFacts": [
+    {
+     "fact": "says בוטל",
+     "status": "pass"
+    },
+    {
+     "fact": "number 22046.34",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
+   "requests": 1,
+   "inputTokens": 122491,
+   "cachedInputTokens": 0,
+   "outputTokens": 510,
+   "thoughtTokens": 456,
+   "ms": 6741,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -48,9 +84,7 @@
      }
     ]
    },
-   "tools": [
-    "search_document"
-   ],
+   "tools": [],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -61,39 +95,81 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 134478,
-     "ms": 4665,
+     "ms": 6709,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122491,
-      "cachedInputTokens": 1927,
-      "outputTokens": 200,
-      "thoughtTokens": 157
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_2",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 2,
-     "estimatedInputTokens": 134632,
-     "ms": 3421,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 122812,
-      "cachedInputTokens": 120688,
-      "outputTokens": 209,
-      "thoughtTokens": 156
+      "cachedInputTokens": 0,
+      "outputTokens": 510,
+      "thoughtTokens": 456
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "עבור חשבונית מספר **1234**:\n\n* **סטטוס:** בוטל\n* **סכום:** 22,046.34 \n\n(חשבוניות.csv L1235)"
+   "answer": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n",
+   "modelText": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n(מתוך חשבוניות.csv L1235)",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 64,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:1235-1235"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:1235-1235",
+     "documentId": "invoices-1",
+     "from": 1235,
+     "to": 1235,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1235
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 24,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

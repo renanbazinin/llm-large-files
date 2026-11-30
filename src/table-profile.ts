@@ -19,9 +19,10 @@ import { tableJoinsFor, type TableJoins } from "./table-joins.js";
 import { tableSplitterFor, type TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
 import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
 import { valueKey } from "./table-numbers.js";
-import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, SHEET_HEADING, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
+import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
 import { sliceWhole } from "./text.js";
 import type { DocumentFormat, DocumentMeta, TableProfile } from "./types.js";
+import { SHEET_HEADING } from "./workbook-lines.js";
 
 /** The rows held to decide a table's header, as `aggregate_table` holds them. */
 const HEADER_ROWS_HELD = 20;
@@ -35,15 +36,16 @@ const MAX_DISTINCT = 1_000;
 /** Commonest values kept for a column: all of them when it has at most `ALL_VALUES`, else `TOP_VALUES`. */
 const TOP_VALUES = 3;
 const ALL_VALUES = 5;
-/** A value, a column name or a table name of a profile is cut to this many characters. */
-const MAX_PROFILE_TEXT = 32;
+/** A value or a column name of a profile is cut to this many characters, and a table name to twice as many. */
+export const MAX_PROFILE_TEXT = 32;
+export const MAX_PROFILE_TABLE_NAME = MAX_PROFILE_TEXT * 2;
 /** Tables an overview lists, at most. */
 const MAX_OVERVIEW_TABLES = 50;
 /** A header an overview gives is cut to this many characters. */
 const MAX_OVERVIEW_HEADER = 300;
 
 /** A table met while the text is read: where it is, its first rows (for its header), and its rows. */
-type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKey?: string; leftOut?: number };
+type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKeys?: Set<string>; leftOut?: number };
 
 /**
  * Reads the tables of a document's stored text, line by line, as src/table-rows.ts reads them: a CSV
@@ -109,8 +111,8 @@ class TableWalker {
   private decide(table: WalkedTable): void {
     const { header, dataFrom } = headerSplit(table.held, this.kind);
     table.header = header;
-    const last = header.at(-1);
-    if (last) table.headerKey = last.cells.map(valueKey).join("\u0000");
+    // Every row of the header: a header of two rows or three is repeated in order, and none of them is a row.
+    if (header.length > 0) table.headerKeys = new Set(header.map((row) => row.cells.map(valueKey).join("\u0000")));
     for (const row of table.held.slice(dataFrom)) this.data(table, row.cells, row.line);
     table.held = [];
   }
@@ -135,7 +137,7 @@ class TableWalker {
 
   private data(table: WalkedTable, cells: string[], line: number): void {
     // A header repeated inside the table (on each page of a PDF) is not a row, as aggregate_table reads it.
-    if (table.headerKey !== undefined && cells.map(valueKey).join("\u0000") === table.headerKey) return;
+    if (table.headerKeys?.has(cells.map(valueKey).join("\u0000"))) return;
     if (this.onRow && !this.onRow(table, cells, line)) {
       table.leftOut = (table.leftOut ?? 0) + 1;
       return;
@@ -146,7 +148,8 @@ class TableWalker {
   private sheetLine(text: string, line: number): void {
     const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
     if (sheet) {
-      this.start(`Sheet ${sheet[1]}: ${sheet[2]}`, line);
+      // A hidden sheet keeps its mark in its title, as in aggregate_table's result.
+      this.start(`Sheet ${sheet[1]}: ${sheet[2]}${sheet[3] ?? ""}`, line);
       return;
     }
     const row = text.startsWith("Row ") ? sheetRowOf(text) : undefined;
@@ -384,7 +387,7 @@ export async function profileTables(lines: readonly string[], format: DocumentFo
     const names = columnNames(table, kind, width);
     const described = columns.flatMap((column, index) => (column.filled > 0 ? [{ index, column }] : []));
     return {
-      table: sliceWhole(table.title, MAX_PROFILE_TEXT * 2),
+      table: sliceWhole(table.title, MAX_PROFILE_TABLE_NAME),
       rows: table.rows,
       columns: described.slice(0, MAX_PROFILE_COLUMNS).map(({ index, column }) => columnProfile(names[index]!, column)),
       ...(described.length + (further.get(table)?.size ?? 0) > MAX_PROFILE_COLUMNS ? { columnsNotProfiled: described.length + (further.get(table)?.size ?? 0) - MAX_PROFILE_COLUMNS } : {}),

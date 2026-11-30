@@ -33,19 +33,102 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 1447.31 ±0.06 next to West",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1446.93 ±0.06 next to Center",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1445.22 ±0.06 next to North",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1447.91 ±0.06 next to South",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1460.59 ±0.06 next to East",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 5,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 5,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 5,
+     "withChip": 5
+    }
+   },
    "requests": 2,
-   "inputTokens": 7340,
+   "inputTokens": 7698,
    "cachedInputTokens": 0,
-   "outputTokens": 159,
+   "outputTokens": 232,
    "thoughtTokens": 0,
-   "ms": 1236,
+   "ms": 2096,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 5,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 3,
+      "to": 3,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 53,
+      "to": 53,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 5,
+      "to": 5,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "sales-2026.xlsx",
+      "documentId": "sales-1",
+      "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -59,13 +142,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5434,
-     "ms": 453,
+     "estimatedInputTokens": 5538,
+     "ms": 819,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3514,
+      "inputTokens": 3632,
       "cachedInputTokens": 0,
-      "outputTokens": 40,
+      "outputTokens": 48,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -78,13 +161,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5727,
-     "ms": 761,
+     "estimatedInputTokens": 5948,
+     "ms": 1207,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3826,
+      "inputTokens": 4066,
       "cachedInputTokens": 0,
-      "outputTokens": 119,
+      "outputTokens": 184,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -92,7 +175,186 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Here is the average revenue per region, listed from highest to lowest average:\n\n1. **East**: 1,460.59 (22 rows)\n2. **South**: 1,447.91 (293 rows)\n3. **West**: 1,447.31 (294 rows)\n4. **Center**: 1,446.93 (295 rows)\n5. **North**: 1,445.22 (295 rows)"
+   "answer": "Here is the average revenue per region, listed for every region based on the sales data (sales-2026.xlsx, Sales):\n\n- **Center**: 1,446.93 (based on 295 transactions)\n- **East**: 1,460.59 (based on 22 transactions)\n- **North**: 1,445.22 (based on 295 transactions)\n- **South**: 1,447.91 (based on 293 transactions)\n- **West**: 1,447.31 (based on 294 transactions)",
+   "modelText": "Here is the average revenue per region, listed for every region based on the sales data (sales-2026.xlsx, Sales):\n\n- **Center**: 1,446.93 (based on 295 transactions, e.g., Row 3)\n- **East**: 1,460.59 (based on 22 transactions, e.g., Row 53)\n- **North**: 1,445.22 (based on 295 transactions, e.g., Row 4)\n- **South**: 1,447.91 (based on 293 transactions, e.g., Row 5)\n- **West**: 1,447.31 (based on 294 transactions, e.g., Row 2)",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "order_by": "key",
+      "document_id": "sales-1",
+      "metrics": [
+       "avg:Revenue",
+       "count"
+      ],
+      "group_by": [
+       "Region"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 164,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:3-3"
+     ]
+    },
+    {
+     "at": 212,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:53-53"
+     ]
+    },
+    {
+     "at": 262,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:4-4"
+     ]
+    },
+    {
+     "at": 312,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:5-5"
+     ]
+    },
+    {
+     "at": 361,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-1:2-2"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-1:3-3",
+     "documentId": "sales-1",
+     "from": 3,
+     "to": 3,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 3
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "sales-1:53-53",
+     "documentId": "sales-1",
+     "from": 53,
+     "to": 53,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 53
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "sales-1:4-4",
+     "documentId": "sales-1",
+     "from": 4,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 4
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "sales-1:5-5",
+     "documentId": "sales-1",
+     "from": 5,
+     "to": 5,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 5
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "sales-1:2-2",
+     "documentId": "sales-1",
+     "from": 2,
+     "to": 2,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "Sales",
+       "row": 2
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "english_row_is_excel_row"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 23,
+     "times": 14
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

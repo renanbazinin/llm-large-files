@@ -1,0 +1,74 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "8c086fe6e1ac2e06",
+  "bytes": 32179,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19857 chars #5f72a757"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **שבוע 1 (1–8 בנובמבר 2026)**:\n  - שגרת משמרות רגילה (בדיקת מצלמות, מזגנים, לוחות חשמל, גנרטור, שרתים, כיבוי אש, קלטות גיבוי ועדכוני תוכנה) (L3-L325).\n  - **אירוע חריג**:\n    - **מתי התחיל**: יום חמישי, 5 בנובמבר 2026, בשעה 01:50, משמרת לילה (L181).\n    - **מה קרה**: מערכת הניטור התריעה שאחד מספקי הכוח בארון 12 כבה, והשרתים בארון עברו לספק הגיבוי (L181).\n    - **מתי הסתיים**: יום חמישי, 5 בנובמבר 2026, בשעה 09:30, משמרת בוקר (טכנאי היצרן החליף את ספק הכוח בארון 12, והבדיקות עברו) (L194).",
+        "thoughtSignature": "EpYBCpMBAVjVB3sr/Dv765yGPjZKVeidZKOKrjvkc/7AUmk/XHwFQsc2QARQ55XATYNzBz4y8wO9ZT1EvQvmFlKi7aLC9IljL6KcThzr1W/1n94cm25N7wFvptOQ+R797ZTS06h/BS4DEGTwEMIkAUaE+8Tik9sfzHMQr+X82OAnBfvGMkUAtQXnKu8P/gj36+DhQZuhg8Hy"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12122,
+    "candidatesTokenCount": 270,
+    "totalTokenCount": 12392,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12122
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "7VwMa9vuJcaGxs0P5rvdkAI"
+  }
+ }
+}

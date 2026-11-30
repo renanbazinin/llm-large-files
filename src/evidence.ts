@@ -4,6 +4,7 @@ import type { ToolCall } from "./model.js";
 import { sliceWhole } from "./text.js";
 import { ITEMS_SHOWN, TOOL_NAMES } from "./tools.js";
 import type { ToolResult } from "./types.js";
+import { showsRowsText } from "./workbook-view.js";
 
 /** A range of lines or pages, 1-based, both ends included. */
 export type NumberRange = [from: number, to: number];
@@ -32,6 +33,13 @@ export type Evidence = {
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;
+  /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.17. */
+  failedParts?: NumberRange[];
+  /**
+   * For a whole-file read: the lines of each part that was not read because no time was left
+   * (`limits.answerWithinMs`), as ranges in order. Never counted in `failedParts`. New in 0.99.17.
+   */
+  skippedParts?: NumberRange[];
 };
 
 /** "12-14", "12" or 12 as a range. */
@@ -65,7 +73,8 @@ const defined = <T>(values: Array<T | undefined>): T[] => values.filter((value):
  */
 export function evidenceOf(call: ToolCall, result: ToolResult): Evidence | undefined {
   const documentId = call.args.document_id;
-  if (typeof documentId !== "string" || !documentId || typeof result.error === "string" || result.dropped === true) return undefined;
+  // A stand-in of a file not part of the conversation any more (`removed`, 0.99.17) showed nothing either.
+  if (typeof documentId !== "string" || !documentId || typeof result.error === "string" || result.dropped === true || result.removed === true) return undefined;
   const entry: Evidence = { tool: call.name, documentId, ...(typeof result.document === "string" ? { document: result.document } : {}) };
   const withRanges = (lines: NumberRange[], pages: NumberRange[]): Evidence => ({
     ...entry,
@@ -137,10 +146,11 @@ const KEPT_GROUPS = 30;
 const KEPT_ITEMS = 20;
 /**
  * The fields that say a whole-file read is incomplete, kept by its stand-in with the read's note
- * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items.
+ * (since 0.99.13, LOOP-5): of a read that writes an answer, and of one that lists items. Since
+ * 0.99.17 also `parts_not_read`, the parts a read left at the question's cut-off (E23).
  */
-const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
-const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ANSWER_FIELDS = ["parts_that_failed", "parts_not_read", "notes_cut_short", "notes_left_out", "notes_only", "answer_cut_short", "file_read_in_part"] as const;
+const INCOMPLETE_ITEMS_FIELDS = ["parts_failed", "parts_cut_short", "parts_not_read", "file_read_in_part"] as const;
 /**
  * The fields of an `aggregate_table` result that say its numbers leave rows out (a workbook read in
  * part, TXT-6; rows too long to join, TOOLS-13), count rows Excel hides (TXT-5), or read a table
@@ -187,30 +197,107 @@ const rangeText = ([from, to]: NumberRange) => (to > from ? `${from}-${to}` : St
  * dropped with it, however small its JSON is: its stand-in is always given. The stand-in of a
  * whole-file read keeps the start of its answer (6,000 characters) or its first 20 items, and,
  * since 0.99.13, every field that says the read is incomplete, with the read's note after its own.
+ * Since 0.99.17, the stand-in of a read that showed a workbook's rows says rows, not lines, and a
+ * stand-in keeps the sheet, rows, pages and sections the result showed (CIT-12). What
+ * `askWithFiles` calls too, for the stand-ins it sends and those it stores.
  */
 export function stubResult(call: ToolCall, result: ToolResult, hadFiles = false): ToolResult | undefined {
-  if (typeof result.error === "string" || result.dropped === true) return undefined;
-  if (hadFiles) return standIn(call, result);
+  // The removed stand-in (0.99.17, E11) is kept as it is.
+  if (typeof result.error === "string" || result.dropped === true || result.removed === true) return undefined;
+  const shownAsRows = call.name === TOOL_NAMES.read && showsRowsText(result.text);
+  if (hadFiles) return standIn(call, result, shownAsRows);
   const size = JSON.stringify(result).length;
   if (size < SMALL_RESULT_CHARACTERS) return undefined;
-  const stub = standIn(call, result);
+  const stub = standIn(call, result, shownAsRows);
   // A stand-in as large as the result would take more room than it makes.
   return JSON.stringify(stub).length < size ? stub : undefined;
 }
 
-/** The stand-in of `stubResult`, whatever its size. */
-function standIn(call: ToolCall, result: ToolResult): ToolResult {
+/** The sections a stand-in of a search keeps, at most. */
+const KEPT_SECTIONS = 10;
+
+/** "2-4, 9" for the numbers given, in order, those next to each other joined. */
+const numbersText = (numbers: readonly number[]): string => mergeRanges(numbers.map((number): NumberRange => [number, number])).map(rangeText).join(", ");
+
+/** A workbook row line of a read's text, with or without its line number: "Row 7: |", "12| Row 7 (hidden): |". */
+const ROW_OF_TEXT = /^(?:\d+\| )?Row (\d+)(?: \(hidden\))?: \|/;
+/** A workbook sheet's heading in a read's text, with or without its line number: "## Sheet 2: East". */
+const SHEET_OF_TEXT = /^(?:\d+\| )?## (Sheet \d+: .*)$/;
+/** The characters a sheet's name keeps, as a result's `section` keeps (src/search-sections.ts). */
+const SECTION_CHARACTERS = 80;
+
+/**
+ * The workbook rows a read showed, from its row lines ("Row R: |", with or without their line
+ * numbers, never a text's own "Row 12:" line): `rows` "18-41" when they are all of the sheet the
+ * read starts in, else `rows_shown`, each sheet's rows apart ([{ section, rows }]), as a search's stand-in gives them.
+ * Rows restart on each sheet: a range of rows of two sheets would name rows of neither. `section` is
+ * the one the read starts in, which rows before the first sheet heading of the text are in.
+ */
+function rowsOfText(text: unknown, section: unknown): ToolResult {
+  if (typeof text !== "string") return {};
+  const sheets: Array<{ section?: string; rows: number[] }> = [{ ...(typeof section === "string" ? { section } : {}), rows: [] }];
+  for (const line of text.split("\n")) {
+    const heading = SHEET_OF_TEXT.exec(line);
+    if (heading) sheets.push({ section: sliceWhole(heading[1]!, SECTION_CHARACTERS), rows: [] });
+    const row = ROW_OF_TEXT.exec(line);
+    if (row) sheets.at(-1)!.rows.push(Number(row[1]));
+  }
+  const shown = sheets.filter((sheet) => sheet.rows.length > 0).map((sheet) => {
+    const first = sheet.rows[0]!;
+    const last = sheet.rows.at(-1)!;
+    return { ...(sheet.section !== undefined ? { section: sheet.section } : {}), rows: last > first ? `${first}-${last}` : String(first) };
+  });
+  if (shown.length === 0) return {};
+  // Rows of one sheet only, the one the read starts in: `rows`, next to that `section`.
+  return shown.length === 1 && sheets[0]!.rows.length > 0 ? { rows: shown[0]!.rows } : { rows_shown: shown };
+}
+
+/**
+ * What a stand-in of a search keeps of where its hits and passages were (CIT-12): the pages
+ * shown, the rows of a workbook's hits by their sheet, and the sections of the others.
+ */
+function searchPlaces(result: ToolResult, evidence: Evidence | undefined): ToolResult {
+  const pages = evidence?.pages?.slice(0, MOST_RANGES).map(rangeText);
+  const shown = [...(Array.isArray(result.matches) ? result.matches : []), ...(Array.isArray(result.passages) ? result.passages : [])] as Array<{ section?: unknown; row?: unknown }>;
+  const rows = new Map<string, number[]>();
+  const sections = new Set<string>();
+  for (const entry of shown) {
+    const section = typeof entry.section === "string" ? entry.section : undefined;
+    if (typeof entry.row === "number") rows.set(section ?? "", [...rows.get(section ?? "") ?? [], entry.row]);
+    else if (section !== undefined && sections.size < KEPT_SECTIONS) sections.add(section);
+  }
+  return {
+    ...(pages && pages.length > 0 ? { pages_shown: pages } : {}),
+    ...(rows.size > 0 ? { rows_shown: [...rows].map(([section, numbers]) => ({ ...(section ? { section } : {}), rows: numbersText(numbers) })) } : {}),
+    ...(sections.size > 0 ? { sections_shown: [...sections] } : {}),
+  };
+}
+
+/**
+ * The stand-in of `stubResult`, whatever its size. `shownAsRows`: a read that showed a workbook's
+ * rows without "N|", whose note then says rows.
+ */
+function standIn(call: ToolCall, result: ToolResult, shownAsRows = false): ToolResult {
   const evidence = evidenceOf(call, result);
   const base: ToolResult = { ...(typeof result.document === "string" ? { document: result.document } : {}), dropped: true };
   const lines = evidence?.lines?.slice(0, MOST_RANGES).map(rangeText);
   switch (call.name) {
-    case TOOL_NAMES.read:
+    case TOOL_NAMES.read: {
+      // Where the lines were, as the result said it: pages and their labels, the section, a workbook's rows.
+      const rows = rowsOfText(result.text, result.section);
       return {
         ...base,
         ...(typeof result.lines === "string" ? { lines: result.lines } : {}),
+        ...(typeof result.pages === "string" ? { pages: result.pages } : {}),
+        ...(typeof result.page_labels === "string" ? { page_labels: result.page_labels } : {}),
+        ...(typeof result.section === "string" ? { section: result.section } : {}),
+        ...rows,
         ...(typeof result.total_lines === "number" ? { total_lines: result.total_lines } : {}),
-        note: "These lines were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them.",
+        note: shownAsRows
+          ? "These rows were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them."
+          : "These lines were shown to you earlier and were dropped from the conversation to make room. Read them again with read_document if you need them.",
       };
+    }
     case TOOL_NAMES.search:
       return {
         ...base,
@@ -220,6 +307,7 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
         // A workbook read in part: its counts cover the text read (TXT-6, since 0.99.15).
         ...(typeof result.partial_note === "string" ? { partial_note: result.partial_note } : {}),
         ...(lines && lines.length > 0 ? { lines_shown: lines } : {}),
+        ...searchPlaces(result, evidence),
         // Counts by group show no lines to read again: the largest groups are kept as they are.
         ...(typeof result.group_by === "string" ? { group_by: result.group_by } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
@@ -231,6 +319,9 @@ function standIn(call: ToolCall, result: ToolResult): ToolResult {
       return {
         ...base,
         ...(typeof result.table === "string" ? { table: result.table } : {}),
+        // The sheet, and the header's row (the groups keep their rows).
+        ...(typeof result.sheet === "string" ? { sheet: result.sheet } : {}),
+        ...(typeof result.header_row === "number" ? { header_row: result.header_row } : {}),
         ...(typeof result.rows_matched === "number" ? { rows_matched: result.rows_matched } : {}),
         ...(typeof result.total_groups === "number" ? { total_groups: result.total_groups } : {}),
         ...fieldsOf(result, AGGREGATE_COVERAGE_FIELDS),

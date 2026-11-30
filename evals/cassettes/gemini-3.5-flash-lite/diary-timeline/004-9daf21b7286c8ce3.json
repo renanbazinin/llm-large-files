@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "9daf21b7286c8ce3",
+  "bytes": 32201,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19922 chars #dfe9f012"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום שני, 19 באוקטובר 2026** (אירוע חריג / תקלה):\n  - **זמן התחלה:** 09:30, משמרת בוקר (L801).\n  - **זמן סיום:** 11:00, משמרת בוקר (L806).\n  - **מה קרה:** צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים. החשבון ננעל והסיסמה אופסה (L801). נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון (L804). הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש עם אימות דו-שלבי (L806).",
+        "thoughtSignature": "EpYBCpMBAVjVB3s8W9QCzUdfoutZALqabhbL5Gqd/JQLFVl2LrlCn0ZsbqWepC5hzHTyDkiVa/iP11oHE/992FU1gnAIH9GxooV/N07IosZyOpy8V0v86D3/bmOTWZLnGj+SmJxKLAbgsP0aPeE8w9UeiBOtMLdVVUDHBiXmbatmIVXj1IOcueL+UXx3bpn7ojZYFaejmh03"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12194,
+    "candidatesTokenCount": 214,
+    "totalTokenCount": 12408,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12194
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "6lwMa9ORPIDBvdIPwvOisQ8"
+  }
+ }
+}

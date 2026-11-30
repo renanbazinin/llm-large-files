@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 135",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says רבעון 2 for Center",
@@ -25,16 +26,51 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 135",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "says רבעון 2 for Center",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 2,
-   "inputTokens": 5410,
+   "inputTokens": 5418,
    "cachedInputTokens": 0,
-   "outputTokens": 98,
+   "outputTokens": 90,
    "thoughtTokens": 0,
-   "ms": 1128,
+   "ms": 1168,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 1,
+    "supported": 1,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -42,14 +78,6 @@
       "document": "דוח הכנסות.pdf",
       "documentId": "report-1",
       "from": 5,
-      "to": 5,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "דוח הכנסות.pdf",
-      "documentId": "report-1",
-      "from": 6,
       "to": 6,
       "form": "line",
       "status": "supported"
@@ -69,7 +97,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4380,
-     "ms": 435,
+     "ms": 462,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2568,
@@ -87,13 +115,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4643,
-     "ms": 675,
+     "estimatedInputTokens": 4651,
+     "ms": 689,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2842,
+      "inputTokens": 2850,
       "cachedInputTokens": 0,
-      "outputTokens": 71,
+      "outputTokens": 63,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -101,7 +129,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי דוח ההכנסות (`report-1` L5):\n* ההכנסות של אזור צפון ברבעון 2 היו **135 מיליון שקלים**.\n* הנתון החסר לאזור מרכז הוא ב**רבעון 2** (`report-1` L6)."
+   "answer": "לפי דוח ההכנסות:\n\n* ההכנסות של אזור צפון ברבעון 2 היו **135 מיליון שקלים**.\n* הנתון החסר לאזור מרכז הוא ברבעון **2**.",
+   "modelText": "לפי דוח ההכנסות (report-1 L5-L6):\n\n* ההכנסות של אזור צפון ברבעון 2 היו **135 מיליון שקלים**.\n* הנתון החסר לאזור מרכז הוא ברבעון **2**.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "report-1",
+      "query": "צפון"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 15,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "report-1:5-6"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "report-1:5-6",
+     "documentId": "report-1",
+     "from": 5,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 15,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

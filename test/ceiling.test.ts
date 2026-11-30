@@ -155,7 +155,9 @@ describe("a ceiling that is set", () => {
       });
       return calls(reads, { usage });
     }]);
-    const result = await askWithFiles({ files, model, documentIds: [id], messages: question("q"), limits: { inputTokens: 400_000 }, onEvent: record.onEvent });
+    // Reads of a cap that is given (20,000 characters): sized to the room, or fitted to the last
+    // line at the default cap (0.99.17), the second turn would pass the ceiling.
+    const result = await askWithFiles({ files, model, documentIds: [id], messages: question("q"), limits: { inputTokens: 400_000 }, budget: { toolResultCharacters: 20_000 }, onEvent: record.onEvent });
     // The answer's request was the last that fit: its second try would have passed the ceiling
     // (before this, it was sent, and the question spent 610,304 tokens).
     expect(model.requests.map((request) => request.toolChoice)).toEqual(["auto", "auto", "none"]);

@@ -154,9 +154,10 @@ describe("sending again", () => {
     };
     expect(await sentAgain(Object.assign(httpError(429, "Too many."), { code: "insufficient_quota" }))).toBe(1);
     expect(await sentAgain(httpError(429, "Request too large for gpt-4o on tokens per min (TPM): Limit 30000, Requested 45237."))).toBe(1);
-    expect(await sentAgain(httpError(429, "Too many."))).toBe(4);
+    // A 429 that names no wait: 4 retries since 0.99.17 (E22), 3 before.
+    expect(await sentAgain(httpError(429, "Too many."))).toBe(5);
     // Thrown plain data is not an adapter's error: it has no kind, and is sent again by its status.
-    expect(await sentAgain({ status: 429, code: "insufficient_quota", message: "Too many." })).toBe(4);
+    expect(await sentAgain({ status: 429, code: "insufficient_quota", message: "Too many." })).toBe(5);
   });
 });
 
@@ -294,7 +295,7 @@ describe("a request larger than the model takes", () => {
     }]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("?"), onStep: (line) => steps.push(line) });
     expect(model.requests).toHaveLength(2);
-    expect(textOf(model.requests[1]!.messages[0])).toContain("--- Large attached file: app.log");
+    expect(textOf(model.requests[1]!.messages[0])).toMatch(/--- Large attached file \[mark [0-9a-f]{8}\]: "app\.log" /);
     expect(result.plan.searchable.map((document) => document.id)).toEqual([meta.id]);
     expect(result.steps[0]).toBe("The first request was larger than the model's window of 8,192 tokens: the files were planned again to fit it");
     expect(steps[0]).toBe(result.steps[0]);

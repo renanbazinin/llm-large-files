@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 7300",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 7 as the count",
@@ -29,17 +30,57 @@
     }
    ],
    "passed": true,
-   "requests": 4,
-   "inputTokens": 11538,
+   "modelFacts": [
+    {
+     "fact": "number 7300",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 7 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 29200",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
+   "requests": 2,
+   "inputTokens": 5499,
    "cachedInputTokens": 0,
-   "outputTokens": 257,
+   "outputTokens": 146,
    "thoughtTokens": 0,
-   "ms": 2315,
+   "ms": 1338,
    "ceilingReached": false,
    "citations": {
-    "checked": 7,
-    "supported": 7,
-    "unchecked": 1,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 3,
     "unsupported": [],
     "cited": [
      {
@@ -53,64 +94,22 @@
      {
       "document": "הוצאות ינואר 2026.xlsx",
       "documentId": "expenses-1",
-      "from": 4,
-      "to": 4,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "הוצאות ינואר 2026.xlsx",
-      "documentId": "expenses-1",
-      "from": 5,
-      "to": 5,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "הוצאות ינואר 2026.xlsx",
-      "documentId": "expenses-1",
       "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "הוצאות ינואר 2026.xlsx",
-      "documentId": "expenses-1",
-      "from": 8,
       "to": 8,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "הוצאות ינואר 2026.xlsx",
-      "documentId": "expenses-1",
-      "from": 9,
-      "to": 9,
-      "form": "line",
-      "status": "supported"
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "הוצאות ינואר 2026.xlsx",
       "documentId": "expenses-1",
       "from": 10,
       "to": 10,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "הוצאות ינואר 2026.xlsx",
-      "documentId": "expenses-1",
-      "from": 12,
-      "to": 12,
-      "form": "line",
-      "status": "supported"
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
    "tools": [
-    "aggregate_table",
-    "aggregate_table",
     "aggregate_table"
    ],
    "reads": 0,
@@ -122,13 +121,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4288,
-     "ms": 512,
+     "estimatedInputTokens": 4413,
+     "ms": 424,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2496,
+      "inputTokens": 2591,
       "cachedInputTokens": 0,
-      "outputTokens": 48,
+      "outputTokens": 55,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -141,51 +140,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4354,
-     "ms": 542,
+     "estimatedInputTokens": 4693,
+     "ms": 895,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2572,
+      "inputTokens": 2908,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 4812,
-     "ms": 472,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 3098,
-      "cachedInputTokens": 0,
-      "outputTokens": 55,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_4",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 4,
-     "estimatedInputTokens": 5053,
-     "ms": 770,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 3372,
-      "cachedInputTokens": 0,
-      "outputTokens": 101,
+      "outputTokens": 91,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -193,7 +154,126 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הסכום הכולל של החשבוניות בגיליון ההוצאות הוא **7,300** ומדובר ב-**7** חשבוניות (שורות 2 עד 4, 6 עד 8, ו-10 בגיליון) (הוצאות ינואר 2026.xlsx L4, L5, L6, L8, L9, L10, L12)."
+   "answer": "על פי גיליון ההוצאות, מדובר ב-**7 חשבוניות** (מס' חשבונית 1001 עד 1007), והסכום הכולל שלהן הוא **7,300**.",
+   "modelText": "על פי גיליון ההוצאות, מדובר ב-**7 חשבוניות** (מס' חשבונית 1001 עד 1007), והסכום הכולל שלהן הוא **7,300** (הוצאות ינואר 2026.xlsx, הוצאות, Rows 2-4, 6-8, 10).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "count",
+       "sum:סכום"
+      ],
+      "document_id": "expenses-1",
+      "filters": [
+       {
+        "op": "not_empty",
+        "column": "מס' חשבונית"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 104,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:2-4@הוצאות",
+      "expenses-1:6-8@הוצאות",
+      "expenses-1:10-10@הוצאות"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "expenses-1:2-4@הוצאות",
+     "documentId": "expenses-1",
+     "from": 2,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 2,
+       "toRow": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:6-8@הוצאות",
+     "documentId": "expenses-1",
+     "from": 6,
+     "to": 8,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 6,
+       "toRow": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:10-10@הוצאות",
+     "documentId": "expenses-1",
+     "from": 10,
+     "to": 10,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 10
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 50,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

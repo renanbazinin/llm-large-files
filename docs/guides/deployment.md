@@ -22,6 +22,7 @@ rebuild from the store.
 | Searches of large files waiting their turn | A queue in each `LargeFiles` (`maxConcurrentScans`) | No | Empty |
 | Ingests waiting their turn | A queue in each `LargeFiles` (`maxConcurrentIngests`, new in 0.8.2) | No | Empty: the uploads in it get no answer, and must be sent again |
 | Uploads being received | A count in each set of `createDocumentHandlers` (`maxPendingUploadBytes`, new in 0.8.2) | No | Empty |
+| Model requests waiting their turn | A queue in each `LargeFiles`, one per question (`maxConcurrentModelRequests`, new in 0.99.17) | No | Empty: the questions in it were stopped with the server |
 | Store calls past their time limit that have not ended, and since 0.10.2 an ingest's own reads of a path upload | A count in each process (`files.stats().stuckStoreCalls`, new in 0.10.0) | No | Zero |
 | The output limit a thinking model needs for whole-file part reads | Each process, by URL and model; or a memory of its own given to adapters with `outputLimits` (new in 0.99.15) | No | Learned again, at the cost of one request |
 | The name of the output limit an OpenAI-compatible server takes | Each `openAiCompatible()` adapter | No | Learned again, at the cost of one refused request |
@@ -43,6 +44,62 @@ What follows from it:
 - **Nothing coordinates your servers.** `limits` apply to one question, each server retries its own
   requests, and the provider's quota is shared by all of them
   ([Errors and reliability](./errors-and-reliability.md), [Costs and limits](./costs-and-limits.md)).
+  `maxConcurrentModelRequests` holds for one process (below): give each server its share of the
+  quota.
+
+## Model requests at once
+
+A question sends several model requests at once: up to 4 tool calls of a turn run together, and a
+whole-file read reads 4 parts at once, so one question with two whole
+reads can have 8 part requests in flight. Questions of different users add up. A provider that
+takes fewer at once answers the others with HTTP 429. Measured with a fake provider that takes 6 at
+once (0.99.15): two such questions sent 147 to 153 requests, 106 to 111 of them refused, and 22 to
+24 of their 60 parts were not read; five heavy questions and a light one made the light one fail
+after 2 to 3 seconds.
+
+Since 0.99.17 a library can hold its model requests to a number (`maxConcurrentModelRequests`,
+unset by default: no limit, as before):
+
+```ts
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+// The provider takes 60 requests at once for this model, and there are 4 servers: 15 each.
+const QUOTA_AT_ONCE = 60;
+const SERVERS = 4;
+
+export const files = createLargeFiles({
+  store: new FileDocumentStore("/mnt/documents"),
+  maxConcurrentModelRequests: Math.floor(QUOTA_AT_ONCE / SERVERS),
+});
+
+// For a dashboard: requests running, waiting, and the milliseconds they waited in all.
+const { active, waiting, waitedMs } = files.stats().modelRequests ?? { active: 0, waiting: 0, waitedMs: 0 };
+console.log({ active, waiting, waitedMs });
+```
+
+- **Every model request of every question of the library waits for its turn**: chat requests and
+  the part reads of whole-file reads. The same two questions then sent 64 requests, none refused,
+  and every part was read.
+- **The questions are served in turn**, not in the order their requests came: each question has
+  its own queue, and a turn given back goes to the next question that waits (as Kubernetes API
+  Priority and Fairness serves its flows). A light question does not wait behind every part of a
+  heavy one: next to five heavy questions it took 5.6 s instead of 20.6 s first come first served
+  (4.1 to 4.4 s alone). It is fair by question, not by user: a user with three questions open gets
+  three turns.
+- **A request waiting out a retry holds no turn.** The turn is taken for each attempt and given back
+  when it ends, so a 429 that waits 15 to 30 seconds
+  ([Errors and reliability](./errors-and-reliability.md#a-429-that-names-no-wait)) does not block a
+  turn meanwhile.
+- **A question that is stopped while it waits leaves the queue** (`waiting` goes back down).
+- **With `limits.answerWithinMs`, a part still waiting for its turn at the question's cut-off gives
+  up** and is reported as not read
+  ([Errors and reliability](./errors-and-reliability.md#a-deadline-for-the-answer)). A chat request
+  waits until its turn, bounded by the question's `signal`.
+- **One number for every model.** Quotas are usually per model: with an explorer model and an
+  answering model on two quotas, the one limit under-uses both. A map per model may come later.
+- **It counts only what this library sends.** Calls your application makes outside `askWithFiles`
+  (a `generateText` of your own, another library) are not in it, and neither are other processes.
+  Create the library once per process, as above, so the limit holds for the whole process.
 
 ## A shared store
 

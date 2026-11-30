@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 24",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -21,12 +22,44 @@
     }
    ],
    "passed": true,
-   "requests": 3,
-   "inputTokens": 14322,
-   "cachedInputTokens": 4038,
-   "outputTokens": 118,
+   "modelFacts": [
+    {
+     "fact": "number 24",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
+   "requests": 2,
+   "inputTokens": 9110,
+   "cachedInputTokens": 2020,
+   "outputTokens": 98,
    "thoughtTokens": 0,
-   "ms": 1617,
+   "ms": 1208,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -45,10 +78,9 @@
     ]
    },
    "tools": [
-    "search_document",
-    "read_document"
+    "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -57,11 +89,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6158,
-     "ms": 489,
+     "estimatedInputTokens": 6183,
+     "ms": 491,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4101,
+      "inputTokens": 4124,
       "cachedInputTokens": 0,
       "outputTokens": 28,
       "thoughtTokens": 0
@@ -76,32 +108,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7082,
-     "ms": 549,
+     "estimatedInputTokens": 7119,
+     "ms": 704,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4951,
+      "inputTokens": 4986,
       "cachedInputTokens": 2020,
-      "outputTokens": 34,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 7413,
-     "ms": 571,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 5270,
-      "cachedInputTokens": 2018,
-      "outputTokens": 56,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -109,7 +122,76 @@
      "toolCalls": 0
     }
    ],
-   "answer": "According to the 2026 Human Resources Policy (מדיניות משאבי אנוש 2026, L31), an employee with 8 or more years of seniority gets **24** vacation days per year (including one choice day)."
+   "answer": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש.",
+   "modelText": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש (policy-1 L31).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "policy-1",
+      "query": "וותק"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 118,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:31-31"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:31-31",
+     "documentId": "policy-1",
+     "from": 31,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 13,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

@@ -17,50 +17,76 @@
     },
     {
      "fact": "names only row 1 of budget-1",
-     "status": "fail",
-     "detail": "row 3 is text line 3, Excel row 1"
+     "status": "pass"
     },
     {
      "fact": "answers in Hebrew",
      "status": "pass"
     }
    ],
-   "passed": false,
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says thousands of shekels",
+     "status": "pass"
+    },
+    {
+     "fact": "names only row 1 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 1,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 2,
-   "inputTokens": 9482,
-   "cachedInputTokens": 2025,
-   "outputTokens": 105,
+   "inputTokens": 8474,
+   "cachedInputTokens": 2020,
+   "outputTokens": 97,
    "thoughtTokens": 0,
-   "ms": 1219,
+   "ms": 1577,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 1,
     "unsupported": [],
     "cited": [
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
-      "from": 3,
-      "to": 3,
+      "from": 1,
+      "to": 1,
       "form": "row",
       "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 3,
-      "to": 3,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
    "tools": [
-    "search_document"
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -69,11 +95,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6008,
-     "ms": 452,
+     "estimatedInputTokens": 6133,
+     "ms": 470,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4149,
+      "inputTokens": 4130,
       "cachedInputTokens": 0,
       "outputTokens": 32,
       "thoughtTokens": 0
@@ -88,13 +114,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7172,
-     "ms": 751,
+     "estimatedInputTokens": 6333,
+     "ms": 1098,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5333,
-      "cachedInputTokens": 2025,
-      "outputTokens": 73,
+      "inputTokens": 4344,
+      "cachedInputTokens": 2020,
+      "outputTokens": 65,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -102,9 +128,80 @@
      "toolCalls": 0
     }
    ],
-   "excerpt": "הכותרת של גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (כפי שמופיע בשורה 3, עמודה A) [(budget-1 L3)](budget-1).",
-   "answer": "הכותרת של גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (כפי שמופיע בשורה 3, עמודה A) [(budget-1 L3)](budget-1)."
+   "answer": "על פי קובץ התקציב:\n\n* **כותרת הגיליון:** תקציב מחלקות 2026\n* **יחידות:** באלפי ש\"ח",
+   "modelText": "על פי קובץ התקציב (`תקציב מחלקות 2026.xlsx`, שורה 1):\n\n* **כותרת הגיליון:** תקציב מחלקות 2026\n* **יחידות:** באלפי ש\"ח",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "budget-1",
+      "start_line": 1,
+      "end_line": 5
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 17,
+     "status": "ambiguous",
+     "kind": "removed",
+     "sources": [
+      "budget-1:1-1"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:1-1",
+     "documentId": "budget-1",
+     "from": 1,
+     "to": 1,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "sheet",
+       "sheetIndex": 1,
+       "sheet": "תקציב"
+      }
+     ],
+     "seen": "shown",
+     "reason": "hebrew_row_tie"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 1
+    }
+   }
   }
  ],
- "passed": false
+ "passed": true
 }

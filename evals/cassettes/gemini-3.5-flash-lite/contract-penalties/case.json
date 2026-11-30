@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -21,12 +22,43 @@
     }
    ],
    "passed": true,
-   "requests": 6,
-   "inputTokens": 53821,
-   "cachedInputTokens": 28418,
-   "outputTokens": 261,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
+   "requests": 4,
+   "inputTokens": 28557,
+   "cachedInputTokens": 12182,
+   "outputTokens": 190,
    "thoughtTokens": 0,
-   "ms": 3811,
+   "ms": 2620,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -36,8 +68,6 @@
     "cited": []
    },
    "tools": [
-    "search_document",
-    "search_document",
     "search_document",
     "search_document",
     "search_document"
@@ -51,13 +81,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5783,
-     "ms": 613,
+     "estimatedInputTokens": 4898,
+     "ms": 548,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3880,
+      "inputTokens": 2916,
       "cachedInputTokens": 0,
-      "outputTokens": 27,
+      "outputTokens": 33,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -70,13 +100,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 10324,
-     "ms": 548,
+     "estimatedInputTokens": 9443,
+     "ms": 604,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8432,
+      "inputTokens": 7474,
       "cachedInputTokens": 0,
-      "outputTokens": 35,
+      "outputTokens": 53,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -89,13 +119,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 10456,
-     "ms": 620,
+     "estimatedInputTokens": 10596,
+     "ms": 607,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8566,
-      "cachedInputTokens": 6089,
-      "outputTokens": 45,
+      "inputTokens": 8719,
+      "cachedInputTokens": 6092,
+      "outputTokens": 56,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -108,51 +138,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 11851,
-     "ms": 661,
+     "estimatedInputTokens": 11324,
+     "ms": 840,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10072,
-      "cachedInputTokens": 6091,
-      "outputTokens": 61,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_5",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 5,
-     "estimatedInputTokens": 13022,
-     "ms": 681,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 11313,
-      "cachedInputTokens": 8122,
-      "outputTokens": 49,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_6",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 6,
-     "estimatedInputTokens": 13255,
-     "ms": 672,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 11558,
-      "cachedInputTokens": 8116,
-      "outputTokens": 44,
+      "inputTokens": 9448,
+      "cachedInputTokens": 6090,
+      "outputTokens": 48,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -160,7 +152,74 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה ישנם **37** סעיפי קנס (סעיפים שבהם מפורט תשלום קנס מצד הספק למזמין בגין הפרות שונות)."
+   "answer": "בחוזה ישנם **37** סעיפי קנס (כל סעיפי הקנס בחוזה מתחילים במילים \"בגין... ישלם הספק למזמין קנס בסך...\").",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "קנס",
+      "document_id": "contract-1",
+      "mode": "keywords"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "query": "(סעיף|\\d+\\.\\s+בגין)",
+      "mode": "regex",
+      "group_by": "capture"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "to_line": 202,
+      "document_id": "contract-1",
+      "mode": "keywords",
+      "from_line": 190,
+      "query": "קנס",
+      "max_results": 20
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 8,
+     "times": 8
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

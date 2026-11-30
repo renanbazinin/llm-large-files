@@ -1,0 +1,336 @@
+{
+ "n": 12,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "f2c807b9d4b2eb4c",
+  "bytes": 43627,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #d88b96de",
+        "id": "25 chars #510a65b5"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #510a65b5",
+        "response": "{4 keys} #71a384b6"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #499644df",
+        "id": "call_6505783144822676061"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_6505783144822676061",
+        "response": "{4 keys} #71a384b6"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #aae2525b",
+        "id": "25 chars #88278858"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #88278858",
+        "response": "{4 keys} #b21f7f41"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "282 chars #2b46db53"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "get_document_overview",
+        "args": "{1 keys} #98779ea4",
+        "id": "call_4856060425925903358"
+       }
+      },
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #9c969548",
+        "id": "call_4856060425925906191"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "get_document_overview",
+        "id": "call_4856060425925903358",
+        "response": "{10 keys} #d87bf540"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_4856060425925906191",
+        "response": "{6 keys} #324477c9"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{5 keys} #6c22a8bd",
+        "id": "25 chars #99a7a105"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #99a7a105",
+        "response": "{7 keys} #a6ab7ab9"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{7 keys} #e464699e",
+        "id": "call_5397963621757065492"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_5397963621757065492",
+        "response": "{8 keys} #922280d6"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "2370 chars #dbe709ca"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{5 keys} #6a059eba",
+        "id": "call_2254489401496949442"
+       },
+       "thoughtSignature": "204 chars #3a2fc152"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2254489401496949442",
+        "response": "{7 keys} #46c1c5a5"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{6 keys} #ac75cbb2",
+        "id": "call_9767860443247578636"
+       },
+       "thoughtSignature": "204 chars #290f706d"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_9767860443247578636",
+        "response": "{8 keys} #07c46db7"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{5 keys} #902fdc76",
+        "id": "25 chars #bc621c7e"
+       },
+       "thoughtSignature": "204 chars #b0c0e65a"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #bc621c7e",
+        "response": "{8 keys} #fe2ea282"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1921 chars #f14cc1da"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 2,\"totalTokenCount\": 14331,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" נתוני המסמך שהתקבלו מהכלים, ישנם **28 ס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 23,\"totalTokenCount\": 14352,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עיפים** שבהם הספק משלם כסף או שמנכים/מקוזזים ממנו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 48,\"totalTokenCount\": 14377,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סכומים בגלל הפרה או איחור (כגון קיזוזים מצד המזמין,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 74,\"totalTokenCount\": 14403,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תשלום קנסות, או פיצויים מוסכמים). \\n\\nהסכום הגבוה ביותר מביניה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 103,\"totalTokenCount\": 14432,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ם הוא **4,610 ש\\\"ח** (למשל, בגין השארת דלת חדר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 130,\"totalTokenCount\": 14459,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" השרתים פתוחה תחת פיצוי מוסכם בסעיף 53: `5\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 154,\"totalTokenCount\": 14483,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"3. בגין השארת דלת חדר השרתים פתוחה ישלם הספק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 178,\"totalTokenCount\": 14507,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" למזמין פיצוי מוסכם בסך 4,610 ש\\\"ח`).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 199,\"totalTokenCount\": 14528,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3vMY6HVLmykN1bW1SiLG+vhPJwcsvMwl2ty/5llqOjlwoSZ7LiA5YU95JsScrN4Kczd+dPAbVFQA78m9mO3yHvQjtzrGrxfXYNAt2oUrdGaZlKKKXXeV5TbxJ9k63JxdQf1fIrBi49uOmdzsT2VqBMtW9Z5hayzYkRkfWZY+BRXiJe9bQuWdyr27oxKh9/g\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 14329,\"candidatesTokenCount\": 199,\"totalTokenCount\": 14528,\"cachedContentTokenCount\": 6086,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14329}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6086}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"uV8Ma4aqOsL6xs0P5r60sA4\"}\r\n\r\n"
+  ]
+ }
+}

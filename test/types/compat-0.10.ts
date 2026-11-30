@@ -253,7 +253,7 @@ export function noticeOf010(code: NoticeCode): string {
   }
 }
 
-/** The same switch with the codes of 0.99.13. */
+/** The same switch with the codes of 0.99.13: the two codes of 0.99.17 are not handled. */
 export function noticeOf09913(code: NoticeCode): string {
   switch (code) {
     case "searching_instead":
@@ -274,6 +274,37 @@ export function noticeOf09913(code: NoticeCode): string {
     case "answer_cut":
     case "read_incomplete":
     case "citations_only":
+      return code;
+    default: {
+      // @ts-expect-error -- "remark" is not assignable to 'never' (TS2322).
+      const unhandled: never = code;
+      return unhandled;
+    }
+  }
+}
+
+/** The same switch with the codes of 0.99.17. */
+export function noticeOf09917(code: NoticeCode): string {
+  switch (code) {
+    case "searching_instead":
+    case "writing_answer":
+    case "replanned":
+    case "room_made":
+    case "nudged":
+    case "results_shortened":
+    case "answer_again":
+    case "calls_not_run":
+    case "budget_reached":
+    case "no_room":
+    case "blocked":
+    case "documents_missing":
+    case "document_gone":
+    case "page_looks_busy":
+    case "answer_filtered":
+    case "answer_cut":
+    case "read_incomplete":
+    case "citations_only":
+    case "remark":
       return code;
     default: {
       const unhandled: never = code;

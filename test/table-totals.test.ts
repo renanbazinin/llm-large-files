@@ -173,8 +173,8 @@ describe("total rows (TOOLS-1)", () => {
   it("adds no field to a table with no total row", async () => {
     const result = await aggregateTable(csv("Name,Amount", "A,1", "B,2", "C,3"), { metrics: ["sum:Amount", "count"] });
     expect(result.totals).toBeUndefined();
-    const fields = Object.keys(aggregateToolResult(result, { metrics: ["sum:Amount", "count"] }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta, false));
-    expect(fields).toEqual(["document", "table", "header_line", "columns", "rows_read", "rows_matched", "groups"]);
+    const fields = Object.keys(aggregateToolResult(result, { metrics: ["sum:Amount", "count"] }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta));
+    expect(fields).toEqual(["document", "table", "header_line", "columns", "rows_read", "rows_matched", "groups", "cite"]);
   });
 });
 
@@ -314,7 +314,7 @@ describe("what reaches events of total rows (principle 9)", () => {
   it("gives evidence and steps lines and counts only, and keeps the totals in a stand-in", async () => {
     const result = await aggregateTable(csv(...EXPENSES), { metrics: ["sum:סכום"] });
     const meta = { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta;
-    const tool = aggregateToolResult(result, { metrics: ["sum:סכום"] }, meta, false);
+    const tool = aggregateToolResult(result, { metrics: ["sum:סכום"] }, meta);
     const call = { id: "c1", name: "aggregate_table", args: { document_id: "doc_a", metrics: ["sum:סכום"] } };
     const evidence = evidenceOf(call, tool)!;
     // The printed total and the rows left out can be cited.
@@ -341,7 +341,7 @@ describe("the rows of a minimum or a maximum, and show_rows (TOOLS-5)", () => {
     expect(dates.groups[0]!.extremes).toEqual({ "min:Start": [7] });
     // In the tool's result, and in its evidence.
     const meta = { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta;
-    const tool = aggregateToolResult(result, { metrics: ["max:Pay", "min:Pay", "count"] }, meta, false);
+    const tool = aggregateToolResult(result, { metrics: ["max:Pay", "min:Pay", "count"] }, meta);
     expect((tool.groups as Array<Record<string, unknown>>)[0]!.extreme_lines).toEqual({ "max:Pay": [3, 5], "min:Pay": [6] });
     expect(evidenceOf({ id: "c", name: "aggregate_table", args: { document_id: "doc_a" } }, tool)!.lines).toEqual([[1, 6]]);
   });
@@ -357,7 +357,7 @@ describe("the rows of a minimum or a maximum, and show_rows (TOOLS-5)", () => {
     expect(lowest.top!.rows.map((row) => row.line)).toEqual([4, 7]);
     const first = await aggregateTable(PAY(), { metrics: ["count"], showRows: 2 });
     expect([first.top!.by, first.top!.rows.map((row) => row.line)]).toEqual(["the order of the table", [2, 3]]);
-    const tool = aggregateToolResult(top, { metrics: ["sum:Pay"], showRows: 3 }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta, false);
+    const tool = aggregateToolResult(top, { metrics: ["sum:Pay"], showRows: 3 }, { id: "doc_a", name: "t.csv", format: "csv" } as DocumentMeta);
     expect([tool.top_rows_by, (tool.top_rows as unknown[]).length]).toEqual(["sum:Pay", 3]);
     // Total rows are not top rows.
     const totals = await aggregateTable(csv("Name,Pay", "Dana,9000", "Avi,12000", "Total,21000"), { metrics: ["max:Pay"], showRows: 5 });

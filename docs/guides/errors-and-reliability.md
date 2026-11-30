@@ -134,7 +134,8 @@ again by one rule (`withRetry`), each request on its own count:
   (`isRetryableStatus`).
 - **How often**: up to `retries` more times (3). A wait on a silent model that ran out (status 0,
   kind `timeout`) is sent again only once: another such wait is long, and a model that went silent
-  twice will most likely do so again.
+  twice will most likely do so again. A 429 that names no wait has a schedule of its own since
+  0.99.17: 4 more times, 15 to 30 s in all ([below](#a-429-that-names-no-wait)).
 - **How long it waits**: `baseDelayMs` (500), twice as long for each earlier try, with jitter: 0.25
   to 0.5 s, then 0.5 to 1 s, then 1 to 2 s, and never more than `maxDelayMs` (60 s). When the
   provider asks for a wait (a `Retry-After` header in seconds or as a date, `retry-after-ms`, or the
@@ -158,8 +159,8 @@ before its end, a connection that broke once the reply had begun, or a reply of 
 empty) or "The model sent nothing for too long. Trying again…". Show it as a passing status.
 
 Set the rule with `retry`, an option of `askWithFiles` and `askGemini` that also applies to part
-reads: `retries` (3; 0 turns retries off, the one after a silent model too), `baseDelayMs` (500)
-and `maxDelayMs` (60,000). Every field:
+reads: `retries` (3; 0 turns retries off, the one after a silent model and a 429 too),
+`baseDelayMs` (500) and `maxDelayMs` (60,000). Every field:
 [`RetryOptions`](../reference/errors-and-retries.md#retryoptions).
 
 ```ts
@@ -175,6 +176,34 @@ const result = await askGemini({
   retry: { retries: 2, maxDelayMs: 20_000 },
 });
 ```
+
+### A 429 that names no wait
+
+A provider that is busy answers HTTP 429. When it names its wait (`Retry-After`, `retry-after-ms`,
+Gemini's `RetryInfo`), that wait is used, up to `retries` (3) times. Vertex's shared quota often
+names none ("RESOURCE_EXHAUSTED" and nothing more), and until 0.99.17 such a 429 had the schedule of
+any other error: 3 more tries from 500 ms, so it reached your user after 1.75 to 3.5 s, and under
+load a whole-file read lost the parts it hit.
+
+Since 0.99.17 a 429 that names no wait is sent again **4 times, from a 2 s base, with the same
+jitter: waits of 1 to 2, 2 to 4, 4 to 8 and 8 to 16 s, 15 to 30 s in all**, the default
+distribution of Google's own SDK for its own quota. Its retries are counted apart from the others:
+a 503 followed by 429s gets one retry of the one kind and up to four of the other. In the load
+probe (two questions with two whole reads each, a provider that takes 6 at once, no limit in the
+library) it lost no part, where the old schedule lost 22 to 24 of 60.
+
+- **Only when you gave no `retries`.** `retries: 0` still sends nothing again, a 429 included, and
+  `retries: 2` gives a 429 2 more tries at `baseDelayMs`, as before.
+- **Not for a 429 that names its wait** (it keeps `retries`), a 5xx, 408 or status 0 (3 from
+  500 ms), nor a `quota` error (never sent again).
+- **`maxDelayMs` (60 s) is the only cap** on a wait; at the defaults the longest is 16 s.
+- **A user may wait up to half a minute for one request** when the quota is really gone. The `retry`
+  events and `onActivity` tell each wait. Bound it with your `signal`, or with
+  `limits.answerWithinMs` ([below](#a-deadline-for-the-answer)): a part read does not start a wait
+  that would end past the question's cut-off.
+- **A limit in the library is the better cure** when the 429s are your own servers' doing:
+  `maxConcurrentModelRequests` ([Deployment](./deployment.md#model-requests-at-once)). The longer
+  schedule is the fallback across servers, which no limit in one process can see.
 
 ### Your own calls with `withRetry`
 
@@ -334,12 +363,64 @@ part read that ran out of time threw the timer's abort error, with no status, an
 more at once. `timeoutMs: 0` of `openAiCompatible()` and `anthropic()` aborted every part read at
 once.
 
+## A deadline for the answer
+
+Since 0.99.17, `limits.answerWithinMs` gives a question a soft deadline, in milliseconds from the
+call. Near it the question stops looking and answers from what it found:
+
+- **The cut-off** is the deadline less a reserve kept for the answer: a quarter of it, at least
+  5 s, and at most half of it. 4,000 ms cuts off at 2 s, 12,000 ms at 7 s, 60,000 ms at 45 s.
+- **From the cut-off, no new tool turn starts.** The next request is the answer's, after a
+  `budget_reached` notice that says "No more tools: the question is near its time limit, so the
+  answer is written from what was found."
+- **No new whole-file read starts.** One asked for then is refused, as a read that would pass a
+  ceiling is: "Not run: no time is left for a whole-file read of big.log: the answer is due soon.
+  Answer from what you have."
+- **A whole-file read under way starts no new part and no merge.** The parts running at the cut-off
+  end, as they are paid for; the read then answers from the notes it has, in the shape of a read
+  that ran out of requests (`notes_only: true`, its note: "This read ran out of time before its last
+  step…"). The parts it did not read are named "not read: no time left" (by their places, such as
+  clauses or rows, when certain), counted in `parts_not_read`, and listed in the evidence's
+  `skippedParts`. They are never "could not be read", nor in `failedParts` or the
+  `read_incomplete` notice: nothing failed. A part still waiting for a turn of
+  `maxConcurrentModelRequests` at the cut-off gives up, and a part does not start a retry wait that
+  would end past it.
+- **The answer's request runs even past the deadline**, and its retries are bounded by your
+  `signal` only: the deadline is there to save the answer, not to fail it. A chat request already
+  sent also keeps its retries.
+
+Measured on 0.99.15 with a 29-part read (30 requests with its answer; 4 parts at once, 1 s a part): `AbortSignal.timeout(4000)`
+paid for 16 part requests, then threw with no text and no tool turn kept. With
+`answerWithinMs: 4000` the question reads 8 parts in its first 2 s and answers by 4 s from them,
+saying the 21 others were not read; with 12,000 it reads 28 of 29.
+
+```ts
+import { askGemini } from "llm-large-files/gemini";
+
+const result = await askGemini({
+  files,
+  endpoint,
+  documentIds,
+  messages,
+  owner,
+  // An answer within a minute: tools stop at 45 s.
+  limits: { answerWithinMs: 60_000 },
+  // A hard stop past it, for the answer's own request.
+  signal: AbortSignal.timeout(3 * 60_000),
+});
+```
+
+Keep a `signal` as the hard cap: `answerWithinMs` never aborts a request.
+
 ## An overall deadline
 
-A question has no time limit of its own. It makes up to `limits.toolTurns` (12) answered chat
+A question has no time limit of its own unless `limits.answerWithinMs` gives it one
+([above](#a-deadline-for-the-answer)). It makes up to `limits.toolTurns` (12) answered chat
 requests, plus up to three that the provider refused as too large and the loop recovered from (see
 [A request too large for the model](#a-request-too-large-for-the-model)). Each may wait
-`firstByteTimeoutMs` twice and be tried up to 4 times, and a whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
+`firstByteTimeoutMs` twice and, with the default `retry`, be tried up to 8 times: 3 retries for
+errors of any kind and, counted apart since 0.99.17, up to 4 more for 429s that name no wait (with
+waits of up to 30 s in all). A whole-file read adds its part reads. To bound the time your user waits, pass a `signal` that aborts at your deadline,
 joined with one that aborts when the user leaves:
 
 ```ts
@@ -392,9 +473,11 @@ without a `kind` of its own that has a model's status (an adapter of your own, `
 has the kind `classifyModelError` gives its status, message and `code`.
 
 1. It takes the provider's count and window for the rest of the question, replaces tool results
-   with stand-ins (those of all but the last three tool rounds, then all but the last two, then all
-   but the last one, then all of them, as far as needed), and sends the request again, at most
-   twice in a question. The step says "The request was larger than the model takes: older tool
+   with stand-ins, one at a time, until the request fits by that count (since 0.99.17: the reads a
+   later read covers, then the oldest, the whole-file reads `history` keeps last.
+   0.99.15 replaced those of all but the last three tool rounds, then all but the last two, then
+   all but the last one, then all of them), and sends the request again, at most twice in a
+   question. The step says "The request was larger than the model takes: older tool
    results were shortened, and it was sent again", or for an allowance, "The request was larger
    than the provider allows in a minute: older tool results were shortened, and it was sent again".
 2. When shortening does not help (nothing is left to shorten, a model of the question may only grow
@@ -633,24 +716,12 @@ employee's medical leave was", with `answered: true`. Now:
 
 **Text already streamed cannot be taken back.** With `onText`, `streamText` or `askStream`, the
 filtered reply's text may have reached the page before the filter's word came. Under `"drop"`, the
-`answer_filtered` notice then has `discardText: true`: the page takes away the text it showed for
-the question, and shows your message instead. Text of a reply that was not streamed is never sent
-when it is to be dropped. Earlier remarks of the question (before a tool call) are dropped with it,
-and `discardText` covers them too.
-
-```ts
-import type { AskEvent } from "llm-large-files";
-
-/** The answer as the page shows it, from the events of the question as they come. */
-export function answerView(render: (text: string) => void): (event: AskEvent) => void {
-  let shown = "";
-  return (event) => {
-    if (event.type === "text") render((shown += event.delta));
-    // A filter stopped the answer, and the server dropped it: take back what was shown.
-    if (event.type === "notice" && event.code === "answer_filtered" && event.discardText) render((shown = ""));
-  };
-}
-```
+`answer_filtered` notice then has `discardText: true` (with no `keepChars`): the page takes away the
+text it showed for the question, and shows your message instead. Text of a reply that was not
+streamed is never sent when it is to be dropped. Earlier remarks of the question (before a tool
+call) are dropped with it, and `discardText` covers them too. The page code is in
+[taking text back](#taking-text-back-discardtext); it handles the take-back of a hidden remark
+(0.99.17) too.
 
 **`answerInfoOf(result)`** gives the reason in one value, as `errorInfoOf` does for errors:
 `complete`, and `reason` one of `"filtered"`, `"cut"`, `"blocked"`, `"language"`, `"no_answer"` or
@@ -695,6 +766,61 @@ export function shownAnswer(result: Pick<AskResult, "answered" | "text" | "finis
 
 The Gemini reasons behind each `finish`, and which of them a Vertex AI project can see (Model Armor
 is Vertex only), are in [Vertex AI and Gemini](./vertex-and-gemini.md).
+
+## Taking text back: `discardText`
+
+Text streams to the page as the model writes it, so the library cannot always know in time that it
+is not part of the answer. A `notice` with `discardText: true` then tells the page to take text
+back. Two notices can say it:
+
+| Notice | When | What the page keeps |
+|---|---|---|
+| `answer_filtered` | A filter stopped the answer and `filteredAnswer` is `"drop"` (since 0.10.0). | Nothing: no `keepChars`. |
+| `remark` | Under `remarks: "hide"`: a request that went on to call tools wrote text first, a remark such as "יש 51 שגיאות… אבדוק שוב." (since 0.99.17). | The first `keepChars` characters. |
+
+`keepChars` is the length of the text the page was sent before the request taken back, in UTF-16
+code units (JavaScript's `length`, so `slice` keeps the right text; count so in another language,
+not in code points or bytes). With it,
+the chips of that request (`citation` events with the notice's `requestId`) go too; the chips of
+earlier requests stay, and every chip that stays is at or before the kept text's end. A page that
+ignores `keepChars` and clears everything is still safe: it shows less, never wrong text. After the
+notice, `run.finish`'s `result.text` and `anchors` are what the page shows. Test `discardText`, not
+the code: a code that a later version adds may take text back too.
+
+```ts
+import type { AskEvent } from "llm-large-files";
+
+/** The answer and its chips as the page shows them, from the events of the question as they come. */
+export function answerView(render: (text: string, chips: number[]) => void): (event: AskEvent) => void {
+  let shown = "";
+  let chips: Array<{ at: number; requestId: string }> = [];
+  return (event) => {
+    if (event.type === "text") shown += event.delta;
+    else if (event.type === "citation") chips.push({ at: event.anchor.at, requestId: event.requestId });
+    else if (event.type === "notice" && event.discardText) {
+      // Keep the text before the request taken back, or none of it when the notice says no length.
+      shown = shown.slice(0, event.keepChars ?? 0);
+      chips = event.keepChars === undefined ? [] : chips.filter((chip) => chip.requestId !== event.requestId);
+    } else return;
+    render(shown, chips.map((chip) => chip.at));
+  };
+}
+```
+
+**Remarks.** A model often writes a line before it calls a tool ("I will check the error lines
+again."), and then the answer in a later request. Every request of the chat streams, so both reach
+the page, and before 0.99.17 both were stored as one turn. Now the end of each request decides:
+text of a request whose reply asked for tool calls, ended in a tool call that could not be read, or
+was a draft answer asked for again, is a remark. A `remark` notice (`display: "none"`) names its
+request, and `result.remarks` lists each one (`{ requestId, text }`, the text as it was shown).
+With `remarks` unset or `"show"`, `text` and `modelText` keep the remark, as before. With
+`remarks: "hide"` (the chatbot guide sets it), the notice says `discardText` and `keepChars`, and
+`text` and `modelText` hold the answer alone, without the line break before it, so the remark does
+not go back into the history as if it were the answer. Setting `remarks` (either value) also puts
+the request's `purpose` on each `text` event. What is sent to the model does not change. The
+take-back reaches only the events: with `onText` alone, `"hide"` leaves `onText` with text that
+`text` no longer holds, so a page that hides remarks listens to the events. White space alone is
+not a remark.
 
 ## Keeping what a failed question found
 

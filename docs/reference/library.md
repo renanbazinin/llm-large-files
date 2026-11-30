@@ -126,6 +126,7 @@ type LargeFilesOptions = {
   maxConcurrentIngests?: number;
   maxConcurrentPageLooks?: number; // new in 0.9.0
   pageLookWaitMs?: number; // new in 0.9.0
+  maxConcurrentModelRequests?: number; // new in 0.99.17
   requireOwner?: boolean; // new in 0.9.0; true by default since 0.99.9
   requireScope?: boolean; // new in 0.9.0
   storeTimeoutMs?: number; // new in 0.10.0
@@ -158,6 +159,7 @@ type LargeFilesOptions = {
 | `maxConcurrentIngests` | `number` | 2 | How many ingests do their work at once in this library. The others wait their turn, in the order they came; their `ingestTimeoutMs` starts when their turn comes, and a caller that aborts its `signal` while it waits gets its own reason, with nothing stored. An empty file, or one over `maxUploadBytes`, is refused without waiting. An ingest holds about five times its file in memory while it works, and the steps it runs in your server's thread share that thread with the others: more of them at once do not finish sooner (100 logs of 2 MB: all answered in 28 to 42 s all at once, 28 to 33 s two at a time, with a peak of 817 to 830 MB of memory against 329 to 356 MB). An ingest keeps its turn until its work ends: when its time is up or its caller left while an extractor goes on (one that does not stop on the signal, such as the parse of a PDF by `@cantoo/pdf-lib`), until that extractor ends; such an extractor that never ends gives the turn back after `ingestTimeoutMs` more (2 minutes when that is 0), and a store write that never ends fails the ingest after `ingestTimeoutMs` (above). An extractor of your own must not wait on an ingest of the same library (to store the parts of an archive, say): that ingest waits for a turn like any other, and with every turn held by such extractors, each waits on itself until its time is up. With [`createIsolatedExtractors`](./node.md#createisolatedextractorsoptions), at most this many files reach its readers at once from this library. `Infinity` for no limit, as before 0.8.2. At least 1. New in 0.8.2. |
 | `maxConcurrentPageLooks` | `number` | 1 | How many looks at pages (`view_pages`) run at once in this library, over all its questions. The others wait their turn, in order, before their PDF is loaded: a look that waits holds none of its bytes. A look parses the whole PDF on the thread your server shares: more at once do not finish sooner, they only hold more memory (six at once held 352 MB more than one, and each took four times as long). A look holds its turn while it reads its PDF from the store for at most `ingestTimeoutMs` (2 minutes when that is 0), the time the library gives its store writes. Past it, the turn goes back and the model reads "The original file of ‹file› could not be read in time, so its pages cannot be shown. Answer from the text." The read goes on, so give your store's `getOriginal` a time limit of its own. A question stopped while its PDF is read gives the turn back at once. `Infinity` for no limit, as before 0.9.0. At least 1. New in 0.9.0. |
 | `pageLookWaitMs` | `number` | 30,000 | How long a look at pages waits for its turn, in milliseconds. Past it, the look is not run: the model reads "‹file›: The pages cannot be looked at right now; the server is busy. Answer from the text, or look again later.", and `askWithFiles` gives a `"page_looks_busy"` notice. A question that is stopped stops waiting at once. In `askWithFiles` a wait that ends busy comes once in a tool turn: after a look of the turn was told the server is busy, its other looks run only when a turn is free at once ([`ToolCallLimits.maxWaitMs`](./tools.md#toolcalllimits)). Each look that gets its turn may still have waited up to `pageLookWaitMs`: see [PDFs](../guides/pdfs.md). `Infinity` waits without end; 0 does not wait. New in 0.9.0. |
+| `maxConcurrentModelRequests` | `number` | none (no limit) | How many model requests run at once in this library, over all its questions: every chat request of `askWithFiles` (`askStream`, `askGemini`) and every part read of their whole-file reads waits for a turn. Each question has its own queue, and a turn given back goes to the questions in turn (round-robin), so a light question does not wait behind every part of a heavy one. A turn is taken for each attempt of a request: a request waiting out a retry holds none. A question stopped while it waits leaves the queue; with `limits.answerWithinMs`, a part read still waiting at the question's cut-off gives up and is reported as not read. Calls of `files.tools()` outside `askWithFiles` and model calls of your own are not counted. Set it to your provider's requests-at-once quota divided by your servers. At least 1; `Infinity` for no limit. NaN throws a `RangeError`, and a value that is not a number a `TypeError`. New in 0.99.17. [Deployment](../guides/deployment.md#model-requests-at-once). |
 | `requireOwner` | `boolean` | `true` (since 0.99.9; `false` from 0.9.0 to 0.10.x) | Whether every call must name its owner: `ingest`, `getMeta`, `getOriginal`, `delete`, `list`, `touch`, `update`, `prepare`, `toolsFor`, `askWithFiles`, `askStream` and `askGemini`, and `tools`, which then needs `access`. A call without one throws, before the store is asked anything: `TypeError("owner is required: requireOwner is on (the default). Pass the user's ID as owner, or create the library with requireOwner: false to allow calls without one.")`. An owner that `ingest` would refuse (`""`, spaces only) is refused too. A document stored without an owner, by any version, reads as missing. `sweep` takes no owner: it is upkeep of the store. A call that forgot the owner fails, rather than reaching every document stored without one. `false` turns the checks off, as before 0.99.9: for an application with one user, or one that lets anyone with a document's ID use it. Only `false` does: any other value (`"false"` from an environment file, say) leaves them on. New in 0.9.0. |
 | `requireScope` | `boolean` | `false` | The same for scopes ([`DocumentScope`](#documentscope)): a call without one throws `TypeError("scope is required: requireScope is on")`, and a document stored without a scope reads as missing. `files.sweep()` without a scope is still allowed: it is upkeep, not a user's access. New in 0.9.0. |
 | `storeTimeoutMs` | `number` | 30,000 | The most time one store call may take, in milliseconds: `getMeta`, `get`, `readTextRange`, `getIndex` and `putIndex` when a document is opened, `getOriginal` (and `originals.read`), and `delete`. Past it, the call fails with a [`DocumentStoreError`](#documentstoreerror) of code `"ETIMEDOUT"` (status 503, `cause`: `The store did not answer within 30 s.`). The call itself goes on, since nothing can stop it, and counts as stuck until it ends (`maxStuckStoreCalls`). In a question, a tool call that meets it ends the question with `run.error`. `ingest` keeps its own limits (`ingestTimeoutMs`), past which its store calls, and since 0.10.2 its own reads of a path upload, count as stuck too, and `sweep` has `sweepTimeoutMs`. Keep it above your store's slowest healthy call, such as a `get` of a text of `wholeDocumentBytes`. 0 sets no limit, and so does a time past what a timer can wait. Before 0.10.0 a store call that never settled held its caller forever. New in 0.10.0. [Storage](../guides/storage.md#time-limits). |
@@ -169,7 +171,7 @@ type LargeFilesOptions = {
 
 Since 0.7.1, `ttlMs`, `maxUploadBytes`, `scannedPdfPages`, `cacheBytes`, `cacheSize`,
 `wholeDocumentBytes`, `scanChunkBytes` and `maxConcurrentScans` (and `maxConcurrentIngests`, new in
-0.8.2, and `maxConcurrentPageLooks` and `pageLookWaitMs`, new in 0.9.0) are checked when the library is
+0.8.2, `maxConcurrentPageLooks` and `pageLookWaitMs`, new in 0.9.0, and `maxConcurrentModelRequests`, new in 0.99.17) are checked when the library is
 made: NaN, which `Number(process.env.X)` gives for a variable that is not set, throws a
 `RangeError` ("maxConcurrentScans must be a number, and is NaN. Leave it out for the default."),
 a value that is not a number throws a `TypeError`, and so does `Infinity` for `scanChunkBytes`. NaN
@@ -706,7 +708,9 @@ else for (const line of found.lines) console.log(line.n, line.text);
   preview then never shows what the hook masked for the model. `{ result }` shows the "N| text"
   lines of its `text`; `{ reject }` gives `{ rejected: true }`; a hook that throws or returns
   another shape makes `readLines` throw, with no word of the lines in the error. Without a hook,
-  the stored text is shown.
+  the stored text is shown. A preview of a workbook keeps its "12| text" lines too, though since
+  0.99.17 `onToolResult` gets a workbook's reads, passages and overviews without them ("Row 7: | … |",
+  a piece of a long row as "Row 7 (continued): …"): a hook used for both takes both shapes.
 - A range that is not two whole numbers of 1 or more is a `TypeError`; a `to` below `from` is taken
   as `from`.
 - The HTTP route for it is the preview route of
@@ -775,6 +779,7 @@ type LargeFilesStats = {
   ingests: { active: number; waiting: number };
   scans: { active: number; waiting: number };
   pageLooks: { active: number; waiting: number };
+  modelRequests?: { active: number; waiting: number; waitedMs: number }; // new in 0.99.17
   cache: { bytes: number; entries: number; maxBytes: number };
   stuckStoreCalls: number;
   maxStuckStoreCalls: number;
@@ -788,6 +793,7 @@ What `files.stats()` gives. New in 0.10.0.
 | `ingests` | `{ active: number; waiting: number }` | Ingests doing their work, and those waiting their turn (`maxConcurrentIngests`). |
 | `scans` | `{ active: number; waiting: number }` | Scans of whole documents read by range, and those waiting their turn (`maxConcurrentScans`). |
 | `pageLooks` | `{ active: number; waiting: number }` | Looks at pages, and those waiting their turn (`maxConcurrentPageLooks`). |
+| `modelRequests` | `{ active: number; waiting: number; waitedMs: number }` | Model requests holding a turn, those waiting for one (`maxConcurrentModelRequests`), and the milliseconds requests waited in all. Counted only with that limit set: zeros without it. Always there on what `createLargeFiles` returns; optional in the type, so a `LargeFilesStats` of your own still compiles. New in 0.99.17. |
 | `cache` | `{ bytes: number; entries: number; maxBytes: number }` | What is kept in memory: its bytes, by their own estimate; how many entries, the documents and the decoded pieces of documents read by range; and `cacheBytes`, the most bytes those entries may take. Since 0.10.2, `bytes` also counts the last document larger than `cacheBytes`, kept apart on top of it (P4), which `entries` does not: `bytes` can be above `maxBytes`. |
 | `stuckStoreCalls` | `number` | Calls of this process that ran past their time limit and have not settled: the store calls of every library (past `storeTimeoutMs`, or for `ingest` past `ingestTimeoutMs`), the upload handlers' calls to the disk (past `uploadIdleTimeoutMs`), and since 0.10.2 an ingest's own reads of a path upload (its `lstat` and format reads, and the read of the file when `ingestTimeoutMs` is a time limit). The same for every library of the process. |
 | `maxStuckStoreCalls` | `number` | This library's limit on them (`maxStuckStoreCalls`): at it, its store calls fail at once with `"STORE_STUCK"`. |
@@ -1058,6 +1064,7 @@ type PrepareOptions = AccessOptions & {
   numberInline?: boolean; // new in 0.10.0
   inlineTables?: "tools" | "text"; // new in 0.10.0
   nativeDocuments?: NativeDocumentsPlan; // new in 0.99.9
+  onCard?: (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>; // new in 0.99.17
 };
 
 type NativeDocumentsPlan = {
@@ -1079,9 +1086,10 @@ for both (since 0.99.9, which removed `AskOptions.numberInline` and `inlineTable
 | `budget` | `Partial<Budget>` | the library's | The budget fields to change for this request, as in `LargeFilesOptions.budget`. `askWithFiles` passes the budget fitted to its model. |
 | `viewPages` | `boolean` | `false` | Says that your loop can pass files to the model. `viewable` then lists the PDFs whose original is kept (with a store that has `getOriginal`), and the instruction and the cards tell the model about `view_pages`. Without it, `viewable` is empty and nothing mentions `view_pages`. |
 | `wholeDocumentAnalysis` | `boolean` | `true` | Says whether your tool set has `analyze_whole_document`. Pass `false` when you call `tools` without `generate`: the instruction then does not name it, and the cards do not offer a whole-file read or say that a file is too large for one. Each says `This file is NOT in your context. Use the document tools to search it and to read line ranges.` `askWithFiles` passes `false` when the model that explores has no `generateText`, and when its own `wholeDocumentAnalysis` is `false`. |
-| `numberInline` | `boolean` | `false` | Numbers the lines of each document sent whole, as the tools number them: `12| ` before each line, from 1, a line ending at each newline and none after the last. The document is planned by its numbered size, about 8% to 16% more tokens (see below), so a document at the edge of `inlineTokens` may become a card. `instruction` asks for line citations only when a file is searched: when none is, add `Cite line numbers like (report.docx L12).` after it. `plan.inlineTokens` and `plan.inlineBytes` are the numbered sizes. The frame lines do not change. A value that is not a boolean throws a `TypeError`. New in 0.10.0. |
+| `numberInline` | `boolean` | `false` | Numbers the lines of each document sent whole, as the tools number them: `12| ` before each line, from 1, a line ending at each newline and none after the last. Since 0.99.17 an XLSX workbook is the exception: its rows go as Excel's, `Row R: \| … \|`, with no line number, and its headings and `Columns:` lines as stored ([the frame](#preparedcontext) counts its sheets). The document is planned by its numbered size, about 8% to 16% more tokens (see below), so a document at the edge of `inlineTokens` may become a card. `instruction` asks for citations only when a file is searched: when none is, add after it the line `askWithFiles` adds, `Cite line numbers like (report.docx L12).`; when the files sent whole are all workbooks, `Cite the Row number shown, like (sales.xlsx, Sales, Row 8).`; when they are workbooks and other files, `Cite line numbers like (report.docx L12), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).` (since 0.99.17; until then the first line for every file). With either workbook line, the line `askWithFiles` adds for `inlineTables` goes without its last sentence, `In a spreadsheet, give the Row number when asked which row.`, which the citation line already says. `plan.inlineTokens` and `plan.inlineBytes` are the numbered sizes. The frame lines do not change. A value that is not a boolean throws a `TypeError`. New in 0.10.0. |
 | `inlineTables` | `"tools" \| "text"` | `"text"` | `"tools"`: `toolable` lists the documents sent whole whose tables the tools can count (see [`PreparedContext`](#preparedcontext)), and the block of each gives its document_id in its first frame line (`; document_id doc_…;`), for the tools. `instruction` does not say that they can be counted: add a line after it, such as the one `askWithFiles` adds, `Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines. In a spreadsheet, give the Row number when asked which row.` `"text"`: no `toolable`, and the blocks of 0.9. Another value throws a `TypeError`. New in 0.10.0. |
 | `nativeDocuments` | `NativeDocumentsPlan` | none | Plan the small visual files sent whole that go to the model as their uploaded file too, and list them in `native`, left out of `viewable` and of the view line of `instruction`. `formats`, `maxFileBytes` and `maxPages` are what every model shares (see [`DocumentsCapability`](./ask.md#toolfiletype-documentscapability-and-nativedocumentformat)), and `pageTokens` what a page costs, in the library's estimate of tokens. A file is listed when it is sent whole, its format is listed, its original is kept and can be read, it is visual (a PDF with a picture line or a page without text, or a deck), its text has no table the tools count, it is within `maxFileBytes` and `maxPages`, and its pages (`pages × pageTokens`) and its base64 fit in the room the plan leaves, in the order of `plan.inline`. `askWithFiles` passes what its models declare. A value that is not `{ formats, maxFileBytes, maxPages, pageTokens }` with numbers above 0 throws a `TypeError`. New in 0.99.9 ([The file itself](../guides/pdfs.md#the-file-itself-for-small-visual-files)). |
+| `onCard` | `(context: CardContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | A hook each card goes through before it is put in `blocks` ([`CardContext`](./ask.md#cardcontext)): `askWithFiles` passes its `onToolResult` here. Left out: the cards as they are. Another value than a function throws a `TypeError`. New in 0.99.17. |
 
 `numberInline` counts a document as `estimatedTokens` + 1.2 tokens a digit of its line numbers + 1.5
 tokens a line, and its bytes as its JSON bytes + the digits + 4 a line: the formula of
@@ -1121,7 +1129,7 @@ The options of [`files.tools`](#filestoolsdocuments-options).
 | `signal` | `AbortSignal` | none | Stops searches and whole-document reads. Once it has aborted, a call that fails throws instead of answering `{ error }`. |
 | `regexBudgetMs` | `number` | [`REGEX_BUDGET_MS`](./tools.md#regex_budget_ms), 6,000 | The most time, in milliseconds, that the regex searches of this tool set may take together. Past it, a regex search answers with an error that tells the model to search another way. One search stops after 3,000 ms on its own. |
 | `maxWholeDocumentReads` | `number` | [`MAX_WHOLE_DOCUMENT_READS`](./tools.md#max_whole_document_reads), 1 | How many times each document may be read whole by this tool set. A call past it answers with an error that tells the model to use what it has. 0 turns whole reads off. NaN throws a `RangeError`, and a value that is not a number a `TypeError` (since 0.7.1: NaN allowed any number of whole reads). |
-| `retry` | [`RetryOptions`](./errors-and-retries.md#retryoptions) | 3 retries, a first wait of 250 to 500 ms (500 ms before the jitter) that doubles, 60 s at most | How a failed model request of a whole-document read is sent again. An error without an HTTP status is sent again once, at once. |
+| `retry` | [`RetryOptions`](./errors-and-retries.md#retryoptions) | 3 retries, a first wait of 250 to 500 ms (500 ms before the jitter) that doubles, 60 s at most; a 429 that names no wait, 4 retries from 1 to 2 s (since 0.99.17) | How a failed model request of a whole-document read is sent again. An error without an HTTP status is sent again once, at once. |
 | `budget` | `Partial<Budget>` | the library's | The budget fields to change for these tools: their result cap and part size. Use the budget you planned the request with. |
 | `viewPages` | `boolean \| DocumentMeta[]` | none | Offers `view_pages`, which hands the model real pages of a PDF as a file. `true` offers it for the PDFs among `documents`; a list offers it for exactly those, which may include PDFs whose text is already in the prompt: pass `prepared.viewable`. Only PDFs with `originalKept` count, and only with a store that has `getOriginal`. Turn it on only when your loop runs tools with `executeWithFiles` and sends the files to the model. |
 | `pageImages` | [`PageImageOptions`](./tools.md#pageimageoptions) | none | `{ format: "jpeg" }` or `{ format: "png" }`: `view_pages` draws each page as an image, one file per page named in `result.images`, in place of one small PDF, for a model that takes images and no PDF. Each is [`PAGE_IMAGE_SIDE`](./tools.md#page_image_side) (1,568) pixels on its longest side. Needs `unpdf` 2 or later (Node 24 or later) and `@napi-rs/canvas`; without them each call answers with what to install. `askWithFiles` sets it from its models' `toolFileTypes`. Another `format` throws a `TypeError` when the tools are made. New in 0.99.9 ([Pages as images](./tools.md#pages-as-images)). |
@@ -1172,6 +1180,12 @@ A document sent whole sits between these two lines (new in 0.6.0, for every docu
 With `numberInline` (new in 0.10.0), `<the text>` has its lines numbered as `read_document` shows
 them: `1| first line`, `2| `, `3| third line`. The frame lines are the same.
 
+For an XLSX workbook (since 0.99.17), `<lines> lines` is `<sheets>`, its sheets counted
+(`(xlsx, 3 sheets; it ends only at the line with mark 869c16b7)`), or left out with its comma when
+they are not known; and with `numberInline` its text is not numbered: its rows are Excel's,
+`Row R: | … |`, after each sheet's `## Sheet N: name` heading and `Columns:` line, as the model sees
+them in a read.
+
 - `<mark>` is eight hex digits made from the document ID, the same in every request, so a
   provider's prompt cache reuses the file. After an upgrade from 0.5.0, the first request of each
   conversation reads nothing of the file from the cache, since the frame lines changed. The
@@ -1194,8 +1208,13 @@ In 0.5.0 the lines were `--- Attached file: app.log (log, 3,000 lines) ---` and
 request can look for `]: `, then `JSON.stringify(name)`, then ` (`; `--- Attached file [mark `
 starts every frame.
 
-A card starts with `--- Large attached file: <name> ---`, as before. Its third line is
-`<format> · <size> · <lines> lines · <pages> pages · about <tokens> tokens`, with `1 line` and
+A card starts with `--- Large attached file [mark M]: "<name>" (it ends only at the line with mark M) ---`
+and ends with `--- End large attached file [mark M] ---` since 0.99.17 (the mark of a file sent
+whole, the name quoted); until 0.99.15 they were `--- Large attached file: <name> ---` and `--- End
+large attached file: <name> ---`. Its third line is
+`<format> · <size> · <lines> lines · <pages> pages · about <tokens> tokens` (for a workbook since
+0.99.17, `xlsx · <size> · 3 sheets · about <tokens> tokens`, its first lines rows without line
+numbers, and its outline without them), with `1 line` and
 `1 page` for one. A size that rounds to 1,024 KB reads `1 MB`, and a count that rounds to 1,000K
 reads `1.0M` (since 0.10.0; `1024 KB` and `1000K` before). For a text file that was not valid UTF-8, a line after the way to read it says
 `This file is not in UTF-8. Its text was read as windows-1255: if its letters look wrong, ask the user to save it as UTF-8.`,
@@ -2067,6 +2086,7 @@ type ExtractedText = {
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
+  pageLabels?: Array<[page: number, label: string]>; // new in 0.99.17
 };
 ```
 
@@ -2082,6 +2102,7 @@ type ExtractedText = {
 | `notesLines` | `number[] \| undefined` | A deck's speaker-notes markers: the line of `text`, from 1, of each `[Speaker notes]` line the extractor wrote before a slide's notes. Kept as `DocumentMeta.notesLines` when the stored text has the same lines. Read for a PPTX only. New in 0.99.14. |
 | `partial`, `filledCells`, `totalHints`, `textNumberCells`, `formulaZeros`, `dateFormats` | see [`DocumentMeta`](#documentmeta) | What the built-in XLSX extractor finds besides the text (`filledCells` also the DOCX one): what was not read, the cells filled from a merge, the rows marked as totals, the numbers stored as text, the formula zeros, the date formats. New in 0.99.15. |
 | `tableJoins`, `runningLines`, `tableGaps` | see [`DocumentMeta`](#documentmeta) | What the built-in PDF extractor finds besides the text: the tables that run on across pages, the running headers and footers, and the table rows below a gap on their page. New in 0.99.15. |
+| `pageLabels` | see [`DocumentMeta`](#documentmeta) | A PDF's printed page labels that differ from the page's number, from pdf.js's `getPageLabels()`. Cleaned and kept as `DocumentMeta.pageLabels`; in another shape the field is left out whole. New in 0.99.17. |
 
 The fields of 0.99.15 give lines of `text`, from 1, and columns from 0 (the index of a cell in its
 row). `ingest` checks each (a field of another shape is dropped whole), caps it, and moves its lines
@@ -2315,6 +2336,9 @@ type DocumentMeta = {
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
   tableProfile?: TableProfile;
+  // New in 0.99.17:
+  hasTable?: boolean;
+  pageLabels?: Array<[page: number, label: string]>;
   createdAt: string;
   expiresAt: string;
   appData?: AppData; // new in 0.10.2
@@ -2365,6 +2389,8 @@ browser instead.
 | `textNumberCells` | [`CellList`](#table-metadata) `\| undefined` | For a workbook: the cells whose number is stored as text, which `aggregate_table` leaves out of sums, as Excel's SUM does, and always reports ([Numbers](./tools.md#numbers)). New in 0.99.15. |
 | `formulaZeros` | [`CellList`](#table-metadata) `\| undefined` | For a workbook that asks to be calculated when it is opened (`fullCalcOnLoad`): the formulas whose stored result is a 0 that may never have been calculated. New in 0.99.15. |
 | `dateFormats` | `{ dayFirst, monthFirst } \| undefined` | For a workbook: how many custom date formats of its styles write the day before the month by number, and how many the month first. Part of what the file proves about the order of a date column with no proof of its own. New in 0.99.15. |
+| `hasTable` | `boolean \| undefined` | Whether the text holds a table the tools count: a CSV file, a workbook, or rows written as `\| cell \| cell \|`, by the rule of tables sent whole. `aggregate_table` is offered only for a document with one ([Which tools are offered](./tools.md#which-tools-are-offered)). Set for every document ingested by 0.99.17; absent before, when the format decides. New in 0.99.17. |
+| `pageLabels` | `Array<[page, label]> \| undefined` | A PDF's printed page labels that differ from the page's number ("iv" on page 4), in page order, at most 4,096, each cut to 16 characters with control characters and direction marks taken out. Tool results give them as `page_label`, and a page source's locator as `pageLabel`. The page number stays the address (`view_pages`). It is text of the file. New in 0.99.17. |
 | `tableProfile` | [`TableProfile`](#table-metadata) `\| undefined` | For a CSV file or a workbook: its tables as the card describes them, made at upload ([The card](../how-it-works.md#the-card)). It holds text of the file (column names and values), as `outline` does. New in 0.99.15. |
 | `createdAt` | `string` | When it was ingested, as an ISO 8601 date. |
 | `expiresAt` | `string` | When it expires, as an ISO 8601 date: `createdAt` plus `ttlMs`, or [`NEVER_EXPIRES`](#never_expires). Since 0.10.2, [`files.touch`](#filestouchid-access) counts it again from the time of the call. |

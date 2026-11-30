@@ -9,14 +9,16 @@ task, where there is one.
 ```ts
 import {
   askWithFiles, askStream, partialResultOf, DocumentsNotFoundError, UsageMeter, TOOL_TURN_VERSION,
-  evidenceOf, mergeRanges, stubResult, compactToolTurns, DEFAULT_INPUT_TOKENS, answerInfoOf, checkCitations,
+  evidenceOf, mergeRanges, stubResult, compactToolTurns, boundHistory, pruneToolTurns, pruneSources,
+  assistantTurnOf, DEFAULT_INPUT_TOKENS, answerInfoOf, checkCitations,
   hideCitations, CitationHider,
   EXPLORER_INSTRUCTION, FINAL_ANSWER_REQUEST, FINAL_ANSWER_AFTER_PAGES, FINAL_ANSWER_WITHOUT_TOOLS,
   createQuestionRegistry, QUESTION_ID_PATTERN, QuestionConflictError,
 } from "llm-large-files";
 import type {
   AskOptions, AskLimits, AskResult, MissingDocumentsAction, MissingDocumentsContext,
-  ToolResultContext, ToolResultVerdict, CitationCheck, LineCitation, AnswerInfo,
+  ToolResultContext, ToolResultVerdict, CardContext, CitationCheck, LineCitation, AnswerInfo,
+  HistoryOptions, RemovedSource, AssistantTurnRecord, AssistantTurnOptions,
   QuestionAskOptions, QuestionRegistry, QuestionRegistryOptions, QuestionRegistryStats,
   ChatMessage, ChatTurn, ToolTurn,
   ModelAdapter, ModelCapabilities, ModelRequest, ModelMessage, ModelTextMessage, ModelToolRound,
@@ -40,6 +42,7 @@ Contents:
   [`MissingDocumentsContext`](#missingdocumentscontext),
   [`DEFAULT_INPUT_TOKENS`](#default_input_tokens),
   [`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict),
+  [`CardContext`](#cardcontext),
   [`CitationCheck`](#citationcheck), [`AnswerInfo`](#answerinfo),
   [question IDs](#question-ids) (`QUESTION_ID_PATTERN`, `createQuestionRegistry`,
   `QuestionConflictError`)
@@ -61,7 +64,13 @@ Contents:
 - **Evidence and ranges:** [`Evidence`](#evidence), [`NumberRange`](#numberrange),
   [`evidenceOf(call, result)`](#evidenceofcall-result), [`mergeRanges(ranges)`](#mergerangesranges),
   [`stubResult(call, result, hadFiles?)`](#stubresultcall-result-hadfiles),
-  [`compactToolTurns(turns)`](#compacttoolturnsturns)
+  [`compactToolTurns(turns)`](#compacttoolturnsturns),
+  [`boundHistory(messages, history)`](#boundhistorymessages-history),
+  [`HistoryOptions`](#historyoptions),
+  [`pruneToolTurns(turns, liveIds)`](#prunetoolturnsturns-liveids),
+  [`pruneSources(sources, liveIds)`](#prunesourcessources-liveids) (`RemovedSource`),
+  [`assistantTurnOf(record, liveIds, mode?, options?)`](#assistantturnofrecord-liveids-mode-options)
+  (`AssistantTurnRecord`, `AssistantTurnOptions`)
 
 The rest of the main entry is on three other pages: [library and documents](./library.md)
 (`createLargeFiles`, the budget, stores, extractors, document types), [errors and
@@ -168,7 +177,7 @@ planned again shortens them again without saying so twice.
 | `RangeError`: "limits.… must be a number, and is NaN. Leave it out for the default.", or `TypeError`: "limits.… must be a number, and is …" | A field of `options.limits` is NaN, or not a number. Before any request. New in 0.7.1. | undefined |
 | [`DocumentStoreError`](./library.md#documentstoreerror) | The store could not be read while the documents were planned. The documents are not gone: try again. A store that fails during a tool call is not thrown: the model gets the message as the tool's `error`. | undefined |
 | What a tool call rejected with | The tool set's `executeWithFiles` rejected: the question ends with it, and the model gets nothing of it. The calls of the turn still running stop. A store call that timed out inside a tool is thrown this way. | What the question had done |
-| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. New in 0.10.0. | What the question had done |
+| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. The message names the type of what it returned, the length of a string and the keys of an object, never a value (since 0.99.17: a string was quoted whole). New in 0.10.0. | What the question had done |
 | [`DocumentsNotFoundError`](#documentsnotfounderror) | A document of `documentIds` was never stored, has expired or been deleted, or belongs to another `owner` or `scope`, and `onMissingDocuments` is `"throw"` (the default) or returned it; or a retry or replace of `onMissingDocuments` did not bring it back. Before any request. | undefined |
 | `TypeError`: "onMissingDocuments must be "throw", "drop" or a function, and is …", or "onMissingDocuments returned …: it must return …" | `onMissingDocuments` is something else, or its function returned something else. New in 0.9.0. | undefined |
 | What the function of `onMissingDocuments` threw | It threw, or its promise rejected. Before any request. New in 0.9.0. | undefined |
@@ -300,7 +309,7 @@ The options of `askWithFiles`.
 | `scope` | [`DocumentScope`](./library.md#documentscope) | none | The scope of the question, such as `[userId, chatId]`. Every store call of the question carries it, and a document ingested with another scope is treated as missing. The tools check the owner and scope the store holds against `owner` and `scope` (`ToolOptions.access`). New in 0.9.0. |
 | `onMissingDocuments` | `"throw" \| "drop" \| ((missing: string[], context: MissingDocumentsContext) => MissingDocumentsAction \| Promise<MissingDocumentsAction>)` | `"throw"` | What to do when documents of `documentIds` are missing: expired, deleted, never stored, or of another owner or scope, which look the same. Settled before any request. `"throw"`: [`DocumentsNotFoundError`](#documentsnotfounderror), as before 0.9.0. `"drop"`: the question is answered without them. A function: it gets the missing IDs, and says what to do. See [missing documents](#missing-documents). New in 0.9.0. |
 | `limits` | [`AskLimits`](#asklimits) | `{}` | The limits of this question: tool turns, calls per turn, whole-file reads, ceilings on tokens and requests. |
-| `retry` | [`RetryOptions`](./errors-and-retries.md#retryoptions) | `{ retries: 3, baseDelayMs: 500, maxDelayMs: 60_000 }` | How a failed model request is sent again: chat requests and whole-file part reads. `{ retries: 0 }` turns it off. |
+| `retry` | [`RetryOptions`](./errors-and-retries.md#retryoptions) | `{ retries: 3, baseDelayMs: 500, maxDelayMs: 60_000 }`; a 429 that names no wait: 4 retries from 2 s (since 0.99.17) | How a failed model request is sent again: chat requests and whole-file part reads. `{ retries: 0 }` turns it off. |
 | `budget` | `Partial<`[`Budget`](./library.md#budget)`>` | the library's | Budget fields for this question, in place of the library's. Fields given nowhere follow the context window. The budget is then fitted to the models either way: `result.budget` shows it. |
 | `wholeDocumentAnalysis` | `boolean` | `true` | Offer `analyze_whole_document`, which reads a whole file in many model requests. It is offered only when the model that explores has `generateText` and a document reached through tools is small enough to be read in about `budget.maxMapChunks` parts or fewer. `false` withholds it. The tool guide names it only when it is offered, and a card offers it only for a file that is small enough. With `false`, or a model that explores without `generateText`, a card says that its file can be searched and read by line ranges, not that it can be analyzed whole or is too large for that. |
 | `viewPages` | `boolean` | `true` | Offer `view_pages` for PDFs whose original file is kept (`keepOriginals`). It is offered only when no model of the question has `capabilities.toolFiles: "none"`, and all of them take one kind of file (`capabilities.toolFileTypes`: one small PDF, or, since 0.99.9, each page drawn as an image). It changes nothing for a library that keeps no originals. |
@@ -308,7 +317,7 @@ The options of `askWithFiles`.
 | `showCitations` | `boolean` | `true` | Whether the user sees the answer's line citations. Since 0.99.14 `false` is `citationMarkers: "remove"`, and `true` is `"keep"`; given both, they must agree. `false`: the model is asked for them all the same (the requests are those of `true`), and `result.citations` checks and lists them (`cited`), but the citations in parentheses, such as `(report.docx L188-L200)`, `(L12)` or `(חוזה.docx שורות 188-200)`, are taken out of `onText`, the `text` events and `result.text`, each with the space before it. Text from a `(` is held back until its `)`, the end of its line or 200 characters, so a citation never shows for a moment. A parenthesis with other words in it, code, a form written in the files the model read (`(L4-L5)` of a medical report), and a citation written into a sentence ("line 12 of the contract says") stay. Since 0.99.13 [`AskResult.modelText`](#askresult) keeps the answer as the model wrote it, citations included: send that back as the assistant turn. An answer made only of citations is not shown empty: the lines it cited are shown in words ("line 8", "שורה 8"), with a `citations_only` notice. Another value is a `TypeError` before any request ([Citations the user does not see](#citations-the-user-does-not-see)). New in 0.99.12. |
 | `citationMarkers` | `"keep" \| "remove" \| "token"` | `"keep"` | How the answer's citations are shown in `onText`, the `text` events and `result.text`. `"keep"`: as the model wrote them, as before 0.99.14: no `anchors`, no `sources`, no `citation` events. `"remove"`: taken out, as `showCitations: false` did, with more forms (lead-ins such as "(מקור: x L4)", square and full-width brackets, lists such as "שורות 12, 15 ו-18", a citation run at the end of a parenthesis); a citation the answer needs ("באיזו שורה?" answered "(שורה 8)", one right after ":" or a location word) is put into words where it stood, naming the place in the file ("שורה 8 בגיליון לקוחות"). Each one leaves a chip: [`result.anchors`](#askresult), [`result.sources`](#askresult) and a [`citation` event](./events.md#citation). `"token"`: as `"remove"`, with `⟦n⟧` (U+27E6, U+27E7) at each chip's place, for a page that renders Markdown ([`insertCitationTokens`](#insertcitationtokenstext-anchors)). The model is asked the same in every mode, and `result.modelText` is its own text. Another value is a `TypeError` before any request ([Sources and chips](#sources-and-chips)). New in 0.99.14. |
 | `sources` | `"on" \| "off"` | `"on"` | `"off"` for a chat that shows no chips and no previews, such as a group chat with files as knowledge: the text is as with `citationMarkers: "remove"`, no `citation` event is sent, and `result.anchors` and `result.sources` are empty, so no event, `run.finish`, `run.error` or SSE message carries a file name, locator or quote of a source. `result.citations` keeps its meaning, and the model is asked as always. With `"off"`, `citationMarkers` defaults to `"remove"`; `"keep"`, `"token"` or `showCitations: true` is a `TypeError` before any request. New in 0.99.14. |
-| `onText` | `(delta: string) => void` | none | The answer's text as it arrives. With it, `streamText` defaults to `true`, and the adapter streams when it can; otherwise the text of each reply comes once the reply is in: in one piece, or from `gemini()`, one piece for each text part. A remark the model wrote before a tool call comes too, and the text of a later reply then starts with `"\n\n"`. With an explorer, only the answering model's text comes. |
+| `onText` | `(delta: string) => void` | none | The answer's text as it arrives. With it, `streamText` defaults to `true`, and the adapter streams when it can; otherwise the text of each reply comes once the reply is in: in one piece, or from `gemini()`, one piece for each text part. A remark the model wrote before a tool call comes too, and the text of a later reply then starts with `"\n\n"`. With an explorer, only the answering model's text comes. It is never taken back: where text is (`remarks: "hide"`, `filteredAnswer: "drop"`), only a `notice` event with `discardText` says so ([Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext)). |
 | `streamText` | `boolean` | `true` with `onText`, and in [`askStream`](#askstreamoptions); `false` otherwise | Whether to ask the model for the answer as it is written: the loop then passes `onText` to the adapter's `send` ([`SendHooks`](#sendhooks)), and an adapter that can stream does. A reply that fails after its first piece of text is not sent again: that text was shown. With `false`, the text of each reply comes once the reply is in, to `onText` and as `text` events, and a reply that fails can be sent again. A listener of the events alone (`onEvent` without `onText`) does not change how the model is asked. New in 0.7.0. |
 | `onActivity` | `(text: string) => void` | none | Short-lived status in English: each tool call as it starts ("Search app.log (exact) for “timeout”…"), "Too large to read at once: app.log. Searching instead…", the progress of a whole-file read, a retry of a chat request ("The model did not answer (HTTP 503). Trying again in 2 s…", "The model could not be reached. Trying again…", or, for a reply that began and was cut off on its way, "The model's reply was cut off on its way. Trying again…"), and "Writing the answer…" before the request for the answer. Show it as plain text: a tool call's line can quote the model's words. The retries of a whole-file read's requests are not told here: they come only as `retry` events. |
 | `onStep` | `(text: string) => void` | none | Each finished step, the same lines as `result.steps`, as they happen. |
@@ -317,9 +326,11 @@ The options of `askWithFiles`.
 | `questionId` | `string` | none | A stable ID of this question, made by the client for the turn, such as a UUID, and the same when the request is sent again: 1 to 128 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or a digit ([`QUESTION_ID_PATTERN`](#question-ids)). Every event of the question (`EventBase.questionId`) and its result carry it. On its own it only labels the question: [`createQuestionRegistry()`](#question-ids) runs questions by it. It is never sent to the model: the requests are the same with and without it. Another value is a `TypeError` before any request. New in 0.99.9. |
 | `eventResults` | `boolean` | `false` | Put each tool result in its `tool.end` event (`result`), and `toolTurns` in the result that `run.finish` and `run.error` carry. Off by default: results hold the text of the documents, and events are often sent on to a browser. The result `askWithFiles` returns always has `toolTurns`. Either way, since 0.99.13, a tool error that quotes the document (the column names of a table, the sheet names of a workbook) reaches `tool.end.error` and the steps in the library's words, with a count; the model, and `result` with `eventResults`, get it whole ([what events carry](./events.md#tool-errors-that-quote-the-document)). New in 0.7.0. |
 | `storeRounds` | `"full" \| "compact"` | `"full"` | How `result.toolTurns` holds the results of the question's calls. `"full"`: as the model had them. `"compact"`: each large result replaced by its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), as [`compactToolTurns`](#compacttoolturnsturns) makes it, so a stored question takes a few hundred bytes for most calls instead of up to 24,000 characters (the stand-in of a whole-file read keeps its notes, up to 6,000 characters). A later question sends the stand-ins, and the model reads again what it needs, at the price of a tool call. The requests of this question are the same either way. Another value is a `TypeError`. New in 0.10.2. |
+| `history` | [`HistoryOptions`](#historyoptions) | none | How much of the stored tool rounds goes back to the model whole. `{ fullQuestions: 2, wholeReads: 2 }`: the rounds of the last 2 earlier questions as stored, and the newest 2 whole-file read results of the chat whole; every other result of an older question as its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), so a long chat's requests stop growing with it. Worked out from `messages` alone on every question; what you store stays full. Left out (or with neither count), every stored round goes back as stored. Its `unplanned` says what becomes of the history of a document this question does not plan: by default its stored calls go as a "removed" stand-in, and an assistant turn whose `usedDocumentIds` name it goes as a stand-in too. See [`HistoryOptions`](#historyoptions). New in 0.99.17. |
+| `remarks` | `"show" \| "hide"` | `"show"` | Text the model writes in a request that goes on to call tools (or whose tool call could not be read, or a draft answer asked for again) is a remark: a `remark` notice names its request, and `result.remarks` lists it. `"show"` keeps it in `text` and `modelText`, as before. `"hide"` takes it out of both once its request ends: the notice then has `discardText: true` and `keepChars` (keep that many characters of the shown text, in UTF-16 code units), and the remark's chips and the sources only they open are dropped. Given (either value), `text` events carry their request's `purpose` and `result.remarks` is there even when empty. What is sent to the model does not change. The take-back is told only in events: a page that hides remarks listens to them (`onEvent`, `askStream`), since `onText` cannot take text back. White space alone is not a remark. A `TypeError` for another value. See [Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). New in 0.99.17. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
-| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). New in 0.10.0. |
+| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.17 the card of each searched file goes through it too, with `card: true`: return undefined for `context.card` to send a card as it is ([`CardContext`](#cardcontext)). New in 0.10.0. |
 | `signal` | `AbortSignal` | none | Stops the question: the request under way is aborted through the adapter, tool calls stop, and nothing is sent again. `askWithFiles` then throws the signal's reason, at once: the loop does not wait for an adapter, or a part reader, that does not look at the signal. A request left running that way may be billed by the provider, and is not counted in the usage. Since 0.10.0 the loop does not wait either for `files.prepare`, a tool call or `onToolResult` once it aborts, and it passes the signal on with the access of the question (`PrepareOptions.signal`, `ToolOptions.access.signal`), for a library that ends its own waits for the store with it. |
 
 `inlineTables` and `numberInline` were removed in 0.99.9: a table sent whole always gets the tools
@@ -350,14 +361,25 @@ every tool. `Infinity` sets no ceiling.
 | `inputTokens` | `number` | see below | A ceiling on the input tokens of the question, over all its requests, part reads included, as the adapters report them (`usage.inputTokens`, cached tokens included), and by the library's estimate for a request that reports no input (`usage.estimatedInputTokens`, since 0.10.0). Checked before each tool request, looking ahead (since 0.10.0): when what was spent, that request and the answer's request, as the loop estimates them now, would pass it, no further tool request is made and the next request is the answer. So the question spends at most about one request past it: the answer's, with the results of the last turn in it. A whole-file read that would pass it is refused, with the numbers, before it starts: priced with its line numbers, prompts and merges of notes since 0.10.0. `Infinity`: no ceiling, as before 0.10.0. |
 | `requests` | `number` | none | The same ceiling on model requests, chat requests and part reads together, as `usage.requests` counts them. Once `requests - 1` are used, no further tool request is made: the last request is kept for the answer. The calls of the reply that used it still run, but a whole-file read that needs more requests than are left is refused, and the reads of one turn share what is left. |
 | `wholeReadsPerQuestion` | `number` | 2 | How many whole-file reads one question may make over all its documents, next to `wholeDocumentReads` for each one. A read that sent requests counts, one that read no part among them; a read refused before it starts does not. A read past it is refused: "Not run: one question makes at most 2 whole-file reads, and this one has made them. Use search_document and read_document on app.log." Truncated to a whole number. `Infinity` keeps the rule of 0.9, one read of each document. New in 0.10.0. |
+| `answerWithinMs` | `number` | none | A soft deadline, in milliseconds from the call. Its cut-off is the deadline less a reserve: a quarter of it, at least 5 s and at most half (4,000 cuts off at 2 s, 12,000 at 7 s). From the cut-off no tool turn starts (a `budget_reached` notice: "No more tools: the question is near its time limit, so the answer is written from what was found."), a whole-file read asked for is refused, and a read under way starts no part or merge: it answers from its notes (`notes_only`), and its parts not read are named "not read: no time left" (`parts_not_read`, `Evidence.skippedParts`), never as failed. A part waiting for a turn of `maxConcurrentModelRequests` at the cut-off gives up, and a part read starts no retry wait past it. The answer's request runs even past the deadline, its retries bounded by `signal` only: keep a `signal` as the hard cap. `Infinity`: none. New in 0.99.17. [Errors and reliability](../guides/errors-and-reliability.md#a-deadline-for-the-answer). |
 
 **The default ceiling** (new in 0.10.0). A question that sets no `inputTokens` has one: the larger
 of [`DEFAULT_INPUT_TOKENS`](#default_input_tokens) (1,000,000) and `toolTurns` times the estimate
-of its first request, plus room for its whole-file reads. That room is as many reads as
+of its first request, plus room for its whole-file reads. Since 0.99.17 it counts the question's
+own work: its first request is taken without the history it sends again (the turns and stored
+rounds before the question, as they are sent), and each chat request counts against it its input
+less that history part, measured again after any shortening. So the ceiling no longer grows with
+the chat, and a question in a long chat meets it where the same question asked first would; the
+history's own cost is bounded by `history`, not by the ceiling. `usage` still counts every token. That room is as many reads as
 `wholeReadsPerQuestion` and the documents that can be read whole allow (`wholeDocumentReads` of
 each), each at the price of the dearest of them, and 0 when no document can be read whole. So a
 read of a 1.77 MB log, about 1.5M tokens, still runs, and a question of 4 tool turns over a 3 MB log
 does not come near the ceiling. Set `inputTokens: Infinity` for the behavior of 0.9.
+
+A whole-file read is priced, in requests, at its parts, the merges of their notes and its answer,
+as its token price counts them, plus the answer of the question (since 0.99.17; before, its parts
+and 3). The merges are counted for notes as long as the output limit allows, so with
+`limits.requests` set a read may be refused a few requests sooner than it would need.
 
 `askGemini` also takes `maxToolTurns` and `maxToolCallsPerTurn`, the names these had before 0.5.0
 (see [gemini](./gemini.md)). Guide: [costs and limits](../guides/costs-and-limits.md).
@@ -369,8 +391,8 @@ question that failed.
 
 | Field | Type | What it holds |
 |---|---|---|
-| `text` | `string` | Everything the answering model wrote, as `onText` got it: a remark made before a tool call, then `"\n\n"` and the answer. With an explorer, only what `model` wrote. `""` when nothing was written. With `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12). |
-| `modelText` | `string` | What the model wrote, as it wrote it: `text` with its citations, whatever `showCitations` says. Equal to `text` with `showCitations: true`, the default. Store it with the conversation and send it back as the assistant turn of a later question, and show `text`: the requests of that question are then the ones they would be with citations shown. Replayed over 16 recorded follow-ups with `showCitations: false`, history built from `modelText` sends the same requests in 16 of 16, and history built from `text` in 7 of 16. In the result of `run.finish`, in the `partial` of `run.error` and in what `partialResultOf` gives; never in what [`sseMessageOf`](./events.md#ssemessageofevent) sends to a browser, since it holds the citations that were hidden. Required: an `AskResult` you build by hand, such as a mock in a test, needs it. New in 0.99.13. |
+| `text` | `string` | Everything the answering model wrote, as it was shown: a remark made before a tool call, then `"\n\n"` and the answer; with `remarks: "hide"`, the answer alone (since 0.99.17). With an explorer, only what `model` wrote. `""` when nothing was written. With `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12). |
+| `modelText` | `string` | What the model wrote, its citations kept: `text` with its citations, whatever `showCitations` says. Like `text`, it leaves out a remark under `remarks: "hide"` (since 0.99.17). Equal to `text` with `showCitations: true`, the default. Store it with the conversation and send it back as the assistant turn of a later question, and show `text`: the requests of that question are then the ones they would be with citations shown. Replayed over 16 recorded follow-ups with `showCitations: false`, history built from `modelText` sends the same requests in 16 of 16, and history built from `text` in 7 of 16. In the result of `run.finish`, in the `partial` of `run.error` and in what `partialResultOf` gives; never in what [`sseMessageOf`](./events.md#ssemessageofevent) sends to a browser, since it holds the citations that were hidden. Required: an `AskResult` you build by hand, such as a mock in a test, needs it. New in 0.99.13. |
 | `answered` | `boolean` | True when the last reply had text that is not blank, and the provider did not refuse the prompt. False when the prompt was refused (`blockReason`), or the last reply had no text: it was cut off or filtered before any text, or the request for the answer came back without text, and so did its second try. A turn whose tool call could not be read is not the answer, even with a remark in it: the answer is asked for (since 0.10.0; before, the remark was the answer). With `filteredAnswer: "drop"`, false for a filtered answer. `text` may then be empty, or hold a remark made before a tool call, or the start of a reply that was refused: show your own message ([`answerInfoOf`](#answerinfo) says which). |
 | `blockReason` | `string`, optional | Why the provider refused the prompt, in the adapter's words. Set only then. Nothing more is asked after a refusal. |
 | `steps` | `string[]` | Each finished step, in order: a line for each tool call, run or refused ("Search app.log (exact) for “timeout” — 12 matching lines", or "… — already shown above"), one for the calls of a turn over `callsPerTurn`, and one when the loop shortened older results, asked again after an empty or broken reply, or planned the documents again. The second try of the answer says "The model's answer was empty: it was asked again" or "The model called a tool instead of answering: it was asked again for the answer". The lines `onStep` got. Each is one line of plain text: a line break, a tab or another control character in what the model sent becomes one space with the blanks around it; the invisible characters that file text loses are dropped (text-direction overrides and isolates, zero-width spaces, word joiners, soft hyphens, tag characters); `](` becomes `] (`, so that a markdown link or picture stays text. A query is cut at 80 characters and a task at 100, never in the middle of a character. Steps still quote the model's words, HTML tags and web addresses included: show them as plain text, never as markdown or HTML. |
@@ -388,6 +410,8 @@ question that failed.
 | `questionId` | `string`, optional | `AskOptions.questionId`, when the question had one. Also in the result of `run.finish`, in the `partial` of `run.error`, and in what `partialResultOf` gives. New in 0.99.9. |
 | `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation `citationMarkers` `"remove"` or `"token"` took out or put in words. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
 | `sources` | [`CitedSource[]`](#citedsource), optional | What the chips open, one per distinct citation (a file and its lines), in the order first cited: the file, where the lines are in it ([`SourceLocator`](#sourcelocator)), its `version`, and a `quote` cut from what the model was sent. Empty with `sources: "off"`, absent with `"keep"`. In events without quotes unless `eventResults` is true; never with quotes in what `sseMessageOf` sends. New in 0.99.14. |
+| `remarks` | `Array<{ requestId: string; text: string }>`, optional | The remarks of the answer (see `AskOptions.remarks`): the request each was written in, and its text as it was shown, without the `"\n\n"` before it. Present when there is one, and always when `remarks` was given. In `run.finish` and in what `sseMessageOf` sends: model text the page was already sent in `text` events. New in 0.99.17. |
+| `usedDocumentIds` | `string[]`, optional (always set by `askWithFiles`) | The documents the answer used: those of `evidence` (files sent whole included) and of `sources`, in that order. Store it with the answer and pass it back as the assistant turn's [`usedDocumentIds`](#chatturn): when one of them is removed, the answer is not sent again (decision 3). IDs only, in `run.finish` and SSE. New in 0.99.17. |
 | `lineTalk` | [`LineTalk`](#linetalk), optional | What talk of lines is left in `text` once the citations were taken out: counts and hashes, for your logs. With `"remove"` or `"token"`. In `run.finish` and the `partial` of `run.error` for `onEvent`; never in what `sseMessageOf` sends. New in 0.99.14. |
 
 Guides: [conversations](../guides/conversations.md) (`toolTurns`),
@@ -571,7 +595,7 @@ whole-file reads added (see [the default ceiling](#asklimits)). New in 0.10.0.
 ### `ToolResultContext` and `ToolResultVerdict`
 
 ```ts
-type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal };
+type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
 type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
 ```
 
@@ -600,6 +624,7 @@ waiting for the hooks of the other calls.
 | `owner` | `string`, optional | The question's `owner`. |
 | `scope` | [`DocumentScope`](./library.md#documentscope), optional | The question's `scope`. |
 | `signal` | `AbortSignal` | Aborts when the question is stopped or fails: pass it to a call of your own, such as a DLP service. |
+| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` ([`CardContext`](#cardcontext)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.17. |
 
 | Verdict | What the model is sent | `tool.end` outcome |
 |---|---|---|
@@ -637,6 +662,44 @@ export function askMasked(options: AskOptions): Promise<AskResult> {
 }
 ```
 
+### `CardContext`
+
+```ts
+type CardContext = ToolResultContext & { card: true };
+```
+
+What a hook is given for a card: `onToolResult` of `askWithFiles`, which `files.prepare` takes as
+`PrepareOptions.onCard`. It returns a [`ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)
+or undefined, as for a tool result. New in 0.99.17.
+
+The card of a searched file is passed once per question, before the model gets it, shaped like a
+`get_document_overview` result: `result` is `{ document, format, first_lines, outline,
+log_profile?, table_profile? }`, `call` is `{ id: "card", name: "get_document_overview", args: {
+document_id } }`, and `card` is `true`. `first_lines` holds the card's first lines as `"N| text"`;
+a workbook's are its rows as `"Row R: | … |"`, with no "N|", after its `## Sheet` heading and
+`Columns:` line. `table_profile` holds cell values (the commonest values of
+a table's columns): a hook that masks by field name must add it.
+
+| Verdict | The card the model is sent |
+|---|---|
+| `undefined` | The card as it is. |
+| `{ result }` | The card written from the fields returned: head lines, outline lines, profiles. No more lines or values than the card had, each string cut to the cap a value of the file has at that place (a first line 300 characters, a log's problem 180, a table's name 64, a column's name and a value 32; an outline line, a log level and a timestamp 300), so a mask longer than the value it hides is kept whole. A changed card marks its document redacted for the answer's sources. |
+| `{ reject: "why" }` | The frame, `document_id`, sizes, how to read the file and the metadata lines, and "The first lines, outline and profiles of this file are not shown: why". |
+
+What the hook throws, or a value of another shape, ends the question. No event, step or evidence
+is made for a card. See [Cards](../security.md#cards).
+
+```ts
+import { askWithFiles, type AskOptions, type AskResult } from "llm-large-files";
+
+// options are those of askWithFiles, with your onToolResult. Cards are sent as they are; tool
+// results go through the hook.
+export function askWithCardsAsTheyAre(options: AskOptions): Promise<AskResult> {
+  const hook = options.onToolResult;
+  return askWithFiles({ ...options, ...(hook ? { onToolResult: (context) => (context.card ? undefined : hook(context)) } : {}) });
+}
+```
+
 ### `CitationCheck`
 
 ```ts
@@ -646,7 +709,7 @@ type LineCitation = { document?: string; documentId?: string; from: number; to: 
 declare function checkCitations(text: string, evidence: Evidence[], names: Record<string, string>, formats?: Record<string, DocumentFormat>): CitationCheck;
 declare function hideCitations(text: string, names?: Record<string, string>, content?: readonly string[]): string;
 declare class CitationHider {
-  constructor(names?: Record<string, string>, content?: readonly string[]);
+  constructor(names?: Record<string, string>, content?: readonly string[], options?: CitationHiderOptions);
   addContent(text: string): void;
   addToolResult(result: unknown): void;
   push(delta: string): string;
@@ -797,6 +860,16 @@ result is read but its outline, its hint on how to cite, its notes and its error
 gives it the files sent whole and every tool result, but a whole-file read's own notes (only the
 quotes of its items). Both are new in 0.99.12.
 
+Since 0.99.17 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
+not with `rules: "0.99.12"`: the sheet names of each workbook, in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
+8)", "(sales.xlsx Sheet 2 Row 8)", "גיליון 2") then goes with it, and the
+number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
+counts only inside brackets that name the file and hold its citation, and only when it is one of
+the workbook's sheets; with no file named, only "Sheet N" or "גיליון N" counts, when the question has
+one workbook. `askWithFiles` passes it. A markdown link around a citation whose target is the file
+("[(report.xlsx Row 8)](report.xlsx)") goes whole. `checkCitations` reads a list ("שורות 96, 106,
+116", "lines 96, 106", "(x L96, 106)") as one citation per number.
+
 ### Sources and chips
 
 New in 0.99.14. With `citationMarkers: "remove"` (or `"token"`), every citation the model writes
@@ -839,7 +912,7 @@ type SourceLocator =
   | { kind: "row"; sheetIndex?: number; sheet?: string; row: number; toRow?: number } // a workbook's sheet and Excel row, or a CSV row
   | { kind: "cell"; sheetIndex: number; sheet?: string; row: number; column: string } // reserved: not given in 0.99.14
   | { kind: "sheet"; sheetIndex: number; sheet?: string }
-  | { kind: "page"; page: number; toPage?: number }
+  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string } // a PDF's printed label, since 0.99.17
   | { kind: "slide"; slide: number; toSlide?: number; notes?: true }
   | { kind: "section"; headings?: string[]; numbering?: string } // DOCX, HTML, Markdown: "3.1", "5.", "(ב)"
   | { kind: "line"; line?: number; toLine?: number; time?: string } // a log or text file
@@ -850,7 +923,7 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. |
+| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. A citation that names a sheet of a workbook adds `@` and the sheet's name (`"doc:2-2@Costs"`, since 0.99.17), so the same row number of two sheets is two sources. |
 | `documentId`, `name` | `string`, optional | The document and its file name. Absent when the citation names no file and the question has several, or two files share the name and the cited lines do not tell them apart. |
 | `version` | `string`, optional | The document's version, opaque (16 hex digits): pass it to [`files.readLines`](./library.md#filesreadlinesid-range-access-options) or the preview route, which answer "changed" for a file replaced since. Holds no owner, scope or date. |
 | `textVersion` | `number`, optional | The version of the extractor that wrote the document's text: 1 until 0.99.15, and since 0.99.15 2 for an XLSX, DOCX or PDF uploaded with it. A source of a version newer than the library reading it knows names only its sheet, page or slide. |
@@ -862,6 +935,7 @@ type SourceLocator =
 | `candidates` | `Array<{ documentId?, locator }>`, optional | The places it may be, for an `ambiguous` chip. |
 | `quote` | `string`, optional | The cited lines as the model was sent them, at most 300 characters. Not in events unless `eventResults`; never in SSE. |
 | `redacted` | `true`, optional | The quote is cut from a result `onToolResult` replaced. |
+| `removed` | `true`, optional | Set by [`pruneSources`](#prunesourcessources-liveids) on the source of a file that was removed: only `key`, `documentId`, `name`, `from`, `to` and `form` are kept. The library never sets it on a new answer. New in 0.99.17. |
 
 #### `CitationAnchor`
 
@@ -891,7 +965,8 @@ from the text of `"remove"`. Also in `llm-large-files/client`. New in 0.99.14.
 #### describeLocator(locator, language)
 
 A locator as a short label, `"he"` or `"en"`: "גיליון לקוחות · שורה 8", "page 3", "slide 2 ·
-speaker notes", "4. Payments · clause 4.2". An empty string for `{ kind: "document" }`: show the
+speaker notes", "4. Payments · clause 4.2". Since 0.99.17 a page with a printed label reads
+"page iv (PDF page 4)" ("עמוד iv (עמוד 4 בקובץ)"), and a range "pages iv–vi (PDF pages 4–6)". An empty string for `{ kind: "document" }`: show the
 file's name alone. Also in `llm-large-files/client`. New in 0.99.14.
 
 ### `AnswerInfo`
@@ -1091,14 +1166,17 @@ Guide: [explorer model](../guides/explorer-model.md).
 The user turn at the end of the request for the answer, when a document is reached through tools
 and tool calls were answered:
 
-> Stop using tools now. Answer my question using only what the tools returned above, with line
+> Stop using tools now. Answer my question using only what the tools returned above, with
 > citations. Say plainly what you could not find. Answer in the language of my question.
+
+Until 0.99.15 it said "with line citations"; since 0.99.17 the system text says in which form to
+cite (lines, or a workbook's rows).
 
 When files were also sent whole, with their lines numbered or tables the tools count, the line
 says to answer from them too (new in 0.10.0; it is not exported):
 
 > Stop using tools now. Answer my question using only the files shown in full and what the tools
-> returned above, with line citations. Say plainly what you could not find. Answer in the language
+> returned above, with citations. Say plainly what you could not find. Answer in the language
 > of my question.
 
 ### `FINAL_ANSWER_AFTER_PAGES`
@@ -1159,10 +1237,25 @@ Guide: [conversations](../guides/conversations.md).
 ### `ChatTurn`
 
 ```ts
-type ChatTurn = { role: "user" | "assistant" | "model"; text: string };
+type ChatTurn = { role: "user" | "assistant" | "model"; text: string; attachments?: string[]; usedDocumentIds?: string[] };
 ```
 
 A plain turn of the user or of the model. `"model"` is taken as `"assistant"`.
+
+- `attachments` (a user turn; new in 0.99.17): the documents uploaded with this message, IDs of
+  `documentIds`. The turn then starts with `[Attached with this message: "invoice.txt"]`, so "the
+  file I just uploaded" has an answer; the document's `document_id` is added when two files of the
+  question share the name, and a file no longer planned reads `"invoice.txt", no longer available`.
+  The documents' text stays where it is. The turns before it are byte for byte as they were; a
+  removal rewrites the line of its turn, one prompt-cache miss from that turn on, and so does a
+  second file of the same name in the question (the line of an older turn that names the first then
+  adds its `document_id`).
+- `usedDocumentIds` (an assistant turn; new in 0.99.17): the documents the answer used, from
+  `result.usedDocumentIds`. When one of them is not planned in this question, the turn goes back as
+  `[This answer is not shown: it used a file that was removed ("salary.txt").]` in place of its
+  text, unless `history.unplanned` is `"keep"` or `"send"`. A turn without it is sent as it is.
+
+Each, where given, must be an array of strings: anything else is a `TypeError` before any request.
 
 ### `ToolTurn`
 
@@ -1425,7 +1518,7 @@ type SendHooks = {
 
 | Field | What it holds |
 |---|---|
-| `onText` | Called with the reply's text as it arrives. The loop gives it only for a reply that is shown (never an explorer's) and only when the text is asked for as it is written: `streamText`, on by default with `onText` and in `askStream` (until 0.7.0, whenever the application gave `onText`). An adapter streams when it is given and it can; one that does not stream calls it once the reply is in: `openAiCompatible()`, `openAiResponses()` and `anthropic()` once with the whole text, `gemini()` once for each text part. The text is in `reply.text` either way, and the loop passes on what the adapter did not. The deltas must add up to the start of `reply.text`: the loop passes on the rest of `reply.text` only when it starts with what was streamed, and `result.text` is what was passed on. |
+| `onText` | Called with the reply's text as it arrives. The loop gives it only for a reply that is shown (never an explorer's) and only when the text is asked for as it is written: `streamText`, on by default with `onText` and in `askStream` (until 0.7.0, whenever the application gave `onText`). An adapter streams when it is given and it can; one that does not stream calls it once the reply is in: `openAiCompatible()`, `openAiResponses()` and `anthropic()` once with the whole text, `gemini()` once for each text part. The text is in `reply.text` either way, and the loop passes on what the adapter did not. The deltas must add up to the start of `reply.text`: the loop passes on the rest of `reply.text` only when it starts with what was streamed, and `result.text` is what was passed on, less what a `discardText` notice took back (a remark under `remarks: "hide"`, since 0.99.17). |
 | `signal` | The question's signal. Pass it to the request. |
 | `onRefresh` | Call it when a request refused with HTTP 401 is sent again at once with a new token, just before the token is asked for, with the 401 as `refused`. The loop tells it as a [`retry` event](./events.md#retry) with `reason: "auth_refresh"`, `attempt: 1` and `delayMs: 0`, and not to `onActivity`. `gemini()` calls it when its endpoint is `refreshable` (`vertexAi({ accessToken })` as a function). The loop gives it only when the question has an event listener. New in 0.99.13. |
 
@@ -1621,6 +1714,8 @@ type Evidence = {
   totalMatchingLines?: number;
   whole?: boolean;
   callId?: string;
+  failedParts?: NumberRange[]; // new in 0.99.17
+  skippedParts?: NumberRange[]; // new in 0.99.17
 };
 ```
 
@@ -1641,6 +1736,8 @@ true }`, with no `callId`, since no tool call showed it.
 | `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
+| `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.17. |
+| `skippedParts` | For a whole-file read stopped at the question's cut-off (`limits.answerWithinMs`): the line ranges of the parts it did not read. Never counted in `failedParts`: nothing failed. New in 0.99.17. |
 
 "Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
 that is the part read: `whole` and `totalMatchingLines` do not say so, the document's
@@ -1713,7 +1810,10 @@ declare function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[];
 
 New in 0.10.2. Stored tool rounds made small, for a database that keeps every question: each call's
 result is replaced by its [`stubResult`](#stubresultcall-result-hadfiles) stand-in when that is
-smaller, and errors and small results stay as they are. It returns copies, and makes the same
+smaller, and errors and small results stay as they are. Since 0.99.17 one more result is replaced
+whatever its size: a workbook result stored by an earlier version with numbered lines
+(`12| Row 8: …`), as `askWithFiles` does with such a stored round, so that the model calls the tool
+again if it needs it. It returns copies, and makes the same
 rounds that `storeRounds: "compact"` gives, from rounds stored in full (by 0.10.1 and earlier, or
 by `"full"`). A later question takes them as any stored round: the model sees that the results were
 dropped to make room, and reads again what it needs. A round of a newer version, or whose `version`
@@ -1724,6 +1824,117 @@ is not a number, is a `TypeError`, as in `askWithFiles` (since 0.99.9).
 for (const turn of await turns.find({ sessionId, createdAt: { $lt: dayAgo } }).toArray()) {
   await turns.updateOne({ _id: turn._id }, { $set: { toolTurns: compactToolTurns(turn.toolTurns) } });
 }
+```
+
+### `HistoryOptions`
+
+```ts
+type HistoryOptions = { fullQuestions?: number; wholeReads?: number; unplanned?: "forget" | "keep" | "send" };
+```
+
+`AskOptions.history`, and the policy [`boundHistory`](#boundhistorymessages-history) applies. New in
+0.99.17.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `fullQuestions` | `number` | 2 when `wholeReads` is given | How many earlier questions keep their tool rounds as stored. A user turn starts a question; the question being asked is not counted. The results of older questions go back as their stand-ins: a read says which lines it showed, a search which lines it found, a whole-file read keeps the first 6,000 characters of its answer. |
+| `wholeReads` | `number` | 2 when `fullQuestions` is given | How many whole-file read results of the conversation, the newest first, stay whole even in older questions: they cost many requests to make again. A read that failed, a stand-in, or a removed file's result is not counted. |
+| `unplanned` | `"forget" \| "keep" \| "send"` | `"forget"` | What becomes of the history of a document that is not planned in this question; see [conversations](../guides/conversations.md). It turns no bounding on by itself. |
+
+Each count is a whole number from 0, or `Infinity` (everything whole); another value, or a
+`history` that is not an object, is a `TypeError` before any request. A pointer of a kept question
+("already shown above") to a result that is now a stand-in becomes a note to call it again. The
+stored rounds are planned for at their stand-ins' size, and when the request does not fit its
+window, older results are shortened first: those a later read covers, then the oldest, the whole
+reads kept here last.
+
+### boundHistory(messages, history)
+
+```ts
+declare function boundHistory(messages: readonly ChatMessage[], history: HistoryOptions): ChatMessage[];
+```
+
+The conversation with [`HistoryOptions`](#historyoptions) applied, as `askWithFiles({ history })`
+sends it: for an application that sends its history through `geminiToolTurns`, `openAiToolTurns`
+or `anthropicToolTurns`, which take tool rounds only and cannot count questions. Each stored result
+is given as a later question shows it, as the exporters show it. Pure: it does not change what it
+is given. The messages it leaves as they are are the ones given, and a round it rebuilds shares its
+calls' `args` with them: copy before you change what it returns. Send what it returns, and store
+the conversation as it was, full. With neither count given, it returns the messages as they are.
+New in 0.99.17.
+
+```ts
+const sent = boundHistory([...stored, { role: "user", text: question }], { fullQuestions: 2, wholeReads: 2 });
+const turns = sent.filter((message): message is ToolTurn => message.role === "tools");
+```
+
+### pruneToolTurns(turns, liveIds)
+
+```ts
+declare function pruneToolTurns(turns: readonly ToolTurn[], liveIds: Iterable<string>): ToolTurn[];
+```
+
+Stored tool rounds with every call on a document not in `liveIds` answered by the removed stand-in,
+`{ document: "salary.txt", removed: true, note: "This file is not part of the conversation any
+more: …" }`: the call stays, so every round is still a call with its answer, and nothing the file
+showed stays. Errors stay as they are. Write it back to storage when a file is deleted, and the
+history no longer holds its text. `askWithFiles` makes the same stand-ins by itself for documents
+it does not plan (`history.unplanned`). Pure: it returns copies. A round of a newer version is a
+`TypeError`. New in 0.99.17.
+
+### pruneSources(sources, liveIds)
+
+```ts
+declare function pruneSources<S extends Partial<CitedSource>>(sources: readonly S[], liveIds: Iterable<string>): Array<S | RemovedSource>;
+type RemovedSource = Pick<CitedSource, "key" | "documentId" | "name" | "from" | "to" | "form"> & { removed: true };
+```
+
+The stored sources of an answer with those of files not in `liveIds` kept as their key, file and
+lines, `removed: true`; their `locators`, `quote` and `candidates` are dropped (sheet names,
+headings and quotes are text of the file). Stored anchors still find their key, and the chip can
+say the file was removed. A source with no document keeps the candidates of files still there.
+Pure. New in 0.99.17.
+
+### assistantTurnOf(record, liveIds, mode?, options?)
+
+```ts
+declare function assistantTurnOf(record: AssistantTurnRecord, liveIds: Iterable<string>, mode?: "forget" | "keep", options?: AssistantTurnOptions): ChatTurn | undefined;
+type AssistantTurnRecord = { modelText?: string; text?: string; usedDocumentIds?: readonly string[]; sources?: ReadonlyArray<Partial<CitedSource>>; anchors?: ReadonlyArray<Pick<CitationAnchor, "sources" | "status">>; toolTurns?: readonly ToolTurn[] };
+type AssistantTurnOptions = { names?: Readonly<Record<string, string>> | ReadonlyMap<string, string>; sheets?: Readonly<Record<string, readonly string[]>> };
+```
+
+The assistant turn to send back for a stored question (its `modelText`, else `text`), or undefined
+when it has none. New in 0.99.17.
+
+- `"forget"` (the default, decision 3): when `usedDocumentIds` names a file not in `liveIds`, the
+  turn is `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Otherwise
+  it carries `usedDocumentIds`, so `askWithFiles` withholds it too if it finds one of them missing.
+- `"keep"`: the answer is sent, without the citations of removed files.
+- The citations in the text: one whose numbers a stored source resolves on a live file stays as
+  written (one that names a sheet, by the source of that sheet); a workbook's line citation goes back in the current form, `(budget.xlsx, Budget, Row 32)`.
+  A citation that names two files, `(budget.xlsx L8; memo.txt L3)`, stays as written when every one
+  of its numbers has a resolved stored source on a live file it names, and no part of it is written
+  again: which file each number is of is not worked out. Any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
+  the words the user saw when the sentence needed the place. Never guessed. A record with no
+  `sources` (an answer of `citationMarkers: "keep"`, the default, which gives none, or one stored
+  before 0.99.14) goes as stored, less the citations that name removed files whose name is known
+  (not one that names no file, or a name a file still there shares): its workbook line citations
+  are not rewritten.
+- `names`: file names by document ID for files the record does not name, removed files above all:
+  keep a removed file's name with the chat. `sheets`: a workbook's sheet names, for citations that
+  name a sheet.
+
+```ts
+import { assistantTurnOf, pruneToolTurns, type ChatMessage, type ChatTurn } from "llm-large-files";
+
+// stored: the chat's questions as your database keeps them; files: its files, removed ones marked.
+const live = new Set<string>(files.filter((file: { removedAt?: Date }) => !file.removedAt).map((file: { documentId: string }) => file.documentId));
+const names = Object.fromEntries(files.map((file) => [file.documentId, file.name]));
+const messages: ChatMessage[] = stored.flatMap((turn) => [
+  { role: "user" as const, text: turn.question },
+  ...pruneToolTurns(turn.toolTurns, live),
+  ...[assistantTurnOf(turn, live, "forget", { names })].filter((one): one is ChatTurn => one !== undefined),
+]);
 ```
 
 ### stubResult(call, result, hadFiles?)
@@ -1746,9 +1957,9 @@ to 1,073), and replaced the result it was meant to shorten. Otherwise, by tool:
 
 | Tool | The stand-in keeps |
 |---|---|
-| `read_document` | `lines`, `total_lines` |
-| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note` |
-| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
+| `read_document` | `lines`, `total_lines`; since 0.99.17, also `pages`, `page_labels` and `section` as the result gave them, and `rows` (`"18-19"`), the workbook rows its `Row R:` lines showed. The note of a read that showed a workbook's rows says "These rows were shown to you earlier", not lines |
+| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note`; since 0.99.17, `pages_shown` (up to 60 page ranges of a PDF), `rows_shown` (a workbook's hit rows by sheet, as `{ section?, rows }`, `rows` such as `"2-4, 9"`) and `sections_shown` (up to 10 headings of the other hits and passages: text of the document) |
+| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups` (with their `row_numbers` and `extreme_rows` since 0.99.17); since 0.99.17, `sheet` and `header_row`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
 | `analyze_whole_document` | `parts_read`, and the first 6,000 characters of `answer`, followed by "…" when it was longer: the answer cannot be asked for again. A read that lists items (`output: "items"`): `parts_read`, `total_items`, `counts_by_label`, `unverified_items` and the first 20 `items`. Since 0.99.13 the stand-in of an incomplete read also keeps every field that says so (`parts_that_failed`, `notes_cut_short`, `notes_left_out`, `notes_only`, `answer_cut_short`, and since 0.99.15 `file_read_in_part`; for items, `parts_failed`, `parts_cut_short`, `file_read_in_part` and `more_items`, counted again against the 20 items kept), with the read's own note after the stand-in's, so a later question still knows the answer is incomplete. The stand-in of a complete read is unchanged |
 | `view_pages` | `pages`, `total_pages` |
 | `get_document_overview`, any other | nothing more than `document` and the note |

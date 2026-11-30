@@ -13,30 +13,66 @@
    "facts": [
     {
      "fact": "number 15508",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 15508",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 8706,
-   "cachedInputTokens": 1903,
-   "outputTokens": 1556,
-   "thoughtTokens": 1458,
-   "ms": 15665,
+   "inputTokens": 8794,
+   "cachedInputTokens": 2034,
+   "outputTokens": 954,
+   "thoughtTokens": 819,
+   "ms": 11314,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
-    "unchecked": 0,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
     "unsupported": [],
     "cited": [
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
-      "from": 3,
-      "to": 53,
-      "form": "line",
-      "status": "supported"
+      "from": 1,
+      "to": 1,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 4,
+      "to": 51,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -52,14 +88,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5994,
-     "ms": 4947,
+     "estimatedInputTokens": 6119,
+     "ms": 3870,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4134,
+      "inputTokens": 4115,
       "cachedInputTokens": 0,
-      "outputTokens": 204,
-      "thoughtTokens": 176
+      "outputTokens": 293,
+      "thoughtTokens": 246
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -71,21 +107,117 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6225,
-     "ms": 10703,
+     "estimatedInputTokens": 6396,
+     "ms": 7427,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4572,
-      "cachedInputTokens": 1903,
-      "outputTokens": 1352,
-      "thoughtTokens": 1282
+      "inputTokens": 4679,
+      "cachedInputTokens": 2034,
+      "outputTokens": 661,
+      "thoughtTokens": 573
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "The total Q2 budget (רבעון 2 - תקציב, Column D) across all departments is **15,508 thousand NIS** (or **15,508,000 NIS**) (תקציב מחלקות 2026.xlsx L3–L53)."
+   "answer": "The total Q2 budget (רבעון 2 - תקציב) of all departments combined is **15,508 thousand NIS** (or **15,508,000 NIS** / 15.508 million NIS).",
+   "modelText": "The total Q2 budget (רבעון 2 - תקציב) of all departments combined is **15,508 thousand NIS** (or **15,508,000 NIS** / 15.508 million NIS) (*תקציב מחלקות 2026.xlsx*, תקציב, Row 1, Rows 4–51).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "table": "תקציב",
+      "metrics": [
+       "sum:D",
+       "count"
+      ],
+      "document_id": "budget-1",
+      "header_rows": 2
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 137,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:1-1@תקציב",
+      "budget-1:4-51@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:1-1@תקציב",
+     "documentId": "budget-1",
+     "from": 1,
+     "to": 1,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "budget-1:4-51@תקציב",
+     "documentId": "budget-1",
+     "from": 4,
+     "to": 51,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 4,
+       "toRow": 51
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 50,
+     "times": 6
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

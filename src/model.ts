@@ -2,6 +2,7 @@
 // neutral request into the provider's own, sends it, and reads the reply back. Everything else
 // (planning, tools, limits, retries, usage, the forced answer) is the loop's, once, for every provider.
 import { brand, branded } from "./errors.js";
+import { needsStandIn, storedStandIn } from "./workbook-view.js";
 import type { DocumentsCapability, GenerateText, ToolDeclaration, ToolFile, ToolFileType, ToolResult } from "./types.js";
 
 /**
@@ -45,7 +46,22 @@ export type ModelToolRound = { role: "tools"; calls: ToolCall[]; answers: ToolAn
 export type ModelMessage = ModelTextMessage | ModelToolRound;
 
 /** A plain chat turn. "model" is accepted as an alias for "assistant". */
-export type ChatTurn = { role: "user" | "assistant" | "model"; text: string };
+export type ChatTurn = {
+  role: "user" | "assistant" | "model";
+  text: string;
+  /**
+   * On a user turn: the documents uploaded with this message (IDs of `documentIds`). The turn then
+   * says so before the user's words, by name, so that "the file I just uploaded" has an answer
+   * (E17). The documents' text stays where it is. New in 0.99.17.
+   */
+  attachments?: string[];
+  /**
+   * On an assistant turn: the documents its answer used (`AskResult.usedDocumentIds`). When one of
+   * them is not planned in this question, the turn goes back as a short stand-in that says a file
+   * was removed, in place of its text (E10, `history.unplanned` "forget"). New in 0.99.17.
+   */
+  usedDocumentIds?: string[];
+};
 
 /**
  * A round of tool use as an application stores it between a question and its answer
@@ -89,11 +105,20 @@ export function checkToolTurnVersion(turn: ToolTurn): void {
 /**
  * A result of a stored tool round, as it is sent again in a later question: without
  * `tool_turns_left`, which counted the tool turns its own question had left, not those of the
- * later one. The same result when it has none.
+ * later one. The same result when it has none. `call` is the call the result answered. Every
+ * stored round passes here: `toMessages`, and `geminiToolTurns`, `openAiToolTurns` and
+ * `anthropicToolTurns`.
+ *
+ * A result that shows a workbook as the tools showed it until 0.99.15 (numbered lines "12| Row 7:
+ * | … |", an outline entry "L12 Sheet 2: Sales", an aggregate's cite sentence that names lines) is
+ * sent as a short stand-in (`needsStandIn`, `storedStandIn`), so that no request shows a workbook
+ * both with and without "N|". The model calls the tool again if it needs the result.
  */
-export function laterResult(result: ToolResult): ToolResult {
-  if (result === null || typeof result !== "object" || !("tool_turns_left" in result)) return result;
-  const { tool_turns_left: _left, ...rest } = result;
+export function laterResult(result: ToolResult, call: Pick<ToolCall, "name" | "args">): ToolResult {
+  if (result === null || typeof result !== "object") return result;
+  const shown = needsStandIn(result, call) ? storedStandIn(result) : result;
+  if (!("tool_turns_left" in shown)) return shown;
+  const { tool_turns_left: _left, ...rest } = shown;
   return rest;
 }
 

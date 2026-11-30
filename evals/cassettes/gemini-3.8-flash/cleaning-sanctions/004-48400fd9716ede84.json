@@ -1,0 +1,75 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "48400fd9716ede84",
+  "bytes": 7310,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4273 chars #ad76fff9"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #177c6733"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "סעיפים בחלק 1 (שורות 1–48) הכוללים תשלום קנס / פיצוי / קיזוז מצד הספק בגין הפרה או ליקוי (סה\"כ 10 סעיפים):\n\n1. **סעיף 3 (שורה 7)**:\n   * **נוסח**: \"המזמין רשאי לקזז 810 ש\"ח מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\"\n   * **סיבה**: השארת דלת חדר השרתים פתוחה.\n   * **סכום**: 810 ש\"ח (קיזוז).\n\n2. **סעיף 7 (שורה 11)**:\n   * **נוסח**: \"המזמין רשאי לקזז 1,490 ש\"ח מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\"\n   * **סיבה**: החלפת עובד ניקיון ללא הודעה.\n   * **סכום**: 1,490 ש\"ח (קיזוז).\n\n3. **סעיף 11 (שורה 15)**:\n   * **נוסח**: \"המזמין רשאי לקזז 2,170 ש\"ח מכל תשלום לספק בגין אי ניקוי השירותים בקומה לפי הלוח.\"\n   * **סיבה**: אי ניקוי השירותים בקומה לפי הלוח.\n   * **סכום**: 2,170 ש\"ח (קיזוז).\n\n4. **סעיף 16 (שורה 20)**:\n   * **נוסח**: \"בגין אי פינוי פסולת בסוף היום ישלם הספק למזמין קנס בסך 3,020 ש\"ח.\"\n   * **סיבה**: אי פינוי פסולת בסוף היום.\n   * **סכום**: 3,020 ש\"ח (קנס).\n\n5. **סעיף 20 (שורה 24)**:\n   * **נוסח**: \"בגין איחור של יותר משעה בתחילת משמרת הניקיון ישלם הספק למזמין קנס בסך 3,700 ש\"ח.\"\n   * **סיבה**: איחור של יותר משעה בתחילת משמרת הניקיון.\n   * **סכום**: 3,700 ש\"ח (קנס).\n\n6. **סעיף 24 (שורה 28)**:\n   * **נוסח**: \"בגין עבודה ללא תג עובד ישלם הספק למזמין קנס בסך 4,380 ש\"ח.\"\n   * **סיבה**: עבודה ללא תג עובד.\n   * **סכום**: 4,380 ש\"ח (קנס).\n\n7. **סעיף 28 (שורה 32)**:\n   * **נוסח**: \"בגין נזק לרהוט במהלך הניקיון ישלם הספק למזמין קנס בסך 360 ש\"ח.\"\n   * **סיבה**: נזק לרהוט במהלך הניקיון.\n   * **סכום**: 360 ש\"ח (קנס).\n\n8. **סעיף 32 (שורה 36)**:\n   * **נוסח**: \"בגין שימוש בחומרי ניקוי שלא אושרו ישלם הספק למזמין קנס בסך 1,040 ש\"ח.\"\n   * **סיבה**: שימוש בחומרי ניקוי שלא אושרו.\n   * **סכום**: 1,040 ש\"ח (קנס).\n\n9. **סעיף 37 (שורה 41)**:\n   * **נוסח**: \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 1,890 ש\"ח, ללא צורך בהוכחת נזק.\"\n   * **סיבה**: החלפת עובד ניקיון ללא הודעה.\n   * **סכום**: 1,890 ש\"ח (פיצוי מוסכם).\n\n10. **סעיף 41 (שורה 45)**:\n    * **נוסח**: \"בגין אי ניקוי השירותים בקומה לפי הלוח ישלם הספק למזמין פיצוי מוסכם בסך 2,570 ש\"ח, ללא צורך בהוכחת נזק.\"\n    * **סיבה**: אי ניקוי השירותים בקומה לפי הלוח.\n    * **סכום**: 2,570 ש\"ח (פיצוי מוסכם).\n\n*(הסכום המרבי בחלק זה: 4,380 ש\"ח בסעיף 24)*.",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2340,
+    "candidatesTokenCount": 1193,
+    "totalTokenCount": 5263,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2340
+     }
+    ],
+    "thoughtsTokenCount": 1730,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "vF8Ma8fSGNeV3boPgJ6z4AI"
+  }
+ }
+}

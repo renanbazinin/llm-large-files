@@ -32,6 +32,17 @@ export type ResultVisibility = {
  * browser gets stays byte for byte the same. New in 0.99.13. Since 0.99.14 `anchors` and `sources`
  * (without quotes) reach a browser, and `lineTalk` (counts for your logs) does not; the partial of
  * `run.error` that `sseMessageOf` sends has neither, as it has no text to place chips in.
+ *
+ * `evidence` goes everywhere whole, each entry as it is: its fields are tools, document IDs and
+ * names, line and page ranges, counts, and the query or task the model wrote. 0.99.17 adds
+ * `failedParts` and `skippedParts`, both line ranges, absent unless a whole-file read
+ * calls for them. A field that would hold text of a document must not be added to `Evidence`
+ * (principle 9).
+ *
+ * 0.99.17 adds two keys. `usedDocumentIds` holds document IDs only, so it goes where `missing`
+ * goes, but not in `run.error`'s partial for SSE (the answer it describes is not there).
+ * `remarks` holds model text as it was shown (the characters of its `text` events, citations
+ * taken out), never document text: it goes where `text` goes.
  */
 export const RESULT_VISIBILITY = {
   answered: { event: "yes", sse: "yes", ssePartial: "no" },
@@ -49,6 +60,8 @@ export const RESULT_VISIBILITY = {
   anchors: { event: "yes", sse: "yes", ssePartial: "no" },
   sources: { event: "sources", sse: "sources", ssePartial: "no" },
   lineTalk: { event: "yes", sse: "no", ssePartial: "no" },
+  usedDocumentIds: { event: "yes", sse: "yes", ssePartial: "no" },
+  remarks: { event: "yes", sse: "yes", ssePartial: "no" },
   modelText: { event: "yes", sse: "no", ssePartial: "no" },
   budget: { event: "yes", sse: "no", ssePartial: "no" },
   lastUsage: { event: "yes", sse: "no", ssePartial: "no" },

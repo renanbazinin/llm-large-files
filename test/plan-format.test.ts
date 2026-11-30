@@ -13,6 +13,7 @@ import {
   INLINE_TABLES_LINE,
   numberedSize,
   planDocuments,
+  cardParts,
   renderCard,
 } from "../src/plan.js";
 
@@ -35,7 +36,7 @@ function meta(fields: Partial<DocumentMeta> & Pick<DocumentMeta, "id">): Documen
   };
 }
 
-const sizeLine = (document: DocumentMeta) => renderCard(document, "1| a").split("\n")[2];
+const sizeLine = (document: DocumentMeta) => renderCard(document, cardParts(document, ["a"])).split("\n")[2];
 
 describe("card sizes at the edge of a unit (LLF-059)", () => {
   it("writes a count that rounds to 1,000K in millions", () => {

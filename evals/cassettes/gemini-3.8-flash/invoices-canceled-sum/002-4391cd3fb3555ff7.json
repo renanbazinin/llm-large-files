@@ -1,0 +1,114 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "4391cd3fb3555ff7",
+  "bytes": 169133,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "131962 chars #d39dfcb9"
+      },
+      {
+       "text": "42 chars #4ecf4d94"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #cbc52975",
+        "id": "25 chars #63902bb6"
+       },
+       "thoughtSignature": "636 chars #6bd95ead"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #63902bb6",
+        "response": "{10 keys} #8f486bb0"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הסכום הכולל של החשבוניות בסטטוס **\\\"בוטל\\\"** הוא **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122720,\"candidatesTokenCount\": 24,\"totalTokenCount\": 122820,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122720}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"T10Ma8LeGoWBkdUPgaLKIQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"18,775,396.6** (מתוך 750 חשבוניות מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122720,\"candidatesTokenCount\": 48,\"totalTokenCount\": 122844,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122720}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"T10Ma8LeGoWBkdUPgaLKIQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בוטלות) (חשבוניות.csv L3, L7, L11).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122720,\"candidatesTokenCount\": 68,\"totalTokenCount\": 122864,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122720}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"T10Ma8LeGoWBkdUPgaLKIQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsUDCsIDAVjVB3usqMDydKuLYKM8BdUq+WKm6OSwd2E9j05kGEfbVw+MVoDyKtN0x5ITCv+wuh2PJQXgL1S66lXSd+gfEUOv7QkihgJ8TXS4nCmxjry/WxOYhGsSJXE4REu+D+myfNEq4dNGfVPX2/jbXx7Pc7OE0jrwEVxgF8sNqBOORjy6VQACCtG25Sy/br+HQIP9+QWGs53qU3QMx0ZJ6t/eayhrZ7Vnp66XYU8NRhF5zdv1rvpzMs3QA6v6ZP4h0SVCXLIETtPnw4m6YuSTCUcy0jcGA2+vqbHqDRKZYd7Pj7sSN9bdO/p6xDo6twH6q9gYrJfwfINIDkLwsZcuh7z9whEy/CazB77ws6XrJ5Z6XkavQ/HRYARN9YimH+chK8unDRCOhNavUKWr9PHLg1Sz5+XnDCEgJMFIjbiFP6AultJOwTH2gr+cYIfzXL8zyyniryZOZv8gjSweyc5efZ1N0b+MZXX7oDzuGb46746xLu96AC1zacmpxZqgt/ukzAHS+HWXQDBMp+f7LPnXJrWXCid37qCJFi1khRr/xywSMz3S9Zw0SYcDsKrFbe1i64/RHBDKSgX7u5z0jnq2KWfZNUoT\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122792,\"candidatesTokenCount\": 68,\"totalTokenCount\": 122936,\"cachedContentTokenCount\": 120427,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122792}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 120427}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"T10Ma8LeGoWBkdUPgaLKIQ\"}\r\n\r\n"
+  ]
+ }
+}

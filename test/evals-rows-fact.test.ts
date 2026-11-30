@@ -13,7 +13,7 @@ import { fakeFetch, sse, utf8 } from "llm-large-files/testing";
 import { evalCases, type EvalCase } from "../evals/cases.js";
 import { buildFixtures, type EvalFacts, type EvalLibrary } from "../evals/fixtures.js";
 import { checkFact, describeFact, rowsNamed, type Fact, type FactContext } from "../evals/lib/facts.js";
-import { gateProblems } from "../evals/lib/gate.js";
+import { gateProblems, judgeLive } from "../evals/lib/gate.js";
 import { markdown } from "../evals/lib/report.js";
 import { runCase, type CaseRun } from "../evals/lib/runner.js";
 
@@ -71,7 +71,7 @@ describe("the rows fact", () => {
     expect(describeFact({ rows: { document: "budget-1", valid: [31, 32] } })).toBe("names only rows 31, 32 of budget-1");
   });
 
-  it("is on the five cases, with East's rows taken from the fixture, and failsOn names the two answers it fails (0.99.15: Flash-Lite's budget-units and budget-which-row)", async () => {
+  it("is on the six cases, with East's rows taken from the fixture, and failsOn names none of them (0.99.17: the answers it lists miss a count)", async () => {
     const { facts } = await buildFixtures();
     expect(facts.sales.east.rows).toEqual(EAST);
     const cases = evalCases(facts as EvalFacts);
@@ -82,14 +82,22 @@ describe("the rows fact", () => {
       "sales-east-searched": { document: "sales-1", valid: EAST },
       "sales-hebrew": { document: "sales-1", valid: EAST },
       "budget-units": { document: "budget-1", valid: [1] },
+      // 0.99.17's 2-question workbook chat (E30): the last of its two rows facts.
+      "budget-chat-rows": { document: "budget-1", valid: [facts.budget.lookup.row] },
     });
+    // On the 0.99.15 recordings failsOn named the two answers the rows fact failed (Flash-Lite's
+    // budget-units and budget-which-row). On those of 0.99.17 both pass, and it names the answers
+    // that count the cleaning agreement's clauses wrong, or find no incident in the diary.
     expect(Object.fromEntries(cases.filter((one) => one.failsOn).map((one) => [one.id, Object.keys(one.failsOn!)]))).toEqual({
-      "budget-which-row": ["gemini-3.5-flash-lite"],
-      "budget-units": ["gemini-3.5-flash-lite"],
+      "cleaning-sanctions": ["gemini-3.5-flash-lite"],
+      "chat-five-questions": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+      "chat-five-questions-history": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
     });
   });
 
-  it("fails exactly the recorded answers that failsOn lists on its cases, of every model in evals/cassettes", async () => {
+  // Since 0.99.16 (D28) the facts read the text shown, where the hider took the wrong rows out; the
+  // rows of what the model wrote (`modelText`, which goes back as history) keep failsOn's entries.
+  it("fails exactly the recorded answers that failsOn lists on its cases, on what the model wrote, of every model in evals/cassettes", async () => {
     const cassettes = path.join(fileURLToPath(new URL("..", import.meta.url)), "evals", "cassettes");
     const models = readdirSync(cassettes, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
     const cases = evalCases((await buildFixtures()).facts as EvalFacts);
@@ -97,21 +105,26 @@ describe("the rows fact", () => {
     const listed: string[] = [];
     for (const one of cases) {
       const facts = one.turns.map((turn) => turn.facts.filter((fact) => "rows" in fact));
-      if (!facts.some((turnFacts) => turnFacts.length)) continue;
+      if (!facts.some((turnFacts) => turnFacts.length) || one.awaitsRecording) continue;
       for (const model of models) if (one.failsOn && Object.hasOwn(one.failsOn, model)) listed.push(`${model}/${one.id}`);
       for (const model of models) {
-        const recorded = JSON.parse(readFileSync(path.join(cassettes, model, one.id, "case.json"), "utf8")) as { questions: Array<{ answer: string; facts: Array<{ fact: string; status: string }> }> };
+        const recorded = JSON.parse(readFileSync(path.join(cassettes, model, one.id, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string; facts: Array<{ fact: string; status: string }>; modelFacts?: Array<{ fact: string; status: string }> }> };
         recorded.questions.forEach((question, at) => {
           for (const fact of facts[at] ?? []) {
             // Its status does not depend on the lines the text has, only on the rows the answer names.
-            const now = checkFact(fact, question.answer, { ...context, linesWith: () => [] });
-            expect(question.facts.find((kept) => kept.fact === now.fact)?.status, `${model}/${one.id}`).toBe(now.status);
-            if (now.status === "fail") failing.push(`${model}/${one.id}`);
+            const shown = checkFact(fact, question.answer, { ...context, linesWith: () => [] });
+            expect(question.facts.find((kept) => kept.fact === shown.fact)?.status, `${model}/${one.id}`).toBe(shown.status);
+            expect(shown.status, `${model}/${one.id}: the text shown names no wrong row`).toBe("pass");
+            const believed = checkFact(fact, question.modelText ?? question.answer, { ...context, linesWith: () => [] });
+            expect(question.modelFacts?.find((kept) => kept.fact === believed.fact)?.status, `${model}/${one.id}`).toBe(believed.status);
+            if (believed.status === "fail") failing.push(`${model}/${one.id}`);
           }
         });
       }
     }
-    expect(failing.sort()).toEqual(["gemini-3.5-flash-lite/budget-units", "gemini-3.5-flash-lite/budget-which-row"]);
+    // No answer of the 0.99.17 recordings names a wrong row, in the text shown or in what the model
+    // wrote (on those of 0.99.15, Flash-Lite's budget-units and budget-which-row did in modelText).
+    expect(failing.sort()).toEqual([]);
     expect(listed.sort()).toEqual(failing);
   }, 60_000);
 });
@@ -121,9 +134,12 @@ describe("failsOn", () => {
   const failed = (model: string): CaseRun => ({ case: "c", model, mode: "live", run: 1, language: "en", kinds: ["lookup"], questions: [question], passed: false });
   const known: EvalCase = { id: "c", language: "en", kinds: ["lookup"], turns: [{ question: "?", documentIds: [], facts: [{ says: "heron" }] }], failsOn: { "gemini-a": "It names a text line." } };
 
-  it("keeps a live run of a listed model from failing pass^k, and only that model's", () => {
+  it("keeps a recording or a live run of a listed model from failing, and only that model's", () => {
     expect(gateProblems(known, [failed("gemini-a")])).toEqual([]);
     expect(gateProblems(known, [failed("gemini-b")])).toEqual([expect.stringMatching(/^pass\^1 missed/)]);
+    // The live gate of 0.99.17: a listed model's case may pass no run; another model's may not.
+    expect(judgeLive(known, [failed("gemini-a")])).toEqual({ now: { passes: 0, runs: 1 }, known: true, failures: [] });
+    expect(judgeLive(known, [failed("gemini-b")]).failures).toEqual(["no run passed: 0 of 1 (failed: question 1: says heron)."]);
     expect(markdown({ title: "T", notes: [], runs: [] }, [known])).toContain("- **c** on gemini-a: It names a text line.");
   });
 
@@ -139,7 +155,7 @@ describe("failsOn", () => {
     await runCase({ ...shared, mode: "record", evalCase: tiny, apiKey: "test-key", fetch: answer.fetch });
     expect((await runCase({ ...shared, mode: "replay", evalCase: { ...tiny, failsOn: { "gemini-other": "elsewhere" } } })).replayProblems).toEqual([]);
     expect((await runCase({ ...shared, mode: "replay", evalCase: { ...tiny, failsOn: { "gemini-test": "It used to fail." } } })).replayProblems).toEqual([
-      'known to fail, and passes: case "gemini-test/tiny" is in failsOn for gemini-test, and its recorded answer passes every fact. Take it out of failsOn in evals/cases.ts.',
+      'known to fail, and passes: case "gemini-test/tiny" is in failsOn for gemini-test, and its recorded answer passes every fact, on the text shown and on what the model wrote. Take it out of failsOn in evals/cases.ts.',
     ]);
   });
 });

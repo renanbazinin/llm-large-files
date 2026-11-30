@@ -3,8 +3,17 @@
 // `redacted: true` (outcome "redacted"); `{ reject }` sends an error (outcome "refused"); undefined
 // keeps it; a throw, or a value of another shape, ends the question.
 import { describe, expect, it } from "vitest";
-import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
+import { askWithFiles as askWithFilesNow, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type ModelMessage, type ModelToolRound, type ToolResultContext } from "llm-large-files";
+import { sseMessageOf } from "llm-large-files/node";
 import { calls, fakeModel, says, utf8 } from "./fake-model.js";
+
+// Since 0.99.16 the cards go through onToolResult too (CARD-HOOK, test/card-hook.test.ts): these
+// tests are of tool results, so their hooks send the cards as they are, as a hook does by
+// returning undefined for `context.card`.
+const askWithFiles: typeof askWithFilesNow = (options) => {
+  const hook = options.onToolResult;
+  return askWithFilesNow(typeof hook === "function" ? { ...options, onToolResult: (context) => (context.card ? undefined : hook(context)) } : options);
+};
 
 const question = (text: string) => [{ role: "user" as const, text }];
 const roundsOf = (messages: ModelMessage[]) => messages.filter((message): message is ModelToolRound => message.role === "tools");
@@ -47,7 +56,7 @@ describe("onToolResult", () => {
     expect(String(seen[0]!.result.text)).toContain("4580-1234-5678-1000");
     const sent = roundsOf(model.requests[1]!.messages)[0]!.answers[0]!.result;
     expect(sent).toMatchObject({ redacted: true, lines: "1-3" });
-    // (The card's first lines are no tool result: a file that must not reach the model is redacted at ingest.)
+    // (The card's first lines go through the hook too since 0.99.16, unless onCard is null: test/card-hook.test.ts.)
     expect(JSON.stringify(roundsOf(model.requests[1]!.messages))).not.toContain("4580-1234-5678");
     expect(JSON.stringify(sent)).toContain("####-####-####-####");
     // What is kept is what the model saw.
@@ -259,5 +268,46 @@ describe("onToolResult", () => {
     expect(await outcome).toMatchObject({ message: "The user stopped the question." });
     expect(aborted).toBe(true);
     expect(Date.now() - started).toBeLessThan(2_000);
+  });
+});
+
+// Review round 1 of 0.99.16 (F45, F60): a verdict of another shape is never quoted into the error
+// (it may be text of the document), and the documented card opt-out compiles.
+describe("onToolResult's mistakes and its card field", () => {
+  it("a string verdict is not quoted into run.error or its SSE message (F45)", async () => {
+    const { files, meta } = await payments();
+    const events: AskEvent[] = [];
+    const model = fakeModel([calls([read(meta.id, 1, 50)]), says("done")]);
+    const outcome = askWithFiles({
+      files, model, documentIds: [meta.id], messages: question("Which payments?"),
+      onEvent: (event) => events.push(event),
+      onToolResult: (context) => ("CANARY " + String(context.result.text)) as never,
+    });
+    await expect(outcome).rejects.toThrow(/^onToolResult returned a string of \d+ characters: it must return \{ result \}, \{ reject: "why" \} or undefined\.$/);
+    const end = events.find((event) => event.type === "run.error")!;
+    expect(end).toBeDefined();
+    const sse = JSON.stringify(sseMessageOf(end));
+    expect(sse).not.toContain("CANARY");
+    expect(sse).not.toContain("4580-1234-5678-1049");
+  });
+
+  it("an object verdict of another shape names its keys, not its values (F45)", async () => {
+    const { files, meta } = await payments();
+    const model = fakeModel([calls([read(meta.id, 1, 5)]), says("done")]);
+    const outcome = askWithFiles({ files, model, documentIds: [meta.id], messages: question("Which payments?"), onToolResult: (context) => ({ text: masked(String(context.result.text)) }) as never });
+    await expect(outcome).rejects.toThrow(/^onToolResult returned an object with the key text: it must return/);
+  });
+
+  it("an onToolResult hook can read context.card with no cast (F60; tsc checks this file)", async () => {
+    const { files, meta } = await payments();
+    const seen: boolean[] = [];
+    const onToolResult: NonNullable<AskOptions["onToolResult"]> = (context) => {
+      seen.push(context.card === true);
+      return context.card ? undefined : { result: context.result };
+    };
+    const probe = (context: ToolResultContext): boolean => context.card === true;
+    expect(probe({ call: { id: "c", name: "read_document", args: {} }, result: {}, signal: new AbortController().signal })).toBe(false);
+    await askWithFilesNow({ files, model: fakeModel([calls([read(meta.id)]), says("done")]), documentIds: [meta.id], messages: question("Which payments?"), onToolResult });
+    expect(seen).toEqual([true, false]);
   });
 });

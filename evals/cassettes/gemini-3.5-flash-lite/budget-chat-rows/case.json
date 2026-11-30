@@ -1,0 +1,418 @@
+{
+ "case": "budget-chat-rows",
+ "model": "gemini-3.5-flash-lite",
+ "language": "he",
+ "kinds": [
+  "which-row",
+  "follow-up",
+  "searched"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 32",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 250",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "names only row 32 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 250",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "names only row 32 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
+   "requests": 2,
+   "inputTokens": 10647,
+   "cachedInputTokens": 4053,
+   "outputTokens": 112,
+   "thoughtTokens": 0,
+   "ms": 1302,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 32,
+      "to": 32,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 32,
+      "to": 32,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [
+    "search_document"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 6084,
+     "ms": 484,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4203,
+      "cachedInputTokens": 0,
+      "outputTokens": 33,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 8269,
+     "ms": 805,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6444,
+      "cachedInputTokens": 4053,
+      "outputTokens": 79,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון. \n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (תקציב מחלקות 2026.xlsx, תקציב, Row 32). \n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "בקרת איכות - מרכז",
+      "document_id": "budget-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 58,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:32-32@תקציב",
+     "documentId": "budget-1",
+     "from": 32,
+     "to": 32,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 32
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 1,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "712e6a30be43b68a"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 38,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 2,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 7",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 261",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "names only row 7 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 7",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 261",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "names only row 7 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
+   "requests": 1,
+   "inputTokens": 6545,
+   "cachedInputTokens": 4052,
+   "outputTokens": 77,
+   "thoughtTokens": 0,
+   "ms": 1357,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
+    "unsupported": [],
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 1,
+     "estimatedInputTokens": 8366,
+     "ms": 1350,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6545,
+      "cachedInputTokens": 4052,
+      "outputTokens": 77,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון. \n\nהתקציב שלה ברבעון 1 הוא **261** (אלפי ש\"ח).",
+   "modelText": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון (תקציב מחלקות 2026.xlsx, תקציב, Row 7). \n\nהתקציב שלה ברבעון 1 הוא **261** (אלפי ש\"ח).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 52,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:7-7@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:7-7@תקציב",
+     "documentId": "budget-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 1,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "6320355d3649bb09"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 37,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  }
+ ],
+ "passed": true,
+ "guideHistory": true
+}

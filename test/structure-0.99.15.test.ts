@@ -9,7 +9,7 @@ import { DocumentTextError } from "../src/errors.js";
 import { evidenceOf, stubResult } from "../src/evidence.js";
 import { extractText } from "../src/extract.js";
 import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
-import { renderCard, renderInline } from "../src/plan.js";
+import { cardParts, renderCard, renderInline } from "../src/plan.js";
 import { SearchableDocument } from "../src/search.js";
 import { chooseSheet, isSheetLine, noSuchSheet, rowsResultFields } from "../src/table-rows.js";
 import { eventErrorTextOf, toolResultSummary } from "../src/tools.js";
@@ -309,7 +309,7 @@ describe("a large workbook read in part (TXT-6)", () => {
       const end = await run("read_document", { start_line: lines.length - 3, end_line: lines.length });
       expect(end.note).toMatch(/^End of the text kept, not of the file\. This file was read in part/);
       expect((await run("get_document_overview")).partial).toMatch(/^This file was read in part/);
-      expect(renderCard(meta, "")).toMatch(/\nRead in part\. This file was read in part.*Counts, sums and searches cover only the rows read/);
+      expect(renderCard(meta, cardParts(meta, []))).toMatch(/\nRead in part\. This file was read in part.*Counts, sums and searches cover only the rows read/);
       expect(renderInline(meta, "x").split("\n")[0]).toMatch(/read in part, see the \[Not read\] lines/);
       expect(files).toBeDefined();
     }

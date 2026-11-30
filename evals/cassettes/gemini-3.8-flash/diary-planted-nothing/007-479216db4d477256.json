@@ -1,0 +1,75 @@
+{
+ "n": 7,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "479216db4d477256",
+  "bytes": 3472,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2092 chars #8d3af2d2"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "**שבוע 5 (29–30 בנובמבר 2026) – המשך יום שני, 30 בנובמבר 2026:**\n- **טווח שעות:** 12:00 עד 23:24 (L1280–L1299).\n- **אירועים חריגים / תקלות:** לא נרשמו תקלות או אירועים חריגים בטווח שעות זה.\n- **פעילויות שגרתיות ותחזוקה מתוכננת שבוצעו:**\n  - עדכון תיעוד כבילה בארונות 8 ו-5 (12:00, 21:00; L1280, L1295).\n  - בדיקות שגרתיות של לוחות חשמל, ניקיון, ומצלמות אבטחה (L1281, L1282, L1292, L1296, L1297).\n  - בדיקת גנרטור שבועית עברה כסדרה (16:12; L1287) ובדיקות מלאי סולר: 94% ב-14:24 (L1284), 84% ב-23:24 (L1299).\n  - בדיקת לחץ תקין במערכת כיבוי אש בגז והחלפת קלטות גיבוי לכספת (15:36, 16:48; L1286, L1288).\n  - תחזוקה ועדכונים מתוכננים: התקנת עדכון תוכנה מתוכנן בשרתי הדואר (17:24; L1289), תחזוקה מתוכננת במזגן 2 וניקוי מסננים במזגנים 1 ו-2 (18:36, 19:48; L1291, L1293), קבלת משלוח דיסקים חדש למלאי (20:24; L1294).\n  - החלפת משמרת ב-18:00 ללא משימות פתוחות (L1290).",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1199,
+    "candidatesTokenCount": 531,
+    "totalTokenCount": 2886,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1199
+     }
+    ],
+    "thoughtsTokenCount": 1156,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "u10Ma_WOL4btkdUPpfeGwAM"
+  }
+ }
+}

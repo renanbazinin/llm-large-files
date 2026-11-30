@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 23",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -21,44 +22,50 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 23",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 0
+    }
+   },
    "requests": 3,
-   "inputTokens": 12980,
-   "cachedInputTokens": 4037,
-   "outputTokens": 150,
+   "inputTokens": 12995,
+   "cachedInputTokens": 4036,
+   "outputTokens": 169,
    "thoughtTokens": 0,
-   "ms": 1802,
+   "ms": 1666,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 7,
-      "to": 7,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 9,
-      "to": 9,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 11,
-      "to": 11,
-      "form": "line",
-      "status": "supported"
-     }
-    ]
+    "cited": []
    },
    "tools": [
     "aggregate_table",
@@ -73,13 +80,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6002,
-     "ms": 707,
+     "estimatedInputTokens": 6127,
+     "ms": 510,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4143,
+      "inputTokens": 4124,
       "cachedInputTokens": 0,
-      "outputTokens": 45,
+      "outputTokens": 57,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -92,13 +99,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6105,
-     "ms": 473,
+     "estimatedInputTokens": 6240,
+     "ms": 538,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4257,
-      "cachedInputTokens": 2020,
-      "outputTokens": 56,
+      "inputTokens": 4250,
+      "cachedInputTokens": 2019,
+      "outputTokens": 68,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -111,13 +118,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 6385,
-     "ms": 612,
+     "estimatedInputTokens": 6560,
+     "ms": 568,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4580,
+      "inputTokens": 4621,
       "cachedInputTokens": 2017,
-      "outputTokens": 49,
+      "outputTokens": 44,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -125,7 +132,80 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הביצוע ברבעון 1 היה גבוה מהתקציב ב-**23** מחלקות (תקציב מחלקות 2026.xlsx L7, L9, L11)."
+   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23** מחלקות (תקציב מחלקות 2026.xlsx, תקציב).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "count"
+      ],
+      "filters": [
+       {
+        "op": ">",
+        "value": "תקציב",
+        "column": "ביצוע"
+       }
+      ],
+      "document_id": "budget-1",
+      "header_rows": 2
+     },
+     "outcome": "error",
+     "error": "\"ביצוע\" names 3 columns of this table: \"רבעון 1 / ביצוע\", \"רבעון 2 / ביצוע\", \"סה\\\"כ / ביצוע\". Name one of them in full."
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "filters": [
+       {
+        "value": "רבעון 1 / תקציב",
+        "op": ">",
+        "column": "רבעון 1 / ביצוע"
+       }
+      ],
+      "header_rows": 2,
+      "metrics": [
+       "count"
+      ],
+      "document_id": "budget-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 30,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

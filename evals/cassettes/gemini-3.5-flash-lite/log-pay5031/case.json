@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says worker-3",
@@ -21,38 +22,69 @@
     }
    ],
    "passed": true,
-   "requests": 2,
-   "inputTokens": 9045,
-   "cachedInputTokens": 0,
-   "outputTokens": 88,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "says worker-3",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
+   "requests": 5,
+   "inputTokens": 42582,
+   "cachedInputTokens": 20306,
+   "outputTokens": 281,
    "thoughtTokens": 0,
-   "ms": 1140,
+   "ms": 3334,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 1,
+    "supported": 0,
     "unchecked": 0,
-    "unsupported": [],
+    "unsupported": [
+     {
+      "document": "payments-service.log",
+      "line": 17281
+     }
+    ],
     "cited": [
      {
       "document": "payments-service.log",
       "documentId": "log-1",
       "from": 17280,
-      "to": 17280,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "payments-service.log",
-      "documentId": "log-1",
-      "from": 25680,
       "to": 25680,
       "form": "line",
-      "status": "supported"
+      "status": "unsupported"
      }
     ]
    },
    "tools": [
+    "search_document",
+    "search_document",
+    "search_document",
     "search_document"
    ],
    "reads": 0,
@@ -64,13 +96,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5870,
-     "ms": 447,
+     "estimatedInputTokens": 5907,
+     "ms": 478,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3741,
+      "inputTokens": 3776,
       "cachedInputTokens": 0,
-      "outputTokens": 37,
+      "outputTokens": 31,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -83,13 +115,70 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7534,
-     "ms": 662,
+     "estimatedInputTokens": 12036,
+     "ms": 676,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5304,
+      "inputTokens": 9393,
       "cachedInputTokens": 0,
       "outputTokens": 51,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 12132,
+     "ms": 706,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9501,
+      "cachedInputTokens": 6097,
+      "outputTokens": 45,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 4,
+     "estimatedInputTokens": 12277,
+     "ms": 529,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9656,
+      "cachedInputTokens": 6091,
+      "outputTokens": 63,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 5,
+     "estimatedInputTokens": 12903,
+     "ms": 822,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 10256,
+      "cachedInputTokens": 8118,
+      "outputTokens": 91,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -97,7 +186,111 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** `PAY-5031` errors in the log (e.g., L17280, L25680), and all of them were logged by **`worker-3`**."
+   "answer": "There are **37** occurrences of the `PAY-5031` error in the log file. \n\nEvery single one of them was logged by **`worker-3`** (for example: `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`).",
+   "modelText": "There are **37** occurrences of the `PAY-5031` error in the log file (payments-service.log L17280–L25680). \n\nEvery single one of them was logged by **`worker-3`** (for example: `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "document_id": "log-1",
+      "query": "PAY-5031.*?(worker-\\d+)",
+      "group_by": "capture"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "group_by": "shape",
+      "document_id": "log-1",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "to_line": 26000,
+      "document_id": "log-1",
+      "from_line": 17280,
+      "max_results": 5,
+      "mode": "exact"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 68,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-25680"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-25680",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 25680,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "toLine": 25680,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "line_range"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 35,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 1200",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -25,12 +26,47 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says slide 2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1200",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 2,
-   "inputTokens": 5050,
+   "inputTokens": 5063,
    "cachedInputTokens": 0,
-   "outputTokens": 107,
+   "outputTokens": 104,
    "thoughtTokens": 0,
-   "ms": 1230,
+   "ms": 1062,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -41,17 +77,17 @@
      {
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
-      "from": 5,
-      "to": 12,
-      "form": "row",
+      "from": 6,
+      "to": 6,
+      "form": "line",
       "status": "supported"
      },
      {
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
-      "from": 6,
-      "to": 6,
-      "form": "row",
+      "from": 9,
+      "to": 9,
+      "form": "line",
       "status": "supported"
      }
     ]
@@ -69,12 +105,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4145,
-     "ms": 634,
+     "ms": 415,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2315,
       "cachedInputTokens": 0,
-      "outputTokens": 36,
+      "outputTokens": 33,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -87,11 +123,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4572,
-     "ms": 591,
+     "estimatedInputTokens": 4581,
+     "ms": 635,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2735,
+      "inputTokens": 2748,
       "cachedInputTokens": 0,
       "outputTokens": 71,
       "thoughtTokens": 0
@@ -101,7 +137,100 @@
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדי מכירות לפי אזור מופיעה ב**שקף 2** (`## Slide 2`, שורות 5–12).\n\nהיעד של אזור הצפון היה **1,200** אלפי ש\"ח (שורות 6, 9)."
+   "answer": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2**. \n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח**.",
+   "modelText": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2** (סקירה רבעונית.pptx L6). \n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (סקירה רבעונית.pptx L9).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "deck-1",
+      "query": "עמידה ביעדי מכירות"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 42,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:6-6"
+     ]
+    },
+    {
+     "at": 87,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:9-9"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "deck-1:6-6",
+     "documentId": "deck-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    },
+    {
+     "key": "deck-1:9-9",
+     "documentId": "deck-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 22,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

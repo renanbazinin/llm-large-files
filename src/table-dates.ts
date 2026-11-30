@@ -16,6 +16,7 @@ import type { AggregateRequest } from "./aggregate.js";
 import { columnLetter } from "./table-columns.js";
 import { pipeCells, type TableKind, type TableRow } from "./table-rows.js";
 import type { DateOrder, DocumentMeta } from "./types.js";
+import { ROW_PREFIX } from "./workbook-lines.js";
 
 export type { DateOrder } from "./types.js";
 export const DATE_ORDERS: readonly DateOrder[] = ["day-first", "month-first"];
@@ -553,7 +554,7 @@ export class TableDates {
     if (this.previous) return;
     DATE_IN_TEXT.lastIndex = 0;
     if (!DATE_IN_TEXT.test(text)) return;
-    const cells = pipeCells(text.replace(/^Row \d+(?: \(hidden\))?: /, ""));
+    const cells = pipeCells(text.replace(ROW_PREFIX, ""));
     for (let index = 0; index < cells.length; index++) {
       const reading = readDate(cells[index]!);
       if (!reading || reading.twoDigitYear || (reading.kind !== "day" && reading.kind !== "month")) continue;

@@ -1,0 +1,85 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7248ec4beb513c93",
+  "bytes": 9023,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3576 chars #5a6517ad"
+      },
+      {
+       "text": "63 chars #636dbb45"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1494 chars #cc35d97d"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"query\": \"failover\",\"document_id\": \"log-1\",\"mode\": \"exact\"},\"id\": \"call_15643228672707569111\"},\"thoughtSignature\": \"EsYCCsMCAVjVB3ulICSQ2QBZwy0I9sowYxwu28kuWVYU+Dl98df9GuQlEp2/OLlCFYP0PJLxthMwsov0kr31Vnu3ktBaY2X3ZceLGXdiFjK3Ebz5/IN/EOJWJbCtOWQMi0TTD8oJKTClk07Z5UCrN5GLFedAqBPJfPAYyvLEk2X/dozkC0Ru4pwSt7H2wF+Bq+G+riuYcN8CyYYOtNOqMavouOVWN4n2yRjreS113H71yY1w4STP+Uto3B5FK6HsE4PcOPWAPQMvIbyu4Cr7x94jECcykjrWGA7zcw7eT3bo27Jw8ZMQD/duHc73EY2h3p9DLXrhdfgjg7p+jJgjlHphljBXhx2kSkFpWihDIE2f8HmcZ6GOztZ3n/I3N9GrNkWeuNpibwScG7yl6tkE46/17wFCbMm4TviMlrABnB5Hy6imgPnPkfY=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3367,\"candidatesTokenCount\": 33,\"totalTokenCount\": 3438,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3367}],\"thoughtsTokenCount\": 38,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"EF4Ma4yTJoXYxs0P-K6",
+   "bqAM\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3367,\"candidatesTokenCount\": 33,\"totalTokenCount\": 3438,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3367}],\"thoughtsTokenCount\": 38,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"EF4Ma4yTJoXYxs0P-K6bqAM\"}\r\n\r\n"
+  ]
+ }
+}

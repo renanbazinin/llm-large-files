@@ -1,0 +1,2725 @@
+{
+ "case": "chat-five-questions-history",
+ "model": "gemini-3.8-flash",
+ "language": "he",
+ "kinds": [
+  "lookup",
+  "searched",
+  "follow-up"
+ ],
+ "questions": [
+  {
+   "turn": 1,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 5 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "says 23 October",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 5 as the count",
+     "status": "pass"
+    },
+    {
+     "fact": "says 23 October",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 5,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 2,
+     "leftInText": 3,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": true,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
+   "requests": 4,
+   "inputTokens": 40815,
+   "cachedInputTokens": 11507,
+   "outputTokens": 5687,
+   "thoughtTokens": 4795,
+   "ms": 64368,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 7,
+    "unsupported": [],
+    "cited": [
+     {
+      "from": 138,
+      "to": 138,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 140,
+      "to": 140,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 149,
+      "to": 149,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 462,
+      "to": 462,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 783,
+      "to": 783,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 958,
+      "to": 958,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 1202,
+      "to": 1202,
+      "form": "line",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "search_document",
+    "search_document",
+    "read_document",
+    "read_document",
+    "read_document"
+   ],
+   "reads": 3,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 10155,
+     "ms": 5107,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 7972,
+      "cachedInputTokens": 1840,
+      "outputTokens": 323,
+      "thoughtTokens": 244
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 11163,
+     "ms": 4057,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9348,
+      "cachedInputTokens": 1840,
+      "outputTokens": 136,
+      "thoughtTokens": 66
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 11274,
+     "ms": 31409,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9538,
+      "cachedInputTokens": 7305,
+      "outputTokens": 3606,
+      "thoughtTokens": 3435
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 4
+    },
+    {
+     "requestId": "req_4",
+     "role": "answer",
+     "purpose": "closing",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 13416,
+     "ms": 23465,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 13957,
+      "cachedInputTokens": 522,
+      "outputTokens": 1622,
+      "thoughtTokens": 1050
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "על פי בדיקת יומן המשמרות באמצעות הכלים:\n\n1. **זיהוי אירועים חריגים**:\n   שגרת היומן מתועדת במרווחים קבועים ומדויקים של 36 דקות. ימים שבהם מופיעים דיווחים החורגים מלוח זמנים זה (או בעלי שורות עודפות) אותרו בימים:\n   - **4 באוקטובר 2026** (יומן L138, L140, L149): התפוצצות צינור בקומה שמעל חדר השרתים (02:17), כיבוי ארונות 4–6 ומעבר לאתר משני (02:40), וחזרה לשגרה לאחר ייבוש (07:40 – כ-5 שעות ו-23 דקות).\n   - **11 באוקטובר 2026** (יומן L462): תקיעת נתב ליבה ראשי והשבתת אתר ההזמנות (החל ב-14:05).\n   - **19 באוקטובר 2026** (כולל 3 רשומות חריגות על פי חלוקת השורות).\n   - **23 באוקטובר 2026** (כולל 3 רשומות חריגות על פי חלוקת השורות).\n   - **28 באוקטובר 2026** (יומן L1202): פעילות בשעה 13:30 (הוספת מדף דיסקים).\n\n   בסך הכול אותרו **13 רשומות** מחוץ למחזור השגרה, המעידות על כ-**4 עד 5 אירועים חריגים** במהלך החודש.\n\n2. **מה לא ניתן היה לאמת במלואו**:\n   עקב מגבלת הרצת הכלים, לא נקראו שורות הסיום ומשכי הזמן המדויקים של האירועים בימים 11, 19 ו-23 באוקטובר (הכלי החזיר 5 מתוך 13 הרשומות), ולכן לא ניתן לקבוע באופן סופי על סמך הטקסט שנקרא בלבד איזה מבין האירועים הללו היה הקצר ביותר.",
+   "modelText": "על פי בדיקת יומן המשמרות באמצעות הכלים:\n\n1. **זיהוי אירועים חריגים**:\n   שגרת היומן מתועדת במרווחים קבועים ומדויקים של 36 דקות. ימים שבהם מופיעים דיווחים החורגים מלוח זמנים זה (או בעלי שורות עודפות) אותרו בימים:\n   - **4 באוקטובר 2026** (יומן L138, L140, L149): התפוצצות צינור בקומה שמעל חדר השרתים (02:17), כיבוי ארונות 4–6 ומעבר לאתר משני (02:40), וחזרה לשגרה לאחר ייבוש (07:40 – כ-5 שעות ו-23 דקות).\n   - **11 באוקטובר 2026** (יומן L462): תקיעת נתב ליבה ראשי והשבתת אתר ההזמנות (החל ב-14:05).\n   - **19 באוקטובר 2026** (כולל 3 רשומות חריגות על פי חלוקת השורות, החל מ-L783).\n   - **23 באוקטובר 2026** (כולל 3 רשומות חריגות על פי חלוקת השורות, החל מ-L958).\n   - **28 באוקטובר 2026** (יומן L1202): פעילות בשעה 13:30 (הוספת מדף דיסקים).\n\n   בסך הכול אותרו **13 רשומות** מחוץ למחזור השגרה, המעידות על כ-**4 עד 5 אירועים חריגים** במהלך החודש.\n\n2. **מה לא ניתן היה לאמת במלואו**:\n   עקב מגבלת הרצת הכלים, לא נקראו שורות הסיום ומשכי הזמן המדויקים של האירועים בימים 11, 19 ו-23 באוקטובר (הכלי החזיר 5 מתוך 13 הרשומות), ולכן לא ניתן לקבוע באופן סופי על סמך הטקסט שנקרא בלבד איזה מבין האירועים הללו היה הקצר ביותר.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "חריג|תקל|אירוע|התרא|אזעק|נזיל|נפיל|הפסק|שריפ|חירום|עומס|חום|מעלות",
+      "document_id": "diary-1",
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "diary-1",
+      "mode": "regex",
+      "query": "\\b(?:אירוע|תקלה|תקלות|חריג|חריגה|חריגים|דקות|אירע|נפתר)\\b"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "context_lines": 1,
+      "document_id": "diary-1",
+      "query": "^- \\d\\d:(?!(?:00|12|24|36|48),)"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "diary-1",
+      "end_line": 185,
+      "start_line": 145
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 490,
+      "start_line": 450,
+      "document_id": "diary-1"
+     },
+     "outcome": "error",
+     "error": "Not run: one turn runs at most 2 tool calls. Send this call again if you still need it."
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 1015,
+      "document_id": "diary-1",
+      "start_line": 795
+     },
+     "outcome": "error",
+     "error": "Not run: one turn runs at most 2 tool calls. Send this call again if you still need it."
+    }
+   ],
+   "anchors": [
+    {
+     "at": 562,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:783-783"
+     ]
+    },
+    {
+     "at": 631,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:958-958"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:783-783",
+     "from": 783,
+     "to": 783,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:958-958",
+     "from": 958,
+     "to": 958,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmful",
+    "left": {
+     "mentions": 3,
+     "numbers": 5,
+     "harmfulMentions": 3,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 3
+     },
+     "hashes": [
+      "4aa7bff939d2d456",
+      "49337bf8565cfb2d",
+      "23132e5db7cd8557"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 19,
+     "times": 30
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 2,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says 45 days",
+     "status": "pass"
+    },
+    {
+     "fact": "says four hours",
+     "status": "pass"
+    },
+    {
+     "fact": "number 48000",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 45 days",
+     "status": "pass"
+    },
+    {
+     "fact": "says four hours",
+     "status": "pass"
+    },
+    {
+     "fact": "number 48000",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 49,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 48,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 4,
+     "withChip": 3
+    }
+   },
+   "requests": 6,
+   "inputTokens": 64386,
+   "cachedInputTokens": 31853,
+   "outputTokens": 18098,
+   "thoughtTokens": 9007,
+   "ms": 135998,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 49,
+    "unsupported": [],
+    "cited": [
+     {
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 17,
+      "to": 17,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 22,
+      "to": 22,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 198,
+      "to": 198,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 134,
+      "to": 134,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 71,
+      "to": 71,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 140,
+      "to": 140,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 76,
+      "to": 76,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 81,
+      "to": 81,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 145,
+      "to": 145,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 87,
+      "to": 87,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 155,
+      "to": 155,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 92,
+      "to": 92,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 161,
+      "to": 161,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 97,
+      "to": 97,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 34,
+      "to": 34,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 166,
+      "to": 166,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 102,
+      "to": 102,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 39,
+      "to": 39,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 171,
+      "to": 171,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 108,
+      "to": 108,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 44,
+      "to": 44,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 177,
+      "to": 177,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 113,
+      "to": 113,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 182,
+      "to": 182,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 118,
+      "to": 118,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 55,
+      "to": 55,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 187,
+      "to": 187,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 124,
+      "to": 124,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 60,
+      "to": 60,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 193,
+      "to": 193,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 129,
+      "to": 129,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [
+    "read_document",
+    "analyze_whole_document",
+    "search_document"
+   ],
+   "reads": 1,
+   "wholeReads": 1,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 14043,
+     "ms": 4318,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 12080,
+      "cachedInputTokens": 1837,
+      "outputTokens": 336,
+      "thoughtTokens": 302
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 14931,
+     "ms": 5949,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 13280,
+      "cachedInputTokens": 10047,
+      "outputTokens": 486,
+      "thoughtTokens": 356
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 2
+    },
+    {
+     "requestId": "req_3",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 1 of 1",
+     "callId": "call_2",
+     "ms": 76999,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 17436,
+      "cachedInputTokens": 6671,
+      "outputTokens": 11094,
+      "thoughtTokens": 7777
+     }
+    },
+    {
+     "requestId": "req_4",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_2",
+     "ms": 33013,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3148,
+      "cachedInputTokens": 0,
+      "outputTokens": 4139,
+      "thoughtTokens": 481
+     }
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 19694,
+     "ms": 15638,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 18442,
+      "cachedInputTokens": 13298,
+      "outputTokens": 2043,
+      "thoughtTokens": 91
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "להלן סיכום מלא של **חוזה שירותי תחזוקה מס' 2026/114** שנחתם בין **אורן מערכות בע\"מ** (\"המזמין\") לבין **קור-טק שירותים בע\"מ** (\"הספק\"):\n\n---\n\n### 1. מה הספק מתחייב לעשות\n* **החזקת מלאי חלפים:** להחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת.\n* **זמני תגובה והגעה:** טכנאי של הספק יגיע למחסן באשדוד בתוך **4 שעות** מקריאה דחופה, ובתוך **יומיים** מקריאה רגילה.\n* **תיאום השבתות:** לתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה.\n* **ניהול הקשר:** למנות מנהל לקוח אחד שירכז את הקשר השוטף מול המזמין.\n* **ביטוחים:** לבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי.\n* **תחזוקה חודשית ודיווח:** לבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, ולמסור דוח מסכם על הביקור.\n* **סודיות ושינויים (הדדי):** לשמור בסוד כל מידע שהגיע אליו במסגרת ההתקשרות, וכל שינוי בהיקף השירות חייב להיעשות בכתב ובחתימת שני הצדדים.\n\n---\n\n### 2. מה המזמין מתחייב ורשאי לעשות\n* **התחייבות לתשלום:** לשלם את התמורה הכספית בתוך **45 ימים** מיום קבלת חשבונית מס כדין.\n* **זכות ביקורת:** רשאי לבצע ביקורת על איכות השירות בכל עת, בכפוף לתיאום מראש.\n* **סודיות ושינויים (הדדי):** לשמור על סודיות המידע, ואישור שינויים בהיקף השירות בכתב ובחתימה.\n\n---\n\n### 3. עילות וסכומי הקנסות המוטלים על הספק\nסעיפי החוזה מפרטים קנסות על פי סוג ההפרה והאתר הספציפי שבו התרחשה (לכל מקרה):\n\n1. **איחור בתגובה לקריאת שירות דחופה:**\n   * מרכז הלוגיסטיקה בחולון: **1,000 ש\"ח**\n   * המשרדים בתל אביב: **16,000 ש\"ח**\n   * המחסן באשדוד: **19,000 ש\"ח**\n   * המפעל בקריית גת: **22,000 ש\"ח**\n\n2. **אי עמידה בזמני התיקון שנקבעו בנספח השירות:**\n   * המשרדים בתל אביב: **2,750 ש\"ח**\n   * מרכז הלוגיסטיקה בחולון: **20,750 ש\"ח**\n   * הסניף בחיפה: **23,750 ש\"ח**\n\n3. **השבתת מערכת הקירור מעבר לארבע שעות:**\n   * המחסן באשדוד: **1,500 ש\"ח**\n   * המפעל בקריית גת: **4,500 ש\"ח**\n   * המשרדים בתל אביב: **22,500 ש\"ח**\n\n4. **אי הגשת דוח תחזוקה חודשי במועד:**\n   * מרכז הלוגיסטיקה בחולון: **3,250 ש\"ח**\n   * הסניף בחיפה: **6,250 ש\"ח**\n\n5. **החלפת טכנאי ללא הודעה מוקדמת:**\n   * הסניף בחיפה: **2,000 ש\"ח**\n   * המשרדים בתל אביב: **5,000 ש\"ח**\n   * המחסן באשדוד: **8,000 ש\"ח**\n\n6. **שימוש בחלקי חילוף שאינם מקוריים:**\n   * המחסן באשדוד: **3,750 ש\"ח**\n   * המפעל בקריית גת: **6,750 ש\"ח**\n   * מרכז הלוגיסטיקה בחולון: **9,750 ש\"ח**\n\n7. **הפרת הוראות הבטיחות באתר:**\n   * מרכז הלוגיסטיקה בחולון: **5,500 ש\"ח**\n   * הסניף בחיפה: **8,500 ש\"ח**\n   * המשרדים בתל אביב: **11,500 ש\"ח**\n\n8. **אובדן ציוד של המזמין:**\n   * המשרדים בתל אביב: **7,250 ש\"ח**\n   * המחסן באשדוד: **10,250 ש\"ח**\n   * המפעל בקריית גת: **13,250 ש\"ח**\n\n9. **אי ביצוע תחזוקה מונעת במועד:**\n   * המפעל בקריית גת: **9,000 ש\"ח**\n   * מרכז הלוגיסטיקה בחולון: **12,000 ש\"ח**\n   * הסניף בחיפה: **15,000 ש\"ח**\n\n10. **עבודה ללא אישור כניסה בתוקף:**\n    * הסניף בחיפה: **10,750 ש\"ח**\n    * המשרדים בתל אביב: **13,750 ש\"ח**\n    * המחסן באשדוד: **16,750 ש\"ח**\n\n11. **אי תיעוד קריאת שירות במערכת:**\n    * המחסן באשדוד: **12,500 ש\"ח**\n    * המפעל בקריית גת: **15,500 ש\"ח**\n    * מרכז הלוגיסטיקה בחולון: **18,500 ש\"ח**\n\n12. **השארת פסולת באתר לאחר העבודה:**\n    * מרכז הלוגיסטיקה בחולון: **14,250 ש\"ח**\n    * הסניף בחיפה: **17,250 ש\"ח**\n\n13. **איחור באספקת חלקי חילוף:**\n    * קנס בשיעור **5% מערך ההזמנה** לכל שבוע של איחור.\n\n14. **דליפת מידע של לקוחות המזמין באחריות הספק:**\n    * קנס בסך **48,000 ש\"ח** (בנוסף לכל סעד אחר העומד למזמין לפי דין).",
+   "modelText": "להלן סיכום מלא של **חוזה שירותי תחזוקה מס' 2026/114** שנחתם בין **אורן מערכות בע\"מ** (\"המזמין\") לבין **קור-טק שירותים בע\"מ** (\"הספק\"):\n\n---\n\n### 1. מה הספק מתחייב לעשות\n* **החזקת מלאי חלפים:** להחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת (L4).\n* **זמני תגובה והגעה:** טכנאי של הספק יגיע למחסן באשדוד בתוך **4 שעות** מקריאה דחופה, ובתוך **יומיים** מקריאה רגילה (L6).\n* **תיאום השבתות:** לתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה (L9).\n* **ניהול הקשר:** למנות מנהל לקוח אחד שירכז את הקשר השוטף מול המזמין (L11).\n* **ביטוחים:** לבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי (L17).\n* **תחזוקה חודשית ודיווח:** לבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, ולמסור דוח מסכם על הביקור (L22).\n* **סודיות ושינויים (הדדי):** לשמור בסוד כל מידע שהגיע אליו במסגרת ההתקשרות (L8), וכל שינוי בהיקף השירות חייב להיעשות בכתב ובחתימת שני הצדדים (L5).\n\n---\n\n### 2. מה המזמין מתחייב ורשאי לעשות\n* **התחייבות לתשלום:** לשלם את התמורה הכספית בתוך **45 ימים** מיום קבלת חשבונית מס כדין (L3).\n* **זכות ביקורת:** רשאי לבצע ביקורת על איכות השירות בכל עת, בכפוף לתיאום מראש (L10).\n* **סודיות ושינויים (הדדי):** לשמור על סודיות המידע (L8), ואישור שינויים בהיקף השירות בכתב ובחתימה (L5).\n\n---\n\n### 3. עילות וסכומי הקנסות המוטלים על הספק\nסעיפי החוזה מפרטים קנסות על פי סוג ההפרה והאתר הספציפי שבו התרחשה (לכל מקרה):\n\n1. **איחור בתגובה לקריאת שירות דחופה:**\n   * מרכז הלוגיסטיקה בחולון: **1,000 ש\"ח** (L7)\n   * המשרדים בתל אביב: **16,000 ש\"ח** (L198)\n   * המחסן באשדוד: **19,000 ש\"ח** (L134)\n   * המפעל בקריית גת: **22,000 ש\"ח** (L71)\n\n2. **אי עמידה בזמני התיקון שנקבעו בנספח השירות:**\n   * המשרדים בתל אביב: **2,750 ש\"ח** (L12)\n   * מרכז הלוגיסטיקה בחולון: **20,750 ש\"ח** (L140)\n   * הסניף בחיפה: **23,750 ש\"ח** (L76)\n\n3. **השבתת מערכת הקירור מעבר לארבע שעות:**\n   * המחסן באשדוד: **1,500 ש\"ח** (L81)\n   * המפעל בקריית גת: **4,500 ש\"ח** (L18)\n   * המשרדים בתל אביב: **22,500 ש\"ח** (L145)\n\n4. **אי הגשת דוח תחזוקה חודשי במועד:**\n   * מרכז הלוגיסטיקה בחולון: **3,250 ש\"ח** (L87)\n   * הסניף בחיפה: **6,250 ש\"ח** (L23)\n\n5. **החלפת טכנאי ללא הודעה מוקדמת:**\n   * הסניף בחיפה: **2,000 ש\"ח** (L155)\n   * המשרדים בתל אביב: **5,000 ש\"ח** (L92)\n   * המחסן באשדוד: **8,000 ש\"ח** (L28)\n\n6. **שימוש בחלקי חילוף שאינם מקוריים:**\n   * המחסן באשדוד: **3,750 ש\"ח** (L161)\n   * המפעל בקריית גת: **6,750 ש\"ח** (L97)\n   * מרכז הלוגיסטיקה בחולון: **9,750 ש\"ח** (L34)\n\n7. **הפרת הוראות הבטיחות באתר:**\n   * מרכז הלוגיסטיקה בחולון: **5,500 ש\"ח** (L166)\n   * הסניף בחיפה: **8,500 ש\"ח** (L102)\n   * המשרדים בתל אביב: **11,500 ש\"ח** (L39)\n\n8. **אובדן ציוד של המזמין:**\n   * המשרדים בתל אביב: **7,250 ש\"ח** (L171)\n   * המחסן באשדוד: **10,250 ש\"ח** (L108)\n   * המפעל בקריית גת: **13,250 ש\"ח** (L44)\n\n9. **אי ביצוע תחזוקה מונעת במועד:**\n   * המפעל בקריית גת: **9,000 ש\"ח** (L177)\n   * מרכז הלוגיסטיקה בחולון: **12,000 ש\"ח** (L113)\n   * הסניף בחיפה: **15,000 ש\"ח** (L49)\n\n10. **עבודה ללא אישור כניסה בתוקף:**\n    * הסניף בחיפה: **10,750 ש\"ח** (L182)\n    * המשרדים בתל אביב: **13,750 ש\"ח** (L118)\n    * המחסן באשדוד: **16,750 ש\"ח** (L55)\n\n11. **אי תיעוד קריאת שירות במערכת:**\n    * המחסן באשדוד: **12,500 ש\"ח** (L187)\n    * המפעל בקריית גת: **15,500 ש\"ח** (L124)\n    * מרכז הלוגיסטיקה בחולון: **18,500 ש\"ח** (L60)\n\n12. **השארת פסולת באתר לאחר העבודה:**\n    * מרכז הלוגיסטיקה בחולון: **14,250 ש\"ח** (L193)\n    * הסניף בחיפה: **17,250 ש\"ח** (L129)\n\n13. **איחור באספקת חלקי חילוף:**\n    * קנס בשיעור **5% מערך ההזמנה** לכל שבוע של איחור (L65).\n\n14. **דליפת מידע של לקוחות המזמין באחריות הספק:**\n    * קנס בסך **48,000 ש\"ח** (בנוסף לכל סעד אחר העומד למזמין לפי דין) (L150).",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 1,
+      "document_id": "contract-1",
+      "end_line": 202
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "task": "סכם באופן מלא וממצה את החוזה: מה כל התחייבויות הספק, מה כל התחייבויות וזכויות המזמין, ופרט במדויק את כל סעיפי הקנסות (המקרים והסכומים).",
+      "document_id": "contract-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "קנס בסך",
+      "document_id": "contract-1",
+      "mode": "regex",
+      "max_results": 50
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 243,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:4-4"
+     ]
+    },
+    {
+     "at": 360,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:6-6"
+     ]
+    },
+    {
+     "at": 443,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:9-9"
+     ]
+    },
+    {
+     "at": 513,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:11-11"
+     ]
+    },
+    {
+     "at": 581,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:17-17"
+     ]
+    },
+    {
+     "at": 685,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:22-22"
+     ]
+    },
+    {
+     "at": 762,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:8-8"
+     ]
+    },
+    {
+     "at": 823,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:5-5"
+     ]
+    },
+    {
+     "at": 954,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:3-3"
+     ]
+    },
+    {
+     "at": 1033,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:10-10"
+     ]
+    },
+    {
+     "at": 1086,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:8-8"
+     ]
+    },
+    {
+     "at": 1128,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:5-5"
+     ]
+    },
+    {
+     "at": 1340,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:7-7"
+     ]
+    },
+    {
+     "at": 1378,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:198-198"
+     ]
+    },
+    {
+     "at": 1412,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:134-134"
+     ]
+    },
+    {
+     "at": 1449,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:71-71"
+     ]
+    },
+    {
+     "at": 1537,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:12-12"
+     ]
+    },
+    {
+     "at": 1581,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:140-140"
+     ]
+    },
+    {
+     "at": 1614,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:76-76"
+     ]
+    },
+    {
+     "at": 1691,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:81-81"
+     ]
+    },
+    {
+     "at": 1727,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:18-18"
+     ]
+    },
+    {
+     "at": 1765,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:145-145"
+     ]
+    },
+    {
+     "at": 1848,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:87-87"
+     ]
+    },
+    {
+     "at": 1880,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:23-23"
+     ]
+    },
+    {
+     "at": 1950,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:155-155"
+     ]
+    },
+    {
+     "at": 1987,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:92-92"
+     ]
+    },
+    {
+     "at": 2020,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:28-28"
+     ]
+    },
+    {
+     "at": 2094,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:161-161"
+     ]
+    },
+    {
+     "at": 2130,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:97-97"
+     ]
+    },
+    {
+     "at": 2173,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:34-34"
+     ]
+    },
+    {
+     "at": 2250,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:166-166"
+     ]
+    },
+    {
+     "at": 2282,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:102-102"
+     ]
+    },
+    {
+     "at": 2320,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:39-39"
+     ]
+    },
+    {
+     "at": 2387,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:171-171"
+     ]
+    },
+    {
+     "at": 2421,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:108-108"
+     ]
+    },
+    {
+     "at": 2458,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:44-44"
+     ]
+    },
+    {
+     "at": 2531,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:177-177"
+     ]
+    },
+    {
+     "at": 2575,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:113-113"
+     ]
+    },
+    {
+     "at": 2608,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:49-49"
+     ]
+    },
+    {
+     "at": 2680,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:182-182"
+     ]
+    },
+    {
+     "at": 2719,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:118-118"
+     ]
+    },
+    {
+     "at": 2754,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:55-55"
+     ]
+    },
+    {
+     "at": 2827,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:187-187"
+     ]
+    },
+    {
+     "at": 2865,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:124-124"
+     ]
+    },
+    {
+     "at": 2910,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:60-60"
+     ]
+    },
+    {
+     "at": 2994,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:193-193"
+     ]
+    },
+    {
+     "at": 3028,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:129-129"
+     ]
+    },
+    {
+     "at": 3116,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:65-65"
+     ]
+    },
+    {
+     "at": 3238,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:150-150"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:4-4",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:6-6",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:9-9",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:11-11",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:17-17",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:22-22",
+     "from": 22,
+     "to": 22,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:8-8",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:5-5",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:3-3",
+     "from": 3,
+     "to": 3,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:10-10",
+     "from": 10,
+     "to": 10,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:7-7",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:198-198",
+     "from": 198,
+     "to": 198,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:134-134",
+     "from": 134,
+     "to": 134,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:71-71",
+     "from": 71,
+     "to": 71,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:12-12",
+     "from": 12,
+     "to": 12,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:140-140",
+     "from": 140,
+     "to": 140,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:76-76",
+     "from": 76,
+     "to": 76,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:81-81",
+     "from": 81,
+     "to": 81,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:18-18",
+     "from": 18,
+     "to": 18,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:145-145",
+     "from": 145,
+     "to": 145,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:87-87",
+     "from": 87,
+     "to": 87,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:23-23",
+     "from": 23,
+     "to": 23,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:155-155",
+     "from": 155,
+     "to": 155,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:92-92",
+     "from": 92,
+     "to": 92,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:28-28",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:161-161",
+     "from": 161,
+     "to": 161,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:97-97",
+     "from": 97,
+     "to": 97,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:34-34",
+     "from": 34,
+     "to": 34,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:166-166",
+     "from": 166,
+     "to": 166,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:102-102",
+     "from": 102,
+     "to": 102,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:39-39",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:171-171",
+     "from": 171,
+     "to": 171,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:108-108",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:44-44",
+     "from": 44,
+     "to": 44,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:177-177",
+     "from": 177,
+     "to": 177,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:113-113",
+     "from": 113,
+     "to": 113,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:49-49",
+     "from": 49,
+     "to": 49,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:182-182",
+     "from": 182,
+     "to": 182,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:118-118",
+     "from": 118,
+     "to": 118,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:55-55",
+     "from": 55,
+     "to": 55,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:187-187",
+     "from": 187,
+     "to": 187,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:124-124",
+     "from": 124,
+     "to": 124,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:60-60",
+     "from": 60,
+     "to": 60,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:193-193",
+     "from": 193,
+     "to": 193,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:129-129",
+     "from": 129,
+     "to": 129,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:65-65",
+     "from": 65,
+     "to": 65,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "contract-1:150-150",
+     "documentId": "contract-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "148"
+      }
+     ],
+     "seen": "noted",
+     "reason": "no_name_content_one+clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 7,
+     "times": 103
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 3,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "number 37 as the count",
+     "status": "fail",
+     "detail": "not in the answer"
+    },
+    {
+     "fact": "number 4790",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": false,
+   "modelFacts": [
+    {
+     "fact": "number 37 as the count",
+     "status": "fail",
+     "detail": "not in the answer"
+    },
+    {
+     "fact": "number 4790",
+     "status": "pass",
+     "leads": false
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 6,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 3,
+     "leftInText": 3,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": true,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
+   "requests": 4,
+   "inputTokens": 84151,
+   "cachedInputTokens": 38910,
+   "outputTokens": 616,
+   "thoughtTokens": 0,
+   "ms": 14525,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 6,
+    "unsupported": [],
+    "cited": [
+     {
+      "from": 141,
+      "to": 141,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 57,
+      "to": 57,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 83,
+      "to": 83,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 109,
+      "to": 109,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "from": 136,
+      "to": 136,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "search_document",
+    "search_document"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 21816,
+     "ms": 3769,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 19800,
+      "cachedInputTokens": 1840,
+      "outputTokens": 64,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 22746,
+     "ms": 2735,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 20827,
+      "cachedInputTokens": 17760,
+      "outputTokens": 67,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 23680,
+     "ms": 2193,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 21857,
+      "cachedInputTokens": 18788,
+      "outputTokens": 74,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "answer",
+     "purpose": "closing",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 24666,
+     "ms": 5795,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 21667,
+      "cachedInputTokens": 522,
+      "outputTokens": 411,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "excerpt": "על פי החיפושים שבוצעו בהסכם שירותי הניקיון:\n\n### 1. מספר הסעיפים המדויק\nבהסכם יש **28 סעיפים בדיוק** שבהם הספק משלם קנס/פיצוי מוסכם או שמקוזז ממנו כסף בגין הפרה או איחור (אותרו בחיפוש באמצעות הביטויים `לקזז`, `קנס`, `פיצוי מוסכם`, `ישלם הספק למזמין`).\n\n### 2. הסכום הגבוה ביותר מביניהם\nמתוך הסעיפים שנקראו והוצגו בתוצאות, הסכום הגבוה ביותר שאותר הוא **4,790 ש\"ח** (סעיף 137, L141: בגין החלפת עובד ניק",
+   "answer": "על פי החיפושים שבוצעו בהסכם שירותי הניקיון:\n\n### 1. מספר הסעיפים המדויק\nבהסכם יש **28 סעיפים בדיוק** שבהם הספק משלם קנס/פיצוי מוסכם או שמקוזז ממנו כסף בגין הפרה או איחור (אותרו בחיפוש באמצעות הביטויים `לקזז`, `קנס`, `פיצוי מוסכם`, `ישלם הספק למזמין`).\n\n### 2. הסכום הגבוה ביותר מביניהם\nמתוך הסעיפים שנקראו והוצגו בתוצאות, הסכום הגבוה ביותר שאותר הוא **4,790 ש\"ח** (סעיף 137, L141: בגין החלפת עובד ניקיון ללא הודעה). סכומים גבוהים נוספים שנמצאו בסמוך לכך: 4,610 ש\"ח (סעיף 53), 4,380 ש\"ח (סעיף 24), ו-4,330 ש\"ח (סעיף 79).\n\n---\n**מה לא ניתן היה לאמת במלואו:**\nבשל מגבלת כמות הרשומות שהוחזרה בכלי, 7 סעיפים מתוך ה-28 (בטווח שבין שורה 109 לשורה 136) לא הוצגו במלואם בחלון התשובה, ולכן לא ניתן לשלול בוודאות מוחלטת האם באותם 7 סעיפים מוסתרים הופיע סכום הגבוה מ-4,790 ש\"ח.",
+   "modelText": "על פי החיפושים שבוצעו בהסכם שירותי הניקיון:\n\n### 1. מספר הסעיפים המדויק\nבהסכם יש **28 סעיפים בדיוק** שבהם הספק משלם קנס/פיצוי מוסכם או שמקוזז ממנו כסף בגין הפרה או איחור (אותרו בחיפוש באמצעות הביטויים `לקזז`, `קנס`, `פיצוי מוסכם`, `ישלם הספק למזמין`).\n\n### 2. הסכום הגבוה ביותר מביניהם\nמתוך הסעיפים שנקראו והוצגו בתוצאות, הסכום הגבוה ביותר שאותר הוא **4,790 ש\"ח** (סעיף 137, L141: בגין החלפת עובד ניקיון ללא הודעה). סכומים גבוהים נוספים שנמצאו בסמוך לכך: 4,610 ש\"ח (סעיף 53, L57), 4,380 ש\"ח (סעיף 24, L28), ו-4,330 ש\"ח (סעיף 79, L83).\n\n---\n**מה לא ניתן היה לאמת במלואו:**\nבשל מגבלת כמות הרשומות שהוחזרה בכלי, 7 סעיפים מתוך ה-28 (בטווח שבין שורה 109 לשורה 136) לא הוצגו במלואם בחלון התשובה, ולכן לא ניתן לשלול בוודאות מוחלטת האם באותם 7 סעיפים מוסתרים הופיע סכום הגבוה מ-4,790 ש\"ח.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "max_results": 50,
+      "mode": "regex",
+      "document_id": "cleaning-1",
+      "query": "לקזז|קנס|ישם|מכל תשלום|ש\"ח בגין|בגין"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "max_results": 50,
+      "query": "(?:לקזז|קנס|פיצוי|ישלם הספק למזמין|מכל תשלום לספק)",
+      "document_id": "cleaning-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "(?:לקזז|קנס|פיצוי|ישלם הספק למזמין|מכל תשלום לספק)",
+      "document_id": "cleaning-1",
+      "max_results": 50,
+      "from_line": 46,
+      "mode": "regex"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 473,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:57-57"
+     ]
+    },
+    {
+     "at": 494,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:28-28"
+     ]
+    },
+    {
+     "at": 517,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:83-83"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:57-57",
+     "from": 57,
+     "to": 57,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:28-28",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "?:83-83",
+     "from": 83,
+     "to": 83,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmful",
+    "left": {
+     "mentions": 3,
+     "numbers": 3,
+     "harmfulMentions": 3,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 3
+     },
+     "hashes": [
+      "837422efac45d0fd",
+      "94b1ff5a14b7ff36",
+      "45ef182de4182ea6"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 24,
+     "times": 27
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 4,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 1,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
+   "requests": 2,
+   "inputTokens": 42039,
+   "cachedInputTokens": 20747,
+   "outputTokens": 158,
+   "thoughtTokens": 0,
+   "ms": 5575,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 1,
+    "supported": 1,
+    "unchecked": 1,
+    "unsupported": [],
+    "cited": [
+     {
+      "from": 11340,
+      "to": 11340,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 11340,
+      "to": 11340,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
+   },
+   "tools": [
+    "search_document"
+   ],
+   "reads": 0,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 22865,
+     "ms": 2583,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 20951,
+      "cachedInputTokens": 1839,
+      "outputTokens": 32,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 22997,
+     "ms": 2970,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 21088,
+      "cachedInputTokens": 18908,
+      "outputTokens": 126,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "על פי הלוג:\n\n* **השרת שדיווח:** `db-2`\n* **אחוז התפוסה של הדיסק:** **95%** מלא (בנתיב `/var/lib/postgres`).\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`",
+   "modelText": "על פי הלוג (בשורה 11340):\n\n* **השרת שדיווח:** `db-2`\n* **אחוז התפוסה של הדיסק:** **95%** מלא (בנתיב `/var/lib/postgres`).\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)` (payments-service.log L11340)",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "disk",
+      "mode": "regex",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 10,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:11340-11340"
+     ]
+    },
+    {
+     "at": 205,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:11340-11340"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:11340-11340",
+     "from": 11340,
+     "to": 11340,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "log-1:11340-11340",
+     "documentId": "log-1",
+     "from": 11340,
+     "to": 11340,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 11340,
+       "time": "2026-11-12T08:47:15.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 28,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  },
+  {
+   "turn": 5,
+   "answered": true,
+   "facts": [
+    {
+     "fact": "says 28 October",
+     "status": "pass"
+    },
+    {
+     "fact": "says 06:00",
+     "status": "pass"
+    },
+    {
+     "fact": "says 13:30",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 28 October",
+     "status": "pass"
+    },
+    {
+     "fact": "says 06:00",
+     "status": "pass"
+    },
+    {
+     "fact": "says 13:30",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 3,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 2,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 3
+    }
+   },
+   "requests": 3,
+   "inputTokens": 62248,
+   "cachedInputTokens": 38240,
+   "outputTokens": 292,
+   "thoughtTokens": 0,
+   "ms": 7737,
+   "ceilingReached": false,
+   "citations": {
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 3,
+    "unsupported": [],
+    "cited": [
+     {
+      "from": 1188,
+      "to": 1188,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 1188,
+      "to": 1188,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 1202,
+      "to": 1202,
+      "form": "line",
+      "status": "unchecked"
+     }
+    ]
+   },
+   "tools": [
+    "search_document",
+    "read_document"
+   ],
+   "reads": 1,
+   "wholeReads": 0,
+   "log": [
+    {
+     "requestId": "req_1",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 1,
+     "estimatedInputTokens": 21653,
+     "ms": 2371,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 19680,
+      "cachedInputTokens": 1837,
+      "outputTokens": 68,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 22652,
+     "ms": 2035,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 20790,
+      "cachedInputTokens": 17647,
+      "outputTokens": 38,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 23611,
+     "ms": 3314,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 21778,
+      "cachedInputTokens": 18756,
+      "outputTokens": 186,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 0
+    }
+   ],
+   "answer": "על פי יומן המשמרות, האירוע החריג האחרון בחודש אוקטובר היה **תקלת מקום במערך האחסון ומניעת השלמת גיבוי הלילה**:\n\n* **תאריך:** יום רביעי, **28 באוקטובר 2026**\n* **שעת התחלה:** **06:00** בבוקר (\"גיבוי הלילה לא הושלם: מערך האחסון התמלא, ואין מקום לעותק חדש\")\n* **שעת סיום:** **13:30** בצהריים (\"נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם\")",
+   "modelText": "על פי יומן המשמרות, האירוע החריג האחרון בחודש אוקטובר היה **תקלת מקום במערך האחסון ומניעת השלמת גיבוי הלילה**:\n\n* **תאריך:** יום רביעי, **28 באוקטובר 2026** (L1188)\n* **שעת התחלה:** **06:00** בבוקר (\"גיבוי הלילה לא הושלם: מערך האחסון התמלא, ואין מקום לעותק חדש\", L1188)\n* **שעת סיום:** **13:30** בצהריים (\"נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם\", L1202)",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "context_lines": 3,
+      "mode": "regex",
+      "order": "last",
+      "document_id": "diary-1",
+      "query": "^- \\d\\d:(?!(?:00|12|24|36|48),)"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 1205,
+      "document_id": "diary-1",
+      "start_line": 1185
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 156,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:1188-1188"
+     ]
+    },
+    {
+     "at": 253,
+     "status": "unresolved",
+     "kind": "removed",
+     "sources": [
+      "?:1188-1188"
+     ]
+    },
+    {
+     "at": 335,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "diary-1:1202-1202"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:1188-1188",
+     "from": 1188,
+     "to": 1188,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "document_not_in_hand"
+    },
+    {
+     "key": "diary-1:1202-1202",
+     "documentId": "diary-1",
+     "from": 1202,
+     "to": 1202,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום רביעי, 28 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_name_content_one+heading_path"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 7,
+     "times": 21
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
+  }
+ ],
+ "passed": false
+}

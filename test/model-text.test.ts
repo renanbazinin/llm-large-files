@@ -1,9 +1,11 @@
 // AskResult.modelText (0.99.13): what the model wrote, as it wrote it. It is the internal `text` of
 // askWithFiles (every text delta of the answering model, the "\n\n" between requests included),
 // whatever `showCitations` says, and equals `text` when nothing is hidden. It is in run.finish's
-// result (and run.error's partial, and partialResultOf), and never in sseMessageOf. A chat that sends
-// it back as the assistant turn, with citations hidden, makes the requests the evals recorded
-// (specs/05-quick-fixes §2).
+// result (and run.error's partial, and partialResultOf), and never in sseMessageOf. A chat sends
+// it back as the assistant turn (specs/05-quick-fixes §2). The recordings are replayed leniently
+// (`lenientFetch`): every case is asked the plain way here, without the history policy or the
+// guide's history that budget-chat-rows and chat-five-questions-history were recorded with, so not
+// every request is a recorded one.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -13,17 +15,18 @@ import { askWithFiles, createLargeFiles, MemoryDocumentStore, partialResultOf, t
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
-import { replayFetch } from "../evals/lib/record.js";
+import { lenientFetch } from "../evals/lib/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-// The sha256 of each shown text (showCitations: false) on the replay of the 0.99.15 recordings. The
-// CIT-4 rules of 0.99.14 hide more than 0.99.12 did (fixtures/shown-0.99.12.json and
-// fixtures/shown-0.99.14.json pin the earlier recordings). LLF_WRITE_SHOWN=1 writes it again, after
-// a change to the hiding rules that is meant, or a new recording.
-const SHOWN_FILE = new URL("./fixtures/shown-0.99.15.json", import.meta.url);
+// The sha256 of each shown text (showCitations: false) on the replay of the recordings of 0.99.17
+// (the cassettes were recorded again with that build, so the pins of the 0.99.15 recordings went
+// with them). The CIT-4 rules of 0.99.14 hide more than 0.99.12 did (fixtures/shown-0.99.12.json
+// and fixtures/shown-0.99.14.json pin the earlier recordings). LLF_WRITE_SHOWN=1 writes it again,
+// after a change to the hiding rules that is meant, or a new recording.
+const SHOWN_FILE = new URL("./fixtures/shown-0.99.17.json", import.meta.url);
 const SHOWN = (existsSync(SHOWN_FILE) ? JSON.parse(readFileSync(SHOWN_FILE, "utf8")) : {}) as Record<string, string>;
 
 describe("modelText on the recorded answers (replay, citations hidden, history from modelText)", async () => {
@@ -37,8 +40,10 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
       const folder = path.join(CASSETTES, model, evalCase.id);
       if (!existsSync(path.join(folder, "case.json"))) continue;
       recordings++;
-      const recorded = JSON.parse(readFileSync(path.join(folder, "case.json"), "utf8")) as { questions: Array<{ answer: string }> };
-      const replay = replayFetch(folder, { label: `${model}/${evalCase.id}` });
+      // The recorded answer with its citations: `modelText` when the recheck of 0.99.16 kept the text shown in `answer`.
+      const recorded = JSON.parse(readFileSync(path.join(folder, "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string }> };
+      // Leniently: the recorded model turns in order, answered to the requests this build makes.
+      const replay = lenientFetch(folder, { label: `${model}/${evalCase.id}` });
       const endpoint = geminiApi({ apiKey: "replay", model });
       // Each recording with its own memory of output limits, as the eval runner gives it (0.99.15).
       const outputLimits = createOutputLimits();
@@ -47,7 +52,7 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
       for (const [index, turn] of evalCase.turns.entries()) {
         messages.push({ role: "user", text: turn.question });
         const before = replay.misses.length;
-        const entry: Turn = { id: `${model}/${evalCase.id}#${index + 1}`, turn: index + 1, misses: 0, recorded: recorded.questions[index]!.answer, notices: [] };
+        const entry: Turn = { id: `${model}/${evalCase.id}#${index + 1}`, turn: index + 1, misses: 0, recorded: recorded.questions[index]!.modelText ?? recorded.questions[index]!.answer, notices: [] };
         try {
           const result = await askWithFiles({
             files: library.files, model: adapter, documentIds: turn.documentIds, messages: [...messages], system: SYSTEM,
@@ -80,18 +85,18 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
   }
   const followUps = turns.filter((t) => t.turn >= 2);
 
-  it("replays the 108 recordings and their 124 answers (16 follow-ups of 7 multi-turn cases on 2 models)", () => {
-    expect(recordings).toBe(108);
-    expect(turns.filter((t) => t.turn === 1)).toHaveLength(108);
+  it("replays the 118 recordings and their 158 answers (40 follow-ups of 11 multi-turn cases on 2 models)", () => {
+    expect(recordings).toBe(118);
+    expect(turns.filter((t) => t.turn === 1)).toHaveLength(118);
   });
 
   it("gives modelText on every answer, equal byte for byte to the text without hiding (the recorded answer)", () => {
-    expect(turns).toHaveLength(124);
+    expect(turns).toHaveLength(158);
     for (const t of turns) expect(t.modelText, t.id).toBe(t.recorded);
   });
 
-  it("hits every recorded follow-up request when the history is built from modelText (16 of 16; with the shown text 15 of 16 miss)", () => {
-    expect(followUps).toHaveLength(16);
+  it("answers the 40 follow-ups of the multi-turn cases, with the history built from modelText", () => {
+    expect(followUps).toHaveLength(40);
     expect(followUps.filter((t) => t.misses > 0 || t.error).map((t) => t.id)).toEqual([]);
   });
 
@@ -102,15 +107,15 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
     }
   });
 
-  it("shows the hidden text: 103 of the 124 shown answers differ from modelText (94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
-    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(103);
+  it("shows the hidden text: 136 of the 158 shown answers differ from modelText (103 of 124 on the 0.99.15 recordings, 94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
+    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(136);
     for (const t of turns) expect((t.text ?? "").length, t.id).toBeLessThanOrEqual(t.recorded.length);
   });
 
-  it("shows the text pinned for the 0.99.15 recordings on all 124, with no citations_only notice (LOOP-10, §4.4)", () => {
+  it("shows the text pinned for the 0.99.17 recordings on all 158, with no citations_only notice (LOOP-10, §4.4)", () => {
     if (process.env.LLF_WRITE_SHOWN) writeFileSync(SHOWN_FILE, `${JSON.stringify(Object.fromEntries(turns.map((t) => [t.id, createHash("sha256").update(t.text ?? "").digest("hex")]).sort(([a], [b]) => String(a).localeCompare(String(b)))), null, 1)}\n`);
     const pinned = process.env.LLF_WRITE_SHOWN ? (JSON.parse(readFileSync(SHOWN_FILE, "utf8")) as Record<string, string>) : SHOWN;
-    expect(Object.keys(pinned)).toHaveLength(124);
+    expect(Object.keys(pinned)).toHaveLength(158);
     expect(turns.map((t) => t.id).sort()).toEqual(Object.keys(pinned).sort());
     const changed = turns.filter((t) => createHash("sha256").update(t.text ?? "").digest("hex") !== pinned[t.id]).map((t) => t.id);
     expect(changed).toEqual([]);

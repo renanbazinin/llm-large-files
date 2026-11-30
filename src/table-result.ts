@@ -13,9 +13,45 @@ import { topRowsResultFields } from "./table-top-rows.js";
 import { totalsResultFields } from "./table-totals.js";
 import { olderTextNote } from "./text-versions.js";
 import type { DocumentMeta, ToolResult } from "./types.js";
+import { SHEET_TITLE } from "./workbook-lines.js";
 
 /** The most columns a result names; past them, "… N more". */
 const SHOWN_COLUMNS = 60;
+
+/** The rows of `lines`, in their order, when every one is known; undefined otherwise. */
+function allRows(lines: readonly number[], rows: ReadonlyMap<number, number>): number[] | undefined {
+  const found = lines.map((line) => rows.get(line));
+  return found.length > 0 && found.every((row) => row !== undefined) ? (found as number[]) : undefined;
+}
+
+/** `extreme_lines` in rows: each metric whose lines all have a row. Undefined when none has. */
+function extremesInRows(extremes: Record<string, number[]>, rows: ReadonlyMap<number, number>): Record<string, number[]> | undefined {
+  const entries = Object.entries(extremes).flatMap(([metric, lines]) => {
+    const found = allRows(lines, rows);
+    return found ? [[metric, found] as const] : [];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** The fields of the result that list rows by their line, each entry given its `row` after its `line`. */
+const LISTED_ROW_FIELDS = ["total_rows_left_out", "total_rows_counted", "possible_total_rows", "printed_total_check", "top_rows"] as const;
+
+/** The areas' fields, with `row` after `line` in each entry of the lists of rows, where the row is known. */
+function withRows(fields: Record<string, unknown>, rows: ReadonlyMap<number, number>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...fields };
+  for (const name of LISTED_ROW_FIELDS) {
+    const list = fields[name];
+    if (!Array.isArray(list)) continue;
+    out[name] = list.map((entry) => {
+      if (!entry || typeof entry !== "object" || typeof (entry as { line?: unknown }).line !== "number") return entry;
+      const row = rows.get((entry as { line: number }).line);
+      if (row === undefined) return entry;
+      const { line, ...rest } = entry as { line: number };
+      return { line, row, ...rest };
+    });
+  }
+  return out;
+}
 
 /**
  * The fields of the result that the areas of 0.99.15 add, in this order: total rows, top rows, numbers,
@@ -38,23 +74,38 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
 
 /**
  * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
- * "groups"). `inline` is true for a document sent whole, whose result says how to cite its lines.
+ * "groups"). Since 0.99.17 the `cite` field is given for a searched document as for one sent
+ * whole, and for a workbook names its sheet and Excel rows (`citeField`). `rowsOfLines` gives the
+ * row of each line listed, where it is certain.
  */
-export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, inline: boolean): ToolResult {
-  const groups = result.groups.map((group) => ({
-    ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
-    ...group.values,
-    ...(group.values.count === undefined ? { rows: group.count } : {}),
-    // The rows that hold each minimum and maximum, to cite (TOOLS-5, since 0.99.15).
-    ...(group.extremes ? { extreme_lines: group.extremes } : {}),
-    lines: group.lines,
-  }));
+export function aggregateToolResult(result: AggregateResult, request: AggregateRequest, meta: DocumentMeta, rowsOfLines?: ReadonlyMap<number, number>): ToolResult {
+  // CIT-12: the rows of the lines the result lists, where each is certain (src/result-places.ts).
+  const rowsOf = rowsOfLines && rowsOfLines.size > 0 ? rowsOfLines : undefined;
+  const groups = result.groups.map((group) => {
+    const rowNumbers = rowsOf ? allRows(group.lines, rowsOf) : undefined;
+    const extremeRows = rowsOf && group.extremes ? extremesInRows(group.extremes, rowsOf) : undefined;
+    return {
+      ...(Object.keys(group.key).length > 0 ? { group: group.key } : {}),
+      ...group.values,
+      ...(group.values.count === undefined ? { rows: group.count } : {}),
+      // The rows that hold each minimum and maximum, to cite (TOOLS-5, since 0.99.15).
+      ...(group.extremes ? { extreme_lines: group.extremes } : {}),
+      ...(extremeRows ? { extreme_rows: extremeRows } : {}),
+      lines: group.lines,
+      ...(rowNumbers ? { row_numbers: rowNumbers } : {}),
+    };
+  });
+  // A workbook's sheet by its name, and the row of the header.
+  const sheet = meta.format === "xlsx" ? SHEET_TITLE.exec(result.table)?.[2] : undefined;
+  const headerRow = rowsOf?.get(result.headerLine);
   const shownColumns = result.columns.slice(0, SHOWN_COLUMNS);
   const base = {
     document: meta.name,
     table: result.table,
+    ...(sheet !== undefined ? { sheet } : {}),
     ...(result.tables > 1 ? { tables_in_file: result.tables } : {}),
     header_line: result.headerLine,
+    ...(headerRow !== undefined ? { header_row: headerRow } : {}),
     ...(result.headerRows !== 1 ? { header_rows: result.headerRows } : {}),
     ...(result.title !== undefined ? { title: result.title } : {}),
     columns: result.columns.length > shownColumns.length ? [...shownColumns, `… ${result.columns.length - shownColumns.length} more`] : shownColumns,
@@ -68,16 +119,36 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
     ...(result.irregularRows > 0 ? { irregular_rows: result.irregularRows, irregular_note: "Rows with values past the header's columns: check columns and header_rows." } : {}),
     // A filter whose value named a column compared two cells of each row (since 0.10.0): said, so that no one takes it for a value.
     ...(result.compared ? { filter_note: result.compared.map((one) => `Each row's ${JSON.stringify(one.column)} was compared with its own ${JSON.stringify(one.with)} (${one.op}), as the filter's value names that column.`).join(" ") } : {}),
-    ...areaFields(result, meta),
+    ...(rowsOf ? withRows(areaFields(result, meta), rowsOf) : areaFields(result, meta)),
   };
   const note = groups.length < result.totalGroups
     ? { note: `${groups.length} of the ${result.totalGroups} groups are shown, ${request.orderBy === "key" ? "in the order of their values" : "the largest first"}. Raise limit, or filter, for the others.` }
     : {};
   // Over a table shown in full, Flash-Lite answered with the count alone, citing no line: the
   // result says how to cite the lines it lists, with the file's name (since 0.10.0).
-  const firstLines = groups[0]?.lines ?? [];
-  const cite = inline && firstLines.length > 0
-    ? { cite: `Cite the lines listed in your answer, like (${meta.name} ${firstLines.map((line) => `L${line}`).join(", ")}).` }
-    : {};
+  const cite = citeField(result, meta);
   return { ...base, ...note, groups, ...cite };
+}
+
+/**
+ * How the result says to cite it, from its first group: the lines, for a document sent whole and,
+ * since 0.99.17 (D14), for a searched one too; for a workbook its sheet and Excel rows
+ * ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
+ */
+function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string } {
+  const first = result.groups[0];
+  const lines = first?.lines ?? [];
+  if (lines.length === 0) return {};
+  const rows = first?.sheetRows;
+  const sheet = meta.format === "xlsx" ? sheetOfTable(result.table) : undefined;
+  if (sheet !== undefined && rows && rows.length === lines.length) return { cite: `Cite the rows in your answer by sheet and Row number, like (${meta.name}, ${sheet}, ${rows.map((row) => `Row ${row}`).join(", ")}).` };
+  return { cite: `Cite the lines listed in your answer, like (${meta.name} ${lines.map((line) => `L${line}`).join(", ")}).` };
+}
+
+/** The sheet a workbook's result names ("Sheet 2: Sales" gives "Sales"), or "Sheet 2" for a name a citation could not hold. */
+function sheetOfTable(table: string): string | undefined {
+  const sheet = SHEET_TITLE.exec(table);
+  if (!sheet) return undefined;
+  const name = sheet[2]!.trim();
+  return name && name.length <= 60 && !/[()[\]\n]/.test(name) ? name : `Sheet ${sheet[1]}`;
 }

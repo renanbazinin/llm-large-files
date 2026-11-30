@@ -2,7 +2,7 @@
 // all its requests, and how many requests it makes, from the document's metadata alone. New in
 // 0.10.0, for the ceiling of a question, which prices a read before it lets it run. Internal: not
 // exported from the package.
-import { estimateMerges, ITEMS_FRAME_TOKENS, PART_HEADING_TOKENS, PART_OUTPUT_TOKENS, partsHaveHeadings, REQUEST_FRAME_TOKENS } from "./map-reduce.js";
+import { estimateMerges, ITEMS_FRAME_TOKENS, PART_HEADING_TOKENS, PART_MARK_TOKENS, PART_OUTPUT_TOKENS, partsHaveHeadings, REQUEST_FRAME_TOKENS } from "./map-reduce.js";
 import { estimateParts } from "./plan.js";
 import type { Budget, DocumentMeta } from "./types.js";
 
@@ -45,6 +45,8 @@ export type WholeReadCost = {
  * `output` "items" (a read that lists items, new in 0.10.0) is the parts alone, each with the
  * longer rules of a list: no merge and no answer. A part read again in halves, when its list does
  * not fit the output limit, is not in the price, as a part halved by an answer read is not.
+ *
+ * Since 0.99.17 each part's frame carries the document's mark (`PART_MARK_TOKENS`).
  */
 export function wholeReadCost(
   meta: Pick<DocumentMeta, "estimatedTokens" | "lines" | "textBytes" | "jsonBytes"> & Partial<Pick<DocumentMeta, "format" | "outline">>,
@@ -56,7 +58,7 @@ export function wholeReadCost(
   const lines = Math.max(1, meta.lines);
   // The first part starts at line 1, under no heading.
   const headings = partsHaveHeadings(meta) ? (parts - 1) * PART_HEADING_TOKENS : 0;
-  const numbered = meta.estimatedTokens + 1.2 * lineNumberDigits(lines) + 1.5 * lines + headings;
+  const numbered = meta.estimatedTokens + 1.2 * lineNumberDigits(lines) + 1.5 * lines + headings + parts * PART_MARK_TOKENS;
   if (output === "items") return { inputTokens: Math.ceil((numbered + parts * ITEMS_FRAME_TOKENS) * scale), requests: parts, parts, merges: 0 };
   const merges = estimateMerges(parts, PART_OUTPUT_TOKENS, budget.mapChunkTokens);
   const tokens = numbered + parts * REQUEST_FRAME_TOKENS + merges.inputTokens + merges.finalTokens + REQUEST_FRAME_TOKENS;

@@ -1,0 +1,144 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "ecee325d3125ea2f",
+  "bytes": 20020,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #d88b96de",
+        "id": "25 chars #510a65b5"
+       },
+       "thoughtSignature": "204 chars #3953cb03"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #510a65b5",
+        "response": "{5 keys} #bf1ea4f8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #499644df",
+        "id": "call_6505783144822676061"
+       },
+       "thoughtSignature": "204 chars #9e2e70c0"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_6505783144822676061",
+        "response": "{5 keys} #c488ed1c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #aae2525b",
+        "id": "25 chars #88278858"
+       },
+       "thoughtSignature": "204 chars #a63f79a5"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #88278858",
+        "response": "{5 keys} #3987ed0c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1921 chars #f14cc1da"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 1,\"totalTokenCount\": 7007,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פי הכלים ששימשו בחיפוש במסמך \\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 17,\"totalTokenCount\": 7023,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יומן משמרות אוקטובר 2026.md\\\", לא נמצאו תוצאות המ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 41,\"totalTokenCount\": 7047,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ציינות \\\"אירועים חריגים\\\" או אזכורים של משכי זמן (כגון דקות או\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 67,\"totalTokenCount\": 7073,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שעות) המעידים על חריגות או תקלות בסגנון זה, שכן החיפו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 92,\"totalTokenCount\": 7098,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שים אחר מילות מפתח כגון \\\"חריג\\\", \\\"תקלה\\\" וביטויים הק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 117,\"totalTokenCount\": 7123,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שורים למשכי זמן לא העלו התאמות במסמך.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 132,\"totalTokenCount\": 7138,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sFSArFC17PQobirEPr3679uAJhe8/DdLgLDfUGb9niIVnJQnXwNZn8nh2VjCa0Ugk7yrubsGucoUp2fnakEF3GQ8KEf7Sg2UJAGNgnWN2128jCr8NLshphYmoo70tcJJbxnT5X3PSVwQO/SdKUGDfOwIhJ6c9nA/5JAZKo/1BlDaf/fc092OaAEf979wdT\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7006,\"candidatesTokenCount\": 132,\"totalTokenCount\": 7138,\"cachedContentTokenCount\": 4052,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7006}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4052}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"r18Ma9q-OM6_nsEP_uba-Q8\"}\r\n\r\n"
+  ]
+ }
+}

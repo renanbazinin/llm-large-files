@@ -91,7 +91,8 @@ export type GeminiModelOptions = {
   /**
    * The longest wait, in milliseconds, between two pieces of a chat reply once it has started to
    * arrive (keep-alives count). A request that gets nothing for that long is aborted and sent
-   * again, once, unless text of it was shown. Defaults to 300,000. 0 waits without end.
+   * again, once (when text of it was shown, once a question at most, since 0.99.17). Defaults to
+   * 300,000. 0 waits without end.
    */
   idleTimeoutMs?: number | undefined;
   fetch?: typeof fetch | undefined;
@@ -251,7 +252,7 @@ export function geminiToolTurns(turns: ToolTurn[]): GeminiContent[] {
   for (const turn of turns) checkToolTurnVersion(turn);
   return turns.flatMap((turn) => {
     // Sent again in later questions: without the tool turns this question had left.
-    const answers = turn.calls.map(({ result, ...call }) => ({ call, result: laterResult(result) }));
+    const answers = turn.calls.map(({ result, ...call }) => ({ call, result: laterResult(result, call) }));
     return [callsTurn(answers.map((answer) => answer.call)), ...geminiFunctionResponseTurns(answers)];
   });
 }

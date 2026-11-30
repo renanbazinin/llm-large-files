@@ -10,8 +10,10 @@ import { locatorTextOf, readLinesOf } from "./locator-text.js";
 import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMode } from "./sources.js";
 import { evidenceOf, stubResult, type Evidence } from "./evidence.js";
 import { isCutReply, until } from "./http.js";
-import { TOUCH_ON_USE, type AccessOptions, type LargeFiles, type TouchOnUse } from "./library.js";
-import { Limiter } from "./limiter.js";
+import { GIVEN_BUDGET, TOUCH_ON_USE, type AccessOptions, type LargeFiles, type TouchOnUse } from "./library.js";
+import { inTurn, Limiter, modelSlotOf, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
+import { clockOf, deadlineOf, deadlineOption } from "./deadline.js";
+import { sheetNamesOf } from "./locators.js";
 import {
   checkToolTurnVersion,
   DocumentsNotFoundError,
@@ -42,8 +44,10 @@ import { preparedHere } from "./prepare.js";
 import { checkQuestionId, validQuestionId } from "./question-id.js";
 import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
+import { attachedByTurn, attachmentsLine, checkTurnFields, pointerTo, storedNames, unplannedMode, unpointed, usedByTurn, withoutUnplanned } from "./history.js";
+import { boundMessages, checkedHistory, newestWholeReads } from "./history-bound.js";
+import { checkRemarks, isRemark, refedHider, REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
 import {
-  alreadyShown,
   eventErrorTextOf,
   failureKind,
   fitAnswer,
@@ -56,17 +60,24 @@ import {
   toolResultSummary,
   unknownToolName,
 } from "./tools.js";
-import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, PageImageOptions, PreparedContext, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
+import type { AnswerRemark, Budget, DocumentFormat, DocumentMeta, DocumentPlan, DocumentScope, GenerateText, HistoryOptions, PageImageOptions, PreparedContext, RemarksMode, ToolCallHooks, ToolCallLimits, ToolFile, ToolFileType, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
+import { needsStandIn, showsRows } from "./workbook-view.js";
+import { cardsRedactedOf, describedVerdict, oncePerCard } from "./card-hook.js";
 import { wholeReadCost } from "./whole-cost.js";
+import { atStandInSize, shrinkOrder } from "./room.js";
+import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
 
-/** Sent (invisibly to the user) when the model must stop using tools and answer. */
-export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+/**
+ * Sent (invisibly to the user) when the model must stop using tools and answer. Since 0.99.17 it
+ * asks "with citations", no longer "with line citations": the system text says in which form.
+ */
+export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
 /**
  * The same, when files were also sent whole and the tools can read them or their lines are
  * numbered: what they say is part of the answer too, not only what the tools returned. New in
  * 0.10.0. Not exported from the package.
  */
-export const FINAL_ANSWER_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
+export const FINAL_ANSWER_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
 /** The same, when the only tool was `view_pages`: the text of the files is in the prompt, not in tool results. */
 export const FINAL_ANSWER_AFTER_PAGES = "Stop using tools now. Answer my question from the text of the files and the pages you looked at. Say plainly what you could not see or find. Answer in the language of my question.";
 /**
@@ -132,6 +143,12 @@ export type AskLimits = {
    * document. New in 0.10.0.
    */
   wholeReadsPerQuestion?: number;
+  /**
+   * A soft deadline for the answer, in milliseconds from the call (E23): near it no new tool turn,
+   * whole-file read or part read starts, and the answer is written from what was found, saying what
+   * was not read. The answer's own request may end past it. Unset: no deadline. New in 0.99.17.
+   */
+  answerWithinMs?: number;
 };
 
 export type AskOptions = {
@@ -173,6 +190,15 @@ export type AskOptions = {
    * is in, so those of one turn may run at the same time; the verdicts are applied in call order,
    * and what they let through is then fitted to the room in the request. The parts of a whole-file
    * read go to the model that reads them, not through this. New in 0.10.0.
+   *
+   * Since 0.99.17 the card of each file searched with the tools goes through it too, before the
+   * model gets it (CARD-HOOK, decision 79): a card's first lines, outline and profiles are text of
+   * the document. Its context is then shaped like that of a `get_document_overview` call, with
+   * `card: true` (`CardContext`); return undefined for `context.card` to send a card as it is.
+   * `{ result }` writes the card again from the fields returned, within the card's caps and with no
+   * more lines or entries than it had; `{ reject }` keeps only its header, document_id, sizes, how
+   * to read it and the lines made from metadata, and says why. A card it changed marks the document
+   * redacted for its sources. The call for a card has no event, step or evidence.
    */
   onToolResult?: (context: ToolResultContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
   /**
@@ -278,7 +304,10 @@ export type AskOptions = {
    * `TypeError` before any request. Defaults to "on". New in 0.99.14.
    */
   sources?: SourcesMode;
-  /** Answer text as it arrives. The adapter streams when this is set and it can (see `streamText`). */
+  /**
+   * Answer text as it arrives. The adapter streams when this is set and it can (see `streamText`).
+   * Never taken back: only the events say what to take back (a notice with `discardText`).
+   */
   onText?: (delta: string) => void;
   /**
    * Whether to ask the model for the answer as it is written (the adapter's streaming request).
@@ -340,13 +369,28 @@ export type AskOptions = {
    * that is not true or false is a `TypeError` before any request. New in 0.99.13.
    */
   touchOnUse?: boolean;
+  /**
+   * How much of the history goes back to the model whole (`HistoryOptions`, E1): the tool rounds of
+   * the last `fullQuestions` earlier questions and the newest `wholeReads` whole-file read results,
+   * the rest as their stand-ins; `unplanned` says what becomes of documents not planned in this
+   * question. Absent: every stored round as it was stored. New in 0.99.17.
+   */
+  history?: HistoryOptions;
+  /**
+   * "hide" takes the remarks a model wrote before calling tools out of `text` and `modelText`; each
+   * one's `remark` notice then says `discardText` and `keepChars`, for a page that showed it.
+   * "show" (the default) keeps them. Either way `AskResult.remarks` lists them. Given (either
+   * value), `text` events carry their request's `purpose`, and `AskResult.remarks` is there even
+   * when empty. What is sent to the model is the same. New in 0.99.17.
+   */
+  remarks?: RemarksMode;
   signal?: AbortSignal;
 };
 
 export type AskResult = {
   /**
-   * Everything the model wrote, including any remark it made before calling a tool. With an
-   * explorer model, only what the answering model wrote: the explorer's words are not shown. With
+   * Everything the model wrote, including any remark it made before calling a tool, unless
+   * `remarks` is "hide" (since 0.99.17). With an explorer model, only what the answering model wrote: the explorer's words are not shown. With
    * `showCitations: false`, without its citations in parentheses, as it was shown (since 0.99.12);
    * a request that showed nothing but citations shows the lines they cite in words instead ("line
    * 8", since 0.99.13).
@@ -444,6 +488,21 @@ export type AskResult = {
    * `onEvent`, never in what `sseMessageOf` sends. New in 0.99.14.
    */
   lineTalk?: LineTalk;
+  /**
+   * The documents the answer used: those it was shown (`evidence`, files sent whole included) and
+   * those its sources open (E10). IDs only: in `run.finish` and in what `sseMessageOf` sends. Store
+   * it on the assistant turn (`ChatTurn.usedDocumentIds`) so that a later question can forget the
+   * answer once one of them is removed. New in 0.99.17.
+   */
+  usedDocumentIds?: string[];
+  /**
+   * The remarks of the answer (E16): text a model wrote in a request that went on to call tools (or
+   * whose tool call could not be read, or a draft answer asked for again), as it was shown, by
+   * request. In `text` too unless `remarks` is "hide". There when the answer has one, and always
+   * when `remarks` is given. Model text, as `text` is: in `run.finish` and in what `sseMessageOf`
+   * sends. New in 0.99.17.
+   */
+  remarks?: AnswerRemark[];
 };
 
 /**
@@ -451,9 +510,10 @@ export type AskResult = {
  * it is fitted to the room in the request), the document it names, who asks, and a signal that
  * aborts when the question is stopped or fails. New in 0.10.0. Since 0.99.10 also `files`: the files
  * the call hands the model next to its result (the pages of `view_pages`, as a PDF or as images),
- * present when there is at least one.
+ * present when there is at least one. Since 0.99.17 `card: true` on the card of a searched file,
+ * which goes through the hook too (see `CardContext`); absent on a tool call's result.
  */
-export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal };
+export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
 
 /**
  * What `AskOptions.onToolResult` returns: `{ result }` sends that result in place of the tool's,
@@ -463,6 +523,14 @@ export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: To
  * replacement was sent with the pages of the result it replaced).
  */
 export type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { reject: string };
+
+/**
+ * What a hook is given for a card (`AskOptions.onToolResult`, `PrepareOptions.onCard`): a context
+ * shaped like that of a `get_document_overview` call, with `call.id` "card" and `card: true`. Its
+ * result holds the parts of the card that are text of the document:
+ * `{ document, format, first_lines, outline, log_profile?, table_profile? }`. New in 0.99.17.
+ */
+export type CardContext = ToolResultContext & { card: true };
 
 /**
  * What `AskOptions.onMissingDocuments` says to do with the documents that are missing:
@@ -482,8 +550,8 @@ const missingFilesLine = (count: number) => (count === 1
   ? "1 of the attached files is no longer available; say so if the question needs it."
   : `${count} of the attached files are no longer available; say so if the question needs them.`);
 
-/** A value as an error quotes it. */
-const shownValue = (value: unknown) => (typeof value === "string" ? JSON.stringify(value) : value === null ? "null" : typeof value);
+/** A value of an option as an error quotes it: a string of up to 40 characters (since 0.99.16's review: whole). */
+const shownValue = (value: unknown) => (typeof value === "string" ? (value.length > 40 ? `${JSON.stringify(value.slice(0, 40)).slice(0, -1)}…"` : JSON.stringify(value)) : value === null ? "null" : typeof value);
 
 /** `onMissingDocuments` checked: a value it cannot be is an error before anything is planned. */
 function checkMissingPolicy(given: unknown): void {
@@ -587,7 +655,9 @@ function checkNativeDocuments(given: unknown): void {
  * lines or pages it showed, a search's query and total, the largest groups of a count, and a note
  * that it was dropped. Errors and small results stay as they are. Copies: the turns given are not
  * changed. For rounds stored by `storeRounds: "full"`, or by an earlier version. New in 0.10.2. A
- * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9).
+ * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9). Since 0.99.17 a
+ * result that shows a workbook as the tools showed it until 0.99.15, with numbered row lines
+ * ("12| Row 7: | East |"), is replaced by its stand-in, however small (`needsStandIn`).
  */
 export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
   for (const turn of turns) checkToolTurnVersion(turn);
@@ -595,7 +665,8 @@ export function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[] {
     ...turn,
     calls: turn.calls.map((call) => {
       const { result, ...rest } = call;
-      return { ...rest, result: stubResult(rest, result) ?? result };
+      // A result that shows a workbook as the tools did until 0.99.15: its stand-in, however small.
+      return { ...rest, result: stubResult(rest, result, needsStandIn(result, rest)) ?? result };
     }),
   }));
 }
@@ -625,6 +696,9 @@ const sentAsFile = (meta: DocumentMeta): Evidence => ({
   document: meta.name,
   ...(typeof meta.pages === "number" && Number.isFinite(meta.pages) && meta.pages >= 1 ? { pages: [[1, Math.trunc(meta.pages)]] } : {}),
 });
+
+/** The tools whose results show a workbook's lines without "N|" (decision 61). */
+const ROWS_TOOLS = new Set<string>([TOOL_NAMES.read, TOOL_NAMES.search, TOOL_NAMES.overview]);
 
 /**
  * The evidence of a document sent whole (since 0.10.0): every line of it was shown. It comes from
@@ -679,7 +753,8 @@ function checkedVerdict(verdict: unknown): ToolResultVerdict | undefined {
       if (typeof reject === "string") return { reject };
     }
   }
-  throw new TypeError(`onToolResult returned ${shownValue(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
+  // Never quoted: a verdict is often text of the document, and the error reaches run.error (principle 9).
+  throw new TypeError(`onToolResult returned ${describedVerdict(verdict)}: it must return { result }, { reject: "why" } or undefined.`);
 }
 
 /** The documents of a question once `onMissingDocuments` had its say. */
@@ -768,17 +843,8 @@ function cutToTokens(result: ToolResult, tokens: number): ToolResult {
   return cut;
 }
 
-/**
- * `alreadyShown`, but never a pointer to a result that `onToolResult` replaced (`redacted: true`):
- * it does not hold what the call would return.
- */
-function pointerTo(call: { name: string; args: Record<string, unknown> }, earlier: { call: { name: string; args: Record<string, unknown> }; result: ToolResult }, stored = false): ToolResult | undefined {
-  return earlier.result.redacted === true ? undefined : alreadyShown(call, earlier, stored);
-}
 /** Bytes a character of a tool result may take in the request. */
 const BYTES_PER_CHARACTER = 3;
-/** Tool rounds whose results are kept in full when older ones are dropped to make room. */
-const ROUNDS_KEPT = [3, 2, 1];
 
 const NO_ROOM = "Not run: there is no room left in this conversation for another tool result. Answer now, from what the tools returned so far.";
 /** How the error of a whole-file read that sent its parts, and could read none of them, begins (`NothingReadError`). */
@@ -832,7 +898,7 @@ function pagesShown(result: ToolResult): number {
  * `tool_turns_left`, which counted the turns of that question, not of this one, and with no half of a
  * character in it (0.5.0 cut some search windows inside an emoji, and Claude's API refuses them).
  */
-const carriedResult = (result: ToolResult): ToolResult => wellFormedJson(laterResult(result));
+const carriedResult = (result: ToolResult, call: ToolCall): ToolResult => wellFormedJson(laterResult(result, call));
 
 /**
  * The conversation as the loop keeps it: copies, so that nothing of the caller's is changed. Of a
@@ -842,7 +908,7 @@ function toMessages(given: ChatMessage[]): ModelMessage[] {
   const messages = given.map((message): ModelMessage => {
     if (message.role === "tools") {
       checkToolTurnVersion(message);
-      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result) }));
+      const answers = message.calls.map(({ result, ...call }) => ({ call, result: carriedResult(result, call) }));
       return { role: "tools", calls: answers.map((answer) => answer.call), answers };
     }
     const role = message.role === "user" ? "user" : "assistant";
@@ -888,6 +954,7 @@ class RequestMeter {
   /** Everything that does not change during the question: the conversation as asked, the documents, the tool list. */
   fixed: Size = { tokens: 0, bytes: 0 };
   private readonly sizes = new WeakMap<ModelToolRound, Size>();
+  private readonly results = new WeakMap<ToolResult, Size>();
   /** How much larger the provider counted the last request than the estimate did. Never below 1. */
   private factor = 1;
   /** The least `factor` may be for the rest of the question: what a request refused as too large showed. */
@@ -906,9 +973,15 @@ class RequestMeter {
       if (round.raw === undefined) bytes += Buffer.byteLength(sent) + 64;
     }
     for (const answer of round.answers) {
-      const sent = JSON.stringify(answer.result);
-      tokens += estimateTokens(sent) + 8;
-      bytes += Buffer.byteLength(sent) + 96;
+      // A result's own size is kept: a round shortened one result at a time counts the others once.
+      let own = this.results.get(answer.result);
+      if (!own) {
+        const sent = JSON.stringify(answer.result);
+        own = { tokens: estimateTokens(sent) + 8, bytes: Buffer.byteLength(sent) + 96 };
+        this.results.set(answer.result, own);
+      }
+      tokens += own.tokens;
+      bytes += own.bytes;
       for (const file of answer.files ?? []) bytes += Math.ceil(file.bytes.length / 3) * 4 + 512;
       if (answer.files?.length) tokens += pagesShown(answer.result) * this.pageTokens;
     }
@@ -935,6 +1008,11 @@ class RequestMeter {
     return { tokens: this.fixed.tokens + rounds.tokens, bytes: this.fixed.bytes + rounds.bytes };
   }
 
+  /** `tokens` of the estimate raised as `current` raises them (E2, since 0.99.17). */
+  scaled(tokens: number): number {
+    return Math.ceil(tokens * this.factor);
+  }
+
   /** The same, raised by what the provider's own count of an earlier request showed. */
   current(messages: ModelMessage[]): Size {
     const size = this.estimate(messages);
@@ -946,7 +1024,8 @@ class RequestMeter {
    * A report raises the estimate up to twice; it never lowers it below what a refusal showed.
    */
   observe(estimated: number, counted: number | undefined): void {
-    if (estimated > 0 && typeof counted === "number" && counted > 0) this.factor = Math.max(this.floor, Math.min(2, Math.max(1, counted / estimated)));
+    if (!(estimated > 0 && typeof counted === "number" && counted > 0)) return;
+    this.factor = Math.max(this.floor, Math.min(2, Math.max(1, counted / estimated)));
   }
 
   /**
@@ -1058,6 +1137,8 @@ type Carried = {
   /** The documents the first try planned, once `onMissingDocuments` had its say, and those it left out. */
   documentIds: string[];
   missing: string[];
+  /** The history part of the first try's chat requests, in the models' tokens (E2, since 0.99.17). */
+  historySpent?: number;
 };
 
 /**
@@ -1093,7 +1174,7 @@ const MOST_OVERFLOW_RECOVERIES = 2;
  * so it turned off the ceilings and the cap on whole-file reads, or every tool.
  */
 function checkedLimits(given: AskLimits | undefined): AskLimits {
-  for (const field of ["toolTurns", "callsPerTurn", "wholeDocumentReads", "inputTokens", "requests", "wholeReadsPerQuestion"] as const) {
+  for (const field of ["toolTurns", "callsPerTurn", "wholeDocumentReads", "inputTokens", "requests", "wholeReadsPerQuestion", "answerWithinMs"] as const) {
     const value: unknown = given?.[field];
     if (value === undefined) continue;
     if (typeof value !== "number") throw new TypeError(`limits.${field} must be a number, and is ${typeof value === "string" ? JSON.stringify(value) : typeof value}.`);
@@ -1104,6 +1185,8 @@ function checkedLimits(given: AskLimits | undefined): AskLimits {
 
 /** Said, once, when a ceiling of `limits` stops the tools. */
 const BUDGET_REACHED = "No more tools: the question reached its limit of input tokens or requests.";
+/** Said, once, in its place when the deadline does (`limits.answerWithinMs`, E23). New in 0.99.17. */
+const TIME_REACHED = "No more tools: the question is near its time limit, so the answer is written from what was found.";
 
 /**
  * What the tries of one question share for its events: where they go, and the counters of the ids
@@ -1115,8 +1198,12 @@ type RunState = {
   calls: number;
   /** True once "budget_reached" was said. */
   budgetSaid: boolean;
+  /** The remarks of the question (E16). */
+  remarks?: AnswerRemark[];
   /** The error the question failed with, and what it had done: for its own `run.error`. */
   failed?: { error: unknown; result: AskResult };
+  /** The verdicts of the card hook, by card: the hook runs once per card per question, also when it is planned again (`oncePerCard`). */
+  cardVerdicts?: Map<string, Promise<ToolResultVerdict | undefined>>;
 };
 
 /** Which model a chat request goes to, and why. */
@@ -1234,6 +1321,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   checkShowCitations(options.showCitations);
   markersOf(options);
   checkTouchOnUse(options.touchOnUse);
+  // The history policy (E1, since 0.99.17): checked before any request; undefined bounds nothing.
+  const historyBound = checkedHistory(options.history);
+  checkRemarks(options.remarks);
+  // Q (0.99.17): the library's turns for model requests (E18-E20), and the question's soft
+  // deadline, counted from its first try (E23).
+  const modelSlot = modelSlotOf(files);
+  const deadline = deadlineOf(state, limits.answerWithinMs, clockOf(options));
+  /** True once the deadline stopped the tools: `budget_reached` then says so. */
+  let stoppedByTime = false;
+  // The cards go through `onToolResult` (CARD-HOOK, since 0.99.17), once per card per question: a
+  // document planned again (onMissingDocuments, a Replan) is not asked about twice.
+  const cardHook = options.onToolResult ? oncePerCard(options.onToolResult, state.cardVerdicts ??= new Map()) : undefined;
   // A question planned again goes on counting what its first try paid for.
   const usage = carried?.usage ?? new UsageMeter();
 
@@ -1269,9 +1368,39 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const canPoint = models.every((adapter) => !adapter.capabilities.clearsToolResults);
 
   const messages = toMessages(options.messages);
+  // ---- R (0.99.17, E10/E11): rounds and answers of documents this question does not plan. ----
+  // Those left out of documentIds are known now: their stored calls go as the removed stand-in, and
+  // the answers that used them as E9's, before anything is measured. Those found missing at
+  // planning are swapped after it (below). "send" sends them as 0.99.16 did.
+  checkTurnFields(options.messages);
+  const unplanned = unplannedMode(options.history);
+  const removesUnplanned = unplanned !== "send";
+  const usedBy = usedByTurn(options.messages, messages);
+  const attached = attachedByTurn(options.messages, messages);
+  const namesInHistory = storedNames(options.messages);
+  const swapUnplanned = (gone: (id: string) => boolean) => {
+    const swapped = withoutUnplanned(messages, { gone, mode: unplanned === "keep" ? "keep" : "forget", used: usedBy, names: namesInHistory, asked: messages.length });
+    swapped.forEach((message, index) => {
+      if (message !== messages[index]) messages[index] = message;
+    });
+  };
+  if (removesUnplanned) {
+    const listed = new Set(options.documentIds);
+    swapUnplanned((id) => !listed.has(id));
+  }
+  // The history policy (E1, since 0.99.17), after the stored rounds are re-rendered and before they
+  // are planned for: the rounds of older questions as their stand-ins, with the pointer rule.
+  // The messages before it, for documents found missing at planning: swapped there, then bound again.
+  const unbound = historyBound ? [...messages] : undefined;
+  if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, canPoint));
   const meter = new RequestMeter(pageTokens);
-  const asText = textSize(messages, options.system);
-  const earlier = meter.rounds(messages);
+  // Measured again once the documents found missing are swapped (below): planning needs it first.
+  let asText = textSize(messages, options.system);
+  /** The whole-file read results the history policy keeps whole, as the messages are now (E1). */
+  const kept = (): ReadonlySet<ToolResult> => (historyBound ? newestWholeReads(messages, historyBound.wholeReads) : new Set());
+  // E3 (since 0.99.17): stored rounds are planned at their stand-ins' size, the whole reads the
+  // policy keeps whole; the first request is then shortened to fit, as it would be anyway.
+  const earlier = new RequestMeter(pageTokens).rounds(atStandInSize(messages, kept()));
   // Who asks: the documents are looked up, and every tool call reads them, for this owner and
   // scope. The question's signal goes with them, for a library that ends its waits for the store
   // with it (`AccessOptions.signal`).
@@ -1296,12 +1425,25 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     inlineTables: "tools",
     // Only when every model reads files as they are: otherwise the options of 0.10.2, as they were.
     ...(sharedNative ? { nativeDocuments: { ...sharedNative, pageTokens } } : {}),
+    ...(cardHook ? { onCard: cardHook } : {}),
   }), signal));
   const { prepared, documentIds } = planned;
   // The documents the question uses are kept, when they near their end (since 0.99.13).
   if (options.touchOnUse === true) await until(touchPlanned(files, [...prepared.plan.inline, ...prepared.plan.searchable], access), signal);
   /** The documents left out of the question ("drop"), by this try and by the first. */
   const missing = [...carried?.missing ?? [], ...planned.dropped];
+  // R (0.99.17, E11): documents found missing at planning, swapped as the unlisted ones were.
+  // With the history policy, swapped in the messages before it, which is then applied again: a
+  // removed stand-in never holds one of `wholeReads`' places (E1, E11), as for an unlisted document.
+  if (removesUnplanned && missing.length > 0) {
+    const gone = new Set(missing);
+    if (unbound) messages.splice(0, messages.length, ...unbound);
+    swapUnplanned((id) => gone.has(id));
+    if (historyBound) messages.splice(0, messages.length, ...boundMessages(messages, historyBound, canPoint));
+    // What is sent now: the answers that used them go as E9's stand-in (G9). E2's history part is
+    // measured further down, once the attachments lines are in.
+    asText = textSize(messages, options.system);
+  }
   // Tools are needed for a file that is too large to send whole, for a PDF whose pages can be
   // looked at (that one may have its whole text in the prompt and still hide a chart from the
   // model), and for a table sent whole whose rows they can count. A library of your own whose
@@ -1336,6 +1478,22 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
   const filesLine = sentFiles.length > 0 ? nativeFilesLine(sentFiles.map((sent) => sent.meta.name)) : "";
 
+  // R (0.99.17, E17): the attachments line, a part of its own before the user's words in each
+  // turn that says which files came with it (before the documents go into the first turn).
+  const attachmentsSize = { tokens: 0, bytes: 0 };
+  if (attached.length > 0) {
+    const plannedNow = [...prepared.plan.inline, ...prepared.plan.searchable].map((meta) => ({ id: meta.id, name: meta.name }));
+    for (const { message, ids } of attached) {
+      const line = attachmentsLine(ids, plannedNow, namesInHistory);
+      message.parts.unshift({ text: line });
+      attachmentsSize.tokens += estimateTokens(line);
+      attachmentsSize.bytes += jsonBytes(line);
+    }
+  }
+  // E2 (since 0.99.17): the turns of text before the question asked, which every request sends
+  // again, as they are sent: after the missing documents' swap and with their attachments lines
+  // (G9), before the documents go into the first turn.
+  const historyText = textSize(messages.slice(0, -1), undefined).tokens - textSize([], undefined).tokens;
   const blocks = [...new Set(documentIds)].map((id) => prepared.blocks.get(id)).filter((block): block is string => Boolean(block));
   if (blocks.length) {
     const block = { text: blocks.join("\n\n") };
@@ -1367,6 +1525,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     meter.fixed.tokens += estimateTokens(block);
     meter.fixed.bytes += jsonBytes(block);
   }
+  // R (0.99.17): the attachments lines.
+  meter.fixed.tokens += attachmentsSize.tokens;
+  meter.fixed.bytes += attachmentsSize.bytes;
   // The files sent as they are: each of their pages, as a page of `view_pages` is counted, and their base64.
   if (filesLine) {
     meter.fixed.tokens += sentFiles.reduce((sum, sent) => sum + (sent.meta.pages ?? 0) * pageTokens, 0) + estimateTokens(filesLine);
@@ -1374,6 +1535,11 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   }
 
   let text = "";
+  /**
+   * Whether the model wrote text in this question, taken back since or not: a take-back (a hidden
+   * remark) does not make the question one that may be planned again.
+   */
+  let wroteText = false;
   let turns = carried?.turns ?? 0;
   /** The last reply of the chat: its `finish` is the answer's (`AskResult.finish`). */
   let lastReply: ModelReply | undefined;
@@ -1386,9 +1552,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   // of them before any tool ran (since 0.10.0).
   const inlineById = new Map(prepared.plan.inline.map((meta) => [meta.id, meta]));
   const sentById = new Set(sentFiles.map((sent) => sent.meta.id));
+  /**
+   * The workbooks the model was shown as "Row R:" lines without line numbers (CIT-11), by document
+   * ID: an L-number it writes that no field of the question's results gave is then read by the
+   * cells, not as a text line (decision 61).
+   */
+  const shownAsRows = new Set<string>();
   const evidence: Evidence[] = [...new Set(documentIds)].flatMap((id) => {
     const meta = inlineById.get(id);
-    return meta ? [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])] : [];
+    if (!meta) return [];
+    // A workbook sent whole by this package's prepare: its rows without "N|" (decision 61).
+    if (numbered && showsRows(meta)) shownAsRows.add(id);
+    return [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])];
   });
   // With `citationMarkers` "remove" or "token" (`showCitations: false`), what is shown is the text
   // without its citations: `text` is what the model wrote, which the citations are read from, and
@@ -1408,13 +1583,28 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     ? new SourceTracker({
       documents: citedFiles,
       evidence,
+      shownAsRows,
       hebrew: hebrewAnswer,
       ...(sourcesOn && events.active ? { onCitation: (anchor: CitationAnchor, sources: CitedSource[]) => events.emit({ type: "citation", requestId: anchor.requestId, anchor, sources: (options.eventResults === true ? sources : withoutQuotes(sources)) as CitedSource[] }) } : {}),
       shownLength: () => shownText.length,
       ...(signal ? { signal } : {}),
     })
     : undefined;
-  const hider = hides ? new CitationHider(Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name])), [], { describe: tracker!.describe, wholeAnswer: false }) : undefined;
+  // The documents whose card the hook changed: their sources are marked redacted (CARD-HOOK).
+  for (const id of cardsRedactedOf(prepared)) tracker?.markRedacted(id);
+  // The sheets of each workbook, so that a sheet written in a citation goes with it (0.99.16, D13).
+  const sheets = Object.fromEntries(citedFiles.flatMap((meta) => {
+    const names = sheetNamesOf(meta);
+    return names ? [[meta.id, names] as const] : [];
+  }));
+  const hiderNames = Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name]));
+  const newHider = () => new CitationHider(hiderNames, [], { describe: tracker!.describe, wholeAnswer: false, sheets });
+  // A take-back (a hidden remark: src/remarks.ts) puts a fresh one in its place.
+  let hider = hides ? newHider() : undefined;
+  /** What the hider was fed of the files, in order: a fresh hider is fed it again (0.99.17). */
+  const hiderFed: unknown[] = [];
+  /** Where the text of each request whose hider was flushed ends in `text`: a fresh hider is given it again. */
+  const said: number[] = [];
   /**
    * What the model read of the files, for the hider: a citation form written there ("L4-L5" of a
    * medical report) is a word of the file, and stays. The results of a round, but a whole-file
@@ -1424,8 +1614,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const readByModel = (round: ModelToolRound) => {
     if (!hider) return;
     for (const { call, result } of round.answers) {
-      if (call.name !== TOOL_NAMES.analyze) hider.addToolResult(result);
-      else hider.addToolResult(quotesIn(result));
+      const fed = call.name !== TOOL_NAMES.analyze ? result : quotesIn(result);
+      hiderFed.push(fed);
+      hider.addToolResult(fed);
     }
     tracker?.addRound(round);
   };
@@ -1433,17 +1624,23 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // A file sent whole, without its frame lines, which hold its name and maybe its document_id.
     for (const meta of prepared.plan.inline) {
       const block = prepared.blocks.get(meta.id) ?? "";
-      hider.addContent(block.slice(block.indexOf("\n") + 1, Math.max(block.indexOf("\n") + 1, block.lastIndexOf("\n"))));
+      const content = block.slice(block.indexOf("\n") + 1, Math.max(block.indexOf("\n") + 1, block.lastIndexOf("\n")));
+      hiderFed.push(content);
+      hider.addContent(content);
       if (numbered) tracker?.addWhole(meta, block);
     }
     for (const message of messages) if (isRound(message)) readByModel(message);
   }
   let shownText = "";
+  /** Each request's purpose, for its text events: told when `remarks` is given (0.99.17), so that apps that set nothing get 0.99.16's events. */
+  const purposeOf = new Map<string, RequestPurpose>();
+  const tagged = options.remarks !== undefined;
   const show = (delta: string, requestId: string) => {
     if (!delta) return;
     shownText += delta;
     options.onText?.(delta);
-    events.emit({ type: "text", requestId, delta });
+    const purpose = tagged ? purposeOf.get(requestId) : undefined;
+    events.emit({ type: "text", requestId, delta, ...(purpose ? { purpose } : {}) });
   };
   /** Characters shown that the hider did not give: tokens, and the words of a request that was only citations. */
   let added = 0;
@@ -1491,6 +1688,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   };
   const emit = (delta: string, requestId: string) => {
     text += delta;
+    if (delta) wroteText = true;
     if (!hider) return show(delta, requestId);
     tracker?.pushRaw(delta);
     fromHider(hider.push(delta), requestId, false);
@@ -1499,8 +1697,45 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const release = (requestId: string) => {
     if (!hider) return;
     const rest = hider.flush();
+    said.push(text.length);
     if (signal?.aborted) return;
     fromHider(rest, requestId, true);
+  };
+  /** Where the text stands now: a take-back of the request about to begin goes back here. */
+  const markOf = (): TextMark => ({ text: text.length, shown: shownText.length, labels, said: said.length });
+  /**
+   * Takes back the text of request `requestId`, to where it stood at `mark` (`keepChars` is
+   * `mark.shown`): its chips and the sources only they open go, and a fresh hider, fed again every
+   * round read and the text before the mark, takes the old one's place (0.99.17, E16).
+   */
+  const takeBack = (mark: TextMark, requestId: string) => {
+    text = text.slice(0, mark.text);
+    shownText = shownText.slice(0, mark.shown);
+    said.length = Math.min(said.length, mark.said);
+    labels = mark.labels;
+    heldBreaks = "";
+    tracker?.dropRequest(requestId, mark.text);
+    if (!hider) return;
+    const fresh = refedHider(newHider, hiderFed, said.map((end, index) => text.slice(index > 0 ? said[index - 1]! : 0, end)));
+    hider = fresh.hider;
+    hidden = fresh.shown;
+    // What is shown is what the hider gave and what it did not (tokens, words): a chip's place is counted so.
+    added = mark.shown - fresh.shown;
+  };
+  /** The remarks of the question (`AskResult.remarks`), those of a first try planned again included. */
+  const remarks: AnswerRemark[] = (state.remarks ??= []);
+  /**
+   * The text of a request that went on to call tools, or asked again for its answer, is a remark
+   * (LOOP-2, E16): told in a notice at its end. Under `remarks: "hide"` it is taken back.
+   */
+  const remark = (requestId: string, mark: TextMark) => {
+    remarks.push({ requestId, text: shownRemark(shownText.slice(mark.shown), mark.text > 0) });
+    if (options.remarks !== "hide") {
+      events.emit({ type: "notice", code: "remark", message: REMARK_SHOWN, display: "none", requestId });
+      return;
+    }
+    events.emit({ type: "notice", code: "remark", message: REMARK_HIDDEN, display: "none", requestId, discardText: true, keepChars: mark.shown });
+    takeBack(mark, requestId);
   };
   /**
    * A step can quote what the model sent: it is made one line of plain text before anyone sees it.
@@ -1551,7 +1786,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const budgetReached = () => {
     if (state.budgetSaid) return;
     state.budgetSaid = true;
-    notice("budget_reached", BUDGET_REACHED);
+    notice("budget_reached", stoppedByTime ? TIME_REACHED : BUDGET_REACHED);
   };
   // What a first try that was planned again showed is part of this question; then why it was planned again.
   steps.push(...carried?.steps ?? []);
@@ -1597,14 +1832,21 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /** Chat requests of the question that were answered, those of a first try included: each took a tool turn. */
   let answeredRequests = carried?.answered ?? 0;
   const streamText = options.streamText ?? options.onText !== undefined;
+  /** The last shown request, for the closing request's draft answer, which is a remark once it is asked again. */
+  let lastShown: { requestId: string; mark: TextMark; wrote: boolean } | undefined;
   const request = async (adapter: ModelAdapter, body: ModelRequest, shown: boolean, kind: RequestKind): Promise<ModelReply> => {
     turns++;
     const requestId = `req_${++state.requests}`;
-    const began = Date.now();
+    purposeOf.set(requestId, kind.purpose);
+    let began = Date.now();
     let separated = text.length === 0;
     let got = "";
+    /** Where the text stood when the request began: a take-back of its text goes back here. */
+    const mark = markOf();
     /** Where the text this request shows starts, in `shownText`. */
     const shownFrom = shownText.length;
+    /** The attempt being waited for: one that failed and was sent again shows nothing more. */
+    let live = 0;
     const write = (delta: string) => {
       // Nothing more is shown once the question was stopped, by an adapter that goes on regardless.
       if (!delta || signal?.aborted) return;
@@ -1617,17 +1859,28 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     };
     const estimated = meter.estimate(body.messages).tokens;
     let reply: ModelReply;
+    /** Whether `request.start` was told: with the library's turns, once the first attempt has one, not while it waits. */
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      began = Date.now();
+      events.emit({ type: "request.start", requestId, role: kind.role, purpose: kind.purpose, model: adapter.id, turn: turns, estimatedInputTokens: estimated });
+    };
     try {
       // In the try: a listener that throws on the start still gets its end.
-      events.emit({ type: "request.start", requestId, role: kind.role, purpose: kind.purpose, model: adapter.id, turn: turns, estimatedInputTokens: estimated });
-      reply = await withRetry(() => {
+      if (!modelSlot) start();
+      // Each attempt takes a turn of the library's model requests, when it limits them (E18-E20).
+      reply = await withRetry(() => inTurn(modelSlot, state, signal, () => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
+        start();
+        const attempt = live;
         const sending = adapter.send(body, {
           ...(signal ? { signal } : {}),
           // The adapter streams only when the text is asked for as it is written: a listener of
           // the events alone does not change how the model is asked.
-          ...(shown && streamText ? { onText: write } : {}),
+          ...(shown && streamText ? { onText: (delta: string) => attempt === live && write(delta) } : {}),
           // A 401 that the adapter sends again with a new token (0.99.13): told as a retry with no
           // wait. Not to `onActivity`, which is told of waits.
           ...(events.active ? { onRefresh: (refused: unknown) => events.emit({ type: "retry", requestId, ...AUTH_REFRESH, error: eventErrorOf(refused), message: retryMessage({ error: refused, ...AUTH_REFRESH }) }) } : {}),
@@ -1637,11 +1890,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         // does. That holds when the signal aborted while the adapter was called (its onText ran the
         // caller's code): `until` then ends at once with the signal's reason.
         return until(sending, signal);
-      }, {
+      }), {
         retry: options.retry,
         signal,
+        // A request whose text was shown is not sent again: the text could not be taken back.
         canRetry: () => got.length === 0,
         onRetry: (retried) => {
+          live++;
           const message = retryMessage(retried);
           options.onActivity?.(message);
           if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, error: eventErrorOf(retried.error), message });
@@ -1655,7 +1910,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }
       // Told as the model's, in this event and in `run.error`, even with no kind of its own (0.99.13).
       if (!signal?.aborted) noteModelFailure(error);
-      if (events.active) events.emit({ type: "request.end", requestId, ms: Date.now() - began, outcome: "error", error: eventErrorOf(error) });
+      // A request that never had its turn was not sent, and was not told of.
+      if (events.active && started) events.emit({ type: "request.end", requestId, ms: Date.now() - began, outcome: "error", error: eventErrorOf(error) });
       throw error;
     }
     // Text the adapter did not pass on as it came (no streaming was asked for, or it cannot). Not
@@ -1688,12 +1944,25 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(typeof reply.responseModel === "string" ? { responseModel: reply.responseModel } : {}),
     });
     if (reply.blockReason) notice("blocked", `The provider refused the prompt: ${reply.blockReason}.`);
+    // Text that is only white space is not a remark (G35).
+    const wroteWords = got.trim().length > 0;
+    lastShown = shown ? { requestId, mark, wrote: wroteWords } : undefined;
+    // A tool turn whose reply goes on to its tools wrote a remark, not the answer.
+    if (wroteWords && (kind.purpose === "turn" || kind.purpose === "nudge") && isRemark(reply)) remark(requestId, mark);
     return reply;
   };
   // What a model wrote before it was stopped by a refusal is not an answer.
   const wrote = (reply: ModelReply) => reply.text.trim().length > 0 && !reply.blockReason;
 
   const asked = messages.length;
+  /**
+   * E2 (decision 91, since 0.99.17): the history part of a request, in the library's estimate: the
+   * turns and rounds before the question asked, as they are now (after the history policy, and
+   * after any shortening).
+   */
+  const historyTokens = (): number => historyText + meter.rounds(messages.slice(0, asked)).tokens;
+  /** The history part of the chat requests sent, in the models' tokens: what the default ceiling does not count. */
+  let historySpent = carried?.historySpent ?? 0;
   /** The documents of the question, by ID: their names and formats, for the citations of the answer. */
   const documents = [...prepared.plan.inline, ...prepared.plan.searchable];
   const citationsOf = (): CitationCheck => {
@@ -1727,7 +1996,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       version: TOOL_TURN_VERSION,
       calls: round.answers.map(({ call: { problem: _problem, ...call }, result: returned, files: shownFiles }) => ({
         ...call,
-        result: shownFiles?.length ? stubResult(call, returned, true) ?? returned : options.storeRounds === "compact" ? stubResult(call, returned) ?? returned : returned,
+        result: shownFiles?.length ? stubResult(call, returned, true) ?? returned : options.storeRounds === "compact" ? stubResult(call, returned, false) ?? returned : returned,
       })),
     })),
     plan: prepared.plan,
@@ -1740,7 +2009,16 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     ...(lastReply?.finish !== undefined ? { finish: lastReply.finish } : {}),
     ...(documents.length > 0 ? { citations: citationsOf() } : {}),
     ...(markers !== "keep" ? sourcesOf() : {}),
+    // R (0.99.17, E10): the documents the answer used, after the sources are settled. IDs only.
+    usedDocumentIds: usedDocuments(),
+    // Listed whenever there is one, and always when `remarks` is given (E16).
+    ...(remarks.length > 0 || options.remarks !== undefined ? { remarks: remarks.map((one) => ({ ...one })) } : {}),
   });
+  /** The documents of the evidence (files sent whole included) and of the sources, in that order. */
+  const usedDocuments = (): string[] => [...new Set([
+    ...evidence.map((entry) => entry.documentId),
+    ...(sourcesOn && tracker ? [...tracker.sources.values()].flatMap((source) => (typeof source.documentId === "string" ? [source.documentId] : [])) : []),
+  ])];
   /**
    * The chips of the answer and what they open, and the talk of lines left (0.99.14): with sources
    * "off", none. An anchor still waiting for the end of its line is settled with what is in hand,
@@ -1760,8 +2038,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    * when `filteredAnswer` says so; text of it already sent is to be taken away (`discardText`).
    */
   const answer = async (answered: boolean): Promise<AskResult> => {
-    // The chips whose documents were not read yet: read within a second, then told (0.99.14).
-    if (tracker && !signal?.aborted) await tracker.finish();
+    // The chips whose documents were not read yet: read within a second, then told (0.99.14). So
+    // are the workbooks and CSVs whose rows the shown answer names, for `lineTalk`.
+    if (tracker && !signal?.aborted) await tracker.finish(shownText);
     const finish = lastReply?.finish;
     if (finish === "filtered") {
       const sent = shownText.length > 0;
@@ -1805,92 +2084,66 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     return Math.floor(Math.min(tokenLimit - now.tokens, (byteLimit - now.bytes) / BYTES_PER_CHARACTER * fewest));
   };
   /**
-   * Makes room: the results of every tool round but the last `keep` are replaced by short
-   * stand-ins that say which lines or pages they showed. True when anything was replaced.
+   * Makes room (E5, since 0.99.17): results are replaced by short stand-ins that say which lines or
+   * pages they showed, in an order, one result at a time: the reads a later read covers, then the
+   * oldest results, until `fits`; then, while `lastFits` is given and false, the whole reads the
+   * history policy keeps. `keepLast` leaves the last round as it is, and the results its pointers
+   * point to. True when anything was shortened.
    */
-  const shrink = (keep: number): boolean => {
+  const shortenInOrder = (fits: () => boolean, lastFits?: () => boolean, keepLast = false): boolean => {
     const rounds = messages.flatMap((message, index) => (isRound(message) ? [index] : []));
+    const before = keepLast ? rounds.at(-1) ?? 0 : messages.length;
+    const order = shrinkOrder(messages, before, kept());
+    const spared = keepLast ? pointedFrom(rounds.at(-1)) : new Set<ToolResult>();
+    const free = order.free.filter((spot) => !spared.has((messages[spot.message] as ModelToolRound).answers[spot.answer]!.result));
+    const { guarded } = order;
     let changed = false;
-    for (const index of rounds.slice(0, Math.max(0, rounds.length - keep))) {
-      const round = messages[index] as ModelToolRound;
-      let touched = false;
-      const answers = round.answers.map((answer): ToolAnswer => {
+    const shorten = (spots: typeof free, until: () => boolean) => {
+      for (const { message: index, answer: position } of spots) {
+        if (until()) return;
+        const round = messages[index] as ModelToolRound;
+        const answer = round.answers[position]!;
         const stub = stubResult(answer.call, answer.result, (answer.files?.length ?? 0) > 0);
-        if (!stub) return answer;
-        touched = true;
-        return { call: answer.call, result: stub };
-      });
-      if (!touched) continue;
-      const smaller: ModelToolRound = { ...round, answers };
-      const owner = rawOwner.get(round);
-      if (owner) rawOwner.set(smaller, owner);
-      messages[index] = smaller;
-      changed = true;
-    }
+        if (!stub) continue;
+        const smaller: ModelToolRound = { ...round, answers: round.answers.map((each, at) => (at === position ? { call: answer.call, result: stub } : each)) };
+        const owner = rawOwner.get(round);
+        if (owner) rawOwner.set(smaller, owner);
+        messages[index] = smaller;
+        changed = true;
+      }
+    };
+    shorten(free, fits);
+    if (lastFits) shorten(guarded, lastFits);
     if (changed) unpoint();
     return changed;
   };
+  /** The earlier results the pointers of the round at `index` point to: a kept round still uses them. */
+  const pointedFrom = (index: number | undefined): Set<ToolResult> => {
+    const used = new Set<ToolResult>();
+    const round = index === undefined ? undefined : messages[index];
+    if (!round || !isRound(round)) return used;
+    for (const pointer of round.answers) {
+      if (pointer.result.already_shown !== true) continue;
+      messages.slice(0, index).forEach((message, at) => {
+        if (!isRound(message)) return;
+        for (const answer of message.answers) if (pointerTo(pointer.call, answer, at < asked)) used.add(answer.result);
+      });
+    }
+    return used;
+  };
 
   /**
-   * A pointer ("already shown above") whose result is no longer in the conversation in full (it was
-   * shortened to make room, here or in an earlier question) is made a stand-in that says so: the
-   * model must not be told to use what it no longer has. Every round is looked at, the kept ones too.
-   * With a provider that clears old tool results on its side, every pointer is. So is a pointer to a
-   * read of one line made in an earlier question than the pointer: 0.5.0 cut such reads without
-   * saying so, and `shownBefore` does not point to them either.
+   * The pointer rule (`unpointed`, src/history.ts since 0.99.17): a pointer whose result is no
+   * longer shown in full becomes a stand-in that says so. The rounds it changes take the place of
+   * the old ones, with their provider.
    */
   function unpoint(): void {
-    // What the answers before the one looked at hold, as they are now, found once in one pass:
-    // the calls whose result is shown in full, by key, and the reads shown in full, by document,
-    // with the question each was made in (stored questions are told apart by their user turns).
-    const shownKeys = new Set<string>();
-    const shownReads = new Map<unknown, Array<{ answer: ToolAnswer; index: number; question: number }>>();
-    let question = 0;
-    messages.forEach((message, index) => {
-      if (!isRound(message)) {
-        if (message.role === "user") question++;
-        return;
-      }
-      let touched = false;
-      /** The answers of this round so far that are not stand-ins, by key: a call made twice in a turn points to the first. */
-      const inRound = new Map<string, ToolAnswer>();
-      const answers: ToolAnswer[] = [];
-      for (const answer of message.answers) {
-        const key = toolCallKey(answer.call.name, answer.call.args);
-        let now = answer;
-        if (answer.result.already_shown === true) {
-          const held = canPoint && ((key !== undefined && (inRound.has(key) || (answer.call.name !== TOOL_NAMES.read && shownKeys.has(key))))
-            || (answer.call.name === TOOL_NAMES.read && (shownReads.get(answer.call.args.document_id) ?? [])
-              .some((read) => pointerTo(answer.call, read.answer, read.index < asked && read.question !== question) !== undefined)));
-          if (!held) {
-            touched = true;
-            now = {
-              call: answer.call,
-              result: {
-                ...(typeof answer.result.document === "string" ? { document: answer.result.document } : {}),
-                dropped: true,
-                note: "Not run then: it repeated an earlier call whose result was later dropped from the conversation to make room. Call it again if you need it.",
-              },
-            };
-          }
-        } else if (key !== undefined && pointerTo(answer.call, answer) !== undefined) {
-          // A result in full: what a later pointer may point to.
-          if (answer.call.name === TOOL_NAMES.read) {
-            const reads = shownReads.get(answer.call.args.document_id) ?? [];
-            reads.push({ answer, index, question });
-            shownReads.set(answer.call.args.document_id, reads);
-          } else {
-            shownKeys.add(key);
-          }
-        }
-        if (key !== undefined && now.result.dropped !== true) inRound.set(key, now);
-        answers.push(now);
-      }
-      if (!touched) return;
-      const smaller: ModelToolRound = { ...message, answers };
-      const owner = rawOwner.get(message);
-      if (owner) rawOwner.set(smaller, owner);
-      messages[index] = smaller;
+    unpointed(messages, canPoint, asked).forEach((message, index) => {
+      const before = messages[index]!;
+      if (message === before) return;
+      const owner = rawOwner.get(before as ModelToolRound);
+      if (owner) rawOwner.set(message as ModelToolRound, owner);
+      messages[index] = message;
     });
   }
   // Rounds of earlier questions are stored as the model last had them: a pointer may have lost its result there.
@@ -1914,19 +2167,17 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       tokenLimit = Math.min(tokenLimit, Math.floor(refused.limitTokens / own) - replyTokens - Math.floor(reservedTokens / 2));
     }
     if (!canShrink) return false;
-    return shortenUntil(() => meter.current(messages).tokens <= tokenLimit);
-  };
-  /**
-   * Shortens old tool results until `fits`: those of every round but the last three, then two,
-   * then one, then all. True when anything was shortened.
-   */
-  const shortenUntil = (fits: () => boolean): boolean => {
-    let changed = false;
-    for (const keep of [...ROUNDS_KEPT, 0]) {
-      if (changed && fits()) break;
-      if (shrink(keep)) changed = true;
-    }
-    return changed;
+    const fits = () => meter.current(messages).tokens <= tokenLimit;
+    // Until it fits, the kept whole reads only to fit; and something at least: the provider
+    // refused what the estimate let through. A last round of this question (what the refused
+    // request carried, which the model has not seen) is left while anything else can be shortened,
+    // and shortened last of all.
+    const before = meter.current(messages).tokens;
+    const smaller = () => meter.current(messages).tokens < before;
+    const enough = () => smaller() && fits();
+    const unseen = messages.findLastIndex(isRound) >= asked;
+    const kept = shortenInOrder(enough, enough, unseen);
+    return enough() || !unseen ? kept : shortenInOrder(enough, enough) || kept;
   };
   /**
    * Before the first request of the question: when the stored rounds of earlier questions make it
@@ -1942,7 +2193,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (firstSent) return;
     firstSent = true;
     const fits = () => meter.current(messages).tokens <= tokenLimit;
-    if (!fits() && shortenUntil(fits) && !carried?.steps.includes(RESULTS_SHORTENED)) step(RESULTS_SHORTENED, "results_shortened");
+    // Only until it fits, the kept whole reads last.
+    const shortened = !fits() && shortenInOrder(fits, fits);
+    if (shortened && !carried?.steps.includes(RESULTS_SHORTENED)) step(RESULTS_SHORTENED, "results_shortened");
   };
   /**
    * The window to plan the documents for again, in the models' tokens, after the first request was
@@ -1979,8 +2232,19 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     preflight();
     for (let again = false; ; again = true) {
       const body = build();
+      // The history part of this request, counted once it is answered (E2), on the scale the
+      // spending is counted on: the provider's count, by the history's share of the estimate, when
+      // it gave one (a provider that counts below the estimate must not take away more history than
+      // the request spent on it); else the estimate, as the usage counts a reply without a count.
+      // A count is what the usage takes as one (`reportsInput`, above 0): a reply reporting 0 is
+      // counted at the estimate, so its history part is the estimate too.
+      const history = historyTokens();
+      const whole = meter.estimate(body.messages).tokens;
       try {
-        return await request(adapter, body, shown, kind);
+        const reply = await request(adapter, body, shown, kind);
+        const counted = reportsInput(reply.usage) ? reply.usage?.inputTokens : undefined;
+        historySpent += counted !== undefined && whole > 0 ? counted * Math.min(1, history / whole) : history * scaleOf(adapter);
+        return reply;
       } catch (error) {
         // By the kind its events report: also for an error of your own adapter with a status and no kind.
         if (modelErrorOf(error)?.kind !== "context_overflow" || signal?.aborted) throw error;
@@ -1992,9 +2256,10 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
             : "The request was larger than the model takes: older tool results were shortened, and it was sent again", "room_made");
           continue;
         }
-        if (carried === undefined && callsAnswered === 0 && !text) {
+        // Not once text was written, even if it was taken back since: `remarks: "hide"` sends what "show" sends (G38).
+        if (carried === undefined && callsAnswered === 0 && !wroteText) {
           const smaller = smallerWindow(adapter, body, error);
-          throw new Replan({ usage, steps: [...steps], turns, answered: answeredRequests, nudges, recoveries, contextTokens: smaller.contextTokens, step: smaller.step, documentIds, missing }, error, result(false));
+          throw new Replan({ usage, steps: [...steps], turns, answered: answeredRequests, nudges, recoveries, contextTokens: smaller.contextTokens, step: smaller.step, documentIds, missing, historySpent }, error, result(false));
         }
         throw error;
       }
@@ -2044,24 +2309,33 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // Reading a whole file in parts is exploring too: the explorer model's work, when there is one.
     // Bound to its adapter: a class with a `generateText` method that uses `this` keeps it.
     const partReader = options.wholeDocumentAnalysis === false ? undefined : toolModel.generateText?.bind(toolModel);
-    const generate: GenerateText | undefined = partReader && (async (part) => {
+    const generate: GenerateText | undefined = partReader && Object.assign(async (whole: Parameters<GenerateText>[0]) => {
+      // The read's hook for an attempt that has its turn (with the library's limit): not the part reader's.
+      const { [TURN_TAKEN]: taken, ...part } = whole as Parameters<GenerateText>[0] & { [TURN_TAKEN]?: () => void };
       let reported = false;
       // What the request sends, in the reader's tokens: counted for a request whose usage does not
       // give its input, so that `limits.inputTokens` sees it. Worked out only then.
       const estimate = () => (estimateTokens(part.system) + estimateTokens(part.prompt)) * scaleOf(toolModel);
-      const text = await partReader({
-        ...part,
-        onUsage: (used) => {
-          reported = true;
-          usage.add(toolModel.id, used, reportsInput(used) ? undefined : estimate());
-          part.onUsage?.(used);
-        },
-      });
+      // A turn of the library's model requests for each attempt; one still waited for at the cut-off gives up (E23).
+      const reading = () => {
+        taken?.();
+        return partReader({
+          ...part,
+          onUsage: (used) => {
+            reported = true;
+            usage.add(toolModel.id, used, reportsInput(used) ? undefined : estimate());
+            part.onUsage?.(used);
+          },
+        });
+      };
+      // In a turn, the attempt ends when the read's signal aborts, whether the part reader stops or
+      // not (the signal is optional to it): the turn is given back then, as a chat request's is.
+      const text = await inTurn(modelSlot, state, part.signal, modelSlot ? () => until(reading(), part.signal) : reading, modelSlot && deadline ? deadline.signal : undefined);
       // A part reader that does not report its usage (`onUsage` is optional) still made a request,
       // and `limits.requests` counts it.
       if (!reported) usage.add(toolModel.id, undefined, estimate());
       return text;
-    });
+    }, modelSlot ? { [WAITS_FOR_TURN]: true } : {});
     // The tables sent whole are read by the tools too. Their question declares exactly the tools it
     // needs (`questionTools`): search_document, read_document and aggregate_table for them, never
     // get_document_overview or analyze_whole_document, which refuses a file sent whole if it is
@@ -2079,15 +2353,22 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       ...(viewable.length > 0 ? { viewPages: viewable, ...(pageImages ? { pageImages } : {}) } : {}),
       maxWholeDocumentReads: limits.wholeDocumentReads ?? MAX_WHOLE_DOCUMENT_READS,
       ...(options.retry ? { retry: options.retry } : {}),
+      // The deadline the whole-file reads keep to (E23, 0.99.17).
+      ...deadlineOption(deadline),
       budget,
       ...declare,
     });
     tracker?.read(locatorTextOf(tools));
     const declarations = tools.declarations;
+    // E7 (since 0.99.17): a read's cap grows with the room left, when neither the question nor
+    // the library (`GIVEN_BUDGET`; one of your own is taken to have given it) gave toolResultCharacters.
+    const givenOfLibrary = (files as { [GIVEN_BUDGET]?: () => Partial<Budget> })[GIVEN_BUDGET];
+    const readsGrow = options.budget?.toolResultCharacters === undefined && typeof givenOfLibrary === "function" && givenOfLibrary().toolResultCharacters === undefined;
     /** The documents a tool call found gone, told once each ("document_gone"). */
     const gone = new Set<string>();
     /** The file name of a document of the question, as the plan has it. */
     const metaOf = (id: unknown): DocumentMeta | undefined => (typeof id === "string" ? [...searchable, ...toolable, ...viewable].find((meta) => meta.id === id) : undefined);
+    const showsRowsOf = (meta: DocumentMeta | undefined) => meta !== undefined && showsRows(meta);
     const nameOf = (id: string): string | undefined => metaOf(id)?.name;
     // The requests that use the tools are the chat's own, or an explorer model's: the same
     // conversation, and a line that says what its part is.
@@ -2114,27 +2395,44 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
      * whole-file reads the question may make: as many as `wholeReadsPerQuestion` and the documents
      * that can be read whole allow, each at the price of the dearest of them.
      */
+    /** Whether the ceiling is the default one, which counts the question's own work only (E2). */
+    const ownWork = limits.inputTokens === undefined;
+    /**
+     * The input tokens a request of `adapter` with `list` takes, as the ceiling counts them: with the
+     * default ceiling, without its history part (E2, since 0.99.17).
+     */
+    const lookAhead = (adapter: ModelAdapter, list?: ModelMessage[]): number => (meter.current(viewFor(adapter, list)).tokens - (ownWork ? meter.scaled(historyTokens()) : 0)) * scaleOf(adapter);
     const ceiling = ((): number => {
       if (limits.inputTokens !== undefined) return limits.inputTokens;
-      const first = meter.current(viewFor(toolModel)).tokens * scaleOf(toolModel);
+      // The first request without its history: this question's own work (E2, since 0.99.17).
+      const first = lookAhead(toolModel);
       const readable = tools.has(TOOL_NAMES.analyze) && readsOfEach > 0 ? searchable.filter((meta) => canBeReadWhole(meta, budget)) : [];
       const reads = Math.max(0, Math.min(readsInAll, readable.length * Math.trunc(readsOfEach)));
       const prices = readable.map((meta) => priceOf(meta).inputTokens).filter((price) => Number.isFinite(price));
       const allowance = prices.length > 0 ? (Number.isFinite(reads) ? reads : readable.length) * Math.max(...prices) : 0;
       return Math.max(DEFAULT_INPUT_TOKENS, maxTurns * first) + allowance;
     })();
-    /** The input tokens the question has used: those the providers reported, and the estimates of those they did not. */
-    const spentTokens = (): number => usage.totals.inputTokens + (usage.totals.estimatedInputTokens ?? 0);
+    /**
+     * The input tokens the question has used, as its ceiling counts them: those the providers
+     * reported, and the estimates of those they did not; with the default ceiling, less the history
+     * part of its chat requests (E2, since 0.99.17).
+     */
+    const spentTokens = (): number => usage.totals.inputTokens + (usage.totals.estimatedInputTokens ?? 0) - (ownWork ? historySpent : 0);
     /**
      * True once the question has used what it may: no more tools run. One request is kept for the
      * answer. The ceiling of input tokens looks ahead: what was spent, the tool request about to be
      * sent and the answer's request after it, each as the meter counts it now, must stay within it.
      */
     const spent = (): boolean => {
+      // Near the deadline no more tools run (E23).
+      if (deadline?.passed()) {
+        stoppedByTime = true;
+        return true;
+      }
       if (limits.requests !== undefined && usage.totals.requests >= limits.requests - 1) return true;
       if (!(ceiling < Number.POSITIVE_INFINITY)) return false;
-      const next = meter.current(viewFor(toolModel)).tokens * scaleOf(toolModel);
-      const closing = meter.current(viewFor(model)).tokens * scaleOf(model);
+      const next = lookAhead(toolModel);
+      const closing = lookAhead(model);
       return spentTokens() + next + closing > ceiling;
     };
     /**
@@ -2176,11 +2474,13 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // prompts, and the merges of their notes (`wholeReadCost`). A read that lists items sends its
       // parts alone, with the rules of a list.
       const items = output === "items";
-      const price = priceOf(meta, output).inputTokens;
+      const cost = priceOf(meta, output);
+      const price = cost.inputTokens;
       const tokens = Number.isFinite(price) ? price : Math.ceil(meta.estimatedTokens * scaleOf(toolModel));
-      // The parts, a merge of their notes, the answer of the read, and the answer of the question;
-      // for a list of items, the parts and the answer of the question.
-      const requests = estimateParts(meta, budget) + (items ? 1 : 3);
+      // The requests of the read as its token price counts them (its parts, the merges of their
+      // notes, its answer; for a list of items, its parts), and the answer of the question (E6, since
+      // 0.99.17; before, the parts and 3, still used for metadata that gives no size).
+      const requests = Number.isFinite(cost.requests) ? cost.requests + 1 : estimateParts(meta, budget) + (items ? 1 : 3);
       const allReserved = [...reserved.reads.values()].reduce((sum, reads) => sum + reads, 0);
       if (readsMade() + allReserved >= readsInAll) {
         return { tokens, requests, refusal: `Not run: one question makes at most ${count(readsInAll)} whole-file ${readsInAll === 1 ? "read" : "reads"}, and this one has made ${readsInAll === 1 ? "it" : "them"}. Use search_document and read_document on ${meta.name}.` };
@@ -2204,6 +2504,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const meta = searchable.find((document) => document.id === call.args.document_id);
       // A read of a document read whole as often as it may be takes nothing from the reads of other documents.
       if (!meta || noReadLeft(meta, reserved)) return {};
+      // No whole-file read starts near the deadline (E23).
+      if (deadline?.passed()) return { refusal: `Not run: no time is left for a whole-file read of ${meta.name}: the answer is due soon. Answer from what you have.` };
       const { refusal, tokens, requests } = readNeeds(meta, reserved, call.args.output === "items" ? "items" : "answer");
       if (refusal) return { refusal };
       reserved.inputTokens += tokens;
@@ -2225,7 +2527,9 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const wholeReadRequests = (call: ToolCall, reserved: Reserved, pending: ModelToolRound): number | undefined => {
       const meta = searchable.find((document) => document.id === call.args.document_id);
       if (!meta) return undefined;
-      const nextTurn = meter.current(viewFor(toolModel, [...messages, pending])).tokens * scaleOf(toolModel);
+      // Near the deadline there is no next turn for one (E23).
+      if (deadline?.passed()) return 0;
+      const nextTurn = lookAhead(toolModel, [...messages, pending]);
       const later: Reserved = { ...reserved, inputTokens: reserved.inputTokens + nextTurn, requests: reserved.requests + 1 };
       // The hint points at a read that gives an answer, the dearer of the two kinds.
       if (noReadLeft(meta, later) || readNeeds(meta, later, "answer").refusal !== undefined) return 0;
@@ -2316,7 +2620,15 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // Every call must be answered, but not every call is run: a turn of sixty reads would build
       // a request that no model accepts, and a file can ask a model for exactly that.
       const run = reply.calls.slice(0, maxCalls);
-      const most = (call: ToolCall) => tools.resultCharacters(call.name);
+      // E7: a read may take an eighth of the room left, in its document's characters, up to
+      // MOST_READ_CHARACTERS, when that is more than the tool set's cap. At most eight calls a
+      // turn by default, so the caps of a turn stay within the room, as before.
+      const readRoom = readsGrow ? Math.max(0, room(pending, [])) : 0;
+      const most = (call: ToolCall): number => {
+        const own = tools.resultCharacters(call.name);
+        if (!readsGrow || call.name !== TOOL_NAMES.read) return own;
+        return Math.max(own, Math.min(MOST_READ_CHARACTERS, Math.floor((readRoom / 8) * charactersPerToken(metaOf(call.args.document_id)))));
+      };
 
       /**
        * `late`: a whole-file read, whose answer is fitted to the room once the other results of the
@@ -2337,7 +2649,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (!tools.has(call.name)) return { call, label, refusal: unknownTool(call.name, declarations.map((declaration) => declaration.name)) };
         // A look at pages returns a file and a few words: the file has its own room, worked out when it runs.
         if (call.name === TOOL_NAMES.view) return { call, label };
-        const key = toolCallKey(call.name, call.args);
+        // A read that counts from the end is keyed by the lines it reads (since 0.99.17).
+        const key = toolCallKey(call.name, call.args, metaOf(call.args.document_id)?.lines);
         if (key !== undefined && canPoint) {
           const twin = seen.get(key);
           if (twin !== undefined) return { call, label, twinOf: twin, pointer: { already_shown: true, note: `Not run: call ${twin + 1} of this turn is the same call, and its result is next to this one. Use it.` } };
@@ -2371,24 +2684,23 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       const rateOf = (call: ToolCall) => 1 / charactersPerToken(metaOf(call.args.document_id));
       let left = 0;
       let dropped = false;
-      // Older rounds are shortened, a step at a time (`ROUNDS_KEPT`), until the calls have the room
+      // Older results are shortened, in the order of `shortenInOrder`, until the calls have the room
       // they need. A result that was shortened is no longer shown in full: a call that pointed to it
       // is run after all, and needs room of its own, so the room is counted again with it, and the
       // shortening goes on from where it stopped. Until 0.99.10 it was not counted: such a call
       // shared the room made for the others, and was cut, or not run, while older rounds could
       // still be shortened.
-      let level = 0;
       for (;;) {
         const sized = planned.filter(returnsText);
         const sizedRates = sized.map((plan) => rateOf(plan.call));
         const needed = sized.reduce((sum, plan, index) => sum + most(plan.call) * sizedRates[index]!, 0);
         left = room(pending, sizedRates);
         let shortened = false;
-        while (canShrink && level < ROUNDS_KEPT.length && left < needed) {
-          if (shrink(ROUNDS_KEPT[level++]!)) {
-            shortened = true;
-            left = room(pending, sizedRates);
-          }
+        // E5: in the order of `shortenInOrder`, the last round and, until the end, the kept whole reads left.
+        const enough = () => room(pending, sizedRates) >= needed;
+        if (canShrink && left < needed && shortenInOrder(enough, enough, true)) {
+          shortened = true;
+          left = room(pending, sizedRates);
         }
         if (!shortened) break;
         dropped = true;
@@ -2431,6 +2743,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         } else if (share < cap) {
           plan.limits = { ...plan.limits, maxResultCharacters: share };
         }
+        // The cap of a read grown with the room, told to the tool set.
+        if (share !== undefined && cap > tools.resultCharacters(plan.call.name)) plan.limits = { ...plan.limits, [READ_CAP]: cap } as ToolCallLimits;
       });
       // A call made twice in the turn whose first was refused (no room, or not whole) is refused the
       // same way: there is no result next to it to use.
@@ -2762,7 +3076,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           if (judged === "redacted" && output.result.redacted !== true) output = { ...output, result: { ...output.result, redacted: true } };
           if (pointer && !copied) {
             const line = step(`${label} — already shown above`);
-            const sent = { ...output.result, tool_turns_left: turnsLeft };
+            const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
             answers.push({ call, result: sent, files: [] });
             endTool(index, "already_shown", sent, line);
             continue;
@@ -2796,14 +3110,23 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           // A whole-file read read every line, from 1 to the last (CIT-9, 0.99.14): its entry says so,
           // so that `checkCitations` given this evidence marks a line past the end unsupported, as
           // `AskResult.citations` does. What its notes cite, and its parts that failed, go to the
-          // chips: from the read's own result, unless the hook replaced it.
+          // chips: from the read's own result, unless the hook replaced it. Since 0.99.17 the entry
+          // also gives the failed parts' lines (D20).
           if (shown?.whole === true && call.name === TOOL_NAMES.analyze) {
             const lines = metaOf(shown.documentId)?.lines;
             if (typeof lines === "number" && Number.isFinite(lines) && lines >= 1) shown = { ...shown, lines: [[1, Math.trunc(lines)]] };
-            if (!judged) tracker?.noteWholeRead(shown.documentId, readLinesOf(raw.result));
+            if (!judged) {
+              const read = readLinesOf(raw.result);
+              tracker?.noteWholeRead(shown.documentId, read);
+              if (read && read.failed.length > 0) shown = { ...shown, failedParts: read.failed.map(([from, to]): [number, number] => [from, to]) };
+              // Parts not read because no time was left (E23, 0.99.17): never among failedParts.
+              if (read?.skipped && read.skipped.length > 0) shown = { ...shown, skippedParts: read.skipped.map(([from, to]): [number, number] => [from, to]) };
+            }
           }
+          // A workbook's read, search or overview, shown without "N|": an L-number the model writes is then read by decision 61.
+          if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shownAsRows.add(shown.documentId);
           if (shown) evidence.push({ ...shown, callId: callIds[index]! });
-          const sent = { ...output.result, tool_turns_left: turnsLeft };
+          const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
           answers.push({ call, result: sent, files: output.files });
           const outcome: ToolOutcome = judged ?? (call.problem ? "error" : refusal ? "refused" : typeof output.result.error === "string" ? "error" : "ok");
           endTool(index, outcome, sent, line, shown, told);
@@ -2818,7 +3141,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       }
       for (const [offset, call] of reply.calls.slice(maxCalls).entries()) {
         callsAnswered++;
-        const sent = { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft };
+        const sent: ToolResult = { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft };
         answers.push({ call, result: sent, files: [] });
         if (events.active) {
           startTool(maxCalls + offset, call, labelOf(call));
@@ -2868,12 +3191,14 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       // The text before a tool call that could not be read is a remark ("Let me look at the
       // errors."), not the answer, here as in a tool turn (0.99.10: it was taken for the answer).
       const answerOf = (reply: ModelReply) => wrote(reply) && reply.finish !== "malformed_call";
-      const again = ceiling < Number.POSITIVE_INFINITY ? meter.current(viewFor(model)).tokens * scaleOf(model) : 0;
+      const again = ceiling < Number.POSITIVE_INFINITY ? lookAhead(model) : 0;
       const ceilingReached = spentTokens() + again > ceiling || (limits.requests !== undefined && usage.totals.requests >= limits.requests);
       if (!answerOf(reply) && !reply.blockReason && reply.finish !== "filtered" && reply.finish !== "other" && (calledInstead || reply.finish !== "cut") && nudges < MOST_NUDGES) {
         if (ceilingReached) {
           budgetReached();
         } else {
+          // The draft answer asked again for is a remark (E16).
+          if (lastShown?.wrote) remark(lastShown.requestId, lastShown.mark);
           nudges++;
           step(calledInstead ? "The model called a tool instead of answering: it was asked again for the answer" : "The model's answer was empty: it was asked again", "answer_again");
           reply = await send(model, answerRequest(ANSWER_AGAIN_NOTE), true, { role: "answer", purpose: "answer_again" });

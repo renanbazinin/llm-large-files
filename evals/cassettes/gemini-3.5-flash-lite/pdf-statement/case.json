@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 4167.9",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 118",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -25,16 +27,52 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 4167.9",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 118",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 2,
-   "inputTokens": 5523,
+   "inputTokens": 5531,
    "cachedInputTokens": 0,
-   "outputTokens": 96,
+   "outputTokens": 102,
    "thoughtTokens": 0,
-   "ms": 935,
+   "ms": 1291,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 1,
+    "supported": 1,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -42,14 +80,6 @@
       "document": "דף חשבון ינואר.pdf",
       "documentId": "statement-1",
       "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "דף חשבון ינואר.pdf",
-      "documentId": "statement-1",
-      "from": 8,
       "to": 8,
       "form": "line",
       "status": "supported"
@@ -69,7 +99,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4397,
-     "ms": 419,
+     "ms": 447,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2601,
@@ -87,13 +117,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4700,
-     "ms": 510,
+     "estimatedInputTokens": 4708,
+     "ms": 822,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2922,
+      "inputTokens": 2930,
       "cachedInputTokens": 0,
-      "outputTokens": 66,
+      "outputTokens": 72,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -101,7 +131,77 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דף החשבון (statement-1 L6, L8):\n\n* **יתרת הסגירה** היא **4,167.90 ש\"ח**.\n* הסכום ששולם לחברת החשמל הוא **118.00 ש\"ח**."
+   "answer": "על פי דף החשבון:\n\n* **יתרת הסגירה** היא **4,167.90 ש\"ח**.\n* הסכום ששולם לחברת החשמל (הוראת קבע) הוא **118.00 ש\"ח**.",
+   "modelText": "על פי דף החשבון (statement-1 L6-8):\n\n* **יתרת הסגירה** היא **4,167.90 ש\"ח**.\n* הסכום ששולם לחברת החשמל (הוראת קבע) הוא **118.00 ש\"ח**.",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "חברת החשמל",
+      "document_id": "statement-1"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 15,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "statement-1:6-8"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "statement-1:6-8",
+     "documentId": "statement-1",
+     "from": 6,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 17,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

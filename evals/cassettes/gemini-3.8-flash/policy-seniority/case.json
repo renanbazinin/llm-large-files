@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 21",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -25,12 +26,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 21",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7530,
    "cachedInputTokens": 0,
-   "outputTokens": 410,
-   "thoughtTokens": 327,
-   "ms": 4950,
+   "outputTokens": 440,
+   "thoughtTokens": 360,
+   "ms": 4874,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -59,20 +96,80 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10018,
-     "ms": 4927,
+     "ms": 4854,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7530,
       "cachedInputTokens": 0,
-      "outputTokens": 410,
-      "thoughtTokens": 327
+      "outputTokens": 440,
+      "thoughtTokens": 360
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי טבלת ימי החופשה שבסעיף 3.5, לעובד עם ותק של 6 שנים (קטגוריית 6–7 שנים) מגיעים **21 ימי חופשה** (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L30)."
+   "answer": "לפי טבלת חופשה שנתית המופיעה בסעיף 3.5 של המסמך, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד).",
+   "modelText": "לפי טבלת חופשה שנתית המופיעה בסעיף 3.5 של המסמך, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד) (מדיניות משאבי אנוש 2026.docx L30).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 115,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:30-30"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:30-30",
+     "documentId": "policy-1",
+     "from": 30,
+     "to": 30,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 33,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

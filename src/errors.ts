@@ -138,6 +138,32 @@ brand(DocumentScopeError, DOCUMENT_SCOPE_ERROR);
 
 const QUESTION_CONFLICT_ERROR = Symbol.for("llm-large-files.QuestionConflictError");
 
+const CARDS_TOO_LARGE_ERROR = Symbol.for("llm-large-files.CardsTooLargeError");
+
+/**
+ * The files of a question need more room for their cards, even at their shortest, than the request
+ * has (E4, decision 93): thrown before any request. A request too large for the model, which
+ * the user mends by asking about fewer files: its `kind` is "context_overflow", as the provider's
+ * refusal of 0.99.15 was, and `errorInfoOf` gives category "model", code "context_overflow", status
+ * 413 and words that say to ask about fewer files. It has no `status`: no provider answered.
+ * Internal (0.99.17): read it by `errorInfoOf`, or by its `kind`.
+ */
+export class CardsTooLargeError extends Error {
+  readonly kind: "context_overflow";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "CardsTooLargeError";
+    this.kind = "context_overflow";
+  }
+
+  /** Whether `value` is a `CardsTooLargeError`, made by this copy of the package or another one. */
+  static is(value: unknown): value is CardsTooLargeError {
+    return branded(value, CARDS_TOO_LARGE_ERROR);
+  }
+}
+brand(CardsTooLargeError, CARDS_TOO_LARGE_ERROR);
+
 /**
  * A `QuestionRegistry` was asked a question under an ID that already names another question of the
  * same owner and scope: other messages, documents, system text or models. A request sent again

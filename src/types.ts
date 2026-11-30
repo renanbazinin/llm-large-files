@@ -232,6 +232,14 @@ export type DocumentMeta = {
   dateFormats?: { dayFirst: number; monthFirst: number };
   pages?: number;
   /**
+   * For a PDF: the printed label of each page whose label is not its number ("iv" on page 4), as
+   * [page, label], in page order: the page is the physical one, from 1, as `view_pages` takes it.
+   * Each label is cut to 16 characters, with control and direction marks taken out. Absent when
+   * every page's label is its number or there are none, and on documents from before 0.99.17. New
+   * in 0.99.17 (decision 72).
+   */
+  pageLabels?: Array<[page: number, label: string]>;
+  /**
    * The older encoding a text file was read in, because it is not UTF-8: "windows-1255" for a
    * Hebrew CSV that Excel saved. Lines of it that are valid UTF-8 are read as UTF-8 all the same.
    * Absent for valid UTF-8, for a file read as UTF-8 with characters that are not valid (see
@@ -253,6 +261,14 @@ export type DocumentMeta = {
   logProfile?: LogProfile;
   /** The tables of a CSV file or a workbook, as its card describes them (S10). Absent for other formats, and on documents from before 0.99.15. */
   tableProfile?: TableProfile;
+  /**
+   * Whether the text holds a table `aggregate_table` reads: always for a CSV file and a workbook;
+   * for a document of another format that the tool reads, a `| cell |` table of at least 3 rows. A
+   * question declares `aggregate_table` only when one of its files holds a table. Absent on
+   * documents from before 0.99.17, which are taken to hold one when their format may (decision 78).
+   * New in 0.99.17.
+   */
+  hasTable?: boolean;
   /**
    * The pages of a PDF that have no text at all: scans, photos, charts. Up to 200 are listed.
    * Absent when there are none, and on documents from before 0.8.1.
@@ -491,6 +507,12 @@ export type ExtractedText = {
   textNumberCells?: CellList;
   formulaZeros?: CellList;
   dateFormats?: { dayFirst: number; monthFirst: number };
+  /**
+   * For a PDF: the printed label of each page whose label is not its number, as [page, label], kept
+   * as `DocumentMeta.pageLabels` (checked and cut there). Pages, not lines: not moved by split lines.
+   * New in 0.99.17.
+   */
+  pageLabels?: Array<[page: number, label: string]>;
 };
 
 export type ExtractInput = {
@@ -858,3 +880,46 @@ export type PreparedContext = {
    */
   native?: DocumentMeta[];
 };
+
+/**
+ * How much of a conversation's history goes back to the model whole (`AskOptions.history`, E1).
+ * Worked out from `messages` alone, for each question: stored rounds stay as they are. Absent, every
+ * stored round goes back as it was stored, as before 0.99.17. New in 0.99.17.
+ */
+export type HistoryOptions = {
+  /**
+   * How many earlier questions keep their tool rounds whole (a user turn starts a question): the
+   * rounds of older ones go back as their stand-ins. 2 when only `wholeReads` is given. With
+   * neither count, nothing is bounded. A whole number from 0, or Infinity.
+   */
+  fullQuestions?: number;
+  /**
+   * How many whole-file read results of the conversation, the newest first, stay whole in older
+   * questions too; the others there go back as the stand-in of a whole-file read. 2 when only
+   * `fullQuestions` is given. A whole number from 0, or Infinity.
+   */
+  wholeReads?: number;
+  /**
+   * What becomes of the history of a document that is not planned in this question (left out of
+   * `documentIds`, deleted, expired), E11:
+   * - "forget" (the default): its stored calls go back as "removed" stand-ins, and an assistant turn
+   *   that used it (`ChatTurn.usedDocumentIds`) goes back as a stand-in too (decision 3);
+   * - "keep": the stand-ins for its calls, and the assistant turns as they are;
+   * - "send": everything as stored, as in 0.99.15, for apps that pass `documentIds` per question.
+   */
+  unplanned?: "forget" | "keep" | "send";
+};
+
+/**
+ * Whether text a model wrote in a request that went on to call tools (a remark, such as "I will
+ * check again.") stays in the answer (`AskOptions.remarks`, E16): "show" (the default) keeps it in
+ * `text` and `modelText`, as before 0.99.17; "hide" takes it out of both. New in 0.99.17.
+ */
+export type RemarksMode = "show" | "hide";
+
+/**
+ * A remark of the answer (`AskResult.remarks`): the request it was written in, and its text as it
+ * was shown, the same characters as its `text` events (citations taken out as the answer's are).
+ * Model text, never document text. New in 0.99.17.
+ */
+export type AnswerRemark = { requestId: string; text: string };

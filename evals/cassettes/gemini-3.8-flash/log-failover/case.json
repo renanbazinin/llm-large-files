@@ -22,12 +22,42 @@
     }
    ],
    "passed": true,
-   "requests": 3,
-   "inputTokens": 13409,
-   "cachedInputTokens": 3516,
-   "outputTokens": 544,
-   "thoughtTokens": 225,
-   "ms": 8630,
+   "modelFacts": [
+    {
+     "fact": "says 09:31",
+     "status": "pass"
+    },
+    {
+     "fact": "says 09:34",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
+   "requests": 4,
+   "inputTokens": 18223,
+   "cachedInputTokens": 6382,
+   "outputTokens": 553,
+   "thoughtTokens": 286,
+   "ms": 13806,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -67,14 +97,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5863,
-     "ms": 2256,
+     "estimatedInputTokens": 5900,
+     "ms": 3008,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3735,
+      "inputTokens": 3770,
       "cachedInputTokens": 0,
-      "outputTokens": 71,
-      "thoughtTokens": 38
+      "outputTokens": 83,
+      "thoughtTokens": 50
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -86,18 +116,18 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6103,
-     "ms": 2361,
+     "estimatedInputTokens": 6140,
+     "ms": 2531,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4013,
+      "inputTokens": 4060,
       "cachedInputTokens": 1757,
-      "outputTokens": 122,
-      "thoughtTokens": 42
+      "outputTokens": 63,
+      "thoughtTokens": 23
      },
      "finish": "complete",
      "finishReason": "STOP",
-     "toolCalls": 2
+     "toolCalls": 1
     },
     {
      "requestId": "req_3",
@@ -105,21 +135,154 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7852,
-     "ms": 4001,
+     "estimatedInputTokens": 7015,
+     "ms": 3149,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5661,
-      "cachedInputTokens": 1759,
-      "outputTokens": 351,
-      "thoughtTokens": 145
+      "inputTokens": 4888,
+      "cachedInputTokens": 1758,
+      "outputTokens": 53,
+      "thoughtTokens": 13
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 7670,
+     "ms": 5106,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 5505,
+      "cachedInputTokens": 2867,
+      "outputTokens": 354,
+      "thoughtTokens": 200
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the log entries from `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z`\n  > `2026-11-12T09:31:10.000Z WARN [db-monitor] database failover started: primary db-1 unreachable` (Line 21880)\n\n* **Failover Completed:** `2026-11-12T09:34:52.000Z`\n  > `2026-11-12T09:34:52.000Z INFO [db-monitor] database failover completed: db-2 is now primary` (Line 22768)\n\nThe failover took **3 minutes and 42 seconds** to complete."
+   "answer": "Based on `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z`  \n  * Log: `WARN [db-monitor] database failover started: primary db-1 unreachable`\n* **Failover Completed:** `2026-11-12T09:34:52.000Z`  \n  * Log: `INFO [db-monitor] database failover completed: db-2 is now primary`\n\n*(Total duration: 3 minutes and 42 seconds)*",
+   "modelText": "Based on `payments-service.log`:\n\n* **Failover Started:** `2026-11-12T09:31:10.000Z` (L21880)  \n  * Log: `WARN [db-monitor] database failover started: primary db-1 unreachable`\n* **Failover Completed:** `2026-11-12T09:34:52.000Z` (L22768)  \n  * Log: `INFO [db-monitor] database failover completed: db-2 is now primary`\n\n*(Total duration: 3 minutes and 42 seconds)*",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "query": "failover",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 21875,
+      "end_line": 21885,
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "log-1",
+      "end_line": 22772,
+      "start_line": 22765
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 84,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:21880-21880"
+     ]
+    },
+    {
+     "at": 220,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22768-22768"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:21880-21880",
+     "documentId": "log-1",
+     "from": 21880,
+     "to": 21880,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 21880,
+       "time": "2026-11-12T09:31:10.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22768-22768",
+     "documentId": "log-1",
+     "from": 22768,
+     "to": 22768,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22768,
+       "time": "2026-11-12T09:34:52.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 7,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -131,20 +294,52 @@
     },
     {
      "fact": "number 41",
-     "status": "pass"
+     "status": "pass",
+     "leads": false
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says warm-up",
+     "status": "pass"
+    },
+    {
+     "fact": "number 41",
+     "status": "pass",
+     "leads": false
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 13755,
-   "cachedInputTokens": 7546,
-   "outputTokens": 376,
+   "inputTokens": 12680,
+   "cachedInputTokens": 8332,
+   "outputTokens": 219,
    "thoughtTokens": 0,
-   "ms": 6769,
+   "ms": 5021,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -163,22 +358,6 @@
       "to": 22770,
       "form": "line",
       "status": "supported"
-     },
-     {
-      "document": "payments-service.log",
-      "documentId": "log-1",
-      "from": 22776,
-      "to": 22776,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "payments-service.log",
-      "documentId": "log-1",
-      "from": 22795,
-      "to": 22795,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -194,12 +373,12 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 8068,
-     "ms": 2084,
+     "estimatedInputTokens": 7826,
+     "ms": 2008,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5771,
-      "cachedInputTokens": 1760,
+      "inputTokens": 5557,
+      "cachedInputTokens": 3488,
       "outputTokens": 40,
       "thoughtTokens": 0
      },
@@ -213,13 +392,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 10490,
-     "ms": 4680,
+     "estimatedInputTokens": 9536,
+     "ms": 3008,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7984,
-      "cachedInputTokens": 5786,
-      "outputTokens": 336,
+      "inputTokens": 7123,
+      "cachedInputTokens": 4844,
+      "outputTokens": 179,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -227,7 +406,103 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Right after the failover completed at `09:34:52.000Z`, the following events occurred:\n\n1. **Cache warm-up finished:**\n   * At `09:34:52.250Z`, the cache warm-up completed:  \n     `INFO [cache] cache warm-up finished in 41s after the failover` (Line 22769).\n\n2. **Normal payment request handling resumed:**\n   * Payment requests began processing on the workers starting at `09:34:52.500Z` (e.g., `worker-2` handled `req=a245e152 GET /api/v2/payments/2770 took 90ms`, Line 22770).\n\n3. **Subsequent warnings/errors shortly thereafter:**\n   * At `09:34:54.000Z` and `09:34:57.250Z`, workers logged slow queries on the `orders` table (`took 1312ms` and `took 1793ms`, Lines 22776, 22789).\n   * At `09:34:58.750Z`, an upstream error was logged:  \n     `ERROR [worker-3] upstream 502 from inventory-service req=15b0c39b` (Line 22795)."
+   "answer": "Right after the failover completed at `2026-11-12T09:34:52.000Z`, the following occurred:\n\n1. **Cache warm-up finished:**  \n   At `09:34:52.250Z` (250 ms later), the cache completed warming up:  \n   `INFO [cache] cache warm-up finished in 41s after the failover`.\n\n2. **Normal payment traffic resumed:**  \n   Starting at `09:34:52.500Z`, worker threads resumed processing `GET /api/v2/payments/<id>` requests (beginning with request `req=a245e152`).",
+   "modelText": "Right after the failover completed at `2026-11-12T09:34:52.000Z`, the following occurred:\n\n1. **Cache warm-up finished:**  \n   At `09:34:52.250Z` (250 ms later), the cache completed warming up:  \n   `INFO [cache] cache warm-up finished in 41s after the failover` (L22769).\n\n2. **Normal payment traffic resumed:**  \n   Starting at `09:34:52.500Z`, worker threads resumed processing `GET /api/v2/payments/<id>` requests (beginning with request `req=a245e152`, L22770).",
+   "calls": [
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "log-1",
+      "start_line": 22768,
+      "end_line": 22790
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 262,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22769-22769"
+     ]
+    },
+    {
+     "at": 447,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:22770-22770"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:22769-22769",
+     "documentId": "log-1",
+     "from": 22769,
+     "to": 22769,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22769,
+       "time": "2026-11-12T09:34:52.250Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:22770-22770",
+     "documentId": "log-1",
+     "from": 22770,
+     "to": 22770,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 22770,
+       "time": "2026-11-12T09:34:52.500Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 11,
+     "times": 7
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

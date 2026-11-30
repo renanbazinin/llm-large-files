@@ -97,7 +97,7 @@ describe("search", () => {
 
 describe("createLargeFiles", () => {
   const generateEcho: GenerateText = async ({ prompt }) => {
-    if (prompt.includes("<part>")) {
+    if (prompt.includes("<part")) {
       return prompt.includes("hidden treasure") ? "The treasure is under the oak tree (L300)." : "NOTHING RELEVANT";
     }
     return `FINAL: ${prompt.includes("oak tree") ? "under the oak tree" : "unknown"}`;
@@ -220,7 +220,8 @@ describe("createLargeFiles", () => {
     expect(String(tail.text).split("\n")).toHaveLength(51);
     expect(await tools.execute("read_document", { document_id: meta.id, start_line: 100 })).toMatchObject({ lines: "100-299", next_start_line: 300 });
     // A start past the end is refused since 0.99.13, as search_document refuses a from_line past it (READ-END).
-    expect(await tools.execute("read_document", { document_id: meta.id, start_line: 5_000 })).toEqual({ error: "start_line 5000 is past the end of the file, which has 1000 lines." });
+    // Since 0.99.17 (u8, E27) it says how to read the end.
+    expect(await tools.execute("read_document", { document_id: meta.id, start_line: 5_000 })).toEqual({ error: "start_line 5000 is past the end of the file, which has 1000 lines. A negative start_line counts from the end: -50 reads the last 50 lines." });
   });
 
   it("keeps tool results under the character budget", async () => {
@@ -262,8 +263,8 @@ describe("createLargeFiles", () => {
     let calls = 0;
     const flaky: GenerateText = async (request) => {
       calls++;
-      if (request.prompt.includes("part 1 of")) throw new Error("quota");
-      return request.prompt.includes("<part>") ? "Some notes (L10)." : "FINAL";
+      if (request.prompt.includes("This is part 1 of")) throw new Error("quota");
+      return request.prompt.includes("<part") ? "Some notes (L10)." : "FINAL";
     };
     const result = await files.tools([meta], { generate: flaky }).execute("analyze_whole_document", { document_id: meta.id, task: "summarize" });
     expect(result).toMatchObject({ answer: "FINAL", parts_that_failed: 1 });
@@ -279,7 +280,7 @@ describe("createLargeFiles", () => {
         onTruncated?.();
         return "ORD-1 (L10), ORD-2 (L11), ORD-";
       }
-      if (prompt.includes("<part>")) return "ORD-9 (L400).";
+      if (prompt.includes("<part")) return "ORD-9 (L400).";
       finalPrompts.push(prompt);
       return "ORD-1, ORD-2, ORD-9";
     };
@@ -292,7 +293,7 @@ describe("createLargeFiles", () => {
     expect(toolResultSummary("Read all of novel.txt", result)).toMatch(/ parts, \d+ relevant, incomplete$/);
 
     // A read that fits says nothing about being incomplete.
-    const complete = await files.tools([meta], { generate: async ({ prompt }) => (prompt.includes("<part>") ? "ORD-9 (L400)." : "ORD-9") })
+    const complete = await files.tools([meta], { generate: async ({ prompt }) => (prompt.includes("<part") ? "ORD-9 (L400)." : "ORD-9") })
       .execute("analyze_whole_document", { document_id: meta.id, task: "list every order" });
     expect(complete.note).toBeUndefined();
     expect(complete.notes_cut_short).toBeUndefined();
@@ -300,7 +301,7 @@ describe("createLargeFiles", () => {
 
     // A final answer that is cut off is flagged too.
     const longAnswer: GenerateText = async ({ prompt, onTruncated }) => {
-      if (prompt.includes("<part>")) return "ORD-9 (L400).";
+      if (prompt.includes("<part")) return "ORD-9 (L400).";
       onTruncated?.();
       return "ORD-9, ORD-";
     };
@@ -319,7 +320,7 @@ describe("createLargeFiles", () => {
     };
     const result = await files.tools([meta], { generate: down }).execute("analyze_whole_document", { document_id: meta.id, task: "summarize" });
     expect(result).toEqual({ error: "Could not read any part of novel.txt: The model request failed." });
-    expect(prompts.every((prompt) => prompt.includes("<part>"))).toBe(true);
+    expect(prompts.every((prompt) => prompt.includes("<part"))).toBe(true);
 
     // One part fails and the rest have nothing relevant: say so, without asking the model to write from nothing.
     const calls: string[] = [];
@@ -331,7 +332,7 @@ describe("createLargeFiles", () => {
     const empty = await files.tools([meta], { generate: mostlyEmpty }).execute("analyze_whole_document", { document_id: meta.id, task: "find the dragon" });
     expect(empty).toMatchObject({ parts_with_relevant_content: 0, parts_that_failed: 1 });
     expect(empty.answer).toMatch(/^No part of novel\.txt contained anything relevant to: find the dragon \(1 of \d+ parts could not be read\.\)$/);
-    expect(calls.every((prompt) => prompt.includes("<part>"))).toBe(true);
+    expect(calls.every((prompt) => prompt.includes("<part"))).toBe(true);
   });
 
   it("combines notes in rounds when they do not fit one request", async () => {
@@ -339,7 +340,7 @@ describe("createLargeFiles", () => {
     const meta = await files.ingest({ name: "novel.txt", bytes: bytes(book(10)) });
     const reducePrompts: string[] = [];
     const verbose: GenerateText = async ({ prompt }) => {
-      if (prompt.includes("<part>")) return "note ".repeat(200);
+      if (prompt.includes("<part")) return "note ".repeat(200);
       reducePrompts.push(prompt);
       return "merged";
     };

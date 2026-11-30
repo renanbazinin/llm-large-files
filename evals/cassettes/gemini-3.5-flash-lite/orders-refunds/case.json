@@ -13,20 +13,54 @@
    "facts": [
     {
      "fact": "number 500",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 127550 ±1",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 127550 ±1",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 140805,
+   "inputTokens": 140823,
    "cachedInputTokens": 67527,
-   "outputTokens": 97,
+   "outputTokens": 96,
    "thoughtTokens": 0,
-   "ms": 2197,
+   "ms": 2612,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -73,7 +107,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 80420,
-     "ms": 1192,
+     "ms": 1508,
      "outcome": "ok",
      "usage": {
       "inputTokens": 70302,
@@ -91,13 +125,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80597,
-     "ms": 948,
+     "estimatedInputTokens": 80615,
+     "ms": 962,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70503,
+      "inputTokens": 70521,
       "cachedInputTokens": 67527,
-      "outputTokens": 43,
+      "outputTokens": 42,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -105,7 +139,119 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** refunded orders, and their total amount is **$127,550.00** (orders.csv L7, L13, L19)."
+   "answer": "There are **500** refunded orders, and their total amount is **$127,550.00**.",
+   "modelText": "There are **500** refunded orders (orders.csv L7, L13, L19), and their total amount is **$127,550.00**.",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "document_id": "orders-1",
+      "filters": [
+       {
+        "value": "refunded",
+        "op": "=",
+        "column": "Status"
+       }
+      ],
+      "metrics": [
+       "count",
+       "sum:Amount"
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 33,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "orders-1:7-7",
+      "orders-1:13-13",
+      "orders-1:19-19"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "orders-1:7-7",
+     "documentId": "orders-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:13-13",
+     "documentId": "orders-1",
+     "from": 13,
+     "to": 13,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 13
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "orders-1:19-19",
+     "documentId": "orders-1",
+     "from": 19,
+     "to": 19,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 19
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 24,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

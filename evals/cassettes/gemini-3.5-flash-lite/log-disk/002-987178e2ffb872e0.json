@@ -1,0 +1,125 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "987178e2ffb872e0",
+  "bytes": 12931,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3554 chars #5a475613"
+      },
+      {
+       "text": "63 chars #eaa3d4a1"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #86af207b",
+        "id": "call_8955731423671828313"
+       },
+       "thoughtSignature": "204 chars #c7abdffe"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_8955731423671828313",
+        "response": "{4 keys} #ef4cb62c"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1766 chars #aad135b9"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Based on\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 2,\"totalTokenCount\": 4959,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" the log file, node **db-2** reported high disk usage (payments\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 18,\"totalTokenCount\": 4975,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-service.log L13340):\\n\\n\\u003e `2026-11-12T0\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 44,\"totalTokenCount\": 5001,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"8:47:15.000Z WARN [node-monitor] disk usage 95\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 68,\"totalTokenCount\": 5025,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"% on node db-2 (/var/lib/postgres)`\\n\\nIts disk was **95%** full.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 92,\"totalTokenCount\": 5049,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3u6+mL51FX1mHKU37HiNRlQ4ldjKxNwMbdw7/mSzu3PH6lgnuhHJXYGJx6uudNG5Ow+CgQy5ycb4Cv/LL/CM50xLk72oI5EsiDwG1iUa3ldm42D8dpFk8tD0WCCmh6sD6cFkFVcmVXsSPDxF+JTPIXGuUBQx0+n75EnwpxMzd7lwzxVf3UU/g5m/Gccc1W1\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4957,\"candidatesTokenCount\": 92,\"totalTokenCount\": 5049,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4957}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"41wMa8n8FfO0kdUP6_GNwAI\"}\r\n\r\n"
+  ]
+ }
+}

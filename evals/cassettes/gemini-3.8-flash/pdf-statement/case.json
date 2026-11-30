@@ -13,11 +13,13 @@
    "facts": [
     {
      "fact": "number 4167.9",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 118",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -25,12 +27,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 4167.9",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 118",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 1,
    "inputTokens": 2601,
    "cachedInputTokens": 0,
-   "outputTokens": 431,
-   "thoughtTokens": 329,
-   "ms": 5004,
+   "outputTokens": 451,
+   "thoughtTokens": 351,
+   "ms": 5402,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -41,7 +79,7 @@
      {
       "document": "דף חשבון ינואר.pdf",
       "documentId": "statement-1",
-      "from": 7,
+      "from": 8,
       "to": 8,
       "form": "line",
       "status": "supported"
@@ -67,20 +105,104 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4397,
-     "ms": 4989,
+     "ms": 5394,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2601,
       "cachedInputTokens": 0,
-      "outputTokens": 431,
-      "thoughtTokens": 329
+      "outputTokens": 451,
+      "thoughtTokens": 351
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח (דף חשבון ינואר.pdf L7-L8).\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מיום 05/01) (דף חשבון ינואר.pdf L6)."
+   "answer": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח.\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מתאריך 05/01).",
+   "modelText": "על פי דף החשבון:\n\n* **יתרת הסגירה:** 4,167.90 ש\"ח (דף חשבון ינואר.pdf L8).\n* **הסכום ששולם לחברת החשמל:** 118.00 ש\"ח (בהוראת קבע מתאריך 05/01) (דף חשבון ינואר.pdf L6).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 49,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "statement-1:8-8"
+     ]
+    },
+    {
+     "at": 118,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "statement-1:6-6"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "statement-1:8-8",
+     "documentId": "statement-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    },
+    {
+     "key": "statement-1:6-6",
+     "documentId": "statement-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 22,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

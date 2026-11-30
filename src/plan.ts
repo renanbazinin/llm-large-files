@@ -1,9 +1,11 @@
 import { partialCardLine, partialFrameNote } from "./partial-read.js";
 import { pageList } from "./quality.js";
+import type { TimeSlicer } from "./pause.js";
 import { numberLines } from "./search.js";
 import { plural, sliceWhole, wellFormed } from "./text.js";
 import { profileLines } from "./table-profile.js";
-import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, OutlineEntry, PreparedContext, ToolName } from "./types.js";
+import type { Budget, DocumentFormat, DocumentMeta, DocumentPlan, LogProfile, OutlineEntry, PreparedContext, TableProfile, ToolName } from "./types.js";
+import { piecesOf, presentWorkbookLines, showsRows } from "./workbook-view.js";
 
 /** Formats whose documents may hold a table that `aggregate_table` reads. */
 export const TABLE_FORMATS: ReadonlySet<DocumentFormat> = new Set<DocumentFormat>(["csv", "xlsx", "docx", "pptx", "pdf", "html", "markdown"]);
@@ -12,6 +14,11 @@ export const TABLE_FORMATS: ReadonlySet<DocumentFormat> = new Set<DocumentFormat
 export const REQUEST_BYTES_MARGIN = 256 * 1024;
 const CARD_HEAD_LINES = 25;
 const CARD_OUTLINE_ENTRIES = 40;
+
+/** The first lines and outline entries a card shows at most (E4, since 0.99.17). */
+export type CardCaps = { head: number; outline: number };
+/** A card as it always was, then the two shorter steps a plan takes when the cards do not fit (E4). */
+export const CARD_STEPS: readonly CardCaps[] = [{ head: CARD_HEAD_LINES, outline: CARD_OUTLINE_ENTRIES }, { head: 10, outline: 10 }, { head: 5, outline: 0 }];
 
 /**
  * How planning places documents besides their size (`planDocuments`). New in 0.10.0: without it,
@@ -220,6 +227,9 @@ export function outlineLines(outline: OutlineEntry[]): string[] {
   return outline.map((entry) => `L${entry.line} ${"  ".repeat(entry.level - top)}${entry.title}`);
 }
 
+/** `outlineLines` without the line numbers: a workbook's sheets ("Sheet 2: Sales"; decision 64). New in 0.99.17. */
+export const outlineTitles = (outline: OutlineEntry[]): string[] => outlineLines(outline).map((line) => line.replace(/^L\d+ /, ""));
+
 /**
  * What the model is told of a text file that was not valid UTF-8, or nothing: in which encoding
  * it was read, so that it can say so when letters look wrong, or why it shows U+FFFD.
@@ -260,13 +270,15 @@ export function frameMark(id: string): string {
  *
  * `withId` puts the document_id in the first line, for a file the tools read too (a table whose
  * rows they count, `PrepareOptions.inlineTables: "tools"`): the tools take it, and a file sent whole
- * has no card to give it. New in 0.10.0; without it, the frame of 0.9.
+ * has no card to give it. New in 0.10.0; without it, the frame of 0.9. Since 0.99.17, a
+ * workbook's frame counts its sheets, not its lines (decision 64).
  */
 export function renderInline(meta: DocumentMeta, text: string, withId = false): string {
   const mark = frameMark(meta.id);
   // A workbook read in part says so in its frame too (TXT-6, since 0.99.15).
   const note = [readingNote(meta, true), partialFrameNote(meta)].filter(Boolean).join(", ");
-  return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}, ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
+  const size = showsRows(meta) ? sheetCount(meta) : `${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}`;
+  return `--- Attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (${meta.format}${size ? `, ${size}` : ""}${note ? `, ${note}` : ""}${withId ? `; document_id ${meta.id}` : ""}; it ends only at the line with mark ${mark}) ---\n${text}\n--- End attached file [mark ${mark}] ---`;
 }
 
 /**
@@ -278,6 +290,20 @@ export function numberedText(text: string): string {
   if (text.length === 0) return "";
   return numberLines((text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), 1);
 }
+
+/**
+ * The text of a file sent whole as `numberInline` gives it: numbered (`numberedText`), or for a
+ * workbook, its stored lines without "N|", a piece of a split row marked by its row
+ * (decision 57). New in 0.99.17.
+ */
+export function inlineText(meta: DocumentMeta, text: string): string {
+  if (!showsRows(meta)) return numberedText(text);
+  if (text.length === 0) return "";
+  return presentWorkbookLines((text.endsWith("\n") ? text.slice(0, -1) : text).split("\n"), 1, piecesOf(meta)).join("\n");
+}
+
+/** "2 sheets": a workbook's sheets (`DocumentMeta.pages`), or "" when they are not known. */
+const sheetCount = (meta: DocumentMeta): string => (typeof meta.pages === "number" && meta.pages >= 1 ? `${meta.pages.toLocaleString("en-US")} ${plural(meta.pages, "sheet")}` : "");
 
 /** A Markdown separator row, `| --- | :---: |`, as `aggregate_table` skips it. */
 const SEPARATOR_ROW = /^\|(?:\s*:?-{3,}:?\s*\|)+\s*$/;
@@ -315,6 +341,36 @@ export function isToolable(format: DocumentFormat, text: string): boolean {
   return TABLE_FORMATS.has(format) && hasPipeRows(text, TOOLABLE_PIPE_ROWS);
 }
 
+/**
+ * `isToolable` over the lines of a text, a slice of time at a time: what ingest stores as
+ * `DocumentMeta.hasTable` (decision 78). The same rule as `hasPipeRows`, line by line. New in 0.99.17.
+ */
+export async function hasTableInSlices(lines: readonly string[], format: DocumentFormat, slicer: TimeSlicer): Promise<boolean> {
+  if (format === "csv" || format === "xlsx") return true;
+  if (!TABLE_FORMATS.has(format)) return false;
+  let count = 0;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!.trim();
+    if (!(line.length > 1 && line.startsWith("|") && line.endsWith("|"))) count = 0;
+    else if (!SEPARATOR_ROW.test(line) && ++count >= TOOLABLE_PIPE_ROWS) return true;
+    if ((index & 4095) === 4095) await slicer.maybePause();
+  }
+  return false;
+}
+
+/**
+ * Whether a document holds a table `aggregate_table` reads (decision 78): `hasTable`, stored at
+ * ingest since 0.99.17; for a document stored before, its format (`TABLE_FORMATS`), as in 0.99.15.
+ */
+export function holdsTable(meta: Pick<DocumentMeta, "format" | "hasTable">): boolean {
+  return typeof meta.hasTable === "boolean" ? meta.hasTable : TABLE_FORMATS.has(meta.format);
+}
+
+/** Whether `aggregate_table` is offered for `meta`: by `holdsTable` (decision 56, as taken in 0.99.16). */
+export function offersAggregate(meta: DocumentMeta): boolean {
+  return holdsTable(meta);
+}
+
 /** How many lines of a file its card shows. */
 export const CARD_LINES = CARD_HEAD_LINES;
 
@@ -331,23 +387,89 @@ const HOW_TO_READ: Record<WholeRead, string> = {
   not_offered: "This file is NOT in your context. Use the document tools to search it and to read line ranges.",
 };
 
+/** `HOW_TO_READ` on a workbook's card: its rows, not line ranges (decision 59). New in 0.99.17. */
+const HOW_TO_READ_ROWS: Record<WholeRead, string> = {
+  offered: "This file is NOT in your context. Use the document tools to search it, read the rows of a sheet, or analyze all of it.",
+  too_large: "This file is NOT in your context. Use the document tools to search it and to read the rows of a sheet. It is too large to be analyzed whole.",
+  not_offered: "This file is NOT in your context. Use the document tools to search it and to read the rows of a sheet.",
+};
+
 /**
- * A compact stand-in for a document that is too large for the prompt. `head` is its first
- * `CARD_LINES` lines, numbered. `viewable` adds a line saying that its pages can be looked at
- * with `view_pages`. `wholeRead` says whether the card offers a whole-document read.
+ * The parts of a card that hold text of the document: its first `CARD_LINES` lines as the card
+ * shows them (`head`, numbered), its outline, and the profiles of a log and of its tables. A card
+ * is written from them (`renderCard`) and from the metadata for the rest, so that what a hook
+ * returns for them can take their place (CARD-HOOK, decision 79). New in 0.99.17.
  */
-export function renderCard(meta: DocumentMeta, head: string, viewable = false, wholeRead: WholeRead = "offered"): string {
+export type CardParts = {
+  head: string;
+  outline: OutlineEntry[];
+  logProfile?: LogProfile;
+  tableProfile?: TableProfile;
+  /** The outline's lines as a card hook returned them, in place of those written from `outline`, which still gives the count (CARD-HOOK). */
+  outlineShown?: string[];
+  /** Why a card hook let the card show none of its parts (`{ reject }`): said in their place (CARD-HOOK). */
+  withheld?: string;
+};
+
+/** Characters of a line of a card's first lines, at most. */
+export const CARD_HEAD_CHARACTERS = 300;
+
+/**
+ * The lines of a card's outline, as it shows them (without their indent): the first
+ * `CARD_OUTLINE_ENTRIES` headings. A card hook is given these (CARD-HOOK). New in 0.99.17.
+ */
+export function cardOutlineLines(outline: OutlineEntry[], meta: DocumentMeta): string[] {
+  // A workbook: no line numbers (decision 64).
+  return (showsRows(meta) ? outlineTitles : outlineLines)(outline.slice(0, CARD_OUTLINE_ENTRIES));
+}
+
+/**
+ * The first and last lines of a card. Since 0.99.17 (SEC-FRAME-CARDS, decision 80), those of a file
+ * sent whole (`renderInline`): the mark of the document, the name quoted, and only the line with the
+ * mark ends the card, so a line of its first lines cannot end it early.
+ */
+export function cardFrame(meta: Pick<DocumentMeta, "id" | "name">): { first: string; last: string } {
+  const mark = frameMark(meta.id);
+  return { first: `--- Large attached file [mark ${mark}]: ${JSON.stringify(meta.name)} (it ends only at the line with mark ${mark}) ---`, last: `--- End large attached file [mark ${mark}] ---` };
+}
+
+/**
+ * The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1).
+ * A workbook's head is shown without "N|" (decision 57). New in 0.99.17.
+ */
+export function cardParts(meta: DocumentMeta, lines: string[]): CardParts {
+  return {
+    head: showsRows(meta) ? presentWorkbookLines(lines, 1, piecesOf(meta)).join("\n") : numberLines(lines, 1),
+    outline: meta.outline,
+    ...(meta.logProfile ? { logProfile: meta.logProfile } : {}),
+    ...(meta.tableProfile ? { tableProfile: meta.tableProfile } : {}),
+  };
+}
+
+/**
+ * A compact stand-in for a document that is too large for the prompt. `parts` are its first
+ * lines, outline and profiles (`cardParts`; since 0.99.17, in place of the numbered first lines
+ * alone). `viewable` adds a line saying that its pages can be looked at with `view_pages`.
+ * `wholeRead` says whether the card offers a whole-document read. A workbook's card counts its
+ * sheets and no lines, reads its rows, and has no line numbers in its outline (decisions 59, 64);
+ * its frame carries the document's mark (`cardFrame`).
+ */
+export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = false, wholeRead: WholeRead = "offered", caps: CardCaps = CARD_STEPS[0]!): string {
   const note = readingNote(meta, false);
+  const rows = showsRows(meta);
+  const size = rows
+    ? (sheetCount(meta) ? ` · ${sheetCount(meta)}` : "")
+    : ` · ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${meta.pages ? ` · ${meta.pages} ${plural(meta.pages, "page")}` : ""}`;
   const out = [
-    `--- Large attached file: ${meta.name} ---`,
+    cardFrame(meta).first,
     `document_id: ${meta.id}`,
-    `${meta.format} · ${formatBytes(meta.bytes)} · ${meta.lines.toLocaleString("en-US")} ${plural(meta.lines, "line")}${meta.pages ? ` · ${meta.pages} ${plural(meta.pages, "page")}` : ""} · about ${formatCount(meta.estimatedTokens)} tokens`,
-    HOW_TO_READ[wholeRead],
+    `${meta.format} · ${formatBytes(meta.bytes)}${size} · about ${formatCount(meta.estimatedTokens)} tokens`,
+    (rows ? HOW_TO_READ_ROWS : HOW_TO_READ)[wholeRead],
     ...(viewable ? ["Its text cannot show pictures. To see a picture, a chart or the layout of a page, look at the page with view_pages."] : []),
     ...(note ? [note] : []),
     ...qualityLines(meta, viewable),
   ];
-  const profile = meta.logProfile;
+  const profile = parts.logProfile;
   if (profile) {
     const levels = Object.entries(profile.levels).map(([level, count]) => `${level} ${count.toLocaleString("en-US")}`).join(", ");
     if (levels) out.push(`Log levels: ${levels}`);
@@ -358,14 +480,19 @@ export function renderCard(meta: DocumentMeta, head: string, viewable = false, w
       for (const issue of profile.topIssues.slice(0, 8)) out.push(`  [${issue.level} ×${issue.count}, L${issue.firstLine}] ${wellFormed(issue.template)}`);
     }
   }
-  if (meta.outline.length) {
-    out.push(`Outline (${Math.min(meta.outline.length, CARD_OUTLINE_ENTRIES)} of ${meta.outline.length} headings):`);
-    out.push(...outlineLines(meta.outline.slice(0, CARD_OUTLINE_ENTRIES)).map((line) => `  ${line}`));
+  // The outline as a card hook returned it, else from the headings (CARD-HOOK, since 0.99.17).
+  // A shorter card (E4) shows fewer of them: those a card hook returned, cut, never more.
+  const outline = (parts.outlineShown ?? cardOutlineLines(parts.outline, meta)).slice(0, caps.outline);
+  if (outline.length) {
+    out.push(`Outline (${outline.length} of ${parts.outline.length} headings):`);
+    out.push(...outline.map((line) => `  ${line}`));
   }
   // The tables of a CSV file or a workbook, profiled at upload (S10, since 0.99.15).
-  out.push(...profileLines(meta.tableProfile));
-  out.push(`First lines:`, head.split("\n").map((line) => `  ${sliceWhole(line, 300)}`).join("\n"));
-  out.push(`--- End large attached file: ${meta.name} ---`);
+  out.push(...profileLines(parts.tableProfile));
+  // A card hook that refused the parts says why in their place; one that dropped the first lines leaves them out.
+  if (parts.withheld !== undefined) out.push(`The first lines, outline and profiles of this file are not shown: ${parts.withheld}`);
+  else if (parts.head !== "") out.push(`First lines:`, parts.head.split("\n").slice(0, caps.head).map((line) => `  ${sliceWhole(line, CARD_HEAD_CHARACTERS)}`).join("\n"));
+  out.push(cardFrame(meta).last);
   return out.join("\n");
 }
 
@@ -392,9 +519,24 @@ const SEARCH_LINES = [
 ];
 const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.";
 const READ_LINE = "- read_document reads a line range. Read around search hits before you rely on them.";
+/** `READ_LINE` when a workbook is searched (decision 59). New in 0.99.17. */
+const READ_ROWS_LINE = "- read_document reads a line range, or the rows of a workbook's sheet (sheet, start_row). Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";
 const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
+// Since 0.99.17 (decisions 66-67): the same line for a question whose files are all workbooks, and for
+// one with workbooks and other files. A question with no workbook keeps EVIDENCE_LINE.
+const EVIDENCE_LINE_ROWS = "Base your answer on text you actually read. Cite the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+const EVIDENCE_LINE_MIXED = "Base your answer on text you actually read. Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+
+/**
+ * How a question's files are cited (since 0.99.17): "lines" when none is a workbook, "rows" when
+ * all are, "mixed" otherwise. `files` are those searched and those sent whole.
+ */
+export function citationForm(files: readonly Pick<DocumentMeta, "format">[]): "lines" | "rows" | "mixed" {
+  const workbooks = files.filter((meta) => meta.format === "xlsx").length;
+  return workbooks === 0 ? "lines" : workbooks === files.length ? "rows" : "mixed";
+}
 const VIEW_LINES = [
   "- Use view_pages when the answer depends on a picture, photo, chart, diagram, map, handwriting, a stamp or signature, or on how a page is laid out. A page is worth a look when its text says it has a picture or has no text, or mentions a figure.",
   "- Page numbers are the N of the \"--- Page N ---\" lines in the text. Ask only for the pages you need: you have a limited number of tool turns.",
@@ -406,9 +548,12 @@ const VIEW_LINES = [
  * text tools. `viewable` are the PDFs whose pages it can look at with `view_pages`: some of them
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
- * guide then leaves it out.
+ * guide then leaves it out. Since 0.99.17, the citation line follows the formats of the files
+ * searched and of those sent whole (`inline`), the read line names a workbook's rows when a
+ * workbook is searched, and the line on aggregate_table is there only when a searched file holds a
+ * table (`offersAggregate`).
  */
-export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true): string {
+export function documentToolsInstruction(searchable: DocumentMeta[], viewable: DocumentMeta[] = [], wholeReads = true, inline: readonly DocumentMeta[] = []): string {
   // File names come from uploads. Quoting keeps a name that reads like an instruction a name.
   const named = (meta: DocumentMeta, detail = "") => `${JSON.stringify(meta.name)} (document_id ${meta.id}${detail})`;
   const guide: string[] = [];
@@ -417,12 +562,12 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
       `Some attached files are too large for your context: ${searchable.map((meta) => named(meta)).join("; ")}.`,
       "You see only a summary card for each. Read them through the tools:",
       ...SEARCH_LINES,
-      ...(searchable.some((meta) => TABLE_FORMATS.has(meta.format)) ? [AGGREGATE_LINE] : []),
-      READ_LINE,
+      ...(searchable.some((meta) => offersAggregate(meta)) ? [AGGREGATE_LINE] : []),
+      searchable.some((meta) => showsRows(meta)) ? READ_ROWS_LINE : READ_LINE,
       OVERVIEW_LINE,
       ...(wholeReads ? [ANALYZE_LINE] : []),
       "You have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.",
-      EVIDENCE_LINE,
+      evidenceLine([...searchable, ...inline]),
     );
   }
   if (viewable.length > 0) {
@@ -432,6 +577,12 @@ export function documentToolsInstruction(searchable: DocumentMeta[], viewable: D
     );
   }
   return guide.join("\n");
+}
+
+/** The guide's citation line for a question over `files` (searched and sent whole): per format (D10). */
+function evidenceLine(files: readonly DocumentMeta[]): string {
+  const form = citationForm(files);
+  return form === "rows" ? EVIDENCE_LINE_ROWS : form === "mixed" ? EVIDENCE_LINE_MIXED : EVIDENCE_LINE;
 }
 
 /** The tools in the order a tool set declares them: search, read, overview, aggregate, analyze, view. New in 0.10.0. */
@@ -449,14 +600,15 @@ export function toolsInOrder(names: Iterable<string>): ToolName[] {
  * aggregate_table when one may hold a table, and analyze_whole_document when `wholeReads`; for
  * documents sent whole whose tables the tools count (`toolable`), search_document, read_document
  * and aggregate_table; and view_pages for PDFs whose pages can be shown. None when there is
- * nothing to search, count or look at. New in 0.10.0.
+ * nothing to search, count or look at. New in 0.10.0. Since 0.99.17, aggregate_table for searched
+ * files that hold a table (`offersAggregate`).
  */
 export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean): ToolName[] {
   const { searchable, toolable = [], viewable = [] } = documents;
   const names: ToolName[] = [];
   if (searchable.length > 0 || toolable.length > 0) names.push("search_document", "read_document");
   if (searchable.length > 0) names.push("get_document_overview");
-  if (toolable.length > 0 || searchable.some((meta) => TABLE_FORMATS.has(meta.format))) names.push("aggregate_table");
+  if (toolable.length > 0 || searchable.some((meta) => offersAggregate(meta))) names.push("aggregate_table");
   if (wholeReads && searchable.length > 0) names.push("analyze_whole_document");
   if (viewable.length > 0) names.push("view_pages");
   return toolsInOrder(names);
@@ -479,16 +631,30 @@ export const CITATION_EXAMPLE_NAME = "report.docx";
  */
 export const INLINE_CITATION_LINE = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12).`;
 
+// Since 0.99.17 (decisions 66-67): the citation line of a question whose files are all workbooks, and
+// of one with workbooks and other files; and INLINE_TABLES_LINE without its row sentence, once one
+// of those lines asks for the Row number (D11). The workbook example is always the same invented one.
+const INLINE_CITATION_LINE_ROWS = "Cite the Row number shown, like (sales.xlsx, Sales, Row 8).";
+const INLINE_CITATION_LINE_MIXED = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).`;
+const INLINE_TABLES_LINE_WITHOUT_ROWS = "Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines.";
+
 /**
  * The fixed lines a loop that sends `instruction` adds after it, for the files sent whole (P1):
  * `INLINE_TABLES_LINE` when the tools can count their tables (`toolable`), and
  * `INLINE_CITATION_LINE` when their lines are numbered and no file is searched, since only the
  * guide to searched files asks for citations: a question without tools, one over tables shown in
- * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0.
+ * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0. Since
+ * 0.99.17, both lines follow the formats of the question's files, and the row sentence is said
+ * once (D10, D11).
  */
 export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean): string {
   const lines: string[] = [];
-  if ((prepared.toolable?.length ?? 0) > 0) lines.push(INLINE_TABLES_LINE);
-  if (numbered && prepared.plan.inline.length > 0 && prepared.plan.searchable.length === 0) lines.push(INLINE_CITATION_LINE);
+  const cites = numbered && prepared.plan.inline.length > 0 && prepared.plan.searchable.length === 0;
+  // The form of the question's files. Rows are asked for by the citation line, or by the
+  // guide's line when a file is searched; the table line then says no more of rows (D11).
+  const form = citationForm([...prepared.plan.searchable, ...prepared.plan.inline]);
+  const rowsAsked = form !== "lines" && (cites || prepared.plan.searchable.length > 0);
+  if ((prepared.toolable?.length ?? 0) > 0) lines.push(rowsAsked ? INLINE_TABLES_LINE_WITHOUT_ROWS : INLINE_TABLES_LINE);
+  if (cites) lines.push(form === "rows" ? INLINE_CITATION_LINE_ROWS : form === "mixed" ? INLINE_CITATION_LINE_MIXED : INLINE_CITATION_LINE);
   return lines.join("\n");
 }

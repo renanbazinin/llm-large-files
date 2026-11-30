@@ -12,7 +12,7 @@ import type { Limiter } from "./limiter.js";
 import { TimeSlicer } from "./pause.js";
 import { extractedMetaFields, holdsLines, storedMetaFields, type ExtractedMetaFields } from "./meta-fields.js";
 import { headingsOf, pdfOutline, type PdfHeading } from "./pdf-outline.js";
-import { formatBytes } from "./plan.js";
+import { formatBytes, hasTableInSlices } from "./plan.js";
 import { measureQuality, type TextQuality } from "./quality.js";
 import { checkScope } from "./scope.js";
 import { absolutePath, isSha256, readRanges, readSource, sha256InSlices, statSource, type SourceRead } from "./source.js";
@@ -777,6 +777,7 @@ async function ingestFile(
   let outline: DocumentMeta["outline"];
   let logProfile: DocumentMeta["logProfile"];
   let tableProfile: DocumentMeta["tableProfile"];
+  let hasTable = false;
   let quality: TextQuality = {};
   let index: Awaited<ReturnType<typeof buildTextIndexInSlices>> | undefined;
   try {
@@ -902,6 +903,8 @@ async function ingestFile(
     // Read as aggregate_table reads them: split lines joined, total rows and the cells Excel's SUM
     // leaves out left out (since 0.99.15's review).
     tableProfile = await profileTables(lines, format, slicer, { format, wrappedLines: wrapped, ...(wrapped > 0 && lineSplits ? { lineSplits } : {}), ...metaFields } as DocumentMeta);
+    // Whether aggregate_table has a table to read here, by the rule of files sent whole (decision 78, since 0.99.17).
+    hasTable = await hasTableInSlices(lines, format, slicer);
     quality = await measureQuality(lines, format, slicer);
     // The line index, so that the text can be read by range: a few bytes a line, built from the
     // UTF-8 bytes the store writes. Kept by any store that can keep it, even one this library
@@ -954,6 +957,7 @@ async function ingestFile(
     outline,
     ...(logProfile ? { logProfile } : {}),
     ...(tableProfile ? { tableProfile } : {}),
+    hasTable,
     ...quality,
     createdAt: created.toISOString(),
     // Never, for a time to live without end (or one that runs past what a date can hold).

@@ -37,42 +37,81 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says 175 for צפון",
+     "status": "pass"
+    },
+    {
+     "fact": "says 100 for דרום",
+     "status": "pass"
+    },
+    {
+     "fact": "says נהריה in צפון",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 105",
+     "status": "pass"
+    },
+    {
+     "fact": "does not claim the number 380",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 4,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 4,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 3
+    }
+   },
    "requests": 1,
-   "inputTokens": 2425,
+   "inputTokens": 2486,
    "cachedInputTokens": 0,
-   "outputTokens": 610,
-   "thoughtTokens": 457,
-   "ms": 5961,
+   "outputTokens": 668,
+   "thoughtTokens": 499,
+   "ms": 7277,
    "ceilingReached": false,
    "citations": {
-    "checked": 5,
-    "supported": 5,
-    "unchecked": 1,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 4,
     "unsupported": [],
     "cited": [
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 1,
-      "to": 11,
-      "form": "line",
-      "status": "supported"
+      "from": 5,
+      "to": 5,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 7,
-      "to": 7,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "מכירות לפי סניפים.xlsx",
-      "documentId": "branches-1",
-      "from": 10,
-      "to": 10,
-      "form": "line",
-      "status": "supported"
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
      },
      {
       "document": "מכירות לפי סניפים.xlsx",
@@ -85,18 +124,10 @@
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
-      "from": 11,
-      "to": 11,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "מכירות לפי סניפים.xlsx",
-      "documentId": "branches-1",
-      "from": 6,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -110,21 +141,159 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4251,
-     "ms": 5952,
+     "estimatedInputTokens": 4376,
+     "ms": 7262,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2425,
+      "inputTokens": 2486,
       "cachedInputTokens": 0,
-      "outputTokens": 610,
-      "thoughtTokens": 457
+      "outputTokens": 668,
+      "thoughtTokens": 499
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון \"מכירות\" בקובץ (מכירות לפי סניפים.xlsx L1–L11):\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175 (מכירות לפי סניפים.xlsx L7)\n  * **אזור דרום:** 100 (מכירות לפי סניפים.xlsx L10)\n  *(סה\"כ כללי: 275, שורה 9 / L11)*\n\n* **סניף נהריה:**\n  * שייך לאזור **צפון** (מכירות לפי סניפים.xlsx L6)."
+   "answer": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175\n  * **אזור דרום:** 100\n  *(סה\"כ כללי: 275)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון**.",
+   "modelText": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175 (`מכירות לפי סניפים.xlsx`, מכירות, Row 5)\n  * **אזור דרום:** 100 (`מכירות לפי סניפים.xlsx`, מכירות, Row 8)\n  *(סה\"כ כללי: 275, Row 9)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון** (`מכירות לפי סניפים.xlsx`, מכירות, Row 4).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 110,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:5-5@מכירות"
+     ]
+    },
+    {
+     "at": 133,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:8-8@מכירות"
+     ]
+    },
+    {
+     "at": 152,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:9-9"
+     ]
+    },
+    {
+     "at": 217,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:4-4@מכירות"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "branches-1:5-5@מכירות",
+     "documentId": "branches-1",
+     "from": 5,
+     "to": 5,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 5
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "branches-1:8-8@מכירות",
+     "documentId": "branches-1",
+     "from": 8,
+     "to": 8,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 8
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "branches-1:9-9",
+     "documentId": "branches-1",
+     "from": 9,
+     "to": 9,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 9
+      }
+     ],
+     "seen": "shown",
+     "reason": "english_row_is_excel_row"
+    },
+    {
+     "key": "branches-1:4-4@מכירות",
+     "documentId": "branches-1",
+     "from": 4,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 40,
+     "times": 7
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

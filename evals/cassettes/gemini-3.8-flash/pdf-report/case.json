@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 135",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "says רבעון 2 for Center",
@@ -25,12 +26,47 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 135",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "says רבעון 2 for Center",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 1,
    "inputTokens": 2568,
-   "cachedInputTokens": 554,
-   "outputTokens": 398,
-   "thoughtTokens": 318,
-   "ms": 4695,
+   "cachedInputTokens": 0,
+   "outputTokens": 354,
+   "thoughtTokens": 265,
+   "ms": 4378,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -43,7 +79,7 @@
       "documentId": "report-1",
       "from": 5,
       "to": 5,
-      "form": "line",
+      "form": "row",
       "status": "supported"
      },
      {
@@ -51,7 +87,7 @@
       "documentId": "report-1",
       "from": 6,
       "to": 6,
-      "form": "line",
+      "form": "row",
       "status": "supported"
      }
     ]
@@ -67,20 +103,104 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4380,
-     "ms": 4681,
+     "ms": 4371,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2568,
-      "cachedInputTokens": 554,
-      "outputTokens": 398,
-      "thoughtTokens": 318
+      "cachedInputTokens": 0,
+      "outputTokens": 354,
+      "thoughtTokens": 265
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** 135 מיליון ש\"ח (דוח הכנסות.pdf L5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** רבעון 2 (דוח הכנסות.pdf L6)."
+   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח.\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2**.",
+   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח (\"דוח הכנסות.pdf\" שורה 5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2** (\"דוח הכנסות.pdf\" שורה 6).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 71,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "report-1:5-5"
+     ]
+    },
+    {
+     "at": 122,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "report-1:6-6"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "report-1:5-5",
+     "documentId": "report-1",
+     "from": 5,
+     "to": 5,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_form_read_as_line+page_marker"
+    },
+    {
+     "key": "report-1:6-6",
+     "documentId": "report-1",
+     "from": 6,
+     "to": 6,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_form_read_as_line+page_marker"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 24,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

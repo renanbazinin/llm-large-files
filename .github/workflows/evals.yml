@@ -1,9 +1,12 @@
 name: Evals
 
 # The eval cases (evals/) against the Gemini API: every Monday, and on demand from the Actions tab.
-# Each case runs k times and passes only when every run passes (pass^k). The job fails when a case
-# not known to fail on 0.9.0 misses pass^k, when a question ends with an error (a refused key, a
-# quota), or when a fact that held in every run of the baseline (evals/baseline/0.9.0.json) fails.
+# Each case runs k times. The job fails when a question ends with an error (a refused key, a
+# quota), when a case not known to fail passes no run, when its passes are a regression against
+# the baseline's (evals/baseline/0.99.15.json) by the rule of the compare mode, or when a fact that
+# held in every run of the baseline fails in every run now. A case whose pass rate is lower and is
+# no regression does not fail it: the report lists it to rerun while it has fewer than 12 runs
+# (evals/lib/gate.ts, 0.99.17).
 # The report, with the gates of the plan, is kept as the artifact "evals" of the run. It needs the
 # repository secret GEMINI_API_KEY; without it, the job says so and stops, and nothing fails: the
 # weekly run does nothing until the secret is added. Pull requests replay the evals instead

@@ -12,7 +12,8 @@
    "facts": [
     {
      "fact": "number 90",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -24,19 +25,63 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 90",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 4,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 4,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7525,
    "cachedInputTokens": 0,
-   "outputTokens": 157,
+   "outputTokens": 175,
    "thoughtTokens": 0,
-   "ms": 1237,
+   "ms": 1253,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 32,
+      "to": 40,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
@@ -74,12 +119,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 10012,
-     "ms": 1234,
+     "ms": 1242,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7525,
       "cachedInputTokens": 0,
-      "outputTokens": 157,
+      "outputTokens": 175,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -87,7 +132,137 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי פרק 4 (\"ימי מחלה\") בנוהל משאבי אנוש (שמדיניותו מפורטת במסמך `policy-1`):\n\n1. **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים (L33).\n2. **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n3. **פדיון:** ימי מחלה אינם נפדים בכסף עם סיום ההעסקה (L39)."
+   "answer": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026:\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים.\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי.\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה.",
+   "modelText": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026 (`מדיניות משאבי אנוש 2026.docx` L32-40):\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים (L33).\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה (L39).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 58,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:32-40"
+     ]
+    },
+    {
+     "at": 145,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:33-33"
+     ]
+    },
+    {
+     "at": 216,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:35-35"
+     ]
+    },
+    {
+     "at": 268,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:39-39"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:32-40",
+     "documentId": "policy-1",
+     "from": 32,
+     "to": 40,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:33-33",
+     "documentId": "policy-1",
+     "from": 33,
+     "to": 33,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:35-35",
+     "documentId": "policy-1",
+     "from": 35,
+     "to": 35,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:39-39",
+     "documentId": "policy-1",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 38,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

@@ -63,6 +63,28 @@ describe("events carry no document text with eventResults off", () => {
     // Ten questions: about 2 s alone, more while other test files run.
   }, 60_000);
 
+  it("the fields of 0.99.17 hold IDs, counts and words of the library or the model, whenever they are there (absent, the baselines above stand as they were)", async () => {
+    const PURPOSES = new Set(["turn", "nudge", "closing", "answer_again", "direct", "part", "merge", "final"]);
+    for (const eventResults of [false, true]) {
+      const run = await runQuestion({ hookFor: () => "none", eventResults });
+      const ids = new Set(Object.values(run.ids));
+      const results = [run.result!, ...run.events.flatMap((e) => (e.type === "run.finish" ? [e.result] : []))];
+      for (const result of results) {
+        for (const id of result.usedDocumentIds ?? []) expect(ids.has(id), id).toBe(true);
+        for (const remark of result.remarks ?? []) {
+          expect(Object.keys(remark).sort()).toEqual(["requestId", "text"]);
+          expect(canariesIn(remark.text).filter((c) => run.registry.has(c))).toEqual([]);
+        }
+      }
+      for (const event of run.events) {
+        if (event.type === "text" && event.purpose !== undefined) expect(PURPOSES.has(event.purpose)).toBe(true);
+        if (event.type === "notice" && event.keepChars !== undefined) expect(Number.isInteger(event.keepChars) && event.keepChars >= 0).toBe(true);
+        if (event.type === "notice" && event.requestId !== undefined) expect(event.requestId).toMatch(/^req_\d+$/);
+        if (event.type === "tool.end" && event.evidence?.skippedParts) expect(JSON.stringify(event.evidence.skippedParts)).toMatch(/^\[(\[\d+,\d+\],?)*\]$/);
+      }
+    }
+  });
+
   it("outline headings and sheet names reach events only with eventResults (run.finish's full plan), but for a chip's locator", async () => {
     const off = await runQuestion({ hookFor: () => "none" });
     const on = await runQuestion({ hookFor: () => "none", eventResults: true });

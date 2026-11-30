@@ -1,0 +1,74 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "19f9d86d4ffb3e6d",
+  "bytes": 32213,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19930 chars #730c0891"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "**אירועים חריגים ותקלות בחלק זה:**\n- יום ראשון, 11 באוקטובר 2026:\n  - 14:05 (L462): לקוחות מדווחים שאתר ההזמנות אינו נטען. צוות הרשת מצא שנתב הליבה הראשי נתקע.\n  - 14:30 (L464): ניסיון לאתחל את נתב הליבה לא עזר.\n  - 15:20 (L466): נתב הליבה הוחלף בנתב הגיבוי, ואתר ההזמנות זמין שוב.\n\n**סיכום פעילות שגרתית לפי ימים בחלק זה:**\n- **יום חמישי, 8 באוקטובר 2026 (L307-348):** שגרת משמרות (בדיקות חדר ששרתים ב-20 מעלות, מערכת כיבוי אש, גנרטור, החלפת קלטות גיבוי, עדכוני שרתי דואר, תחזוקת מזגנים, בדיקת מצלמות, ניקיון, בדיקת חשמל וסולר, עדכוני כבילה).\n- **יום שישי, 9 באוקטובר 2026 (L350-391):** המשך שגרת משמרות רגילה מסביב שעון (בדיקות תקינות, מזגנים, גיבויים, חשמל, סולר, הודעות למשתמשים על חלון תחזוקה).\n- **יום שבת, 10 באוקטובר 2026 (L393-434):** שגרת משמרות מלאה ללא חריגים (גיבויים, תחזוקה, ניקיון, בדיקות מערכות).\n- **יום ראשון, 11 באוקטובר 2026 (L436-480):** מלבד תקלדת אתר ההזמנות ונתב הליבה (14:05–15:20), שאר המשמרות התנהלו כסדרן עם פעילות תחזוקה ובדיקות שגרתיות.\n- **יום שני, 12 באוקטובר 2026 (L482-523):** שגרת משמרות רגילה (בדיקות שרתים, מיזוג, גנרטור, גיבויים).\n- **יום שלישי, 13 באוקטובר 2026 (L525-566):** שגרת משמרות רגילה ללא תקלות.\n- **יום רביעי, 14 באוקטובר 2026 (L568-610):** שגרת משמרות רגילה ללא תקלות.\n- **יום חמישי, 15 באוקטובר 2026 (L611-645):** שגרת משמרות רגילה (עד השעה 19:12 המופיעה בסוף החלק).",
+        "thoughtSignature": "EpYBCpMBAVjVB3tni3VlddUaET+epqrIcNQw8cYWJCEfU7aiesYHYWW+dbCHLskggddQKR39AqB/Ram3AF/ibnHr8IvjfTSiI4Oj1VcUA3M090suBeloI6WmBisui5uLFsWhWf/IuHkxZrxsWLGhSkG3hvMH1TeaRU++Mig1a3wyM0BVGtinYfHDR1aHPwe0b7BFvngBZh41"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12211,
+    "candidatesTokenCount": 743,
+    "totalTokenCount": 12954,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12211
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "61wMa5bPAtaCkdUPyLSOsQI"
+  }
+ }
+}

@@ -17,7 +17,8 @@
     },
     {
      "fact": "number 1200",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -25,12 +26,47 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says slide 2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 1200",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 2
+    }
+   },
    "requests": 1,
    "inputTokens": 2315,
    "cachedInputTokens": 0,
-   "outputTokens": 372,
-   "thoughtTokens": 285,
-   "ms": 4783,
+   "outputTokens": 286,
+   "thoughtTokens": 199,
+   "ms": 4192,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -42,14 +78,14 @@
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
       "from": 5,
-      "to": 12,
+      "to": 6,
       "form": "line",
       "status": "supported"
      },
      {
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
-      "from": 9,
+      "from": 7,
       "to": 9,
       "form": "line",
       "status": "supported"
@@ -67,20 +103,104 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4145,
-     "ms": 4779,
+     "ms": 4185,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2315,
       "cachedInputTokens": 0,
-      "outputTokens": 372,
-      "thoughtTokens": 285
+      "outputTokens": 286,
+      "thoughtTokens": 199
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2) (סקירה רבעונית.pptx L5–12).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) (סקירה רבעונית.pptx L9)."
+   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2**.\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח).",
+   "modelText": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (`סקירה רבעונית.pptx` L5–L6).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) (`סקירה רבעונית.pptx` L7–L9).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 36,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:5-6"
+     ]
+    },
+    {
+     "at": 97,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:7-9"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "deck-1:5-6",
+     "documentId": "deck-1",
+     "from": 5,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    },
+    {
+     "key": "deck-1:7-9",
+     "documentId": "deck-1",
+     "from": 7,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 27,
+     "times": 6
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

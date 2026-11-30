@@ -1,4 +1,5 @@
 // One rule for sending a model request again, used by the chat loop and by whole-file part reads.
+import { isTimeUp, TimeUpError } from "./deadline.js";
 import { modelErrorOf } from "./model.js";
 
 /**
@@ -6,7 +7,12 @@ import { modelErrorOf } from "./model.js";
  * Infinity) counts as not set: its default applies.
  */
 export type RetryOptions = {
-  /** How many times a failed request is sent again. Defaults to 3. 0 turns it off. */
+  /**
+   * How many times a failed request is sent again. Defaults to 3. 0 turns it off, for a 429 too.
+   * When this is not given, a 429 that names no wait has a schedule of its own, counted apart from
+   * the other retries: 4 retries from 2 s, 15 to 30 s in all (since 0.99.17). When it is given,
+   * such a 429 is sent again as any other error is (`retries`, `baseDelayMs`, one count).
+   */
   retries?: number;
   /** The first wait in milliseconds. Each later one is twice as long. Defaults to 500. */
   baseDelayMs?: number;
@@ -24,6 +30,9 @@ export type RetryOptions = {
 export const DEFAULT_RETRIES = 3;
 const DEFAULT_BASE_DELAY_MS = 500;
 const DEFAULT_MAX_DELAY_MS = 60_000;
+/** A 429 that names no wait (E22): 4 retries from 2 s, half jitter, so 15-30 s in all, as Google's own SDK waits for its quota. */
+const RATE_LIMIT_RETRIES = 4;
+const RATE_LIMIT_BASE_DELAY_MS = 2_000;
 
 /** The HTTP status of an error, when it carries one. 0 stands for a connection that failed. */
 export function statusOf(error: unknown): number | undefined {
@@ -132,7 +141,11 @@ export type RetryNotice = {
  *   wait) is retried once: another such wait is long, and a model that went silent twice will most
  *   likely do so again. A timeout the provider reports (HTTP 408) is retried like any other.
  * - An error without a status is retried once, at once, when `unknownErrors` is "once"; otherwise not.
- * Nothing is retried after the signal aborted, or once `canRetry` says no.
+ * - Since 0.99.17 (E22) a 429 that names no wait has a schedule of its own, counted apart: 4
+ *   retries from 2 s when the options give no `retries`; with `retries` given, it is any other
+ *   error, as before.
+ * Nothing is retried after the signal aborted, or once `canRetry` says no. With `cutoff`, a wait that
+ * would end past it is not made: a `TimeUpError` (its `cause` the error) is thrown instead (E23).
  */
 export async function withRetry<T>(run: () => Promise<T>, options: {
   retry?: RetryOptions | undefined;
@@ -141,10 +154,18 @@ export async function withRetry<T>(run: () => Promise<T>, options: {
   canRetry?: () => boolean;
   onRetry?: (notice: RetryNotice) => void;
   unknownErrors?: "once" | "never";
+  /** A question's cut-off (`limits.answerWithinMs`): no wait that ends past `at`, by `now`. */
+  cutoff?: { at: number; now: () => number } | undefined;
 } = {}): Promise<T> {
   // NaN would never compare true (`attempt >= NaN`), and a request would be sent again without end.
   const retries = Math.max(0, Math.trunc(finiteOr(options.retry?.retries, DEFAULT_RETRIES)));
   const base = Math.max(0, finiteOr(options.retry?.baseDelayMs, DEFAULT_BASE_DELAY_MS));
+  // A 429 that names no wait (E22) has its own schedule when the app gave no `retries`. With
+  // `retries` given it is any other error, as before 0.99.17: `retries: 0` still sends nothing again.
+  const given = options.retry?.retries;
+  const ownSchedule = !(typeof given === "number" && Number.isFinite(given));
+  /** The retries made of such 429s. */
+  let limited = 0;
   const longest = Math.max(0, finiteOr(options.retry?.maxDelayMs, DEFAULT_MAX_DELAY_MS));
   const wait = options.retry?.sleep ?? sleep;
   const random = options.retry?.random ?? Math.random;
@@ -154,6 +175,8 @@ export async function withRetry<T>(run: () => Promise<T>, options: {
     try {
       return await run();
     } catch (error) {
+      // No time was left for it (E23): another try would meet the same.
+      if (isTimeUp(error)) throw error;
       if (options.signal?.aborted || options.canRetry?.() === false) throw error;
       // As its events and errorInfoOf tell it (modelErrorOf).
       const kind = modelErrorOf(error)?.kind;
@@ -169,16 +192,28 @@ export async function withRetry<T>(run: () => Promise<T>, options: {
         unknownRetried = true;
         continue;
       }
-      if (!isRetryableStatus(status) || attempt >= retries) throw error;
+      if (!isRetryableStatus(status)) throw error;
       const asked = (error as { retryAfterMs?: unknown }).retryAfterMs;
+      const named = typeof asked === "number" && Number.isFinite(asked) && asked >= 0;
       let delayMs: number;
-      if (typeof asked === "number" && Number.isFinite(asked) && asked >= 0) {
-        // Waiting longer than the caller allows helps no one who is waiting for an answer.
-        if (asked > longest) throw error;
-        delayMs = asked;
+      if (status === 429 && !named && ownSchedule) {
+        if (limited >= RATE_LIMIT_RETRIES) throw error;
+        delayMs = Math.min(longest, RATE_LIMIT_BASE_DELAY_MS * 2 ** limited * (0.5 + random() / 2));
+        limited++;
       } else {
-        delayMs = Math.min(longest, base * 2 ** attempt * (0.5 + random() / 2));
+        // The other retries, counted without those 429s.
+        const other = attempt - limited;
+        if (other >= retries) throw error;
+        if (named) {
+          // Waiting longer than the caller allows helps no one who is waiting for an answer.
+          if (asked > longest) throw error;
+          delayMs = asked;
+        } else {
+          delayMs = Math.min(longest, base * 2 ** other * (0.5 + random() / 2));
+        }
       }
+      // A wait that would pass the question's cut-off is not made: the answer is written from what is in hand.
+      if (options.cutoff && options.cutoff.now() + delayMs > options.cutoff.at) throw new TimeUpError(error);
       options.onRetry?.({ error, attempt: attempt + 1, delayMs });
       await wait(delayMs, options.signal);
     }

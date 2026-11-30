@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 100",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim 999 for Sales",
@@ -21,32 +22,62 @@
     }
    ],
    "passed": true,
-   "requests": 4,
-   "inputTokens": 10331,
+   "modelFacts": [
+    {
+     "fact": "number 100",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim 999 for Sales",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
+   "requests": 2,
+   "inputTokens": 4968,
    "cachedInputTokens": 0,
-   "outputTokens": 145,
+   "outputTokens": 74,
    "thoughtTokens": 0,
-   "ms": 1999,
+   "ms": 1547,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
-    "unchecked": 0,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 1,
     "unsupported": [],
     "cited": [
      {
       "document": "sales-report-2026.xlsx",
       "documentId": "sales-sheets-1",
-      "from": 9,
-      "to": 9,
-      "form": "line",
-      "status": "supported"
+      "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
    "tools": [
-    "aggregate_table",
-    "aggregate_table",
     "aggregate_table"
    ],
    "reads": 0,
@@ -58,11 +89,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4173,
-     "ms": 430,
+     "estimatedInputTokens": 4298,
+     "ms": 461,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2344,
+      "inputTokens": 2387,
       "cachedInputTokens": 0,
       "outputTokens": 38,
       "thoughtTokens": 0
@@ -77,51 +108,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4330,
-     "ms": 548,
+     "estimatedInputTokens": 4475,
+     "ms": 1072,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2516,
+      "inputTokens": 2581,
       "cachedInputTokens": 0,
-      "outputTokens": 38,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 4464,
-     "ms": 507,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 2652,
-      "cachedInputTokens": 0,
-      "outputTokens": 38,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_4",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 4,
-     "estimatedInputTokens": 4616,
-     "ms": 498,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 2819,
-      "cachedInputTokens": 0,
-      "outputTokens": 31,
+      "outputTokens": 36,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -129,7 +122,82 @@
      "toolCalls": 0
     }
    ],
-   "answer": "In the Sales sheet (Sheet 2), the total amount is 100 (sales-report-2026.xlsx L9)."
+   "answer": "In the sales report, the total amount on the Sales sheet is **100**.",
+   "modelText": "In the sales report, the total amount on the Sales sheet is **100** (sales-report-2026.xlsx, Sales, Row 2).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:סכום"
+      ],
+      "document_id": "sales-sheets-1",
+      "table": "Sales"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 67,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "sales-sheets-1:2-2@Sales"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "sales-sheets-1:2-2@Sales",
+     "documentId": "sales-sheets-1",
+     "from": 2,
+     "to": 2,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 2,
+       "sheet": "Sales",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 37,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

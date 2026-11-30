@@ -37,12 +37,58 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says מספר",
+     "status": "pass"
+    },
+    {
+     "fact": "says לקוח",
+     "status": "pass"
+    },
+    {
+     "fact": "says סכום",
+     "status": "pass"
+    },
+    {
+     "fact": "says סטטוס",
+     "status": "pass"
+    },
+    {
+     "fact": "says תאריך",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 5,
+     "withChip": 0
+    }
+   },
    "requests": 1,
    "inputTokens": 122485,
-   "cachedInputTokens": 120430,
-   "outputTokens": 166,
-   "thoughtTokens": 105,
-   "ms": 3788,
+   "cachedInputTokens": 0,
+   "outputTokens": 187,
+   "thoughtTokens": 123,
+   "ms": 4550,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -71,20 +117,81 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 134473,
-     "ms": 3767,
+     "ms": 4515,
      "outcome": "ok",
      "usage": {
       "inputTokens": 122485,
-      "cachedInputTokens": 120430,
-      "outputTokens": 166,
-      "thoughtTokens": 105
+      "cachedInputTokens": 0,
+      "outputTokens": 187,
+      "thoughtTokens": 123
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ החשבוניות ישנן 5 עמודות (חשבוניות.csv L1):\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**"
+   "answer": "בקובץ \"חשבוניות.csv\" ישנן 5 עמודות:\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
+   "modelText": "בקובץ \"חשבוניות.csv\" ישנן 5 עמודות (חשבוניות.csv L1):\n\n1. **מספר**\n2. **לקוח**\n3. **סכום**\n4. **סטטוס**\n5. **תאריך**",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 34,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:1-1"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:1-1",
+     "documentId": "invoices-1",
+     "from": 1,
+     "to": 1,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 16,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

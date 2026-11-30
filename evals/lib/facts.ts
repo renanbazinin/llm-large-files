@@ -1,18 +1,29 @@
 // The facts an answer must hold, and how each is checked. A fact is checked on the answer's text
-// only: never on what the model was sent.
-import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence } from "../../src/index.js";
+// only: never on what the model was sent. Since 0.99.16 (CIT-16) the text is the one the user sees
+// (`citationMarkers: "remove"`), and `mustCite` reads the answer's sources.
+import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence, type SourceLocator } from "../../src/index.js";
 
 /**
  * What an answer must hold. Each is checked on the answer with its markdown emphasis (`**`, `_`,
  * backticks) and direction marks taken out, and its spaces made single:
- * - `{ number, tolerance }`: a number in the answer within `tolerance` of it (thousands separators
- *   are read: 4,167.90 is 4167.9). With `near`, the number must stand after that label on its line,
- *   before any of the `stop` labels: a value tied to its row, not any value of the answer;
+ * - `{ number, tolerance }`: a number anywhere in the answer, within `tolerance` of it (0.005 when
+ *   not given; thousands separators are read: 4,167.90 is 4167.9). An answer that lists its rows
+ *   and gives the total after them passes. Whether the answer leads with the number (it is in its
+ *   first 3 non-empty lines) is reported apart, as `leads` on the result of a fact that passed: it
+ *   never changes the verdict (until 0.99.17 it was the rule, and failed right answers about half
+ *   the time). With `near`, the number must stand after that label on its line, anywhere in the
+ *   answer, before any of the `stop` labels: a value tied to its row, where several numbers
+ *   compete. When the label ends its line (only spaces, a colon, emphasis or a list marker follow
+ *   it), the value may stand on the next non-empty line ("Total:" then "- 500"). The numbers of
+ *   citations are not read ("L12", "[6]", "⟦6⟧"), nor those of rows ("Row 6", "שורה 6"), unless the
+ *   fact is of `kind` "row": then the row is the answer;
  * - `{ says }`: one of these texts or patterns;
- * - `{ mustCite }`: a line citation of `document` at a line that holds `text`, read by
- *   `checkCitations` ("not checked yet" while it is not available): the citation names the file,
- *   or the question has that file alone;
- * - `{ mustNotClaim }`: none of this text, pattern, or number;
+ * - `{ mustCite }`: a source of `document` at a place that holds `text`: with the answer's sources
+ *   (`AskResult.sources`, 0.99.16), one whose cited lines hold it or whose locator covers it; on an
+ *   answer kept with its citations, a line citation read by `checkCitations` ("not checked yet"
+ *   while it is not available), which names the file, or the question has that file alone;
+ * - `{ mustNotClaim }`: none of this text, pattern, or number (a number read as for `number`, from
+ *   the whole answer, within 0.005 of it);
  * - `{ rows: { document, valid } }`: every sheet row the answer names is one of `valid`, the Excel
  *   rows of the answer in the workbook `document`: a right number told with a wrong row fails
  *   (0.99.13). It reads "Row N", "שורה N", "שורות N-M" and the list that follows ("שורה 55, 108,
@@ -24,10 +35,10 @@ import { checkCitations, type CitationCheck, type DocumentFormat, type Evidence 
  *   with no Hebrew (a gloss) are left out.
  */
 export type Fact = (
-  | { number: number; tolerance?: number; near?: { label: string; stop?: string[] } }
+  | { number: number; tolerance?: number; near?: { label: string; stop?: string[] }; kind?: "row" }
   | { says: string | RegExp | Array<string | RegExp> }
   | { mustCite: { document: string; text: string } }
-  | { mustNotClaim: string | RegExp | { number: number } }
+  | { mustNotClaim: string | RegExp | { number: number; kind?: "row" } }
   | { rows: { document: string; valid: number[] } }
   | { language: "he" }
 ) & {
@@ -37,7 +48,19 @@ export type Fact = (
 
 /** How a fact came out: "not checked yet" when what checks it is not in this version. */
 export type FactStatus = "pass" | "fail" | "not checked yet";
-export type FactResult = { fact: string; status: FactStatus; detail?: string };
+export type FactResult = {
+  fact: string;
+  status: FactStatus;
+  detail?: string;
+  /**
+   * On a number fact with no `near` that passed: the number is in the answer's first 3 non-empty
+   * lines. Reported ("Answers that lead with their number"), and never part of `status`.
+   */
+  leads?: boolean;
+};
+
+/** A source of an answer as the evals keep it: `CitedSource` without its quote. */
+export type FactSource = { documentId?: string; from: number; to: number; form: "line" | "row"; locators: SourceLocator[]; seen?: string; reason?: string };
 
 /** What a check needs beyond the text: the evidence of the answer, and the documents' names and lines. */
 export type FactContext = {
@@ -49,6 +72,13 @@ export type FactContext = {
   citations?: CitationCheck;
   /** The documents of the question: a citation without a file name goes with its one document. All of `names` when not given. */
   documentIds?: string[];
+  /**
+   * The answer's sources (`AskResult.sources`), when its citations were taken out of the text
+   * (0.99.16): `mustCite` reads them, not the text. Absent for an answer kept with its citations.
+   */
+  sources?: FactSource[];
+  /** Where a line of a document is, as a chip says it: `mustCite` takes a source whose locator covers it. */
+  locatorOf?(id: string, line: number): SourceLocator | undefined;
 };
 
 /** A fact in words, for the report. */
@@ -87,8 +117,63 @@ export function rowsNamed(text: string): number[] {
   return [...plainAnswer(text).matchAll(ROW_REF)].flatMap((match) => (match[1]!.match(/\d+/g) ?? []).map(Number));
 }
 
-/** The text without its line citations in the library's form (L12, L12-14), whose numbers are no answer. */
-const withoutCitations = (text: string) => text.replace(/\bL\d+(?:\s*[-–]\s*L?\d+)?\b/g, " ");
+/**
+ * A number of a citation or row list: not the start of a number with thousands ("4,500") or a
+ * decimal, which is a value (F53).
+ */
+const ITEM = String.raw`\d{1,7}(?![,٬’']\d{3}(?!\d))(?!\.\d)`;
+/** A singular reference's range: "5-7" (no spaces) or "5 to 7". "Row 32 - 250" and "line 12, 15" keep the value. */
+const RANGE = String.raw`(?:[-–—־]${ITEM}|[ \t]+(?:to|עד)[ \t]+${ITEM})?`;
+/** A plural reference's list ("rows 5, 7 and 9", "שורות 5, 7 ו-9", "lines 10-11"), on its own line only. */
+const LIST = (separators: string) => String.raw`(?:[ \t]*(?:${separators})[ \t]*${ITEM})*`;
+const EDGE_BEFORE = String.raw`(?<![\p{L}\p{N}_])`;
+const EDGE_AFTER = String.raw`(?![\p{L}\p{N}_])`;
+
+/**
+ * Citation forms whose numbers are no answer: "L12", "L12-14", "L12, L15", "line 12", "line 12-14",
+ * "lines 12–14", "lines 12, 15", "[6]", "[6, 7]", "⟦6⟧". A singular "line" takes one number or a
+ * range, so "line 12, 15" keeps the 15 (decision 6); no form crosses a line break; a bracket holds
+ * at most 3 digits, so "[2026]" is a value (F53).
+ */
+const CITATION_NUMBERS = new RegExp(
+  [
+    String.raw`\bL\d+(?:[ \t]*[-–][ \t]*L?${ITEM}|[ \t]*,[ \t]*L\d+)*\b`,
+    String.raw`${EDGE_BEFORE}line[ \t]+${ITEM}${RANGE}${EDGE_AFTER}`,
+    String.raw`${EDGE_BEFORE}lines[ \t]+${ITEM}${LIST("[-–]|,|and|to")}${EDGE_AFTER}`,
+    String.raw`\[[ \t]*\d{1,3}(?:[ \t]*[,–-][ \t]*\d{1,3})*[ \t]*\]`,
+    String.raw`⟦\s*\d+(?:\s*[,–-]\s*\d+)*\s*⟧`,
+  ].join("|"),
+  "giu",
+);
+
+/**
+ * The rows a text names, as `withoutCitations` takes them out: like `ROW_REF`, but a singular "Row
+ * 32" / "שורה 32" takes one number or a range, and a plural takes its list on its own line only,
+ * so a value after the row ("Row 32 - 250", "שורה 32, 250", "Row 6\n- 4,500") is kept (F53).
+ */
+const ROW_NUMBERS = new RegExp(
+  `${EDGE_BEFORE}(?:` +
+    String.raw`(?:[בלמוהכש]{0,2}שורה|[Rr]ow)[ \t]+(?:(?:מס['׳"]?|מספר)[ \t]*)?${ITEM}${RANGE}` +
+    "|" +
+    String.raw`(?:[בלמוהכש]{0,2}שורות|[Rr]ows)[ \t]+(?:(?:מס['׳"]?|מספר)[ \t]*)?${ITEM}${LIST(",|;|[-–—־]|ו[-־]?|and|&|עד|to")}` +
+    `)${EDGE_AFTER}`,
+  "gu",
+);
+
+/**
+ * The text without the numbers of its citations, whose numbers are no answer (0.99.16, CIT-16):
+ * "L12", "line 12", "[6]", "⟦6⟧", and the rows it names ("Row 6", "שורה 6", "שורות 5, 7 ו-9"),
+ * unless `rows` is true: for a fact of kind "row", whose answer is a row.
+ */
+export function withoutCitations(text: string, rows = false): string {
+  const plain = text.replace(CITATION_NUMBERS, " ");
+  return rows ? plain : plain.replace(ROW_NUMBERS, " ");
+}
+
+/** The first `count` non-empty lines of a text: where the number of an answer that leads with it stands. */
+export function headlineOf(text: string, count = 3): string {
+  return text.split("\n").filter((line) => line.trim() !== "").slice(0, count).join("\n");
+}
 
 /**
  * The answer as its facts read it: NFC, without direction marks, without markdown emphasis
@@ -108,21 +193,45 @@ const matches = (text: string, pattern: string | RegExp) => (typeof pattern === 
 /** A word as a pattern that does not match inside a longer word ("east" is not in "least"). */
 const word = (text: string, flags = "giu") => new RegExp(`(?<![\\p{L}\\p{N}])${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, flags);
 
-/** The text after each `label` on its line, up to the first `stop` label: where a value tied to it stands. */
+/** What may follow a label that ends its line: spaces, a colon, markdown emphasis, a list marker. */
+const ENDS_LINE = /^[\s:*_`~\-–—•·]*$/;
+
+/**
+ * The text after each `label` on its line, up to the first `stop` label: where a value tied to it
+ * stands. A label that ends its line ("Total:") has its value on the next non-empty line ("- 500"),
+ * read up to the first `stop` label too.
+ */
 function textNear(text: string, near: { label: string; stop?: string[] }): string[] {
   const out: string[] = [];
+  const lineEnd = (from: number) => {
+    const at = text.indexOf("\n", from);
+    return at < 0 ? text.length : at;
+  };
+  const upToStop = (from: number, to: number) => {
+    let end = to;
+    for (const stop of near.stop ?? []) {
+      const found = word(stop).exec(text.slice(from, end));
+      if (found) end = from + found.index;
+    }
+    return text.slice(from, end);
+  };
   for (const match of text.matchAll(word(near.label))) {
     const from = match.index + match[0].length;
-    let to = text.indexOf("\n", from);
-    if (to < 0) to = text.length;
-    for (const stop of near.stop ?? []) {
-      const found = word(stop).exec(text.slice(from, to));
-      if (found) to = from + found.index;
+    const to = lineEnd(from);
+    if (!ENDS_LINE.test(text.slice(from, to))) {
+      out.push(upToStop(from, to));
+      continue;
     }
-    out.push(text.slice(from, to));
+    // The label ends its line: the next line that is not empty holds its value.
+    let next = to + 1;
+    while (next < text.length && text.slice(next, lineEnd(next)).trim() === "") next = lineEnd(next) + 1;
+    out.push(next < text.length ? upToStop(next, lineEnd(next)) : "");
   }
   return out;
 }
+
+/** Numbers as a detail lists them: all of 12 or fewer, else the first 6 and the last 6, so a total given last is shown. */
+const listed = (values: number[]) => (values.length === 0 ? "none" : values.length <= 12 ? values.join(", ") : `${values.slice(0, 6).join(", ")} … ${values.slice(-6).join(", ")}`);
 
 /**
  * Where `text` cites `document`, read by `checkCitations` as it reads `AskResult.citations`: the
@@ -186,24 +295,32 @@ export function citationsOf(text: string, context: FactContext): CitationCheck |
   }
 }
 
+/** How far a number of the answer may be from a number fact's, or from a claimed number, when the fact names no tolerance. */
+const DEFAULT_TOLERANCE = 0.005;
+
 /** Checks one fact on an answer. */
 export function checkFact(fact: Fact, text: string, context: FactContext): FactResult {
   const named = describeFact(fact);
   const result = (ok: boolean, detail?: string): FactResult => ({ fact: named, status: ok ? "pass" : "fail", ...(detail && !ok ? { detail } : {}) });
   const plain = plainAnswer(text);
   if ("number" in fact) {
-    const tolerance = fact.tolerance ?? 0.005;
+    const tolerance = fact.tolerance ?? DEFAULT_TOLERANCE;
+    const read = withoutCitations(plain, fact.kind === "row");
+    const near = (value: number) => Math.abs(value - fact.number) <= tolerance;
     if (fact.near) {
-      const found = textNear(withoutCitations(plain), fact.near).map(numbersIn);
-      return result(found.some((values) => values.some((value) => Math.abs(value - fact.number) <= tolerance)), found.length ? `numbers next to ${fact.near.label}: ${found.flat().slice(0, 12).join(", ") || "none"}` : `${fact.near.label} is not in the answer`);
+      const found = textNear(read, fact.near).map(numbersIn);
+      return result(found.some((values) => values.some(near)), found.length ? `numbers next to ${fact.near.label}: ${found.flat().slice(0, 12).join(", ") || "none"}` : `${fact.near.label} is not in the answer`);
     }
-    const found = numbersIn(withoutCitations(plain));
-    return result(found.some((value) => Math.abs(value - fact.number) <= tolerance), `numbers in the answer: ${found.slice(0, 12).join(", ") || "none"}`);
+    // The gate: the number is in the answer. Reported apart: the answer leads with it.
+    const found = numbersIn(read);
+    if (!found.some(near)) return result(false, `numbers in the answer: ${listed(found)}`);
+    return { ...result(true), leads: numbersIn(headlineOf(read)).some(near) };
   }
   if ("says" in fact) return result([fact.says].flat().some((pattern) => matches(plain, pattern)), "not in the answer");
   if ("mustNotClaim" in fact) {
     const claim = fact.mustNotClaim;
-    if (typeof claim === "object" && !(claim instanceof RegExp)) return result(!numbersIn(withoutCitations(plain)).includes(claim.number), `the answer gives ${claim.number}`);
+    // A claimed number is compared as a number fact is: within the default tolerance.
+    if (typeof claim === "object" && !(claim instanceof RegExp)) return result(!numbersIn(withoutCitations(plain, claim.kind === "row")).some((value) => Math.abs(value - claim.number) <= DEFAULT_TOLERANCE), `the answer gives ${claim.number}`);
     return result(!matches(plain, claim), "the answer has it");
   }
   if ("rows" in fact) {
@@ -220,9 +337,49 @@ export function checkFact(fact: Fact, text: string, context: FactContext): FactR
     const share = hebrewShare(text, Object.values(context.names));
     return result(share >= 0.6, `${Math.round(share * 100)}% of its letters are Hebrew`);
   }
+  // mustCite on an answer whose citations were taken out: a source of the document at the place.
+  if (context.sources) return sourceAt(fact.mustCite, context.sources, context, result);
   // mustCite: a citation of the document, as checkCitations reads it, at a line that holds the text.
   if (!citationsOf(text, context)) return { fact: named, status: "not checked yet", detail: "checkCitations is not available in this version" };
   const lines = context.linesWith(fact.mustCite.document, fact.mustCite.text);
   const { at, cited } = citationsAt(text, fact.mustCite.document, lines, context);
   return result(at, `cited ${cited.length ? `L${cited.join(", L")}` : "nothing"} of ${context.names[fact.mustCite.document] ?? fact.mustCite.document}; the fact is at ${lines.length ? `L${lines.join(", L")}` : "no line"}`);
+}
+
+/** True when `outer` covers the place `inner` names: the same kind, sheet, section or file, and a range that holds it. */
+export function locatorCovers(outer: SourceLocator, inner: SourceLocator): boolean {
+  const within = (from: number, to: number | undefined, at: number, atTo?: number) => from <= at && (atTo ?? at) <= (to ?? from);
+  switch (outer.kind) {
+    case "row":
+      return inner.kind === "row" && (outer.sheetIndex === undefined || outer.sheetIndex === inner.sheetIndex) && within(outer.row, outer.toRow, inner.row, inner.toRow);
+    case "page":
+      return inner.kind === "page" && within(outer.page, outer.toPage, inner.page, inner.toPage);
+    case "slide":
+      return inner.kind === "slide" && within(outer.slide, outer.toSlide, inner.slide, inner.toSlide) && Boolean(outer.notes) === Boolean(inner.notes);
+    case "line":
+      return inner.kind === "line" && outer.line !== undefined && inner.line !== undefined && within(outer.line, outer.toLine, inner.line, inner.toLine);
+    case "section":
+      // The same headings and, when the fact's line has one, the same numbering.
+      return inner.kind === "section" && JSON.stringify(outer.headings ?? []) === JSON.stringify(inner.headings ?? []) && (inner.numbering === undefined || outer.numbering === inner.numbering);
+    case "sheet":
+    case "cell":
+    case "document":
+      // A sheet or the file alone covers no one place.
+      return false;
+  }
+}
+
+/** A source in the report's words: "L17-18" or "Row 32", and its locators. */
+const sourceWords = (source: FactSource) => `${source.form === "row" ? "Row " : "L"}${source.from}${source.to !== source.from ? `-${source.to}` : ""}${source.locators.length ? ` (${source.locators.map((locator) => locator.kind).join(", ")})` : ""}`;
+
+/** `mustCite` read from the answer's sources: one of the document whose lines hold the fact's text, or whose locator covers its line. */
+function sourceAt(cite: { document: string; text: string }, sources: FactSource[], context: FactContext, result: (ok: boolean, detail?: string) => FactResult): FactResult {
+  const lines = context.linesWith(cite.document, cite.text);
+  const own = sources.filter((source) => source.documentId === cite.document);
+  const places = context.locatorOf ? lines.flatMap((line) => {
+    const locator = context.locatorOf!(cite.document, line);
+    return locator ? [locator] : [];
+  }) : [];
+  const at = own.some((source) => (source.form === "line" && lines.some((line) => source.from <= line && line <= source.to)) || source.locators.some((outer) => places.some((inner) => locatorCovers(outer, inner))));
+  return result(at, `sources of ${context.names[cite.document] ?? cite.document}: ${own.length ? own.map(sourceWords).join(", ") : "none"}; the fact is at ${lines.length ? `L${lines.join(", L")}` : "no line"}`);
 }

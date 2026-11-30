@@ -1,0 +1,100 @@
+// A citation that names two files in an earlier answer, as HISTORY-CITES sends it back. Each of its
+// numbers is looked up in every live file the citation names: the citation stays as written when
+// every stored source found is resolved, and goes whole otherwise. A workbook's part inside it is
+// not written in the Row form, as it is alone. A citation that names a removed file goes whole.
+import { describe, expect, it } from "vitest";
+import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type CitationAnchor, type CitedSource } from "llm-large-files";
+import { fakeModel, says } from "llm-large-files/testing";
+import { book } from "./workbook-fixtures.js";
+
+const source = (documentId: string, name: string, from: number, to: number, more: Partial<CitedSource> = {}): CitedSource => ({
+  key: `${documentId}:${from}-${to}`, documentId, name, from, to, form: "line", locators: [{ kind: "line", line: from }], basis: "text", shown: true, seen: "shown", ...more,
+});
+const anchor = (keys: string[], status: CitationAnchor["status"] = "resolved", at = 0): CitationAnchor => ({ at, requestId: "req_1", sources: keys, status, label: 1, kind: "removed" });
+
+describe("a two-file citation and another file's unresolved source of the same number", () => {
+  const modelText = "Pay and leave are set (memo.txt L3; salary.txt L1). Bonus (salary.txt L3).";
+  const record = {
+    modelText, usedDocumentIds: ["m-1", "s-1"],
+    sources: [source("m-1", "memo.txt", 3, 3), source("s-1", "salary.txt", 1, 1), source("s-1", "salary.txt", 3, 3, { locators: [{ kind: "document" }] } as Partial<CitedSource>)],
+    anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22), anchor(["s-1:3-3"], "unresolved", 60)],
+  };
+
+  it("keeps the resolved group without the second citation (control)", () => {
+    const control = { ...record, modelText: "Pay and leave are set (memo.txt L3; salary.txt L1).", sources: record.sources.slice(0, 2), anchors: record.anchors.slice(0, 1) };
+    expect(assistantTurnOf(control, ["m-1", "s-1"], "keep")!.text).toBe(control.modelText);
+  });
+
+  it("takes the group out when a file it names has an unresolved source of one of its numbers, whichever name the number is beside", () => {
+    expect(assistantTurnOf(record, ["m-1", "s-1"], "keep")!.text).toBe("Pay and leave are set. Bonus.");
+  });
+
+  it("still deletes the group when its own number is unresolved on the file written beside it", () => {
+    const own = { ...record, modelText: "Pay and leave are set (memo.txt L3; salary.txt L1). Bonus (memo.txt L1).", sources: [...record.sources.slice(0, 2), source("m-1", "memo.txt", 1, 1)], anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22), anchor(["s-1:1-1", "m-1:1-1"], "unresolved", 60)] };
+    expect(assistantTurnOf(own, ["m-1", "s-1"], "keep")!.text).toBe("Pay and leave are set. Bonus.");
+  });
+
+  it("looks a number written after both names up in both files", () => {
+    const both = { ...record, modelText: "Pay and leave are set (memo.txt and salary.txt L3).", anchors: [anchor(["m-1:3-3", "s-1:3-3"], "resolved", 22), anchor(["s-1:3-3"], "unresolved", 60)] };
+    expect(assistantTurnOf(both, ["m-1", "s-1"], "keep")!.text).toBe("Pay and leave are set.");
+  });
+});
+
+async function library() {
+  const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
+  const rows: Array<[number, Array<string | number>]> = [[1, ["Budget 2026 (thousands)"]], [2, ["Dept", "Q1", "Q2"]], ...Array.from({ length: 10 }, (_, i): [number, Array<string | number>] => [i + 3, [`Dept ${i + 1}`, 100 + i, 200 + i]])];
+  const budget = await files.ingest({ id: "budget-1", name: "budget.xlsx", bytes: await book([{ name: "Budget", rows }, { name: "Notes", rows: [[1, ["n"]], [2, ["x"]]] }]) });
+  const memo = await files.ingest({ id: "memo-1", name: "memo.txt", bytes: new TextEncoder().encode("Memo\nTasks\nTask 3 is due day 12.\nTask 4 is due day 20.\n") });
+  return { files, budget, memo };
+}
+const ask = async (answer: string) => {
+  const { files, budget, memo } = await library();
+  const result = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [budget.id, memo.id], messages: [{ role: "user", text: "Dept 4 Q1 and task 3?" }], citationMarkers: "remove" });
+  return { result, live: [budget.id, memo.id] };
+};
+
+describe("a workbook's part inside a citation of two files", () => {
+  it("alone: rewritten to the Row form (control)", async () => {
+    const { result, live } = await ask("Dept 4 spent 103 (budget.xlsx L8). Task 3 is due day 12 (memo.txt L3).");
+    expect(assistantTurnOf(result, live, "keep")!.text).toContain("(budget.xlsx, Budget, Row 6)");
+  });
+
+  // Whichever file is first, wherever each name is written, and with one number of the workbook or two.
+  for (const answer of [
+    "Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; budget.xlsx L8).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; line 8 of budget.xlsx).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; L8 budget.xlsx).",
+    "Task 3 is due day 12 and dept 4 spent 103 (memo.txt L3; L8 in budget.xlsx).",
+    "משימה 3 ביום 12, מחלקה 4 103 (memo.txt שורה 3; שורה 8 בקובץ budget.xlsx).",
+    "Task 3 is due day 12 and depts 4 and 5 spent 103 and 104 (memo.txt L3; L8 budget.xlsx, L9).",
+    "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9; memo.txt L3).",
+    "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8 and L9; memo.txt L3).",
+    "Dept 4 and 5 spent 103 and 104, task 3 day 12 (budget.xlsx L8, L9, memo.txt L3).",
+  ]) it(`in a citation of two files: kept as written: ${answer}`, async () => {
+    const { result, live } = await ask(answer);
+    expect(assistantTurnOf(result, live, "keep")!.text).toBe(answer);
+  });
+
+  // Line 3 has a stored source in both files here: the citation of two files still stays as written.
+  for (const group of ["(budget.xlsx L8; line 3 of memo.txt)", "(budget.xlsx L8; L3 memo.txt)"]) it(`a number both files have a source of: kept as written: ${group}`, async () => {
+    const { result, live } = await ask(`Dept 1 spent 100 (budget.xlsx L3). Dept 4 spent 103 and task 3 is due day 12 ${group}.`);
+    expect(assistantTurnOf(result, live, "keep")!.text).toBe(`Dept 1 spent 100 (budget.xlsx, Budget, Row 3). Dept 4 spent 103 and task 3 is due day 12 ${group}.`);
+  });
+
+  it("is not written under one file's name when only that file has a stored source of a number", () => {
+    // A record built by hand: memo.txt has no stored source of its L3, and the workbook has resolved
+    // row sources of its own lines 3 and 8. Written again in the Row form, memo.txt's L3 would read
+    // "(budget.xlsx, Budget, Row 6, Row 1)": a row of the workbook.
+    const row = (line: number, excelRow: number) => source("b-1", "budget.xlsx", line, line, { locators: [{ kind: "row", sheetIndex: 1, sheet: "Budget", row: excelRow }] });
+    const record = { modelText: "A (budget.xlsx L3). B and C (budget.xlsx L8; memo.txt L3).", usedDocumentIds: ["b-1", "m-1"], sources: [row(3, 1), row(8, 6)], anchors: [anchor(["b-1:3-3"]), anchor(["b-1:8-8"])] };
+    const text = assistantTurnOf(record, ["b-1", "m-1", "s-1"], "keep", { names: { "m-1": "memo.txt", "b-1": "budget.xlsx", "s-1": "salary.txt" } })!.text;
+    expect(text).toBe("A (budget.xlsx, Budget, Row 1). B and C (budget.xlsx L8; memo.txt L3).");
+  });
+
+  it("goes whole when one of its two files is removed", async () => {
+    const { result } = await ask("Dept 4 spent 103 and task 3 is due day 12 (budget.xlsx L8; memo.txt L3).");
+    expect(assistantTurnOf(result, ["memo-1"], "keep")!.text).toBe("Dept 4 spent 103 and task 3 is due day 12.");
+    expect(assistantTurnOf(result, ["budget-1"], "keep")!.text).toBe("Dept 4 spent 103 and task 3 is due day 12.");
+  });
+});

@@ -23,7 +23,7 @@ const read = (tools: ToolSet, id: string, start = 1, end = 200) => tools.execute
 const readWith = async (tools: ToolSet, id: string, limits: ToolCallLimits, start = 1, end = 200) => (await tools.executeWithFiles(TOOL_NAMES.read, { document_id: id, start_line: start, end_line: end }, limits)).result;
 
 /** The hint of a read that shows `shown` lines of a file of `total`. */
-const hint = (shown: number, total: number) => `Only ${shown} ${shown === 1 ? "line fits" : "lines fit"} here. To read all ${total} lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.`;
+const hint = (shown: number, _total?: number) => `Only ${shown} ${shown === 1 ? "line fits" : "lines fit"} here. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.`;
 
 /** The lines a read shows, from its `lines`. */
 const shownOf = (result: Record<string, unknown>) => {
@@ -164,7 +164,8 @@ describe("read_document's whole_file", () => {
     const long = await files.ingest({ name: "long.txt", bytes: utf8(text) });
     const cut = await read(files.tools([long], { generate: notes }), long.id, 3, 10);
     expect(cut).toMatchObject({ lines: "3-3", text_cut: true, next_start_line: 4 });
-    expect(cut.whole_file).toBe(`Not even one line fits here: the text of line 3 is cut. To read all ${long.lines} lines for a task that needs all of them, such as a full summary or a timeline, use analyze_whole_document.`);
+    expect(cut.whole_file).toBe("Not even one line fits here: the text of the first line asked for is cut. To read the whole file for a task that needs all of it, such as a full summary or a timeline, use analyze_whole_document.");
+    expect(long.lines).toBeGreaterThan(3);
     expect(JSON.stringify(cut).length).toBeLessThanOrEqual(2_000);
     // One line that fits whole is still "Only 1 line fits here".
     expect(await read(files.tools([long], { generate: notes }), long.id, 2, 3)).toMatchObject({ lines: "2-2", whole_file: expect.stringMatching(/^Only 1 line fits here\. /) });
@@ -226,15 +227,17 @@ describe("read_document's whole_file in askWithFiles", () => {
 
   it("is left off when the whole read, called on the next turn, would pass the question's ceiling on requests", async () => {
     const { files, log } = await library();
-    const parts = estimateParts(log, files.budget);
-    // One request made, one for the next turn, which calls the read; the read takes its parts, a
-    // merge and its answer; and one is the answer of the question.
-    const [cut, read] = await twoTurns(files, log.id, undefined, { requests: parts + 5 });
+    // One request made, one for the next turn, which calls the read; the read takes its parts, its
+    // merges and its answer as its price counts them (E6, since 0.99.17); and one is the answer of
+    // the question.
+    const price = wholeReadCost(log, files.budget, 1).requests;
+    expect(price).toBeGreaterThanOrEqual(estimateParts(log, files.budget) + 1);
+    const [cut, read] = await twoTurns(files, log.id, undefined, { requests: price + 3 });
     expect(cut).toHaveProperty("whole_file");
     expect(read).toHaveProperty("answer");
     expect(read).not.toHaveProperty("error");
     // One fewer: no hint, and the read the hint would point at is refused on the next turn.
-    const [over, refused] = await twoTurns(files, log.id, undefined, { requests: parts + 4 });
+    const [over, refused] = await twoTurns(files, log.id, undefined, { requests: price + 2 });
     expect(shownOf(over!)).toBe(shownOf(cut!));
     expect(over).not.toHaveProperty("whole_file");
     expect(String(refused!.error)).toMatch(/^Not run: reading all of app\.log takes about [\d,]+ model requests/);

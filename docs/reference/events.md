@@ -214,6 +214,11 @@ A request that the provider refused as too large, and that is made smaller and s
 requests: the first ends with `outcome: "error"` and `error.kind: "context_overflow"`, then a
 `room_made` notice, then a new `request.start`.
 
+On a library with `maxConcurrentModelRequests`, `request.start` comes once the request's first
+attempt has its turn, not while it waits for one, so `request.end`'s `ms` leaves out that wait. A
+request that never had a turn (its question was stopped, or a part read gave up at the
+`answerWithinMs` cut-off) was not sent, and has neither event. New in 0.99.17.
+
 #### `retry`
 
 | Field | Type | What it holds |
@@ -244,8 +249,10 @@ for a connection that failed, the request is sent again as one that got no answe
 |---|---|---|
 | `requestId` | `string` | The request whose reply holds the text. |
 | `delta` | `string` | The text, as `onText` gets it. |
+| `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the `text` events of 0.99.15. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
 
-Joined, the deltas of a run are `AskResult.text`. Only the text that is shown comes: the answering
+Joined, the deltas of a run are `AskResult.text`, less the text a notice with `discardText` took
+back (a dropped filtered answer, a hidden remark). Only the text that is shown comes: the answering
 model's, never an explorer's. When a later reply adds text, it starts with a delta of `"\n\n"`, as
 for `onText`.
 
@@ -332,7 +339,9 @@ outcome that says so.
 | `display` | [`NoticeDisplay`](#noticecode-and-noticedisplay) | Where it went in the callbacks: `"activity"`, `"step"` or `"none"`. |
 | `documentIds` | `string[]`, optional | The documents the notice is about: those left out (`"documents_missing"`), the one found gone (`"document_gone"`), the one whose pages were not looked at (`"page_looks_busy"`), the one a whole-file read could not read all of (`"read_incomplete"`, since 0.99.13). New in 0.9.0. |
 | `counts` | `{ failed: number; parts: number }`, optional | With `"read_incomplete"`: the parts of the whole-file read that could not be read, and all of its parts, those included. New in 0.99.13. |
-| `discardText` | `true`, optional | With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: text of the question was already sent (`text` events, `onText`), and the answer is dropped. The page takes away the text it showed for the question, and shows its own message. Absent when no text was sent. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
+| `discardText` | `true`, optional | Text already sent (`text` events, `onText`) is to be taken back. With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: the answer is dropped, and the page takes away all the text it showed for the question and shows its own message; absent when no text was sent (new in 0.10.0). Since 0.99.17 also with `"remark"` under `AskOptions.remarks: "hide"`, with `keepChars`. See [taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). |
+| `keepChars` | `number`, optional | With `discardText`: how many characters of the text sent so far the page keeps (the length of the text before the request it takes back), in UTF-16 code units, as JavaScript's `String` `length` counts them: a page in another language counts them so, not code points or bytes. Absent: take it all away. The chips (`citation` events) of the request named by `requestId` go with the text: they all sit at or past `keepChars`. New in 0.99.17. |
+| `requestId` | `string`, optional | The request the notice is about: the one that wrote the remark (`"remark"`). New in 0.99.17. |
 
 #### `run.finish`
 
@@ -390,7 +399,9 @@ These hold for every run.
    `request.end` of the request they are about, before the next `request.start`. `blocked` comes
    right after the `request.end` of the reply the provider refused. `answer_filtered` and
    `answer_cut` come last, right before `run.finish`, after every `text` event of the question
-   (new in 0.10.0).
+   (new in 0.10.0). `remark` comes right after the `request.end` of the request that wrote it,
+   before the next `request.start`; for an answer asked for again, before the `answer_again`
+   notice (new in 0.99.17).
 
 A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids)
 (new in 0.99.9) gets the run's events from the moment it joined: its first event is not
@@ -459,13 +470,14 @@ to `onStep` and `AskResult.steps`, `"none"` to neither. The `"none"` notices are
 | `"answer_filtered"` | none | A filter of the provider stopped the answer, with or without text (`AskResult.finish` `"filtered"`). Right before `run.finish`. With `filteredAnswer: "drop"`, `discardText` says when text was already sent. New in 0.10.0. | "A filter of the provider stopped the answer before it was finished.", "… before any text came.", or under `"drop"` "… before it was finished: its text was dropped." |
 | `"answer_cut"` | none | The answer stopped at the output limit (`AskResult.finish` `"cut"`). Right before `run.finish`. The answer is kept. New in 0.10.0. | "The answer stopped at the model's output limit, so it is incomplete.", or "… before any text came." |
 | `"read_incomplete"` | none | A whole-file read could not read some of its parts, even after their retries, so its answer misses what they hold. The model was told so in the call's result, and the call's step ends with `, incomplete`. Once for each such read, before its `tool.end`. `documentIds` names the document, and `counts` gives `{ failed, parts }`. Read from the result the tool returned, whatever `onToolResult` made of it. New in 0.99.13. | "2 of the 29 parts of app.log could not be read, so the answer may miss what they hold." |
+| `"remark"` | none | A request whose reply went on to call tools (or ended in a tool call that could not be read, or was a draft answer asked for again) wrote text: a remark, not the answer. `requestId` names the request; `AskResult.remarks` lists it. Under `AskOptions.remarks: "hide"` it has `discardText` and `keepChars`, and the remark is not in `AskResult.text` or `modelText`. New in 0.99.17. | "The model wrote this before it called a tool: it is a remark, not the answer.", or under `"hide"` "…, and is taken out of it." |
 | `"citations_only"` | none | With `showCitations: false`, the answer was nothing but line citations, which would have left it shown empty: the lines it cited are shown in words instead ("line 8", "שורה 8"; see [citations the user does not see](./ask.md#citations-the-user-does-not-see)). `answered` stays true. Once a question. New in 0.99.13. | "The answer was only line citations, which are not shown: the lines it cited are shown in words." |
 
 The messages are written for people and may change between versions. Test `code`, not `message`.
 
 New codes come with new versions: 0.9.0 added `"documents_missing"`, `"document_gone"` and
-`"page_looks_busy"`, 0.10.0 `"answer_filtered"` and `"answer_cut"`, and 0.99.13
-`"read_incomplete"` and `"citations_only"`. In TypeScript, a `switch`
+`"page_looks_busy"`, 0.10.0 `"answer_filtered"` and `"answer_cut"`, 0.99.13
+`"read_incomplete"` and `"citations_only"`, and 0.99.17 `"remark"`. In TypeScript, a `switch`
 over `NoticeCode` that must handle every code (one with a `never` check in its `default`) no longer
 compiles until it handles them. Give such a switch a `default` that shows nothing, or the message.
 
@@ -608,6 +620,8 @@ on a result that `AskResult` does not declare is left out of every event:
 | `answered`, `text`, `finish`, `finishReason`, `blockReason`, `citations`, `turns`, `questionId` | yes | yes | no |
 | `steps`, `evidence`, `usage`, `missing` | yes | yes | yes |
 | `anchors` (0.99.14) | yes | yes | no |
+| `remarks` (0.99.17): model text as it was shown, already sent in `text` events | yes | yes | no |
+| `usedDocumentIds` (0.99.17): document IDs only | yes | yes | no |
 | `sources` (0.99.14) | without `quote`, or with it under `eventResults: true` | yes, never with `quote` | no |
 | `modelText`, `lineTalk` (0.99.14), `budget`, `lastUsage` | yes | no | no |
 | `toolTurns` | only with `eventResults: true` | no | no |

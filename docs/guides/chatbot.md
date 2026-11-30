@@ -53,6 +53,7 @@ export const DOCUMENTS_DIR = process.env.DOCUMENTS_DIR!; // a volume that every 
 export const files = createLargeFiles({
   store: new FileDocumentStore(DOCUMENTS_DIR, { scopes: { depth: 2 } }),
   requireScope: true, // every call names its chat; that it names its owner is the default
+  maxConcurrentModelRequests: Number(process.env.MODEL_REQUESTS_AT_ONCE ?? 6), // this server's share of the model's quota
 });
 
 const auth = new GoogleAuth({ scopes: "https://www.googleapis.com/auth/cloud-platform" });
@@ -76,6 +77,11 @@ export const endpoint = vertexAi({
   `budget.contextTokens` ([Costs and limits](./costs-and-limits.md#the-budget)).
 - Tokens, a token the server refused, and quotas on Vertex AI:
   [Gemini and Vertex AI](./vertex-and-gemini.md#access-tokens-for-vertex-ai).
+- `maxConcurrentModelRequests` (new in 0.99.17): every model request of every question of this
+  server waits for a turn, chat requests and the parts of whole-file reads alike, and the questions
+  are served in turn, so a light question is not stuck behind two heavy ones. Set it to the
+  provider's requests at once for the model, divided by the number of servers
+  ([Model requests at once](./deployment.md#model-requests-at-once)).
 - These servers do not sweep expired documents: a scheduled job does, in step 6.
 - Dates such as 03/04/2026 are read day first when no cell of the file shows the order. For users
   who write month first, add `dateOrder: "month-first"` to `createLargeFiles`; a file whose order
@@ -93,22 +99,23 @@ its tool rounds.
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { MongoClient } from "mongodb";
-import { compactToolTurns, isSafeScopeSegment, type AskResult, type ChatTurn, type CitationAnchor, type CitedSource, type DocumentScope, type ToolTurn, type UsageTotals } from "llm-large-files";
+import { assistantTurnOf, isSafeScopeSegment, pruneSources, pruneToolTurns, type AskResult, type ChatTurn, type CitationAnchor, type CitedSource, type DocumentScope, type RemovedSource, type ToolTurn, type UsageTotals } from "llm-large-files";
 import { DOCUMENTS_DIR } from "./large-files.js";
 
 type ChatRecord = { _id: string; userId: string };
-/** A file of a chat: its document ID and name, kept after the file expires or is deleted. */
-type FileRecord = { _id: string; chatId: string; name: string };
+/** A file of a chat: its document ID and name, kept after the file expires or is deleted (`removedAt`). */
+type FileRecord = { _id: string; chatId: string; name: string; removedAt?: Date };
 /** One question of a chat. Kept apart from the chat: the tool rounds of one question can be megabytes. */
 type TurnRecord = {
   chatId: string;
   question: string;
-  toolTurns: ToolTurn[]; // in full: historyOf makes those of older questions small
+  attachments?: string[]; // the files uploaded with this question
+  toolTurns: ToolTurn[]; // in full: the library makes those of older questions small (`history`)
   text?: string; // the answer as the page showed it
   modelText?: string; // the answer as the model wrote it: sent back as its turn
   anchors?: CitationAnchor[]; // where each chip goes in `text`
-  sources?: Array<Omit<CitedSource, "quote">>; // what each chip opens, without quotes: hover text is read live
-  usedDocumentIds: string[]; // the files of the chat the question had
+  sources?: Array<Omit<CitedSource, "quote"> | RemovedSource>; // what each chip opens, without quotes: hover text is read live
+  usedDocumentIds: string[]; // the files the answer used (`result.usedDocumentIds`)
   finish?: AskResult["finish"];
   usage: UsageTotals;
   createdAt: Date;
@@ -137,43 +144,46 @@ export async function isChatOf(userId: string, chatId: string): Promise<boolean>
   return (await chats.countDocuments({ _id: chatId, userId })) === 1;
 }
 
-/** The files of a chat, ID to name: also those that expired or were deleted, until a question names them. */
-export async function filesOf(chatId: string): Promise<Map<string, string>> {
-  return new Map((await chatFiles.find({ chatId }).toArray()).map((file) => [file._id, file.name]));
+/** The files of a chat by ID: also those that expired or were deleted (`removedAt`), so their names stay known. */
+export async function filesOf(chatId: string): Promise<Map<string, FileRecord>> {
+  return new Map((await chatFiles.find({ chatId }).toArray()).map((file) => [file._id, file]));
 }
 
 export async function keepFile(chatId: string, id: string, name: string): Promise<void> {
   await chatFiles.insertOne({ _id: id, chatId, name });
 }
 
-export async function forgetFiles(ids: string[]): Promise<void> {
-  await chatFiles.deleteMany({ _id: { $in: ids } });
+/**
+ * Files that expired or were deleted: kept by name, and their text taken out of the stored
+ * questions (the calls that read them become stand-ins, their sources keep only key and lines).
+ * The answers' own words stay, as the page shows them.
+ */
+export async function markRemoved(chatId: string, ids: string[]): Promise<void> {
+  await chatFiles.updateMany({ _id: { $in: ids }, chatId }, { $set: { removedAt: new Date() } });
+  const live = new Set<string>((await chatFiles.find({ chatId, removedAt: { $exists: false } }).toArray()).map((file) => file._id));
+  for (const turn of await turns.find({ chatId }).toArray()) {
+    await turns.updateOne({ _id: turn._id }, { $set: { toolTurns: pruneToolTurns(turn.toolTurns, live), ...(turn.sources ? { sources: pruneSources(turn.sources, live) } : {}) } });
+  }
 }
 
 /**
- * The messages of the next question: each earlier question, its tool rounds, then its answer.
- * `live` holds the IDs of the chat's files that are still there.
+ * The messages of the next question: each earlier question with the files uploaded with it, its
+ * tool rounds, then its answer. `live` holds the IDs of the chat's files that are still there;
+ * `names` the names of all of them, removed ones too.
  */
-export async function historyOf(chatId: string, question: string, live: ReadonlySet<string>): Promise<Array<ChatTurn | ToolTurn>> {
+export async function historyOf(chatId: string, question: ChatTurn, live: ReadonlySet<string>, names: ReadonlyMap<string, string>): Promise<Array<ChatTurn | ToolTurn>> {
   const earlier = await turns.find({ chatId }).sort({ createdAt: 1 }).toArray();
   return [
-    ...earlier.flatMap((turn, index): Array<ChatTurn | ToolTurn> => {
-      const rounds = withoutGoneFiles(turn.toolTurns, live);
+    ...earlier.flatMap((turn): Array<ChatTurn | ToolTurn> => {
+      const answer = assistantTurnOf(turn, live, "forget", { names }); // undefined when there was no answer
       return [
-        { role: "user", text: turn.question },
-        ...(earlier.length - index > 2 ? compactToolTurns(rounds) : rounds), // the last two questions keep theirs whole
-        ...(turn.modelText !== undefined ? [{ role: "assistant" as const, text: turn.modelText }] : []),
+        { role: "user", text: turn.question, ...(turn.attachments ? { attachments: turn.attachments } : {}) },
+        ...pruneToolTurns(turn.toolTurns, live), // what removed files showed is not sent again
+        ...(answer ? [answer] : []),
       ];
     }),
-    { role: "user", text: question },
+    question,
   ];
-}
-
-/** The rounds without their calls on files that expired or were deleted: what those read is not sent again. */
-function withoutGoneFiles(rounds: ToolTurn[], live: ReadonlySet<string>): ToolTurn[] {
-  return rounds
-    .map((round) => ({ ...round, calls: round.calls.filter((call) => typeof call.args.document_id !== "string" || live.has(call.args.document_id)) }))
-    .filter((round) => round.calls.length > 0);
 }
 
 export async function saveTurn(chatId: string, turn: Omit<TurnRecord, "chatId" | "createdAt">): Promise<void> {
@@ -193,30 +203,39 @@ export async function deleteChat(userId: string, chatId: string): Promise<void> 
 - Keep `toolTurns` in full with each question and send them back in their place. A follow-up
   question then reads what was found before, and often needs no new search
   ([Conversations](./conversations.md)).
-- `historyOf` sends the rounds of the last two questions whole, and older ones through
-  `compactToolTurns`: each large result becomes a stand-in with the lines or pages it showed, a
-  search's query and count, and the first 6,000 characters of a whole-file read's answer or its
-  first 20 items. On a chat of 15 questions over one 8,000-line log, with a whole-file read every
-  third question, the first request of question 15 goes from 277K estimated tokens to 67K
-  (276,271 and 66,086 when run again with a fixed clock). `storeRounds: "compact"` would cut every
-  stored whole-file read's answer to 6,000 characters for good, the last two questions' too
-  ([Keeping the history inside the window](./conversations.md#what-your-application-does)).
-- Show `text`, and send `modelText` back as the assistant's turn (new in 0.99.13). With
-  `citationMarkers: "remove"` they differ: the page gets the answer without its line citations, and
-  the model gets its own words with them, so a follow-up is asked as it would be with citations
-  shown.
+- `historyOf` sends every round in full, and the question passes `history: { fullQuestions: 2,
+  wholeReads: 2 }` (step 5, new in 0.99.17): the library sends the rounds of the last two
+  questions whole and older ones as stand-ins with the lines or pages they showed, a search's query
+  and count, and keeps the two newest whole-file reads' answers whole. `storeRounds: "compact"`
+  would cut every stored whole-file read's answer to 6,000 characters for good, the last two
+  questions' too ([Keeping the history inside the window](./conversations.md#what-your-application-does)).
+  On a scripted chat of 15 questions over one log, with a whole-file read every third question,
+  the first request of question 15 is 1.55 times question 3's (5.96 times with every round sent
+  whole), and the 15 questions cost 0.45 of sending every round; with reads only, 0.90 times and
+  0.37 (measured offline, `test/gate15.test.ts`).
+- Show `text`, and send the model's own words back as the assistant's turn: `assistantTurnOf`
+  (new in 0.99.17) gives `modelText` with each citation it can tie to a stored source on a file
+  still there as written, a workbook row in the form the model is asked for now ("(sales.xlsx,
+  Sales, Row 8)"), and the others taken out, as the page took them out. With
+  `citationMarkers: "remove"`, `text` and `modelText` differ: the page gets the answer without its
+  line citations, and the model gets its own words with them.
 - Keep `anchors` and `sources` with the turn (new in 0.99.14), so that a chat opened again draws
   its chips. Keep the sources without their quotes: a page reads the cited lines when it shows a
   hover card (step 5), so a file that was deleted since reads "file removed" instead of showing
   text the chat no longer has.
 - An answer that is not one (`answered: false`) is not kept as the assistant's turn: the model
   would read your error message as its own words.
-- The chat keeps the ID and name of each of its files (`keepFile` and `forgetFiles`, called by the
+- The chat keeps the ID and name of each of its files (`keepFile` and `markRemoved`, called by the
   upload handlers in step 4). `files.list` no longer lists a file once it expires or is deleted,
-  and the page must still be able to name it.
-- Calls on a file that expired or was deleted are left out of the history (`withoutGoneFiles`), so
-  what they read is not sent again; a later version does this in the library. The model's earlier
-  answers can still quote such a file.
+  and the page must still be able to name it; so must `assistantTurnOf`, to take out the citations
+  of a removed file.
+- A file that expired or was deleted leaves the history (decision 3 of 0.99.17): each call that
+  read it is sent as a short stand-in that says the file is not part of the conversation any more
+  (`pruneToolTurns`; `askWithFiles` does the same for any file not in `documentIds`), and each
+  answer that used it (`usedDocumentIds`: what it was shown and what it cites) is sent as
+  "[This answer is not shown: it used a file that was removed ("salary.txt").]". The page keeps
+  every bubble as it was. An answer that repeats a removed file's figure from the history without
+  citing it is not caught.
 
 ## 4. Uploads
 
@@ -227,7 +246,7 @@ it returns the user's ID, or `undefined`.
 // server.ts, first half
 import express from "express";
 import { createDocumentHandlers } from "llm-large-files/node";
-import { forgetFiles, isChatOf, keepFile, scopeOf } from "./chats.js";
+import { isChatOf, keepFile, markRemoved, scopeOf } from "./chats.js";
 import { files } from "./large-files.js";
 
 export const app = express();
@@ -242,7 +261,7 @@ const documents = createDocumentHandlers(files, {
   },
   refuseCrossSite: true, // a page of another site cannot upload into a chat, or delete from it
   onUploaded: (document, { scope }) => keepFile(scope![1], document.id, document.name), // scope is [userId, chatId]
-  onRemoved: (id) => forgetFiles([id]), // the user removed it: no notice needed
+  onRemoved: (id, { scope }) => markRemoved(scope![1], [id]), // the user removed it: no notice needed
   // The cited lines for a chip's hover card. null shows them as stored; if your questions pass an
   // onToolResult that masks what the model gets, pass the same function here. Required for the route.
   preview: { onPreview: null },
@@ -289,15 +308,15 @@ as it is written, then `run.finish` or `run.error`.
 import { eventStream, partialResultOf, type AskEvent, type AskResult } from "llm-large-files";
 import { askGemini } from "llm-large-files/gemini";
 import { sseMessageOf, writeSseEvents } from "llm-large-files/node";
-import { filesOf, forgetFiles, historyOf, saveTurn } from "./chats.js";
+import { filesOf, historyOf, markRemoved, saveTurn } from "./chats.js";
 import { endpoint } from "./large-files.js";
 
-/** POST /api/chat with { chatId, question }. */
+/** POST /api/chat with { chatId, question, attachments? }: attachments are the IDs uploaded with this message. */
 app.post("/api/chat", express.json(), async (req, res) => {
   // What can be refused is refused before the stream starts, with a status.
   const userId = currentUserId(req);
   if (!userId) return void res.status(401).json({ error: "Sign in first." });
-  const { chatId, question } = (req.body ?? {}) as { chatId?: unknown; question?: unknown };
+  const { chatId, question, attachments } = (req.body ?? {}) as { chatId?: unknown; question?: unknown; attachments?: unknown };
   if (typeof chatId !== "string" || typeof question !== "string" || !question.trim()) {
     return void res.status(400).json({ error: "Send a chatId and a question." });
   }
@@ -306,8 +325,11 @@ app.post("/api/chat", express.json(), async (req, res) => {
   const scope = scopeOf(userId, chatId);
   // The chat's own list still names the files that are gone; files.list has only those still there.
   const [kept, live] = await Promise.all([filesOf(chatId), files.list({ owner: userId, scope })]);
-  const messages = await historyOf(chatId, question, new Set(live.map((document) => document.id)));
-  const documentIds = [...kept.keys()]; // every file of the chat, on every question
+  const names = new Map([...kept.values()].map((file) => [file._id, file.name]));
+  const documentIds = [...kept.values()].filter((file) => !file.removedAt).map((file) => file._id); // every file of the chat, on every question
+  // Only files of this chat: the page says which it uploaded with the message.
+  const uploaded = Array.isArray(attachments) ? attachments.filter((id): id is string => typeof id === "string" && documentIds.includes(id)) : [];
+  const messages = await historyOf(chatId, { role: "user", text: question, ...(uploaded.length ? { attachments: uploaded } : {}) }, new Set(live.map((document) => document.id)), names);
 
   const stream = eventStream<AskEvent, AskResult>(
     (onEvent, signal) => askGemini({
@@ -319,6 +341,9 @@ app.post("/api/chat", express.json(), async (req, res) => {
       onMissingDocuments: "drop", // a file that expired or was deleted is left out, with a notice
       touchOnUse: true, // a file the chat still uses is kept: see step 6
       citationMarkers: "remove", // line citations become chips: see below
+      history: { fullQuestions: 2, wholeReads: 2 }, // older questions' rounds go as stand-ins: see step 3
+      remarks: "hide", // "I'll check again…" before a tool call leaves the answer: see below
+      limits: { answerWithinMs: 60_000 }, // near a minute, the answer is written from what was found
       messages,
       streamText: true,
       onEvent,
@@ -329,7 +354,7 @@ app.post("/api/chat", express.json(), async (req, res) => {
   // The notice of files that are gone has their IDs: the page gets their names too.
   const map = (event: AskEvent) =>
     event.type === "notice" && event.code === "documents_missing"
-      ? { ...sseMessageOf(event), data: { ...event, names: (event.documentIds ?? []).map((id) => kept.get(id) ?? "a file") } }
+      ? { ...sseMessageOf(event), data: { ...event, names: (event.documentIds ?? []).map((id) => kept.get(id)?.name ?? "a file") } }
       : sseMessageOf(event);
   await writeSseEvents(res, stream, { end: false, map }); // the response stays open until the question is kept
 
@@ -342,18 +367,39 @@ app.post("/api/chat", express.json(), async (req, res) => {
   if (result) {
     await saveTurn(chatId, {
       question,
+      ...(uploaded.length ? { attachments: uploaded } : {}),
       toolTurns: result.toolTurns,
       ...(result.answered ? { text: result.text, modelText: result.modelText, anchors: result.anchors, sources: result.sources?.map(({ quote: _quote, ...source }) => source) } : {}),
-      usedDocumentIds: documentIds.filter((id) => !result.missing?.includes(id)),
+      usedDocumentIds: result.usedDocumentIds ?? [],
       ...(result.finish !== undefined ? { finish: result.finish } : {}),
       usage: result.usage,
     }).catch((error: unknown) => console.error("could not keep the question", error));
-    // The page has named them: they are not named again.
-    if (result.missing) await forgetFiles(result.missing).catch((error: unknown) => console.error("could not forget the files that are gone", error));
+    // The page has named them: they are kept by name, and their text leaves the stored questions.
+    if (result.missing) await markRemoved(chatId, result.missing).catch((error: unknown) => console.error("could not mark the files that are gone", error));
   }
   if (!res.writableEnded) res.end();
 });
 ```
+
+- The page sends the IDs of the files it uploaded with the message as `attachments` (new in
+  0.99.17). That turn then starts with `[Attached with this message: "invoice.txt"]`, so "the file
+  I just uploaded" has an answer; the files' text stays where it is. Once such a file is removed,
+  the line says it is no longer available, which changes that turn: one miss of the prompt cache
+  from there, as the removed file's stand-ins cause anyway. So does a second upload of the same
+  name: the older turn's line then adds the first file's `document_id`.
+- `remarks: "hide"` (new in 0.99.17): text the model writes before it calls a tool ("יש 51
+  שגיאות… אבדוק שוב.") is shown as it streams, then taken back when the request ends, with a
+  `remark` notice that has `discardText` and `keepChars`; `text` and `modelText` hold the answer
+  alone, so the history does not carry an unchecked claim. The page handles it by the field
+  ([Taking text back](./errors-and-reliability.md#taking-text-back-discardtext)).
+- `limits.answerWithinMs` (new in 0.99.17) is a soft deadline: past three quarters of it no tool
+  turn, whole-file read or part read starts, a read answers from the notes it has and names the
+  parts it did not read, and the answer is written. The stream's `AbortSignal.timeout` stays the
+  hard limit.
+- `result.usedDocumentIds` (new in 0.99.17) is what the answer was shown, files sent whole
+  included, and what it cites. Kept with the turn, it is what `assistantTurnOf` withholds the
+  answer by. A turn stored by an earlier version of this guide holds every file of the chat there:
+  it only withholds more.
 
 The page reads the events and shows them:
 
@@ -362,7 +408,7 @@ The page reads the events and shows them:
 | `tool.start`, `tool.end` | What the model is doing: `label`, then `step` ("Search app.log (exact) for “timeout” — 12 matching lines"). |
 | `text` | The answer, growing: add each `delta`. |
 | `citation` | A chip (new in 0.99.14): at `anchor.at` in the text shown so far, opening `sources` (the file, and a sheet and row, a page, a slide or a clause). See "Chips" below. |
-| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. |
+| `notice` | Most codes need nothing. `documents_missing`: files of the chat that expired or were deleted, which the question was answered without: show `names` ("contract.txt is no longer available"). `read_incomplete` (new in 0.99.13): a whole-file read could not read some of its parts, and the model was told to say its answer is incomplete. Any notice with `discardText` (`remark`, new in 0.99.17): keep the first `keepChars` characters of the text shown (UTF-16 code units, as JavaScript counts; all of it gone when there is no `keepChars`) and drop the chips of its `requestId`. |
 | `run.finish` | The end. `result.answered` is `false` when no answer came: show your own message. |
 | `run.error` | `error.message`, which is safe to show, or your own words for `error.kind`. |
 
@@ -392,7 +438,8 @@ import { describeLocator, type CitationAnchor, type CitedSource } from "llm-larg
 
 function chip(anchor: CitationAnchor, sources: Map<string, CitedSource>): HTMLElement {
   const source = sources.get(anchor.sources[0]!)!;
-  const place = describeLocator(source.locators[0]!, "he");
+  // A source of a file removed since (`removed: true`, kept so by markRemoved) has no place left.
+  const place = source.removed ? "הקובץ הוסר" : describeLocator(source.locators[0]!, "he");
   const button = document.createElement("button");
   button.className = "chip"; // CSS: user-select: none, so a copied answer has no chip numbers in it
   const isolated = document.createElement("bdi"); // keeps the chip's own direction in a Hebrew sentence

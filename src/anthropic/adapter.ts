@@ -129,7 +129,8 @@ export type AnthropicOptions = {
   /**
    * The longest wait, in milliseconds, between two pieces of a chat reply once it has started to
    * arrive (keep-alives count). A request that gets nothing for that long is aborted and sent
-   * again, once, unless text of it was shown. Defaults to 300,000. 0 waits without end.
+   * again, once (when text of it was shown, once a question at most, since 0.99.17). Defaults to
+   * 300,000. 0 waits without end.
    */
   idleTimeoutMs?: number | undefined;
   /** Names the model in usage totals. Defaults to `model`. */
@@ -341,7 +342,7 @@ export function anthropicToolTurns(turns: ToolTurn[]): AnthropicMessage[] {
   return turns.flatMap((turn, index) => {
     // A call that came without an ID is given one that no round of another question has: these
     // messages are kept, and sent again next to those of later questions.
-    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: `toolu_${randomUUID().replaceAll("-", "").slice(0, 24)}` }, result: laterResult(result) }));
+    const answers = turn.calls.map(({ result, ...call }) => ({ call: call.id ? call : { ...call, id: `toolu_${randomUUID().replaceAll("-", "").slice(0, 24)}` }, result: laterResult(result, call) }));
     const round: ModelToolRound = { role: "tools", calls: answers.map((answer) => answer.call), answers };
     return roundMessages(round, callIds(round, index + 1, used), "none");
   });

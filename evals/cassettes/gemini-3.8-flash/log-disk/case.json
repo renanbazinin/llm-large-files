@@ -17,16 +17,48 @@
     },
     {
      "fact": "number 95",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "says db-2",
+     "status": "pass"
+    },
+    {
+     "fact": "number 95",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 3,
+     "withChip": 1
+    }
+   },
    "requests": 3,
-   "inputTokens": 13841,
-   "cachedInputTokens": 4710,
-   "outputTokens": 339,
-   "thoughtTokens": 161,
-   "ms": 7906,
+   "inputTokens": 12613,
+   "cachedInputTokens": 3515,
+   "outputTokens": 409,
+   "thoughtTokens": 231,
+   "ms": 8320,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -46,9 +78,9 @@
    },
    "tools": [
     "search_document",
-    "search_document"
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -57,14 +89,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5864,
-     "ms": 2609,
+     "estimatedInputTokens": 5901,
+     "ms": 2381,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3735,
+      "inputTokens": 3770,
       "cachedInputTokens": 0,
-      "outputTokens": 80,
-      "thoughtTokens": 47
+      "outputTokens": 84,
+      "thoughtTokens": 52
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -76,14 +108,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7155,
-     "ms": 1894,
+     "estimatedInputTokens": 6034,
+     "ms": 2861,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4977,
-      "cachedInputTokens": 1762,
-      "outputTokens": 47,
-      "thoughtTokens": 15
+      "inputTokens": 3960,
+      "cachedInputTokens": 1757,
+      "outputTokens": 153,
+      "thoughtTokens": 113
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -95,21 +127,102 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7287,
-     "ms": 3389,
+     "estimatedInputTokens": 6911,
+     "ms": 3060,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5129,
-      "cachedInputTokens": 2948,
-      "outputTokens": 212,
-      "thoughtTokens": 99
+      "inputTokens": 4883,
+      "cachedInputTokens": 1758,
+      "outputTokens": 172,
+      "thoughtTokens": 66
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "According to the log, node **`db-2`** reported high disk usage:\n\n* **Node:** `db-2` (`/var/lib/postgres`)\n* **Disk Usage:** **95%** full\n\n*(payments-service.log L11340: `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`)*"
+   "answer": "Based on the log, node **`db-2`** reported high disk usage:\n\n```log\n2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)\n```\n\nIts disk was **95%** full (mount path `/var/lib/postgres`).",
+   "modelText": "Based on the log (`payments-service.log` L11340), node **`db-2`** reported high disk usage:\n\n```log\n2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)\n```\n\nIts disk was **95%** full (mount path `/var/lib/postgres`).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "regex",
+      "query": "disk",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 11345,
+      "document_id": "log-1",
+      "start_line": 11335
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 16,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:11340-11340"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:11340-11340",
+     "documentId": "log-1",
+     "from": 11340,
+     "to": 11340,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 11340,
+       "time": "2026-11-12T08:47:15.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 30,
+     "times": 2
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

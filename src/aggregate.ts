@@ -93,6 +93,8 @@ export type AggregateGroup = {
   values: Record<string, number | string | null>;
   /** The lines of the group's first rows. */
   lines: number[];
+  /** For a workbook, the Excel rows of those lines, in the same order ("Row 7:" is 7). New in 0.99.17. */
+  sheetRows?: number[];
   /** For each `min` and `max` metric, the lines of the rows that hold its value, every tied row up to 5 (TOOLS-5). New in 0.99.15. */
   extremes?: Record<string, number[]>;
 };
@@ -134,7 +136,7 @@ export type AggregateResult = {
 };
 
 type Metric = { name: string; op: AggregateOp; column?: ColumnRef };
-type GroupState = { key: Record<string, string>; count: number; sums: NumberSum[]; minimums: Array<number | string | undefined>; maximums: Array<number | string | undefined>; extremes: Array<ExtremeLines | undefined>; distinct: Array<Set<string> | undefined>; lines: number[] };
+type GroupState = { key: Record<string, string>; count: number; sums: NumberSum[]; minimums: Array<number | string | undefined>; maximums: Array<number | string | undefined>; extremes: Array<ExtremeLines | undefined>; distinct: Array<Set<string> | undefined>; lines: number[]; sheetRows: number[] };
 
 /**
  * Reads the rows of one table and aggregates them. Throws an error the model can act on: no table,
@@ -305,9 +307,12 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         return;
       }
       // The header is known once a row of data is seen, or enough rows are held to say there is none.
-      // A title row is told by the row after it, so at least two rows of a CSV file are held.
-      if ((kind !== "csv" && hasNumber(row, pending.length === 1)) || kind === "csv" || pending.length >= 20) {
-        if (pending.length < 2 && kind === "csv") return;
+      // A title row is told by the row after it, so at least two rows of a CSV file are held, and a
+      // first row with one value is held until the next row, also when that value is a number. The
+      // row below a title is the first row of the header, where a year is a name (`decideHeader`).
+      const belowTitle = pending.length === 2 && filledCells(pending[0]!.cells) === 1 && filledCells(row) > 1;
+      if ((kind !== "csv" && hasNumber(row, pending.length === 1 || belowTitle)) || kind === "csv" || pending.length >= 20) {
+        if (pending.length < 2 && (kind === "csv" || filledCells(row) === 1)) return;
         decideHeader();
       }
       return;
@@ -348,11 +353,15 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
         extremes: metrics.map((metric) => (metric.op === "min" || metric.op === "max" ? new ExtremeLines() : undefined)),
         distinct: metrics.map((metric) => (metric.op === "count_distinct" ? new Set<string>() : undefined)),
         lines: [],
+        sheetRows: [],
       };
       groups.set(key, group);
     }
     group.count++;
-    if (group.lines.length < CITED_LINES) group.lines.push(line);
+    if (group.lines.length < CITED_LINES) {
+      group.lines.push(line);
+      if (entry.sheetRow !== undefined) group.sheetRows.push(entry.sheetRow);
+    }
     if (topInOrder) top!.offer(row, line, undefined);
     metrics.forEach((metric, index) => {
       if (!metric.column) return;
@@ -449,6 +458,7 @@ async function aggregatePass(source: DocumentSource, request: AggregateRequest, 
       return [metric.name, extreme === undefined ? null : typeof extreme === "number" ? tidy(extreme) : extreme];
     })),
     lines: group.lines,
+    ...(group.sheetRows.length === group.lines.length && group.lines.length > 0 ? { sheetRows: group.sheetRows } : {}),
     ...extremesOf(group),
   }));
   const firstMetric = metrics[0]!;

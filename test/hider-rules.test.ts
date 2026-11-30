@@ -304,3 +304,73 @@ describe("attributedCitations (0.99.14)", () => {
     expect(attributedCitations("", {})).toEqual([]);
   });
 });
+
+// A list in one parenthesis whose later entries are ranges written with a word ("6 עד 8", "6 to
+// 8"). The checker read such an entry as a range and the hider did not, so the hider took the first
+// entry out as a citation at the start of a parenthesis and showed the rest as words. The first
+// case is a recorded answer (the eval case expenses-total-row, Gemini 3.5 Flash-Lite).
+describe("CitationHider: a later range written with a range word", () => {
+  const BOOK = { "expenses-1": "הוצאות ינואר 2026.xlsx" };
+  const numbers = (entries: readonly HiderEntry[]) => entries.flatMap((entry) => entry.numbers.map((number) => `${number.from}-${number.to} ${number.form}`));
+
+  it("takes the whole list out, each range as one entry (recorded)", () => {
+    const text = "ומדובר ב-**7** חשבוניות (שורות 2 עד 4, 6 עד 8, ו-10 בגיליון).";
+    const whole = run(text, BOOK);
+    expect(whole.shown).toBe("ומדובר ב-**7** חשבוניות.");
+    expect(numbers(whole.entries)).toEqual(["2-4 row", "6-8 row", "10-10 row"]);
+    for (const size of [1, 7]) {
+      const cut = run(text, BOOK, [], size);
+      expect(cut.shown).toBe(whole.shown);
+      expect(numbers(cut.entries)).toEqual(numbers(whole.entries));
+    }
+    // Both readers read the same numbers.
+    expect(attributedCitations(text, BOOK).map((one) => `${one.from}-${one.to} ${one.form}`)).toEqual(["2-4 row", "6-8 row", "10-10 row"]);
+  });
+
+  it("reads the English form the same way", () => {
+    const whole = run("Seven invoices (rows 2 to 4, 6 to 8, and 10).", { "expenses-1": "expenses.xlsx" });
+    expect(whole.shown).toBe("Seven invoices.");
+    expect(numbers(whole.entries)).toEqual(["2-4 row", "6-8 row", "10-10 row"]);
+  });
+
+  it("still leaves a parenthesis whose later numbers are the answer's words", () => {
+    // A count after the citation is no entry of a list: the citation goes, the words stay.
+    expect(hideCitations("The error repeats (app.log L1203, 3 to 4 times a day).", { a: "app.log" })).toBe("The error repeats (3 to 4 times a day).");
+  });
+});
+
+// Two shapes of the recordings of 0.99.17 that were shown broken. Flash-Lite doubles the
+// parentheses of a citation ("((policy-1 L28))", 8 of 237 answers of the live A/B), and the inner
+// pair went alone, leaving "()". Flash writes a list after words that stay ("(יומן L138, L140,
+// L149)"), and the numbers after the first separator went alone, leaving "(יומן L138)".
+describe("CitationHider: a doubled pair, and a list whose start stays", () => {
+  const POLICY = { "policy-1": "נוהל חופשות.md" };
+  const cut = (text: string, names: Record<string, string>, options: ConstructorParameters<typeof CitationHider>[2] = {}) => {
+    const whole = run(text, names, [], 0, options).shown;
+    for (const size of [1, 7]) expect(run(text, names, [], size, options).shown).toBe(whole);
+    return whole;
+  };
+
+  it("takes a citation in doubled parentheses out whole (recorded)", () => {
+    expect(cut("זכאות של 18 ימים ((policy-1 L28)).", POLICY)).toBe("זכאות של 18 ימים.");
+    expect(cut("נועה ברק ((policy-1 L21)). ועוד משפט.", POLICY)).toBe("נועה ברק. ועוד משפט.");
+    expect(cut("סך 4,500 ₪ ((הזמנות עבודה.xlsx, הזמנות, Row 5)).", { "orders-1": "הזמנות עבודה.xlsx" }, { sheets: { "orders-1": ["הזמנות"] } })).toBe("סך 4,500 ₪.");
+    expect(run("Due in 30 days ((contract.txt L4)).", { c: "contract.txt" }).entries.map((entry) => entry.numbers.map((number) => number.from))).toEqual([[4]]);
+  });
+
+  it("leaves doubled parentheses that hold no citation, and those of code", () => {
+    expect(cut("Due ((see the note)) soon.", { c: "contract.txt" })).toBe("Due ((see the note)) soon.");
+    expect(cut("Call f((x)) and g(((a))) here.", { c: "contract.txt" })).toBe("Call f((x)) and g(((a))) here.");
+  });
+
+  it("leaves a list whole when the words before it end with its first citation (recorded)", () => {
+    const diary = "אירועים חריגים (יומן L138, L140, L149) נרשמו.";
+    expect(cut(diary, { "diary-1": "יומן משמרות אוקטובר 2026.md" })).toBe(diary);
+    const rows = "East is in many rows *(e.g., see rows such as Row 53, Row 106, and Row 159)*.";
+    expect(cut(rows, { "sales-1": "sales.xlsx" }, { sheets: { "sales-1": ["Sales"] } })).toBe(rows);
+  });
+
+  it("still takes out a citation after words that hold none", () => {
+    expect(cut("A fine applies (קנס יומי, contract.txt L8).", { c: "contract.txt" })).toBe("A fine applies (קנס יומי).");
+  });
+});

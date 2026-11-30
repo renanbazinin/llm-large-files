@@ -12,7 +12,8 @@
    "facts": [
     {
      "fact": "number 90",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -24,12 +25,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 90",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 4,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 4,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7525,
-   "cachedInputTokens": 5483,
-   "outputTokens": 937,
-   "thoughtTokens": 662,
-   "ms": 8120,
+   "cachedInputTokens": 0,
+   "outputTokens": 781,
+   "thoughtTokens": 524,
+   "ms": 7721,
    "ceilingReached": false,
    "citations": {
     "checked": 6,
@@ -98,20 +135,179 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10012,
-     "ms": 8096,
+     "ms": 7714,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7525,
-      "cachedInputTokens": 5483,
-      "outputTokens": 937,
-      "thoughtTokens": 662
+      "cachedInputTokens": 0,
+      "outputTokens": 781,
+      "thoughtTokens": 524
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "להלן תמצית עיקרי פרק ימי המחלה (פרק 4) בנוהל:\n\n* **צבירת ימי מחלה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים (מדיניות משאבי אנוש 2026.docx L33).\n* **אישור רפואי:** חובה להמציא אישור רפואי החל מהיום השלישי להיעדרות (מדיניות משאבי אנוש 2026.docx L35).\n* **פדיון ימים:** ימי המחלה שנצברו אינם ניתנים לפדיון כספי בסיום ההעסקה (מדיניות משאבי אנוש 2026.docx L39).\n* **תיעוד ושמירה:** נדרש לתעד כל פעולה במערכת הניהול ולשמור את המסמכים הרלוונטיים למשך שבע שנים לפחות (מדיניות משאבי אנוש 2026.docx L34, L36, L40)."
+   "answer": "להלן עיקרי פרק 4 (\"ימי מחלה\") מתוך הנוהל:\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה מצטברת של 90 ימים.\n* **אישור רפואי:** חובה להמציא אישור רפואי החל מיום ההיעדרות השלישי.\n* **פדיון ימים:** ימי מחלה אינם ניתנים לפדיון בכסף בעת סיום ההעסקה.\n* **תיעוד:** נדרש לתעד כל פעולה במערכת הניהול ולשמור את המסמכים למשך שבע שנים לפחות.",
+   "modelText": "להלן עיקרי פרק 4 (\"ימי מחלה\") מתוך הנוהל:\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה מצטברת של 90 ימים (מדיניות משאבי אנוש 2026.docx L33).\n* **אישור רפואי:** חובה להמציא אישור רפואי החל מיום ההיעדרות השלישי (מדיניות משאבי אנוש 2026.docx L35).\n* **פדיון ימים:** ימי מחלה אינם ניתנים לפדיון בכסף בעת סיום ההעסקה (מדיניות משאבי אנוש 2026.docx L39).\n* **תיעוד:** נדרש לתעד כל פעולה במערכת הניהול ולשמור את המסמכים למשך שבע שנים לפחות (מדיניות משאבי אנוש 2026.docx L34, L36, L40).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 129,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:33-33"
+     ]
+    },
+    {
+     "at": 198,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:35-35"
+     ]
+    },
+    {
+     "at": 266,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:39-39"
+     ]
+    },
+    {
+     "at": 351,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:34-34",
+      "policy-1:36-36",
+      "policy-1:40-40"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:33-33",
+     "documentId": "policy-1",
+     "from": 33,
+     "to": 33,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:35-35",
+     "documentId": "policy-1",
+     "from": 35,
+     "to": 35,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:39-39",
+     "documentId": "policy-1",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4.4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:34-34",
+     "documentId": "policy-1",
+     "from": 34,
+     "to": 34,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:36-36",
+     "documentId": "policy-1",
+     "from": 36,
+     "to": 36,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:40-40",
+     "documentId": "policy-1",
+     "from": 40,
+     "to": 40,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 43,
+     "times": 6
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

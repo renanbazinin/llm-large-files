@@ -137,7 +137,10 @@ export type ToolOutcome = "ok" | "error" | "refused" | "already_shown" | "not_ru
  *   parts. New in 0.99.13;
  * - "citations_only": with `AskOptions.showCitations: false`, the answer was nothing but line
  *   citations, which would have left it shown empty: the lines it cited are shown in words
- *   instead ("line 8", "שורה 8"). New in 0.99.13.
+ *   instead ("line 8", "שורה 8"). New in 0.99.13;
+ * - "remark": a request whose reply went on to call tools wrote text (`requestId`): a remark, not
+ *   the answer (`AskResult.remarks`). With `AskOptions.remarks: "hide"` it has `discardText` and
+ *   `keepChars`. New in 0.99.17.
  *
  * A switch over every code must handle the codes added in a later version.
  */
@@ -159,7 +162,8 @@ export type NoticeCode =
   | "answer_filtered"
   | "answer_cut"
   | "read_incomplete"
-  | "citations_only";
+  | "citations_only"
+  | "remark";
 
 /**
  * Where a notice went in the callbacks of earlier versions: "activity" to `onActivity`, "step" to
@@ -265,8 +269,17 @@ export type AskEvent =
       error: EventError;
       message: string;
     })
-  /** Answer text as it arrives: what `onText` gets. Joined, the deltas of a run are `AskResult.text`. */
-  | (EventBase & { type: "text"; requestId: string; delta: string })
+  /**
+   * Answer text as it arrives: what `onText` gets. Joined, the deltas of a run are `AskResult.text`
+   * once each notice with `discardText` has taken its text back (`keepChars`).
+   */
+  | (EventBase & {
+      type: "text";
+      requestId: string;
+      delta: string;
+      /** The purpose of the request the text came in, as its `request.start` says. New in 0.99.17. */
+      purpose?: RequestPurpose;
+    })
   /**
    * A chip of the answer: where it goes in the shown text (`anchor.at`, at most the length of the
    * text sent in `text` events so far) and the sources it opens, inline. Sent with
@@ -356,8 +369,18 @@ export type AskEvent =
       /**
        * With "answer_filtered", under `AskOptions.filteredAnswer: "drop"`: text of the answer was
        * already sent (`text` events, `onText`), and the page should take it away. New in 0.10.0.
+       * Since 0.99.17 also with "remark" (under `remarks: "hide"`): then with `keepChars`, the page
+       * keeps that much of the text and takes away the rest.
        */
       discardText?: true;
+      /**
+       * With `discardText`: how many characters of the text sent so far to keep (the length of the
+       * text before the request it takes back), in UTF-16 code units, as `String.length` counts.
+       * Absent: take it all away. New in 0.99.17.
+       */
+      keepChars?: number;
+      /** The request the notice is about ("remark"). New in 0.99.17. */
+      requestId?: string;
     })
   /** Always last when the question returns. Nothing comes after it. */
   | (EventBase & { type: "run.finish"; result: EventResult })

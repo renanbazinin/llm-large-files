@@ -1,0 +1,330 @@
+{
+ "old-rounds": {
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 1,
+       "end_line": 60
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "lines": "1-60",
+       "total_lines": 128,
+       "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B | C |\n3| Row 1: | Region | Amount | Notes |\n4| Row 2: | Region 1 | 10 | note |\n5| Row 3: | Region 2 | 20 | note |\n6| Row 4: | Region 3 | 30 | note |\n7| Row 5: | Region 4 | 40 | note |\n8| Row 6: | Region 5 | 50 | note |\n9| Row 7: | Region 6 | 60 | note |\n10| Row 8: | Region 7 | 70 | note |\n11| Row 9: | Region 8 | 80 | note |\n12| Row 10: | Region 9 | 90 | note |\n13| Row 11: | Region 10 | 100 | note |\n14| Row 12: | Region 11 | 110 | note |\n15| Row 13: | Region 12 | 120 | note |\n16| Row 14: | Region 13 | 130 | note |\n17| Row 15: | Region 14 | 140 | note |\n18| Row 16: | Region 15 | 150 | note |\n19| Row 17: | Region 16 | 160 | note |\n20| Row 18: | Region 17 | 170 | note |\n21| Row 19: | Region 18 | 180 | note |\n22| Row 20: | Region 19 | 190 | note |\n23| Row 21: | Region 20 | 200 | note |\n24| Row 22: | Region 21 | 210 | note |\n25| Row 23: | Region 22 | 220 | note |\n26| Row 24: | Region 23 | 230 | note |\n27| Row 25: | Region 24 | 240 | note |\n28| Row 26: | Region 25 | 250 | note |\n29| Row 27: | Region 26 | 260 | note |\n30| Row 28: | Region 27 | 270 | note |\n31| Row 29: | Region 28 | 280 | note |\n32| Row 30: | Region 29 | 290 | note |\n33| Row 31: | Region 30 | 300 | note |\n34| Row 32: | Region 31 | 310 | note |\n35| Row 33: | Region 32 | 320 | note |\n36| Row 34: | Region 33 | 330 | note |\n37| Row 35: | Region 34 | 340 | note |\n38| Row 36: | Region 35 | 350 | note |\n39| Row 37: | Region 36 | 360 | note |\n40| Row 38: | Region 37 | 370 | note |\n41| Row 39: | Region 38 | 380 | note |\n42| Row 40: | Region 39 | 390 | note |\n43| Row 41: | Region 40 | 400 | long xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n44| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end |\n45| Row 42: | Region 41 | 410 | note |\n46| Row 43: | Region 42 | 420 | note |\n47| Row 44: | Region 43 | 430 | note |\n48| Row 45: | Region 44 | 440 | note |\n49| Row 46: | Region 45 | 450 | note |\n50| Row 47: | Region 46 | 460 | note |\n51| Row 48: | Region 47 | 470 | note |\n52| Row 49: | Region 48 | 480 | note |\n53| Row 50: | Region 49 | 490 | note |\n54| Row 51: | Region 50 | 500 | note |\n55| Row 52: | Region 51 | 510 | note |\n56| Row 53: | Region 52 | 520 | note |\n57| Row 54: | Region 53 | 530 | note |\n58| Row 55: | Region 54 | 540 | note |\n59| Row 56: | Region 55 | 550 | note |\n60| Row 57: | Region 56 | 560 | note |",
+       "next_start_line": 61,
+       "tool_turns_left": 10
+      }
+     },
+     {
+      "id": "c2",
+      "name": "search_document",
+      "args": {
+       "document_id": "sales",
+       "query": "Region 40 long",
+       "mode": "keywords",
+       "max_results": 2
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "mode": "keywords",
+       "passages": [
+        {
+         "lines": "41-43",
+         "score": 1.39,
+         "text": "41| Row 39: | Region 38 | 380 | note |\n42| Row 40: | Region 39 | 390 | note |\n43| Row 41: | Region 40 | 400 | long xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+         "lines": "1-40",
+         "score": 0.33,
+         "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B | C |\n3| Row 1: | Region | Amount | Notes |\n4| Row 2: | Region 1 | 10 | note |\n5| Row 3: | Region 2 | 20 | note |\n6| Row 4: | Region 3 | 30 | note |\n7| Row 5: | Region 4 | 40 | note |\n8| Row 6: | Region 5 | 50 | note |\n9| Row 7: | Region 6 | 60 | note |\n10| Row 8: | Region 7 | 70 | note |\n11| Row 9: | Region 8 | 80 | note |\n12| Row 10: | Region 9 | 90 | note |\n13| Row 11: | Region 10 | 100 | note |\n14| Row 12: | Region 11 | 110 | note |\n15| Row 13: | Region 12 | 120 | note |\n16| Row 14: | Region 13 | 130 | note |\n17| Row 15: | Region 14 | 140 | note |\n18| Row 16: | Region 15 | 150 | note |\n19| Row 17: | Region 16 | 160 | note |\n20| Row 18: | Region 17 | 170 | note |\n21| Row 19: | Region 18 | 180 | note |\n22| Row 20: | Region 19 | 190 | note |\n23| Row 21: | Region 20 | 200 | note |\n24| Row 22: | Region 21 | 210 | note |\n25| Row 23: | Region 22 | 220 | note |\n26| Row 24: | Region 23 | 230 | note |\n27| Row 25: | Region 24 | 240 | note |\n28| Row 26: | Region 25 | 250 | note |\n29| Row 27: | Region 26 | 260 | note |\n30| Row 28: | Region 27 | 270 | note |\n31| Row 29: | Region 28 | 280 | note |\n32| Row 30: | Region 29 | 290 | note |\n33| Row 31: | Region 30 | 300 | note |\n34| Row 32: | Region 31 | 310 | note |\n35| Row 33: | Region 32 | 320 | note |\n36| Row 34: | Region 33 | 330 | note |\n37| Row 35: | Region 34 | 340 | note |\n38| Row 36: | Region 35 | 350 | note |\n39| Row 37: | Region 36 | 360 | note |\n40| Row 38: | Region 37 | 370 | note |"
+        }
+       ],
+       "tool_turns_left": 10
+      }
+     },
+     {
+      "id": "c3",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 44,
+       "end_line": 45
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "lines": "44-45",
+       "total_lines": 128,
+       "text": "44| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end |\n45| Row 42: | Region 41 | 410 | note |",
+       "next_start_line": 46,
+       "tool_turns_left": 10
+      }
+     },
+     {
+      "id": "c4",
+      "name": "aggregate_table",
+      "args": {
+       "document_id": "budget",
+       "metrics": [
+        "sum:B"
+       ]
+      },
+      "result": {
+       "document": "budget.xlsx",
+       "table": "Sheet 1: East",
+       "header_line": 0,
+       "header_rows": 0,
+       "columns": [
+        "A",
+        "B"
+       ],
+       "rows_read": 2,
+       "rows_matched": 2,
+       "groups": [
+        {
+         "sum:B": 3,
+         "rows": 2,
+         "lines": [
+          3,
+          4
+         ]
+        }
+       ],
+       "cite": "Cite the lines listed in your answer, like (budget.xlsx L3, L4).",
+       "tool_turns_left": 10
+      }
+     },
+     {
+      "id": "c5",
+      "name": "get_document_overview",
+      "args": {
+       "document_id": "sales"
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "format": "xlsx",
+       "size": "3 KB",
+       "lines": 128,
+       "estimated_tokens": 3681,
+       "pages": 2,
+       "parts_for_whole_document_analysis": 1,
+       "first_lines": "1| ## Sheet 1: Sales\n2| Columns: | A | B | C |\n3| Row 1: | Region | Amount | Notes |\n4| Row 2: | Region 1 | 10 | note |\n5| Row 3: | Region 2 | 20 | note |\n6| Row 4: | Region 3 | 30 | note |\n7| Row 5: | Region 4 | 40 | note |\n8| Row 6: | Region 5 | 50 | note |\n9| Row 7: | Region 6 | 60 | note |\n10| Row 8: | Region 7 | 70 | note |\n11| Row 9: | Region 8 | 80 | note |\n12| Row 10: | Region 9 | 90 | note |\n13| Row 11: | Region 10 | 100 | note |\n14| Row 12: | Region 11 | 110 | note |\n15| Row 13: | Region 12 | 120 | note |\n16| Row 14: | Region 13 | 130 | note |\n17| Row 15: | Region 14 | 140 | note |\n18| Row 16: | Region 15 | 150 | note |\n19| Row 17: | Region 16 | 160 | note |\n20| Row 18: | Region 17 | 170 | note |\n21| Row 19: | Region 18 | 180 | note |\n22| Row 20: | Region 19 | 190 | note |\n23| Row 21: | Region 20 | 200 | note |\n24| Row 22: | Region 21 | 210 | note |\n25| Row 23: | Region 22 | 220 | note |\n26| Row 24: | Region 23 | 230 | note |\n27| Row 25: | Region 24 | 240 | note |\n28| Row 26: | Region 25 | 250 | note |\n29| Row 27: | Region 26 | 260 | note |\n30| Row 28: | Region 27 | 270 | note |",
+       "last_lines": "109| Row 106: | Region 105 | 1050 | note |\n110| Row 107: | Region 106 | 1060 | note |\n111| Row 108: | Region 107 | 1070 | note |\n112| Row 109: | Region 108 | 1080 | note |\n113| Row 110: | Region 109 | 1090 | note |\n114| Row 111: | Region 110 | 1100 | note |\n115| Row 112: | Region 111 | 1110 | note |\n116| Row 113: | Region 112 | 1120 | note |\n117| Row 114: | Region 113 | 1130 | note |\n118| Row 115: | Region 114 | 1140 | note |\n119| Row 116: | Region 115 | 1150 | note |\n120| Row 117: | Region 116 | 1160 | note |\n121| Row 118: | Region 117 | 1170 | note |\n122| Row 119: | Region 118 | 1180 | note |\n123| Row 120: | Region 119 | 1190 | note |\n124| \n125| ## Sheet 2: East\n126| Columns: | A | B |\n127| Row 1: | a | 1 |\n128| Row 2: | b | 2 |",
+       "tables": [
+        {
+         "table": "Sheet 1: Sales",
+         "lines": "1-123",
+         "header": "Region | Amount | Notes",
+         "rows": 119
+        },
+        {
+         "table": "Sheet 2: East",
+         "lines": "125-128",
+         "rows": 2
+        }
+       ],
+       "outline": [
+        "L1 Sheet 1: Sales",
+        "L125 Sheet 2: East"
+       ],
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "Region 40 is 400 (sales.xlsx L43); the total is 3 (budget.xlsx L3, L4)."
+ },
+ "read-1-20/sales.xlsx": {
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 1,
+       "end_line": 20
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "lines": "1-20",
+       "total_lines": 122,
+       "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B |\n3| Row 1: | Region | Amount |\n4| Row 2: | Region 1 | 10 |\n5| Row 3: | Region 2 | 20 |\n6| Row 4: | Region 3 | 30 |\n7| Row 5: | Region 4 | 40 |\n8| Row 6: | Region 5 | 50 |\n9| Row 7: | Region 6 | 60 |\n10| Row 8: | Region 7 | 70 |\n11| Row 9: | Region 8 | 80 |\n12| Row 10: | Region 9 | 90 |\n13| Row 11: | Region 10 | 100 |\n14| Row 12: | Region 11 | 110 |\n15| Row 13: | Region 12 | 120 |\n16| Row 14: | Region 13 | 130 |\n17| Row 15: | Region 14 | 140 |\n18| Row 16: | Region 15 | 150 |\n19| Row 17: | Region 16 | 160 |\n20| Row 18: | Region 17 | 170 |",
+       "next_start_line": 21,
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "Done (L3)."
+ },
+ "read-1-20/sales": {
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 1,
+       "end_line": 20
+      },
+      "result": {
+       "document": "sales",
+       "lines": "1-20",
+       "total_lines": 122,
+       "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B |\n3| Row 1: | Region | Amount |\n4| Row 2: | Region 1 | 10 |\n5| Row 3: | Region 2 | 20 |\n6| Row 4: | Region 3 | 30 |\n7| Row 5: | Region 4 | 40 |\n8| Row 6: | Region 5 | 50 |\n9| Row 7: | Region 6 | 60 |\n10| Row 8: | Region 7 | 70 |\n11| Row 9: | Region 8 | 80 |\n12| Row 10: | Region 9 | 90 |\n13| Row 11: | Region 10 | 100 |\n14| Row 12: | Region 11 | 110 |\n15| Row 13: | Region 12 | 120 |\n16| Row 14: | Region 13 | 130 |\n17| Row 15: | Region 14 | 140 |\n18| Row 16: | Region 15 | 150 |\n19| Row 17: | Region 16 | 160 |\n20| Row 18: | Region 17 | 170 |",
+       "next_start_line": 21,
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "Done (L3)."
+ },
+ "read-1-20/Budget Q3": {
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 1,
+       "end_line": 20
+      },
+      "result": {
+       "document": "Budget Q3",
+       "lines": "1-20",
+       "total_lines": 122,
+       "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B |\n3| Row 1: | Region | Amount |\n4| Row 2: | Region 1 | 10 |\n5| Row 3: | Region 2 | 20 |\n6| Row 4: | Region 3 | 30 |\n7| Row 5: | Region 4 | 40 |\n8| Row 6: | Region 5 | 50 |\n9| Row 7: | Region 6 | 60 |\n10| Row 8: | Region 7 | 70 |\n11| Row 9: | Region 8 | 80 |\n12| Row 10: | Region 9 | 90 |\n13| Row 11: | Region 10 | 100 |\n14| Row 12: | Region 11 | 110 |\n15| Row 13: | Region 12 | 120 |\n16| Row 14: | Region 13 | 130 |\n17| Row 15: | Region 14 | 140 |\n18| Row 16: | Region 15 | 150 |\n19| Row 17: | Region 16 | 160 |\n20| Row 18: | Region 17 | 170 |",
+       "next_start_line": 21,
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "Done (L3)."
+ },
+ "read-1-20/export.txt": {
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "read_document",
+      "args": {
+       "document_id": "sales",
+       "start_line": 1,
+       "end_line": 20
+      },
+      "result": {
+       "document": "export.txt",
+       "lines": "1-20",
+       "total_lines": 122,
+       "text": "1| ## Sheet 1: Sales\n2| Columns: | A | B |\n3| Row 1: | Region | Amount |\n4| Row 2: | Region 1 | 10 |\n5| Row 3: | Region 2 | 20 |\n6| Row 4: | Region 3 | 30 |\n7| Row 5: | Region 4 | 40 |\n8| Row 6: | Region 5 | 50 |\n9| Row 7: | Region 6 | 60 |\n10| Row 8: | Region 7 | 70 |\n11| Row 9: | Region 8 | 80 |\n12| Row 10: | Region 9 | 90 |\n13| Row 11: | Region 10 | 100 |\n14| Row 12: | Region 11 | 110 |\n15| Row 13: | Region 12 | 120 |\n16| Row 14: | Region 13 | 130 |\n17| Row 15: | Region 14 | 140 |\n18| Row 16: | Region 15 | 150 |\n19| Row 17: | Region 16 | 160 |\n20| Row 18: | Region 17 | 170 |",
+       "next_start_line": 21,
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "Done (L3)."
+ },
+ "search-context": {
+  "result": {
+   "document": "sales.xlsx",
+   "mode": "exact",
+   "total_matching_lines": 1,
+   "table_headers": [
+    {
+     "line": 3,
+     "text": "Row 1: | Region | Amount | Notes |"
+    }
+   ],
+   "matches": [
+    {
+     "line": 6,
+     "section": "Sheet 1: Sales",
+     "text": "Row 5: | North | 300 |",
+     "before": [
+      "4| Row 2: | East | 1200 |",
+      "5| Row 3: | West | 900 |"
+     ],
+     "after": [
+      "7| Row 6: | South | 50 | long xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+      "8| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+     ]
+    }
+   ]
+  },
+  "toolTurns": [
+   {
+    "role": "tools",
+    "version": 1,
+    "calls": [
+     {
+      "id": "c1",
+      "name": "search_document",
+      "args": {
+       "document_id": "sales",
+       "query": "North",
+       "mode": "exact",
+       "context_lines": 2
+      },
+      "result": {
+       "document": "sales.xlsx",
+       "mode": "exact",
+       "total_matching_lines": 1,
+       "table_headers": [
+        {
+         "line": 3,
+         "text": "Row 1: | Region | Amount | Notes |"
+        }
+       ],
+       "matches": [
+        {
+         "line": 6,
+         "section": "Sheet 1: Sales",
+         "text": "Row 5: | North | 300 |",
+         "before": [
+          "4| Row 2: | East | 1200 |",
+          "5| Row 3: | West | 900 |"
+         ],
+         "after": [
+          "7| Row 6: | South | 50 | long xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+          "8| xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+         ]
+        }
+       ],
+       "tool_turns_left": 10
+      }
+     }
+    ]
+   }
+  ],
+  "modelText": "North is 300."
+ }
+}

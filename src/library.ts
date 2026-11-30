@@ -8,8 +8,8 @@ import type { DocumentStoreOperation } from "./errors.js";
 import type { IngestEvent } from "./events.js";
 import { until } from "./http.js";
 import { checkAppData, expiryAfter, ingestDocument, LONGEST_TIMER_MS, type IngestContext } from "./ingest.js";
-import { Limiter } from "./limiter.js";
-import { canBeReadWhole, TABLE_FORMATS } from "./plan.js";
+import { FairLimiter, Limiter, MODEL_SLOT, type ModelSlot } from "./limiter.js";
+import { canBeReadWhole, offersAggregate } from "./plan.js";
 import { prepareDocuments, type PrepareContext } from "./prepare.js";
 import { openRangedDocument, pieceKey, RangedDocument, type CachedPiece, type RangeStore, type ScanSettings } from "./ranged.js";
 import { numberLines, SearchableDocument, type DocumentSource } from "./search.js";
@@ -19,7 +19,7 @@ import { isSha256, sha256InSlices } from "./source.js";
 import { APP_DOCUMENT_ID_PATTERN, usableStoreMethod } from "./stores.js";
 import { utf8Bytes, wellFormed } from "./text.js";
 import type { RetryOptions } from "./retry.js";
-import type { ToolResultVerdict } from "./ask.js";
+import type { CardContext, ToolResultVerdict } from "./ask.js";
 import type { ToolCall } from "./model.js";
 import { versionToken } from "./version-token.js";
 import { createDocumentTools, TOOL_NAMES, type PageLookTurns } from "./tools.js";
@@ -159,6 +159,13 @@ export type LargeFilesOptions = {
    * notice. `Infinity` waits without end; 0 does not wait. Defaults to 30,000. New in 0.9.0.
    */
   pageLookWaitMs?: number;
+  /**
+   * How many model requests run at once in this library, over all its questions: every chat request
+   * and every part read of a whole-file read waits for its turn, the questions served in turn (E18,
+   * E19). A request waiting out a retry holds no turn. Unset (the default): no limit, as before
+   * 0.99.17. New in 0.99.17.
+   */
+  maxConcurrentModelRequests?: number;
   /**
    * Whether every call must name its owner: `ingest`, `getMeta`, `getOriginal`, `delete`, `list`,
    * `touch`, `update`, `prepare`, `toolsFor`, `askWithFiles` (and `askStream`, `askGemini`), and
@@ -474,6 +481,17 @@ export type PrepareOptions = AccessOptions & {
    * value that is not well formed is a TypeError. New in 0.99.9.
    */
   nativeDocuments?: NativeDocumentsPlan;
+  /**
+   * The hook the card of each file searched with the tools goes through (CARD-HOOK, decision 79):
+   * a card's first lines, outline and profiles are text of the document. Left out, the cards are
+   * as they are; `askWithFiles` passes its `onToolResult`. Its context is shaped like that of a
+   * `get_document_overview` call (`CardContext`). `{ result }` writes the card again from the
+   * fields returned, within the card's caps and with no more lines or entries than it had;
+   * `{ reject }` keeps only its header, document_id, sizes, how to read it and the lines made from
+   * metadata, and says why; what it throws fails the call. Another value than a function is a
+   * TypeError. New in 0.99.17.
+   */
+  onCard?: (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 };
 
 export type ToolOptions = {
@@ -656,6 +674,12 @@ export type LargeFilesStats = {
   /** Looks at pages, and those waiting their turn (`maxConcurrentPageLooks`). */
   pageLooks: { active: number; waiting: number };
   /**
+   * Model requests running, those waiting their turn (`maxConcurrentModelRequests`), and the
+   * milliseconds requests have waited in all. Counted only with that limit set: zeros without it.
+   * Always there on what `createLargeFiles` returns. New in 0.99.17.
+   */
+  modelRequests?: { active: number; waiting: number; waitedMs: number };
+  /**
    * What is kept in memory: its bytes, how many entries (documents, and pieces of documents read by
    * range), and the most bytes those entries may take (`cacheBytes`). Since 0.10.2 `bytes` also
    * counts the last document larger than `cacheBytes`, kept apart on top of it, which `entries`
@@ -777,6 +801,12 @@ function defaultMaxStuck(): number {
  */
 export const TOUCH_ON_USE = Symbol.for("llm-large-files.touchOnUse");
 export type TouchOnUse = (documents: readonly DocumentMeta[], access?: AccessOptions) => Promise<void>;
+/**
+ * The fields of the budget the application gave `createLargeFiles` (E7, since 0.99.17): a read's
+ * cap grows with the room left only when neither it nor the question gave `toolResultCharacters`. A
+ * registered symbol, as `TOUCH_ON_USE` is; a library without it is taken to have given it.
+ */
+export const GIVEN_BUDGET = Symbol.for("llm-large-files.givenBudget");
 /** Documents touched at once for `touchOnUse`: each touch reads the metadata, then writes it. */
 const TOUCHES_AT_ONCE = 8;
 
@@ -924,6 +954,15 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
     waitMs: Math.max(0, numberOption("pageLookWaitMs", options.pageLookWaitMs, DEFAULT_PAGE_LOOK_WAIT_MS)),
     holdMs: slotCapMs,
   };
+
+  /**
+   * The turns of the model requests of every question of this library (`maxConcurrentModelRequests`,
+   * E18-E20): the questions served in turn. None when it is not set: requests do not wait.
+   */
+  const modelRequests = options.maxConcurrentModelRequests === undefined
+    ? undefined
+    : new FairLimiter(Math.max(1, Math.trunc(numberOption("maxConcurrentModelRequests", options.maxConcurrentModelRequests, Number.POSITIVE_INFINITY))));
+  const modelSlot: ModelSlot | undefined = modelRequests && ((owner, signal) => modelRequests.tryAcquire() ?? modelRequests.acquire(owner, signal));
 
   const scannedPdfPages = Math.max(0, Math.trunc(numberOption("scannedPdfPages", options.scannedPdfPages, 30)));
   const { originals } = options;
@@ -1213,8 +1252,10 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       ...(checkedOriginal && viewable.length > 0 ? { viewableIds: viewable.map((meta) => meta.id), loadOriginal: checkedOriginal, pageLooks } : {}),
       // `analyze_whole_document` is declared only when it can read at least one of the documents.
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
-      // `aggregate_table` only when one may hold a table.
-      tables: documents.some((meta) => TABLE_FORMATS.has(meta.format)),
+      // `aggregate_table` only when one may hold a table: by `hasTable` (decision 78).
+      tables: documents.some((meta) => offersAggregate(meta)),
+      // Its description over a workbook and read_document's sheet and rows, since 0.99.17.
+      workbooks: documents.some((meta) => meta.format === "xlsx"),
       dateOrder,
       ...rest,
     });
@@ -1315,6 +1356,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
         ingests: ingests.load,
         scans: scan.limiter.load,
         pageLooks: pageLooks.limiter.load,
+        modelRequests: modelRequests?.load ?? { active: 0, waiting: 0, waitedMs: 0 },
         cache: { bytes: cache.bytes, entries: cache.size, maxBytes: cacheBytes },
         stuckStoreCalls: stuckCalls(),
         maxStuckStoreCalls,
@@ -1450,7 +1492,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       return { document: { id: meta.id, name: meta.name }, version, lines, truncated: cut || last < Math.min(to, document.lineCount) };
     },
   };
-  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse });
+  return Object.assign(created, { [TOUCH_ON_USE]: touchOnUse, [GIVEN_BUDGET]: (): Partial<Budget> => ({ ...ownBudget }) }, modelSlot ? { [MODEL_SLOT]: modelSlot } : {});
 
   /**
    * The caller a document was handed to `tools` for (without `access`): its owner and scope, and the

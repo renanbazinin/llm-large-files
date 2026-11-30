@@ -31,7 +31,9 @@ describe("a call of an unknown tool", () => {
   });
 
   it("leaves its room to the calls of the turn that run", async () => {
-    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10, contextTokens: 40_000 } });
+    // toolResultCharacters given (its default on this window): a read's cap grown with the room
+    // (0.99.17) counts the calls of the turn, unknown ones too.
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10, contextTokens: 40_000, toolResultCharacters: 4_800 } });
     const meta = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(6_000)) });
     const given: Array<ToolCallLimits | undefined> = [];
     const own: LargeFiles = {

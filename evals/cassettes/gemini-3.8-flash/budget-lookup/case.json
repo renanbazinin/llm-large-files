@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 261",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "answers in Hebrew",
@@ -21,27 +22,50 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 261",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
-   "inputTokens": 4142,
-   "cachedInputTokens": 1905,
-   "outputTokens": 417,
-   "thoughtTokens": 350,
-   "ms": 4098,
+   "inputTokens": 4123,
+   "cachedInputTokens": 0,
+   "outputTokens": 75,
+   "thoughtTokens": 0,
+   "ms": 2302,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 1,
     "unsupported": [],
     "cited": [
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 9,
-      "to": 9,
-      "form": "row",
-      "status": "unchecked"
-     },
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
@@ -62,21 +86,84 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5998,
-     "ms": 4093,
+     "estimatedInputTokens": 6123,
+     "ms": 2297,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4142,
-      "cachedInputTokens": 1905,
-      "outputTokens": 417,
-      "thoughtTokens": 350
+      "inputTokens": 4123,
+      "cachedInputTokens": 0,
+      "outputTokens": 75,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של **כספים - צפון** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", שורה 9, Row 7)."
+   "answer": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח).",
+   "modelText": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", גיליון תקציב, Row 7).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 82,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:7-7@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:7-7@תקציב",
+     "documentId": "budget-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 46,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

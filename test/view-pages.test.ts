@@ -56,7 +56,8 @@ async function withPdf(bytes: Uint8Array, name = "report.pdf") {
 const names = (tools: { declarations: Array<{ name: string }> }) => tools.declarations.map((declaration) => declaration.name);
 const BASE_TOOLS = ["search_document", "read_document", "get_document_overview"];
 // A PDF may hold tables: aggregate_table is offered for it.
-const TEXT_TOOLS = [...BASE_TOOLS, "aggregate_table"];
+// These PDFs and notes hold no table, so aggregate_table is not offered (decision 78, since 0.99.16).
+const TEXT_TOOLS = BASE_TOOLS;
 
 // ---------- When the tool is on offer ----------
 
@@ -442,10 +443,9 @@ describe("page numbers for lines", () => {
     expect((keywords.passages as Array<{ lines: string; pages: string }>)[0]).toMatchObject({ lines: "1-11", pages: "1-4" });
     expect(await withPages.execute("read_document", { ...args, start_line: 5, end_line: 8 })).toMatchObject({ lines: "5-8", pages: "2-3" });
 
-    // Without view_pages on offer the results are those of 0.2.0: no new fields.
-    const plain = files.tools([meta]);
-    expect((await plain.execute("search_document", { ...args, query: "Page 3 of", mode: "exact" })).matches).toEqual([{ line: 8, text: "Page 3 of the test file." }]);
-    expect(Object.keys((await plain.execute("search_document", { ...args, query: "test file" }) as { passages: object[] }).passages[0]!)).toEqual(["lines", "score", "text"]);
-    expect(Object.keys(await plain.execute("read_document", { ...args, start_line: 5, end_line: 8 }))).toEqual(["document", "lines", "total_lines", "text", "next_start_line"]);
+    // Without view_pages on offer, since 0.99.16 (FMT-07) the pages are given all the same.
+    const paged = files.tools([meta]);
+    expect((await paged.execute("search_document", { ...args, query: "Page 3 of", mode: "exact" })).matches).toEqual([{ line: 8, page: 3, text: "Page 3 of the test file." }]);
+    expect(await paged.execute("read_document", { ...args, start_line: 5, end_line: 8 })).toMatchObject({ lines: "5-8", pages: "2-3" });
   });
 });

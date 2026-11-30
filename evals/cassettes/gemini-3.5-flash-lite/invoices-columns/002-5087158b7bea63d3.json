@@ -1,0 +1,118 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "5087158b7bea63d3",
+  "bytes": 168424,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "131962 chars #d39dfcb9"
+      },
+      {
+       "text": "31 chars #676cebc8"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #1e387887",
+        "id": "call_4468997463428025563"
+       },
+       "thoughtSignature": "204 chars #a00a0190"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_4468997463428025563",
+        "response": "{6 keys} #8c796a7b"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 1,\"totalTokenCount\": 122626,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עמודות בקובץ החשבוניות (מסמך `invoices-1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 20,\"totalTokenCount\": 122645,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"` L1) הן:\\n\\n1. **מספר** (מספר החשבונית)\\n2. **לק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 46,\"totalTokenCount\": 122671,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וח** (שם הלקוח)\\n3. **סכום** (סכום החשבו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 70,\"totalTokenCount\": 122695,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נית)\\n4. **סטטוס** (סטטוס החשבונית, כגון: פתוח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 96,\"totalTokenCount\": 122721,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", בוטל, באיחור, שולם)\\n5. **תאריך** (תאריך החש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 122,\"totalTokenCount\": 122747,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בונית)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 125,\"totalTokenCount\": 122750,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpYBCpMBAVjVB3sVPLwi9bKCi5QdeyHglLFATA+Puv2qtN6gmJ198trkcEgmgVpJzvdPUxKcSPifuBjO0rnVw501zXWl6iCxY3cC5t7r6/adKlWv/VXCvhsnTHHw6UIzyuZ3WDvpIFwbYpNeHcXOsfyUBLNScITTipc0oAneC/ocg2QRT997/FpcMri9/0wcUhybni+5onwM\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 122625,\"candidatesTokenCount\": 125,\"totalTokenCount\": 122750,\"cachedContentTokenCount\": 118726,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 122625}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 118726}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_VwMa5zoOpumnsEP8_XLuQ8\"}\r\n\r\n"
+  ]
+ }
+}

@@ -355,7 +355,9 @@ describe("a call that pointed to a result shortened in its own turn", () => {
       const n = i + 1;
       return `2026-11-12T08:00:${String(n % 60).padStart(2, "0")}Z ${n % 50 === 0 ? "ERROR" : "INFO"} [w-${n % 8}] req=${(n * 2654435761 >>> 0).toString(16)} GET /api/orders/${n} took ${(n * 37) % 900}ms`;
     });
-    const contextTokens = 31_500;
+    // A window that holds the fourth read without shortening anything (since 0.99.17 the oldest
+    // result is shortened as soon as a call's cap does not fit): the first shortening is in the last turn.
+    const contextTokens = 33_500;
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { contextTokens, inlineTokens: 1_000, toolResultCharacters: 8_000 } });
     const meta = await files.ingest({ name: "app.log", bytes: utf8(lines.join("\n")) });
     const read = (from: number, count: number) => ({ name: "read_document", args: { document_id: meta.id, start_line: from, end_line: from + count - 1 } });

@@ -1562,6 +1562,159 @@ class PassageRank {
   }
 }
 
+/**
+ * Function words of a question ("is", "of", "much") that say nothing of the row it asks about. The
+ * ranking keeps them as it did; `linesWithTerms` leaves them out, as "of" starts "Office" (since
+ * review round 1 of 0.99.16).
+ */
+const ROW_FUNCTION_WORDS = new Set([
+  "is", "of", "in", "on", "at", "to", "by", "an", "as", "be", "it", "or", "if", "do", "so", "we", "us", "me", "my",
+  "our", "its", "his", "her", "much", "many", "which", "whose", "whom", "there", "their", "they", "them", "these",
+  "those", "been", "were", "will", "would", "could", "should", "than", "then", "some", "also", "just", "very", "please",
+]);
+/** A letter, mark or digit: a term found after one is inside a word. */
+const IN_WORD = /[\p{L}\p{M}\p{N}]/u;
+/** A term of a script that writes spaces between words and puts no prefix letters on them: found only at the start of a word. */
+const AT_WORD_START = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Georgian}\p{N}]/u;
+const DIGIT = /\p{N}/u;
+/** Letters, marks, digits and quotes: the part of a Hebrew word before a term found in it. */
+const HEBREW_WORD_PART = /[\p{L}\p{M}\p{N}'"\u05F3\u05F4]/u;
+
+/**
+ * Whether `variant`, found at `at` in the folded line `lower` (`length` long), is a word of it, or
+ * the start of one: a Latin, Cyrillic or Greek term (or a number) at the start of a word, a number
+ * not followed by a digit (120 is not found in 1200), a Hebrew term after at most three prefix
+ * letters. A term of another script (Han, Thai, Arabic) is found anywhere, as the ranking finds it.
+ */
+function isWordAt(variant: string, lower: string, at: number, length: number): boolean {
+  if (DIGIT.test(variant.at(-1) ?? "") && DIGIT.test(lower.charAt(at + length))) return false;
+  if (AT_WORD_START.test(variant)) return at === 0 || !IN_WORD.test(lower.charAt(at - 1));
+  if (HAS_HEBREW_LETTER.test(variant)) {
+    let start = at;
+    while (start > 0 && HEBREW_WORD_PART.test(lower.charAt(start - 1))) start--;
+    const before = lower.slice(start, at).replace(HEBREW_POINTS, "").replace(/['"\u05F3\u05F4]/g, "");
+    return before.length <= 3 && [...before].every((letter) => HEBREW_PREFIXES.includes(letter));
+  }
+  return true;
+}
+
+/** Whether one of `finders` finds its term in the folded line `lower` as a word (`isWordAt`). */
+function holdsWord(finders: ReadonlyArray<{ variant: string; finder: Finder }>, lower: string): boolean {
+  for (const { variant, finder } of finders) {
+    for (let at = finder.find(lower, 0); at !== -1; at = finder.find(lower, at + 1)) if (isWordAt(variant, lower, at, finder.length)) return true;
+  }
+  return false;
+}
+
+/** A column name the table profile makes up for an empty header cell ("Column 3"). */
+const SYNTHESISED_NAME = /^Column \d+$/;
+/** A column name the profile makes up for a sheet with no header: its letter ("A", "AB"). */
+const SHEET_LETTER_NAME = /^[A-Z]{1,3}$/;
+/**
+ * Whether `names` may be a headerless sheet's letters, in the order of its columns ("A", "C",
+ * "AA"). A real header of short codes may look the same ("ID", "QTY", "SKU"), so such names name
+ * a header only as whole cells of it (`cellsOf`), never left out (since 0.99.16's review round 3).
+ */
+function mayBeSheetLetters(names: readonly string[]): boolean {
+  const order = (name: string) => [...name].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
+  return names.every((name, index) => SHEET_LETTER_NAME.test(name) && (index === 0 || order(name) > order(names[index - 1]!)));
+}
+/** The cells of the folded line `lower`: split at a pipe, comma, semicolon or tab, trimmed, a quote around a cell dropped. */
+function cellsOf(lower: string): string[] {
+  return lower.split(/[|,;\t]/).map((cell) => cell.trim().replace(/^"(.*)"$/s, "$1").trim()).filter((cell) => cell !== "");
+}
+/** The length the table profile cuts a column name to (`MAX_PROFILE_TEXT` of src/table-profile.ts). */
+const PROFILE_NAME_LENGTH = 32;
+
+/**
+ * Whether the folded line `lower` holds the folded column name `name` as a name: not with a letter
+ * or digit right before it, nor right after it unless the profile may have cut it there.
+ */
+function holdsName(lower: string, name: string): boolean {
+  const first = IN_WORD.test(name.charAt(0));
+  const last = name.length < PROFILE_NAME_LENGTH && IN_WORD.test(name.charAt(name.length - 1));
+  for (let at = lower.indexOf(name); at !== -1; at = lower.indexOf(name, at + 1)) {
+    if (first && at > 0 && IN_WORD.test(lower.charAt(at - 1))) continue;
+    if (last && IN_WORD.test(lower.charAt(at + name.length))) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The lines of a passage that hold what a keyword search of `query` looks for (decision 81):
+ * those that hold its whole phrase first, then those that hold every word of it, each in the
+ * order of the text. A word is held when it, or one of its stems without prefix letters
+ * (`searchTerms`), is found as a word (`isWordAt`), by the finders the ranking uses; function
+ * words ("is", "of") are left out. `columns`, the column names of each table of the file: a word
+ * that no line of the passage holds and that names a column ("amount") is held by every row, and a
+ * line that holds every name of a table is its header, never marked; a question of only column
+ * names marks none. When no line holds every word: when the words the passage holds include a
+ * number or code (an order number), the lines that hold all of those; else those that hold the
+ * most words, if that is two or more. `lines` are the passage's lines, the first of them line
+ * `firstLine`. New in 0.99.17; words, numbers, columns and function words since its review.
+ */
+export function linesWithTerms(query: string, lines: readonly string[], firstLine: number, columns: ReadonlyArray<readonly string[]> = []): number[] {
+  const all = searchTerms(query);
+  const meant = all.filter(({ term }) => !ROW_FUNCTION_WORDS.has(term));
+  const terms = meant.length > 0 ? meant : all;
+  if (terms.length === 0) return [];
+  const finderOf = ({ variants, hebrew }: QueryTerm) => variants.map((variant) => ({ variant, finder: new Finder(variant, hebrew ? pointedPattern(variant) : undefined) }));
+  // A stem goes with the word it was taken from: the word's letters before it are prefix letters (or a quote).
+  const stemOf = (stem: string, word: string) => word.length > stem.length && word.endsWith(stem) && [...word.slice(0, word.length - stem.length)].every((letter) => HEBREW_PREFIXES.includes(letter) || letter === "\"" || letter === "'");
+  const words = terms.filter(({ term }) => !terms.some((other) => stemOf(term, other.term)));
+  const groups = words.map((word) => [word, ...terms.filter(({ term }) => stemOf(term, word.term))].flatMap(finderOf));
+  const phraseText = foldCase(composed(query.trim().replace(/[?!.,;:]+$/u, "")));
+  const hebrew = HAS_HEBREW_LETTER.test(phraseText);
+  const bare = hebrew ? phraseText.replace(HEBREW_POINTS, "") : phraseText;
+  const phrase = terms.length > 1 && bare.length <= 200 ? new Finder(bare, hebrew ? pointedPattern(bare) : undefined) : undefined;
+  const tables = columns.map((names) => names.map((name) => foldCase(composed(String(name).trim()))).filter((name) => name !== "")).filter((names) => names.length > 0);
+  // The header of a table: a line that holds every name its header gives, each as a name (not
+  // inside a word). "Column N" (an empty header cell, a pandas index), a name the profile makes up,
+  // is left out (since 0.99.16's review round 2). Names that may be a headerless sheet's letters
+  // ("A", "B"; or a real "ID", "QTY", "SKU") must each be a whole cell of the line, so a data row
+  // holding the letters a, b, c is no header, and a real header of short codes is (round 3).
+  const headers = columns.flatMap((given) => {
+    const names = given.map((name) => String(name).trim()).filter((name) => name !== "");
+    if (names.length === 0) return [];
+    const real = names.filter((name) => !SYNTHESISED_NAME.test(name)).map((name) => foldCase(composed(name)));
+    return real.length > 0 ? [{ real, single: names.length === 1, cells: mayBeSheetLetters(names) }] : [];
+  });
+  const isHeader = (lower: string) => headers.some(({ real, single, cells }) => {
+    if (cells) {
+      const held = cellsOf(lower);
+      return real.every((name) => held.includes(name));
+    }
+    return single ? lower.trim() === real[0] : real.every((name) => holdsName(lower, name));
+  });
+  const rows: Array<{ line: number; lower: string }> = [];
+  lines.forEach((line, index) => {
+    const lower = foldCase(line);
+    if (!isHeader(lower)) rows.push({ line: firstLine + index, lower });
+  });
+  const heldBy = rows.map(({ lower }) => new Set(groups.flatMap((finders, group) => (holdsWord(finders, lower) ? [group] : []))));
+  const names = tables.flat();
+  // A word no row of the passage holds, found in a column's name: every row has that column.
+  const needed = groups.flatMap((finders, group) => (heldBy.some((held) => held.has(group)) || !names.some((name) => holdsWord(finders, name)) ? [group] : []));
+  if (needed.length === 0) return [];
+  const phraseLines = phrase ? rows.flatMap(({ line, lower }) => (phrase.find(lower, 0) !== -1 ? [line] : [])) : [];
+  const holding = (wanted: readonly number[]) => rows.flatMap(({ line }, index) => (wanted.every((group) => heldBy[index]!.has(group)) ? [line] : []));
+  let chosen = holding(needed);
+  if (chosen.length === 0) {
+    const present = needed.filter((group) => heldBy.some((held) => held.has(group)));
+    // A number or code of the question names its row, whatever words the passage does not hold.
+    if (present.length < needed.length && present.some((group) => DIGIT.test(words[group]!.term))) chosen = holding(present);
+  }
+  if (chosen.length === 0) {
+    const counts = heldBy.map((held) => needed.filter((group) => held.has(group)).length);
+    const most = Math.max(0, ...counts);
+    if (most >= 2) chosen = rows.flatMap(({ line }, index) => (counts[index] === most ? [line] : []));
+  }
+  const out = [...phraseLines];
+  for (const line of chosen) if (!out.includes(line)) out.push(line);
+  return out;
+}
+
 /** BM25 passage ranking over a document held in memory. `range`: only passages with lines in it. */
 export function rankPassages(document: SearchableDocument, query: string, topK: number, range?: { from: number; to: number }, common?: CommonTerms): RankedPassage[] {
   const rank = new PassageRank(query, document, range);

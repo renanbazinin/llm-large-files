@@ -15,7 +15,7 @@ import { evalCases, type EvalCase } from "../evals/cases.js";
 import { buildFixtures, type EvalLibrary } from "../evals/fixtures.js";
 import { checkFact, describeFact, hebrewShare, numbersIn } from "../evals/lib/facts.js";
 import { CassetteMissError, normalizeUrl, readCassette, recordingFetch, recordingModel, replayFetch, replayModel, runRecorder } from "../evals/lib/record.js";
-import { gateProblems, lostFacts } from "../evals/lib/gate.js";
+import { gateProblems, judgeLive, lostFacts } from "../evals/lib/gate.js";
 import { gatesOf, markdown, summarize } from "../evals/lib/report.js";
 import { runCase, type CaseRun, type QuestionRun } from "../evals/lib/runner.js";
 import { code, jobsOf, workflow } from "./workflows.js";
@@ -430,7 +430,9 @@ describe("the facts of the eval cases", () => {
   it("does not take a cited line for a number of the answer", () => {
     const context = { evidence: [], names: {}, formats: {}, linesWith: () => [] };
     expect(checkFact({ number: 750 }, "יש 749 חשבוניות (חשבוניות.csv L750)", context).status).toBe("fail");
-    expect(checkFact({ number: 32 }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
+    // A row is an answer only to a fact of kind "row" (0.99.16, D28).
+    expect(checkFact({ number: 32, kind: "row" }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
+    expect(checkFact({ number: 32 }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("fail");
     expect(checkFact({ mustNotClaim: { number: 34 } }, "בשורה 32 (תקציב.xlsx L34)", context).status).toBe("pass");
   });
 
@@ -577,9 +579,11 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     // The recheck writes the facts checked on the recorded answer, and its answer.
     const rechecked = await runCase({ ...shared, mode: "replay", evalCase: stricter, rewriteFacts: true });
     expect(rechecked.replayProblems).toEqual([]);
-    const kept = JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { questions: Array<{ answer: string; facts: Array<{ fact: string; status: string }> }> };
+    const kept = JSON.parse(readFileSync(path.join(cassettes, "gemini-test", "tiny", "case.json"), "utf8")) as { questions: Array<{ answer: string; modelText?: string; facts: Array<{ fact: string; status: string }> }> };
     expect(kept.questions[0]!.facts).toEqual([{ fact: "says heron", status: "pass" }, { fact: "says code word", status: "pass" }]);
-    expect(kept.questions[0]!.answer).toBe("The code word is heron (notes.md L3).");
+    // The text shown, its citation taken out (0.99.16), and what the model wrote.
+    expect(kept.questions[0]!.answer).toBe("The code word is heron.");
+    expect(kept.questions[0]!.modelText).toBe("The code word is heron (notes.md L3).");
     expect(await runCase({ ...shared, mode: "replay", evalCase: stricter })).toMatchObject({ replayProblems: [] });
   });
 
@@ -603,11 +607,15 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     const run = await runCase({ mode: "live", evalCase: tiny, model: "gemini-test", library: await evalLibraryOf(), cassettes: folder(), apiKey: "bad-key", fetch: refused.fetch });
     expect(run.passed).toBe(false);
     expect(run.replayProblems).toBeUndefined();
+    // The live gate (0.99.17): the error, and no run passed. The gate of a recording says it its own way.
+    expect(judgeLive(tiny, [run]).failures).toEqual([expect.stringMatching(/^run 1, question 1: .*API key not valid/), "no run passed: 0 of 1."]);
     expect(gateProblems(tiny, [run])).toEqual([expect.stringMatching(/^run 1, question 1: .*API key not valid/), expect.stringMatching(/^pass\^1 missed: 0 of 1 runs passed/)]);
   });
 });
 
-describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report (evals/lib/report.ts)", () => {
+// Since 0.99.17 `gateProblems` is the gate of a recording alone: a live run has its own
+// (`judgeLive`, test/evals-live-gate.test.ts), which one miss in three no longer fails.
+describe("the gate of a recorded run (evals/lib/gate.ts), and the report (evals/lib/report.ts)", () => {
   const question = (more: Partial<QuestionRun> = {}): QuestionRun => ({
     turn: 1, answered: true, facts: [], passed: true, requests: 1, inputTokens: 1_000, cachedInputTokens: 0, outputTokens: 10, thoughtTokens: 0,
     ms: 1_000, ceilingReached: false, citations: null, tools: [], reads: 0, wholeReads: 0, log: [], ...more,
@@ -616,10 +624,11 @@ describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report
   const evalCase: EvalCase = { id: "c", language: "he", kinds: ["lookup"], turns: [{ question: "?", documentIds: [], facts: [{ number: 18 }] }] };
   const failed = (fact = "number 18") => question({ passed: false, facts: [{ fact, status: "fail", detail: "numbers in the answer: 12" }] });
 
-  it("fails pass^k missed, unless the case is known to fail on 0.9.0", () => {
+  it("fails pass^k missed, unless the case is known to fail on the model: why it fails on 0.9.0 excuses nothing", () => {
     const runs = [run(), run({ run: 2, passed: false, questions: [failed()] }), run({ run: 3 })];
     expect(gateProblems(evalCase, runs)).toEqual(["pass^3 missed: 2 of 3 runs passed (failed: question 1: number 18)."]);
-    expect(gateProblems({ ...evalCase, failsOn090: "known" }, runs)).toEqual([]);
+    expect(gateProblems({ ...evalCase, failsOn: { m: "known" } }, runs)).toEqual([]);
+    expect(gateProblems({ ...evalCase, failsOn090: "known" }, runs)).toEqual(["pass^3 missed: 2 of 3 runs passed (failed: question 1: number 18)."]);
     expect(gateProblems(evalCase, [run(), run({ run: 2 })])).toEqual([]);
   });
 
@@ -629,7 +638,7 @@ describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report
     const now = [run({ passed: false, questions: [failed()] }), run({ run: 2, passed: false, questions: [failed("says x")] })];
     expect(lostFacts(baseline, now)).toEqual([{ model: "m", case: "c", question: 1, fact: "number 18", runs: 1, of: 2, detail: "numbers in the answer: 12" }]);
     // "says x" failed in the baseline already, and a fact the baseline does not have is not compared.
-    expect(gateProblems({ ...evalCase, failsOn090: "known" }, now, baseline)).toEqual([expect.stringMatching(/^lost against the baseline: question 1, "number 18" held in every baseline run and failed in 1 of 2/)]);
+    expect(gateProblems({ ...evalCase, failsOn: { m: "known" } }, now, baseline)).toEqual([expect.stringMatching(/^lost against the baseline: question 1, "number 18" held in every baseline run and failed in 1 of 2/)]);
   });
 
   it("reports reads, the median requests, the one-request share, the supported citations and the gates", () => {
@@ -646,9 +655,11 @@ describe("the gate of a live or recorded run (evals/lib/gate.ts), and the report
     expect(gates["Citations inside what the tools showed"]).toMatchObject({ figure: "75%", met: false });
     const report = markdown({ title: "T", notes: [], runs }, [], [{ model: "m", case: "count", question: 1, fact: "number 9", runs: 1, of: 1 }]);
     expect(report).toContain("## Gates");
-    expect(report).toContain("| Facts lost against the baseline | none | 1 ✗ |");
+    // Lost in its one run: confirmed (0.99.17 says of each lost fact whether it is).
+    expect(report).toContain("| Facts lost against the baseline | none confirmed | 1 (1 confirmed) ✗ |");
     expect(report).toContain("- **m/count**, question 1: number 9, in 1 of 1 runs.");
-    expect(report).toMatch(/\| table \| he \| lookup, inline-table \| 1 of 1 \| 2\.0, 2 \| 50% \| 1\.0 \| 0 \|/);
+    // A case of two questions: its row gives each question's passes after its own (0.99.17).
+    expect(report).toMatch(/\| table \| he \| lookup, inline-table \| 1 of 1 \(by question: 1\/1, 1\/1\) \| 2\.0, 2 \| 50% \| 1\.0 \| 0 \|/);
   });
 });
 
@@ -656,7 +667,10 @@ describe("the workflows of the evals and of a release", () => {
   it("replays the evals in CI on every pull request, with no secret", () => {
     const job = jobsOf(workflow("ci.yml"))["evals-replay"];
     expect(job, "an evals-replay job in ci.yml").toBeDefined();
-    expect(code(job!)).toContain("npm run eval:replay");
+    // One step: the strict replay of the cassettes, which are recordings of this build. The
+    // fingerprint is a tool for a refactor, run by hand.
+    const steps = code(job!).split("\n").map((line) => line.trim()).filter((line) => line.startsWith("- run: npm run eval:"));
+    expect(steps).toEqual(["- run: npm run eval:replay"]);
     expect(code(job!)).not.toContain("secrets.");
     const scripts = (JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string>; files: string[] });
     expect(Object.keys(scripts.scripts)).toEqual(expect.arrayContaining(["eval:record", "eval:replay", "eval:live"]));

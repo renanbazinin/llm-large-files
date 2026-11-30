@@ -88,7 +88,8 @@ describe("the room for tool results, in tokens", () => {
   });
 
   it("changes nothing on a 1M window: a Hebrew turn sends the results as the tools give them", async () => {
-    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000 } });
+    // With toolResultCharacters given (its default): since 0.99.17 a read's cap grows with the room when none was.
+    const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000, toolResultCharacters: 24_000 } });
     const meta = await files.ingest({ name: "חוזה.txt", bytes: utf8(hebrew(4_000)) });
     const turn = reads(meta.id, 4, 300);
     const model = fakeModel([calls(turn), says("סיכום.")], { contextTokens: 1_048_576 });

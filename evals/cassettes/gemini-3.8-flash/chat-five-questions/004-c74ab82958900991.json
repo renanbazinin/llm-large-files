@@ -1,0 +1,178 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c74ab82958900991",
+  "bytes": 37164,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #c5a7bec9",
+        "id": "25 chars #77eca237"
+       },
+       "thoughtSignature": "5028 chars #807939e2"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #77eca237",
+        "response": "{5 keys} #b87b1556"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #f9c69529",
+        "id": "call_2955837988186353621"
+       },
+       "thoughtSignature": "1404 chars #1b759d6a"
+      },
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #8c17eeef",
+        "id": "call_2955837988186351710"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_2955837988186353621",
+        "response": "{8 keys} #35dbc40d"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_2955837988186351710",
+        "response": "{8 keys} #b2038e3d"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #729274e2",
+        "id": "25 chars #76cfb589"
+       },
+       "thoughtSignature": "2476 chars #62959bfb"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #76cfb589",
+        "response": "{5 keys} #0e307355"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1921 chars #f14cc1da"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 1,\"totalTokenCount\": 11208,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פי יומן המשמרות, במהלך חודש אוקטובר 2026 תועדו **5 אירועים\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 30,\"totalTokenCount\": 11237,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" חריגים** מעבר לשגרה:\\n\\n1. **4 באוקטובר 2026:** פיצוץ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 58,\"totalTokenCount\": 11265,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" צינור מים מעל ארונות שרתים 4–6 (02:17 עד 0\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 84,\"totalTokenCount\": 11291,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"7:40 – כ-5 שעות ו-23 דקות) (יומן משמרות א\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 108,\"totalTokenCount\": 11315,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וקטובר 2026.md L138–L149).\\n2. **11\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 134,\"totalTokenCount\": 11341,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" באוקטובר 2026:** תקלה והחלפה של נתב הליבה הראשי שה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 160,\"totalTokenCount\": 11367,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שביתה את אתר ההזמנות (14:05 עד 15:20 – שעה ו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 187,\"totalTokenCount\": 11394,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-15 דקות) (יומן משמרות אוקטובר 2026.md L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 211,\"totalTokenCount\": 11418,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"462–L466).\\n3. **19 באוקטובר 2026\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 235,\"totalTokenCount\": 11442,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** אירוע אבטחת מידע עקב התחברות חשודה מחו\\\"ל לחשבון ע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 262,\"totalTokenCount\": 11469,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ובדת (09:30 עד 10:15 – 45 דקות) (יו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 286,\"totalTokenCount\": 11493,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מן משמרות אוקטובר 2026.md L801–L804\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 310,\"totalTokenCount\": 11517,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \").\\n4. **23 באוקטובר 2026:** אזעקת אש ופי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 334,\"totalTokenCount\": 11541,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נוי הבניין עקב גלאי תקול (22:45 עד 23:10 –\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 359,\"totalTokenCount\": 11566,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **25 דקות**) (יומן משמרות אוקטובר 2026.md L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 383,\"totalTokenCount\": 11590,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"998–L1001).\\n5. **28 באוקטובר 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 407,\"totalTokenCount\": 11614,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6:** מצוקת שטח אחסון לגיבויים שהצריכה הרחבת דיסקים (09:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 436,\"totalTokenCount\": 11643,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"10 עד 13:30 – כ-4 שעות ו-20 דקות) (יו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 460,\"totalTokenCount\": 11667,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מן משמרות אוקטובר 2026.md L1194–L12\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 484,\"totalTokenCount\": 11691,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"02).\\n\\n**האירוע הקצר ביותר:**\\nאירוע **אזעקת האש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 508,\"totalTokenCount\": 11715,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (אזעקת שווא)** ב-23 באוקטובר 2026, שנ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 532,\"totalTokenCount\": 11739,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"משך **25 דקות** בלבד (יומן משמרות אוקטובר 2026\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 557,\"totalTokenCount\": 11764,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".md L998–L1001).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10246,\"candidatesTokenCount\": 570,\"totalTokenCount\": 11777,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10246}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 12445,\"candidatesTokenCount\": 570,\"totalTokenCount\": 13976,\"cachedContentTokenCount\": 522,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12445}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 522}],\"thoughtsTokenCount\": 961,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"5mAMa5COKfWExN8P69WPwQ8\"}\r\n\r\n"
+  ]
+ }
+}

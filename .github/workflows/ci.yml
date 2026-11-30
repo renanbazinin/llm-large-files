@@ -164,6 +164,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      # The strict replay: every request the build sends must be the one recorded for it (the
+      # cassettes are recordings of this build), and a fact a recorded answer held must hold again.
       - run: npm run eval:replay
 
   perf:

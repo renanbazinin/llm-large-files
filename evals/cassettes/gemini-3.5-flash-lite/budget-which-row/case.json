@@ -13,34 +13,79 @@
    "facts": [
     {
      "fact": "number 32",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "number 250",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the number 34",
-     "status": "fail",
-     "detail": "the answer gives 34"
+     "status": "pass"
     },
     {
      "fact": "names only row 32 of budget-1",
-     "status": "fail",
-     "detail": "row 34 is text line 34, Excel row 32"
+     "status": "pass"
     },
     {
      "fact": "answers in Hebrew",
      "status": "pass"
     }
    ],
-   "passed": false,
+   "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 32",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "number 250",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the number 34",
+     "status": "pass"
+    },
+    {
+     "fact": "names only row 32 of budget-1",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 1,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 10585,
-   "cachedInputTokens": 4058,
-   "outputTokens": 117,
+   "inputTokens": 10519,
+   "cachedInputTokens": 0,
+   "outputTokens": 101,
    "thoughtTokens": 0,
-   "ms": 1331,
+   "ms": 1440,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -59,8 +104,8 @@
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
-      "from": 34,
-      "to": 34,
+      "from": 32,
+      "to": 32,
       "form": "row",
       "status": "unchecked"
      }
@@ -78,11 +123,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6017,
-     "ms": 517,
+     "estimatedInputTokens": 6142,
+     "ms": 595,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4158,
+      "inputTokens": 4139,
       "cachedInputTokens": 0,
       "outputTokens": 33,
       "thoughtTokens": 0
@@ -97,13 +142,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 8254,
-     "ms": 800,
+     "estimatedInputTokens": 8327,
+     "ms": 814,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6427,
-      "cachedInputTokens": 4058,
-      "outputTokens": 84,
+      "inputTokens": 6380,
+      "cachedInputTokens": 0,
+      "outputTokens": 68,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -111,9 +156,82 @@
      "toolCalls": 0
     }
    ],
-   "excerpt": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (שורה 34 בקובץ) [budget-1 L34].\n\nהביצוע שלה ברבעון 2 עומד על **250** (באלפי ש\"ח) [budget-1 L34].",
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (שורה 34 בקובץ) [budget-1 L34].\n\nהביצוע שלה ברבעון 2 עומד על **250** (באלפי ש\"ח) [budget-1 L34]."
+   "answer": "המחלקה \"בקרת איכות - מרכז\" מופיעה ב**שורה 32**.\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "modelText": "המחלקה \"בקרת איכות - מרכז\" מופיעה ב**שורה 32** (תקציב מחלקות 2026.xlsx, Row 32).\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "budget-1",
+      "query": "בקרת איכות - מרכז"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 46,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:32-32",
+     "documentId": "budget-1",
+     "from": 32,
+     "to": 32,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 32
+      }
+     ],
+     "seen": "shown",
+     "reason": "english_row_is_excel_row"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 1,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "dcb23702eadd7a1a"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 31,
+     "times": 5
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
- "passed": false
+ "passed": true
 }

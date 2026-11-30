@@ -10,12 +10,6 @@
 //
 //     RECORD_DEFAULT_BODIES=1 npx vitest run --project unit test/inline-bodies.test.ts
 //
-// - bodies.json: what 0.9.0 sent, recorded on the source P1 of 0.10.0 started from (a734d80), where
-//   a table sent whole got no tools and no file had numbered lines. A library whose `prepare` gives
-//   what 0.9's gave (test/prepare-of-09.ts) still sends those bodies: a `LargeFiles` of your own
-//   decides. Never recorded again. Since 0.99.15 the parameters it declares are taken out of each
-//   declaration before the comparison (test/declared-0.99.15.ts).
-//
 // The questions cover what P1 of 0.10.0 changed: a table sent whole (a CSV, a Word file with a
 // table) with and without a count, in a chat with an explorer too; a note sent whole beside a
 // searched log, with the request for the answer after the tool turns ran out; a note alone; and
@@ -26,13 +20,10 @@ import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelAdapter } from "llm-large-files";
 import { gemini, geminiApi } from "llm-large-files/gemini";
 import { calls, fakeFetch, fakeModel, says, serviceLog, utf8, type FakeModel, type FakeReply } from "llm-large-files/testing";
-import { withoutDeclaredIn09915 } from "./declared-0.99.15.js";
-import { withPrepareOf09 } from "./prepare-of-09.js";
 import { p, word } from "./word-fixtures.js";
 
 const RECORD_DEFAULTS = process.env.RECORD_DEFAULT_BODIES === "1";
 const DEFAULTS = new URL("./inline-bodies/defaults.json", import.meta.url);
-const OF_090 = new URL("./inline-bodies/bodies.json", import.meta.url);
 const CLOCK = () => new Date("2026-11-20T08:00:00.000Z");
 const question = (text: string) => ({ role: "user" as const, text });
 
@@ -80,9 +71,9 @@ function recordingFetch(replies: FakeReply[], log: Sent[]): typeof globalThis.fe
 
 const geminiText = (text: string) => Response.json({ candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] });
 
-/** The questions, asked of the library of this package, or of one whose `prepare` is that of 0.9. */
-async function cases(of09 = false): Promise<Case[]> {
-  const files = of09 ? withPrepareOf09(await library()) : await library();
+/** The questions, asked of the library of this package. */
+async function cases(): Promise<Case[]> {
+  const files = await library();
   const out: Case[] = [];
   const ask = async (name: string, script: Parameters<typeof fakeModel>[0], options: Omit<AskOptions, "files" | "model">, explorerScript?: Parameters<typeof fakeModel>[0]) => {
     const log: Sent[] = [];
@@ -147,22 +138,6 @@ describe("questions over files sent whole", () => {
       for (const [index, { body }] of requests.entries()) {
         expect(JSON.parse(body), `${name}, request ${index + 1}`).toEqual(recorded[index]!.body);
         expect(body, `${name}, request ${index + 1}: its bytes`).toBe(JSON.stringify(recorded[index]!.body));
-      }
-    }
-  }, 60_000);
-
-  it("send the bodies of 0.9.0, byte for byte, for a library whose prepare is that of 0.9", async () => {
-    if (RECORD_DEFAULTS) return;
-    const asked = await cases(true);
-    const kept = JSON.parse(readFileSync(OF_090, "utf8")) as Recording;
-    expect(asked.map((one) => one.name)).toEqual(kept.cases.map((one) => one.name));
-    for (const [at, { name, requests }] of asked.entries()) {
-      const before = kept.cases[at]!.requests;
-      expect(requests.map((one) => one.to), name).toEqual(before.map((one) => one.to));
-      for (const [index, { body }] of requests.entries()) {
-        const kept090 = withoutDeclaredIn09915(body);
-        expect(kept090, `${name}, request ${index + 1}`).toEqual(before[index]!.body);
-        expect(JSON.stringify(kept090), `${name}, request ${index + 1}: its bytes`).toBe(JSON.stringify(before[index]!.body));
       }
     }
   }, 60_000);

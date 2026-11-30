@@ -13,32 +13,54 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 0,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 0
+    }
+   },
    "requests": 4,
-   "inputTokens": 40645,
-   "cachedInputTokens": 22377,
-   "outputTokens": 167,
+   "inputTokens": 40949,
+   "cachedInputTokens": 22378,
+   "outputTokens": 214,
    "thoughtTokens": 0,
-   "ms": 2415,
+   "ms": 2679,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 1,
     "unsupported": [],
     "cited": [
      {
       "from": 17280,
       "to": 17280,
-      "form": "line",
-      "status": "unchecked"
-     },
-     {
-      "from": 25680,
-      "to": 25680,
       "form": "line",
       "status": "unchecked"
      }
@@ -58,11 +80,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 7589,
-     "ms": 549,
+     "estimatedInputTokens": 7668,
+     "ms": 525,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5494,
+      "inputTokens": 5569,
       "cachedInputTokens": 0,
       "outputTokens": 31,
       "thoughtTokens": 0
@@ -77,13 +99,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 13718,
-     "ms": 637,
+     "estimatedInputTokens": 13797,
+     "ms": 580,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11111,
+      "inputTokens": 11186,
       "cachedInputTokens": 4071,
-      "outputTokens": 35,
+      "outputTokens": 37,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -96,11 +118,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 13847,
-     "ms": 545,
+     "estimatedInputTokens": 13926,
+     "ms": 557,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11239,
+      "inputTokens": 11316,
       "cachedInputTokens": 8136,
       "outputTokens": 37,
       "thoughtTokens": 0
@@ -115,13 +137,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 15510,
-     "ms": 624,
+     "estimatedInputTokens": 15589,
+     "ms": 974,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12801,
-      "cachedInputTokens": 10170,
-      "outputTokens": 64,
+      "inputTokens": 12878,
+      "cachedInputTokens": 10171,
+      "outputTokens": 109,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -129,7 +151,71 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** `PAY-5031` errors in the log file (`payments-service.log`). \n\nEach of these errors represents a card processor timeout after 30000ms (e.g., L17280, L25680)."
+   "answer": "There are **37** `PAY-5031` errors in the log (`payments-service.log`). \n\nThese occur as card processor timeout errors (e.g. `PAY-5031 card processor timeout after 30000ms`) on `worker-3`, matching the summary profile in the log header (`[ERROR ×37, L17280] ERROR [worker-<n>] PAY-<n> card processor timeout after <n>ms order=<n>`).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "PAY-5031",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "log-1",
+      "query": "PAY-5031",
+      "tag": "count"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "document_id": "log-1",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [],
+   "sources": [],
+   "lineTalk": {
+    "verdict": "harmless",
+    "left": {
+     "mentions": 1,
+     "numbers": 1,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 1,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": [
+      "e170e63c98c40078"
+     ]
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 23,
+     "times": 3
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -137,23 +223,70 @@
    "facts": [
     {
      "fact": "number 500",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 500",
+     "status": "pass",
+     "leads": true
+    }
+   ],
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 0,
+     "ambiguous": 1,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": false,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 25861,
-   "cachedInputTokens": 14236,
-   "outputTokens": 62,
+   "inputTokens": 26152,
+   "cachedInputTokens": 14237,
+   "outputTokens": 84,
    "thoughtTokens": 0,
-   "ms": 1336,
+   "ms": 2468,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 3,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "unchecked"
+     },
+     {
+      "from": 20,
+      "to": 20,
+      "form": "line",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -167,11 +300,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 15570,
-     "ms": 812,
+     "estimatedInputTokens": 15695,
+     "ms": 1721,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12853,
+      "inputTokens": 12975,
       "cachedInputTokens": 4069,
       "outputTokens": 47,
       "thoughtTokens": 0
@@ -186,13 +319,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 15703,
-     "ms": 463,
+     "estimatedInputTokens": 15874,
+     "ms": 667,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 13008,
-      "cachedInputTokens": 10167,
-      "outputTokens": 15,
+      "inputTokens": 13177,
+      "cachedInputTokens": 10168,
+      "outputTokens": 37,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -200,7 +333,112 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** pending orders in `orders.csv`."
+   "answer": "Based on `orders.csv`, there are **500** orders with a `pending` status.",
+   "modelText": "Based on `orders.csv`, there are **500** orders with a `pending` status (for example, rows L8, L14, L20).",
+   "calls": [
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "count"
+      ],
+      "document_id": "orders-1",
+      "filters": [
+       {
+        "column": "Status",
+        "op": "=",
+        "value": "pending"
+       }
+      ]
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 71,
+     "status": "ambiguous",
+     "kind": "removed",
+     "sources": [
+      "?:8-8",
+      "?:14-14",
+      "?:20-20"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "?:8-8",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "no_file_named"
+    },
+    {
+     "key": "?:14-14",
+     "from": 14,
+     "to": 14,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "no_file_named"
+    },
+    {
+     "key": "?:20-20",
+     "from": 20,
+     "to": 20,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "not_shown",
+     "reason": "no_file_named"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 31,
+     "times": 1
+    },
+    "ambiguous": {
+     "count": 1
+    }
+   }
   }
  ],
  "passed": true

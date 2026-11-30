@@ -3,6 +3,8 @@ import { sliceWhole } from "./text.js";
 import type { DocumentFormat, LogIssue, LogProfile, OutlineEntry } from "./types.js";
 
 export const MAX_OUTLINE_ENTRIES = 400;
+/** Characters of a problem's template in a log profile, at most. */
+export const LOG_TEMPLATE_CHARACTERS = 180;
 const MAX_TEMPLATES = 50_000;
 /**
  * Timestamps of logs: ISO 8601 (2026-11-10T14:03:17.120Z), nginx's error log (2026/11/10
@@ -194,7 +196,7 @@ export function logTemplate(line: string): string {
     .replace(/\d+(?:\.\d+)?/g, "<n>")
     .replace(/\s+/g, " ")
     .trim();
-  return sliceWhole(template, 180);
+  return sliceWhole(template, LOG_TEMPLATE_CHARACTERS);
 }
 
 export function buildLogProfile(lines: string[]): LogProfile {

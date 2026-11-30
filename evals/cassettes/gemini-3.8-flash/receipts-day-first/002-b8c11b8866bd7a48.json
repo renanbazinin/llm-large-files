@@ -1,0 +1,117 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "b8c11b8866bd7a48",
+  "bytes": 9988,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "281 chars #e8063b88"
+      },
+      {
+       "text": "61 chars #60d76bbe"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{5 keys} #032bfa1f",
+        "id": "call_3737304082055472824"
+       },
+       "thoughtSignature": "1228 chars #28752db5"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "call_3737304082055472824",
+        "response": "{13 keys} #02cbd0a7"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "369 chars #612bd181"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מ-1 במרץ 2026 ואילך התק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 15,\"totalTokenCount\": 2581,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בלו **2 תקבולים**, והסכום הכולל שלהם הוא **500** (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 39,\"totalTokenCount\": 2605,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"תקבולים 2026.csv L3, L4).\\n\\nפירוט התקבולים:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 63,\"totalTokenCount\": 2629,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n* **14/03/2026** (לקוח ב'): 200 (תקב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 89,\"totalTokenCount\": 2655,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ולים 2026.csv L3)\\n* **02/04/2026\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 113,\"totalTokenCount\": 2679,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** (לקוח ג'): 300 (תקבולים 2026.csv L4)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2490,\"candidatesTokenCount\": 137,\"totalTokenCount\": 2703,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2490}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EogDCoUDAVjVB3uUZkmD/Pxza94yI1gXR6xtBzZ5UVUDxoQ0REI4z+n6vBVza5xFwxAS7SRMzYxj2qb9qd32AOoQ/184Yg5+TsMybkryOMbqMJ0NGWgGXOzjUsBKGf7QdqDn4hN5vEwR3aw/fYSJ/wMlPGUOiHVeTcx7eXXr3KBLzvjT//xMnFUG8WwJnPbxmofiESfxmBjWl6Lkkg3nDUACELjgZanUBO3/YerWgB1rQ+LBxRm8ezjHltaUVdTpAV2K/3xFY6Dc8yhgJfnZpZsq7gppQV139qkH82nRQrkhl7TX8e7ToUlNdzMkjoXnvR0/lWRwHqHwJRLkJBmJGEGySkUw9+QZTcdwMAi3redkhrna34QXE2eZshBh66R4u4KANMVWSgqFiXBAX9zF4SnqDw7/Pdty0xJUM8n1xzGPR23iExtfFA1kZHcoi4yLfe5Fm+890rUony9mpDsVDsI5AE8kpj5X42YQ772NVNMaDzrhrn93u+0XKSZngOZkKhfbuxKAZAkpNWI=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2748,\"candidatesTokenCount\": 137,\"totalTokenCount\": 2961,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2748}],\"thoughtsTokenCount\": 76,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-10Ma8GuHbKX3boP-_eSuQI\"}\r\n\r\n"
+  ]
+ }
+}

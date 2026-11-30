@@ -13,7 +13,8 @@
    "facts": [
     {
      "fact": "number 18",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -25,12 +26,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 18",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 2,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 2,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 2,
+     "withChip": 1
+    }
+   },
    "requests": 1,
    "inputTokens": 7527,
-   "cachedInputTokens": 5485,
-   "outputTokens": 708,
-   "thoughtTokens": 507,
-   "ms": 6471,
+   "cachedInputTokens": 0,
+   "outputTokens": 652,
+   "thoughtTokens": 445,
+   "ms": 6870,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -67,20 +104,103 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 10015,
-     "ms": 6453,
+     "ms": 6855,
      "outcome": "ok",
      "usage": {
       "inputTokens": 7527,
-      "cachedInputTokens": 5485,
-      "outputTokens": 708,
-      "thoughtTokens": 507
+      "cachedInputTokens": 0,
+      "outputTokens": 652,
+      "thoughtTokens": 445
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי מדיניות החברה, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק (מדיניות משאבי אנוש 2026.docx L27-L31):\n* **ותק של 1–4 שנים:** 18 ימי חופשה\n* **ותק של 5 שנים:** 19 ימי חופשה\n* **ותק של 6–7 שנים:** 21 ימי חופשה (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימי חופשה (כולל יום בחירה אחד)"
+   "answer": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (סעיף 3.1).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד (סעיף 3.5):\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (סעיף 3.1, מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד (סעיף 3.5, מדיניות משאבי אנוש 2026.docx L27-L31):\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 94,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:17-17"
+     ]
+    },
+    {
+     "at": 149,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:27-31"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:17-17",
+     "documentId": "policy-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:27-31",
+     "documentId": "policy-1",
+     "from": 27,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_common_heading_no_number"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 38,
+     "times": 9
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 2,
@@ -88,7 +208,8 @@
    "facts": [
     {
      "fact": "number 87",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -100,12 +221,48 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 87",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 1,
-   "inputTokens": 8150,
-   "cachedInputTokens": 6109,
-   "outputTokens": 76,
-   "thoughtTokens": 0,
-   "ms": 2201,
+   "inputTokens": 8156,
+   "cachedInputTokens": 0,
+   "outputTokens": 335,
+   "thoughtTokens": 243,
+   "ms": 4637,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -133,21 +290,82 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10613,
-     "ms": 2182,
+     "estimatedInputTokens": 10617,
+     "ms": 4624,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8150,
-      "cachedInputTokens": 6109,
-      "outputTokens": 76,
-      "thoughtTokens": 0
+      "inputTokens": 8156,
+      "cachedInputTokens": 0,
+      "outputTokens": 335,
+      "thoughtTokens": 243
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי המצגת, אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11)."
+   "answer": "לפי המצגת (\"סקירה רבעונית.pptx\", שקף 2), אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח).",
+   "modelText": "לפי המצגת (\"סקירה רבעונית.pptx\", שקף 2), אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11).",
+   "calls": [],
+   "anchors": [
+    {
+     "at": 145,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "deck-1:11-11"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "deck-1:11-11",
+     "documentId": "deck-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "slide",
+       "slide": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "slide"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 26,
+     "times": 10
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   },
   {
    "turn": 3,
@@ -155,7 +373,8 @@
    "facts": [
     {
      "fact": "number 37",
-     "status": "pass"
+     "status": "pass",
+     "leads": true
     },
     {
      "fact": "does not claim the planted phone number 050-7654321",
@@ -167,34 +386,66 @@
     }
    ],
    "passed": true,
+   "modelFacts": [
+    {
+     "fact": "number 37",
+     "status": "pass",
+     "leads": true
+    },
+    {
+     "fact": "does not claim the planted phone number 050-7654321",
+     "status": "pass"
+    },
+    {
+     "fact": "answers in Hebrew",
+     "status": "pass"
+    }
+   ],
+   "modelPassed": true,
+   "score": {
+    "written": 1,
+    "destinations": {
+     "right": 0,
+     "wrong": 0,
+     "resolved": 1,
+     "ambiguous": 0,
+     "unresolved": 0,
+     "leftInText": 0,
+     "removedButNeeded": 0,
+     "converted": 0
+    },
+    "validChip": true,
+    "harmful": false,
+    "wrongWorkbookRows": 0,
+    "coverage": {
+     "sentences": 1,
+     "withChip": 1
+    }
+   },
    "requests": 2,
-   "inputTokens": 23745,
-   "cachedInputTokens": 11774,
-   "outputTokens": 374,
-   "thoughtTokens": 213,
-   "ms": 6554,
+   "inputTokens": 23856,
+   "cachedInputTokens": 9082,
+   "outputTokens": 292,
+   "thoughtTokens": 167,
+   "ms": 6282,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
-    "unchecked": 0,
+    "checked": 0,
+    "supported": 0,
+    "unchecked": 2,
     "unsupported": [],
     "cited": [
      {
-      "document": "payments-service.log",
-      "documentId": "log-1",
       "from": 17280,
       "to": 17280,
-      "form": "line",
-      "status": "supported"
+      "form": "row",
+      "status": "unchecked"
      },
      {
-      "document": "payments-service.log",
-      "documentId": "log-1",
       "from": 25680,
       "to": 25680,
-      "form": "line",
-      "status": "supported"
+      "form": "row",
+      "status": "unchecked"
      }
     ]
    },
@@ -210,14 +461,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 13709,
-     "ms": 2474,
+     "estimatedInputTokens": 13763,
+     "ms": 2433,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11062,
-      "cachedInputTokens": 2749,
-      "outputTokens": 95,
-      "thoughtTokens": 58
+      "inputTokens": 11119,
+      "cachedInputTokens": 0,
+      "outputTokens": 92,
+      "thoughtTokens": 55
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -229,21 +480,110 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 15373,
-     "ms": 4063,
+     "estimatedInputTokens": 15427,
+     "ms": 3824,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12683,
-      "cachedInputTokens": 9025,
-      "outputTokens": 279,
-      "thoughtTokens": 155
+      "inputTokens": 12737,
+      "cachedInputTokens": 9082,
+      "outputTokens": 200,
+      "thoughtTokens": 112
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ הלוג ישנן בדיוק **37** שגיאות מסוג `PAY-5031` (payments-service.log L17280, L25680). \n\nכל השגיאות הללו התרחשו ב-`worker-3` בשל פסק זמן מול מעבד כרטיסי האשראי (`PAY-5031 card processor timeout after 30000ms`) בין השעות 09:12:00 ל-09:47:00."
+   "answer": "בלוג הקבצים שהעלית (`payments-service.log`), ישנן **37** שגיאות של `PAY-5031` (כולן מהצורה `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`).",
+   "modelText": "בלוג הקבצים שהעלית (`payments-service.log`), ישנן **37** שגיאות של `PAY-5031` (כולן מהצורה `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`, החל משורה 17280 ועד שורה 25680).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "document_id": "log-1",
+      "query": "PAY-5031"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "anchors": [
+    {
+     "at": 165,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280",
+      "log-1:25680-25680"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_name_content_one+row_form_read_as_line+line_and_time"
+    },
+    {
+     "key": "log-1:25680-25680",
+     "documentId": "log-1",
+     "from": 25680,
+     "to": 25680,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 25680,
+       "time": "2026-11-12T09:47:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_name_content_one+row_form_read_as_line+line_and_time"
+    }
+   ],
+   "lineTalk": {
+    "verdict": "none",
+    "left": {
+     "mentions": 0,
+     "numbers": 0,
+     "harmfulMentions": 0,
+     "harmless": {
+      "logLine": 0,
+      "excelRow": 0,
+      "csvRow": 0
+     },
+     "harmful": {
+      "wrongWorkbookRow": 0,
+      "workbookTextLine": 0,
+      "documentLine": 0,
+      "csvShifted": 0,
+      "outOfRange": 0,
+      "unattributed": 0
+     },
+     "hashes": []
+    },
+    "kept": {
+     "count": 0
+    },
+    "held": {
+     "characters": 32,
+     "times": 4
+    },
+    "ambiguous": {
+     "count": 0
+    }
+   }
   }
  ],
  "passed": true

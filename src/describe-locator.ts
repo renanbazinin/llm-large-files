@@ -19,7 +19,7 @@ function sheetName(locator: { sheetIndex?: number; sheet?: string }, language: "
 
 /**
  * The place a locator names, as a short label: "גיליון לקוחות · שורה 8", "Sheet Customers · row 8",
- * "עמוד 3", "slide 2 · speaker notes", "4. Payments · סעיף 4.2", "line 120". An empty string for
+ * "עמוד 3", "page iv (PDF page 4)", "slide 2 · speaker notes", "4. Payments · סעיף 4.2", "line 120". An empty string for
  * `{ kind: "document" }`, which names no place in the file: show the file's name alone. A locator of
  * a kind this version does not know is an empty string too. New in 0.99.14.
  */
@@ -39,8 +39,17 @@ export function describeLocator(locator: SourceLocator, language: "he" | "en" = 
     }
     case "sheet":
       return sheetName(locator, language) ?? "";
-    case "page":
-      return `${he ? (many(locator.page, locator.toPage) ? "עמודים" : "עמוד") : many(locator.page, locator.toPage) ? "pages" : "page"} ${span(locator.page, locator.toPage)}`;
+    case "page": {
+      const word = he ? (many(locator.page, locator.toPage) ? "עמודים" : "עמוד") : many(locator.page, locator.toPage) ? "pages" : "page";
+      const pages = `${word} ${span(locator.page, locator.toPage)}`;
+      // A printed label (since 0.99.17) comes first, then the PDF's own page, as pdf.js shows them.
+      // An end with no label is printed with its number.
+      const label = typeof locator.pageLabel === "string" && locator.pageLabel ? locator.pageLabel : undefined;
+      const toLabel = typeof locator.toPageLabel === "string" && locator.toPageLabel ? locator.toPageLabel : undefined;
+      if (label === undefined && toLabel === undefined) return pages;
+      const printed = many(locator.page, locator.toPage) ? `${label ?? locator.page}${DASH}${toLabel ?? locator.toPage}` : label ?? String(locator.page);
+      return he ? `${word} ${printed} (${pages} בקובץ)` : `${word} ${printed} (PDF ${pages})`;
+    }
     case "slide": {
       const slide = `${he ? (many(locator.slide, locator.toSlide) ? "שקופיות" : "שקופית") : many(locator.slide, locator.toSlide) ? "slides" : "slide"} ${span(locator.slide, locator.toSlide)}`;
       return locator.notes === true ? `${slide}${DOT}${he ? "הערות הדובר" : "speaker notes"}` : slide;

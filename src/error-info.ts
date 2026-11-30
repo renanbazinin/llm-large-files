@@ -1,6 +1,6 @@
 // What an error means for an application: one record to choose a status, a retry and words of
 // your own by, in any language. New in 0.9.0.
-import { DocumentScopeError, DocumentStoreError, IngestError, isErrorCode, QuestionConflictError, type DocumentScopeErrorCode, type IngestErrorCode } from "./errors.js";
+import { CardsTooLargeError, DocumentScopeError, DocumentStoreError, IngestError, isErrorCode, QuestionConflictError, type DocumentScopeErrorCode, type IngestErrorCode } from "./errors.js";
 import { eventErrorOf, isPlainData } from "./events.js";
 import { modelFailureReason } from "./model-failure.js";
 import { classifyModelError, DocumentsNotFoundError, isModelStatus, ModelRequestError, type ModelErrorKind } from "./model.js";
@@ -78,6 +78,8 @@ const SOMETHING_WENT_WRONG = "Something went wrong.";
  */
 export const UNREADABLE_MESSAGE = "This file could not be read. It may be damaged, or not of the type its name says.";
 const CHAT_GONE = "This chat no longer exists.";
+/** What a user is told of `CardsTooLargeError` (0.99.17). */
+const TOO_MANY_FILES = "This question is about more files than the model can take at once. Ask about fewer files at once.";
 
 /** The HTTP status of a model error, by its kind: the answer of a server that asked a model for its user. */
 const MODEL_STATUS: Record<ModelErrorKind, number> = {
@@ -214,6 +216,8 @@ function infoOf(error: unknown): ErrorInfo {
   if (DocumentScopeError.is(error)) return scopeInfo(error.code);
   // A question ID used again for another question (0.99.9): the client's mistake, told in the library's words.
   if (QuestionConflictError.is(error)) return { category: "input", code: "question_conflict", status: 409, retryable: false, message: error.message };
+  // The cards of too many files (0.99.17, E4): a request too large for the model, told before it was sent.
+  if (CardsTooLargeError.is(error)) return { category: "model", code: "context_overflow", status: 413, retryable: false, message: TOO_MANY_FILES };
   if (typeof error !== "object" || error === null) return { category: "unknown", status: 500, retryable: false, message: SOMETHING_WENT_WRONG };
   const { name, retryAfterMs } = error as { name?: unknown; retryAfterMs?: unknown };
   if (name === "AbortError") return { category: "aborted", code: "aborted", status: 503, retryable: true, message: "It was stopped before it finished." };
