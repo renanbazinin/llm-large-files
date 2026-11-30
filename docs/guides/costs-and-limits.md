@@ -122,7 +122,7 @@ cost when nobody set a ceiling. It is the larger of these two, with room for who
 **It counts the question's own work** (since 0.99.17). Each chat request is counted less its history
 part (the turns before the question, as they are sent then, recomputed after any shortening), so
 the ceiling no longer grows with the chat: a question with heavy own work stops at the same turn
-after a long conversation as at its start. Until 0.99.16 the first request's history raised the
+after a long conversation as at its start. Until 0.99.15 the first request's history raised the
 ceiling (3.9 to 8.3 million at question 15 of the scripted chats), and it never bound. What the
 history costs is bounded by [`history`](../reference/ask.md#historyoptions) instead. With
 `limits.inputTokens` set, everything counts, as before; `usage` counts everything either way.
@@ -825,7 +825,7 @@ What you keep the same:
 
 What the library changes:
 
-- A document that went whole could become a card as the history grew, until 0.99.16 (above). The
+- A document that went whole could become a card as the history grew, until 0.99.15 (above). The
   tool guide, which names the files that are searched, changes with it.
 - The tools declared follow the files of the question. Since 0.10.0 a table sent whole gets three
   of them and a line of the system text ([Tables sent whole](#tables-sent-whole)), so a table

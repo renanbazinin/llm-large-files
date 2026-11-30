@@ -177,7 +177,7 @@ planned again shortens them again without saying so twice.
 | `RangeError`: "limits.… must be a number, and is NaN. Leave it out for the default.", or `TypeError`: "limits.… must be a number, and is …" | A field of `options.limits` is NaN, or not a number. Before any request. New in 0.7.1. | undefined |
 | [`DocumentStoreError`](./library.md#documentstoreerror) | The store could not be read while the documents were planned. The documents are not gone: try again. A store that fails during a tool call is not thrown: the model gets the message as the tool's `error`. | undefined |
 | What a tool call rejected with | The tool set's `executeWithFiles` rejected: the question ends with it, and the model gets nothing of it. The calls of the turn still running stop. A store call that timed out inside a tool is thrown this way. | What the question had done |
-| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. The message names the type of what it returned, the length of a string and the keys of an object, never a value (since 0.99.16: a string was quoted whole). New in 0.10.0. | What the question had done |
+| What `onToolResult` threw, or `TypeError`: "onToolResult returned …: it must return { result }, { reject: "why" } or undefined." | The hook threw, its promise rejected, or it returned another shape. The result is not sent. The message names the type of what it returned, the length of a string and the keys of an object, never a value (since 0.99.17: a string was quoted whole). New in 0.10.0. | What the question had done |
 | [`DocumentsNotFoundError`](#documentsnotfounderror) | A document of `documentIds` was never stored, has expired or been deleted, or belongs to another `owner` or `scope`, and `onMissingDocuments` is `"throw"` (the default) or returned it; or a retry or replace of `onMissingDocuments` did not bring it back. Before any request. | undefined |
 | `TypeError`: "onMissingDocuments must be "throw", "drop" or a function, and is …", or "onMissingDocuments returned …: it must return …" | `onMissingDocuments` is something else, or its function returned something else. New in 0.9.0. | undefined |
 | What the function of `onMissingDocuments` threw | It threw, or its promise rejected. Before any request. New in 0.9.0. | undefined |
@@ -330,7 +330,7 @@ The options of `askWithFiles`.
 | `remarks` | `"show" \| "hide"` | `"show"` | Text the model writes in a request that goes on to call tools (or whose tool call could not be read, or a draft answer asked for again) is a remark: a `remark` notice names its request, and `result.remarks` lists it. `"show"` keeps it in `text` and `modelText`, as before. `"hide"` takes it out of both once its request ends: the notice then has `discardText: true` and `keepChars` (keep that many characters of the shown text, in UTF-16 code units), and the remark's chips and the sources only they open are dropped. Given (either value), `text` events carry their request's `purpose` and `result.remarks` is there even when empty. What is sent to the model does not change. The take-back is told only in events: a page that hides remarks listens to them (`onEvent`, `askStream`), since `onText` cannot take text back. White space alone is not a remark. A `TypeError` for another value. See [Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). New in 0.99.17. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
-| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.16 the card of each searched file goes through it too, with `card: true`: return undefined for `context.card` to send a card as it is ([`CardContext`](#cardcontext)). New in 0.10.0. |
+| `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.17 the card of each searched file goes through it too, with `card: true`: return undefined for `context.card` to send a card as it is ([`CardContext`](#cardcontext)). New in 0.10.0. |
 | `signal` | `AbortSignal` | none | Stops the question: the request under way is aborted through the adapter, tool calls stop, and nothing is sent again. `askWithFiles` then throws the signal's reason, at once: the loop does not wait for an adapter, or a part reader, that does not look at the signal. A request left running that way may be billed by the provider, and is not counted in the usage. Since 0.10.0 the loop does not wait either for `files.prepare`, a tool call or `onToolResult` once it aborts, and it passes the signal on with the access of the question (`PrepareOptions.signal`, `ToolOptions.access.signal`), for a library that ends its own waits for the store with it. |
 
 `inlineTables` and `numberInline` were removed in 0.99.9: a table sent whole always gets the tools
@@ -624,7 +624,7 @@ waiting for the hooks of the other calls.
 | `owner` | `string`, optional | The question's `owner`. |
 | `scope` | [`DocumentScope`](./library.md#documentscope), optional | The question's `scope`. |
 | `signal` | `AbortSignal` | Aborts when the question is stopped or fails: pass it to a call of your own, such as a DLP service. |
-| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` ([`CardContext`](#cardcontext)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.16. |
+| `card` | `true`, optional | Present on the card of a searched file, which goes through `onToolResult` ([`CardContext`](#cardcontext)); absent on a tool call's result. `if (context.card) return undefined;` sends cards as they are. New in 0.99.17. |
 
 | Verdict | What the model is sent | `tool.end` outcome |
 |---|---|---|
@@ -670,7 +670,7 @@ type CardContext = ToolResultContext & { card: true };
 
 What a hook is given for a card: `onToolResult` of `askWithFiles`, which `files.prepare` takes as
 `PrepareOptions.onCard`. It returns a [`ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)
-or undefined, as for a tool result. New in 0.99.16.
+or undefined, as for a tool result. New in 0.99.17.
 
 The card of a searched file is passed once per question, before the model gets it, shaped like a
 `get_document_overview` result: `result` is `{ document, format, first_lines, outline,
@@ -860,7 +860,7 @@ result is read but its outline, its hint on how to cite, its notes and its error
 gives it the files sent whole and every tool result, but a whole-file read's own notes (only the
 quotes of its items). Both are new in 0.99.12.
 
-Since 0.99.16 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
+Since 0.99.17 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
 not with `rules: "0.99.12"`: the sheet names of each workbook, in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
 8)", "(sales.xlsx Sheet 2 Row 8)", "גיליון 2") then goes with it, and the
 number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
@@ -912,7 +912,7 @@ type SourceLocator =
   | { kind: "row"; sheetIndex?: number; sheet?: string; row: number; toRow?: number } // a workbook's sheet and Excel row, or a CSV row
   | { kind: "cell"; sheetIndex: number; sheet?: string; row: number; column: string } // reserved: not given in 0.99.14
   | { kind: "sheet"; sheetIndex: number; sheet?: string }
-  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string } // a PDF's printed label, since 0.99.16
+  | { kind: "page"; page: number; toPage?: number; pageLabel?: string; toPageLabel?: string } // a PDF's printed label, since 0.99.17
   | { kind: "slide"; slide: number; toSlide?: number; notes?: true }
   | { kind: "section"; headings?: string[]; numbering?: string } // DOCX, HTML, Markdown: "3.1", "5.", "(ב)"
   | { kind: "line"; line?: number; toLine?: number; time?: string } // a log or text file
@@ -923,7 +923,7 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. A citation that names a sheet of a workbook adds `@` and the sheet's name (`"doc:2-2@Costs"`, since 0.99.16), so the same row number of two sheets is two sources. |
+| `key` | `string` | `` `${documentId}:${from}-${to}` ``, the same in every event and the result; `"?:from-to"` when the file could not be decided. A citation that names a sheet of a workbook adds `@` and the sheet's name (`"doc:2-2@Costs"`, since 0.99.17), so the same row number of two sheets is two sources. |
 | `documentId`, `name` | `string`, optional | The document and its file name. Absent when the citation names no file and the question has several, or two files share the name and the cited lines do not tell them apart. |
 | `version` | `string`, optional | The document's version, opaque (16 hex digits): pass it to [`files.readLines`](./library.md#filesreadlinesid-range-access-options) or the preview route, which answer "changed" for a file replaced since. Holds no owner, scope or date. |
 | `textVersion` | `number`, optional | The version of the extractor that wrote the document's text: 1 until 0.99.15, and since 0.99.15 2 for an XLSX, DOCX or PDF uploaded with it. A source of a version newer than the library reading it knows names only its sheet, page or slide. |
@@ -965,7 +965,7 @@ from the text of `"remove"`. Also in `llm-large-files/client`. New in 0.99.14.
 #### describeLocator(locator, language)
 
 A locator as a short label, `"he"` or `"en"`: "גיליון לקוחות · שורה 8", "page 3", "slide 2 ·
-speaker notes", "4. Payments · clause 4.2". Since 0.99.16 a page with a printed label reads
+speaker notes", "4. Payments · clause 4.2". Since 0.99.17 a page with a printed label reads
 "page iv (PDF page 4)" ("עמוד iv (עמוד 4 בקובץ)"), and a range "pages iv–vi (PDF pages 4–6)". An empty string for `{ kind: "document" }`: show the
 file's name alone. Also in `llm-large-files/client`. New in 0.99.14.
 
@@ -1169,7 +1169,7 @@ and tool calls were answered:
 > Stop using tools now. Answer my question using only what the tools returned above, with
 > citations. Say plainly what you could not find. Answer in the language of my question.
 
-Until 0.99.15 it said "with line citations"; since 0.99.16 the system text says in which form to
+Until 0.99.15 it said "with line citations"; since 0.99.17 the system text says in which form to
 cite (lines, or a workbook's rows).
 
 When files were also sent whole, with their lines numbered or tables the tools count, the line
@@ -1714,7 +1714,7 @@ type Evidence = {
   totalMatchingLines?: number;
   whole?: boolean;
   callId?: string;
-  failedParts?: NumberRange[]; // new in 0.99.16
+  failedParts?: NumberRange[]; // new in 0.99.17
   skippedParts?: NumberRange[]; // new in 0.99.17
 };
 ```
@@ -1736,7 +1736,7 @@ true }`, with no `callId`, since no tool call showed it.
 | `totalMatchingLines` | For an exact or regex search: how many lines match in the whole stored text of the file, often more than were shown. |
 | `whole` | True for a whole-file read: other model requests read every line, and the model saw their answer. It has no `lines`, except the lines of its items with `output: "items"`. True too for a file sent whole (`tool: "inline"`), whose `lines` are all of its lines, `[[1, n]]`. |
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
-| `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.16. |
+| `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.17. |
 | `skippedParts` | For a whole-file read stopped at the question's cut-off (`limits.answerWithinMs`): the line ranges of the parts it did not read. Never counted in `failedParts`: nothing failed. New in 0.99.17. |
 
 "Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
@@ -1810,7 +1810,7 @@ declare function compactToolTurns(turns: readonly ToolTurn[]): ToolTurn[];
 
 New in 0.10.2. Stored tool rounds made small, for a database that keeps every question: each call's
 result is replaced by its [`stubResult`](#stubresultcall-result-hadfiles) stand-in when that is
-smaller, and errors and small results stay as they are. Since 0.99.16 one more result is replaced
+smaller, and errors and small results stay as they are. Since 0.99.17 one more result is replaced
 whatever its size: a workbook result stored by an earlier version with numbered lines
 (`12| Row 8: …`), as `askWithFiles` does with such a stored round, so that the model calls the tool
 again if it needs it. It returns copies, and makes the same
@@ -1957,9 +1957,9 @@ to 1,073), and replaced the result it was meant to shorten. Otherwise, by tool:
 
 | Tool | The stand-in keeps |
 |---|---|
-| `read_document` | `lines`, `total_lines`; since 0.99.16, also `pages`, `page_labels` and `section` as the result gave them, and `rows` (`"18-19"`), the workbook rows its `Row R:` lines showed. The note of a read that showed a workbook's rows says "These rows were shown to you earlier", not lines |
-| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note`; since 0.99.16, `pages_shown` (up to 60 page ranges of a PDF), `rows_shown` (a workbook's hit rows by sheet, as `{ section?, rows }`, `rows` such as `"2-4, 9"`) and `sections_shown` (up to 10 headings of the other hits and passages: text of the document) |
-| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups` (with their `row_numbers` and `extreme_rows` since 0.99.16); since 0.99.16, `sheet` and `header_row`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
+| `read_document` | `lines`, `total_lines`; since 0.99.17, also `pages`, `page_labels` and `section` as the result gave them, and `rows` (`"18-19"`), the workbook rows its `Row R:` lines showed. The note of a read that showed a workbook's rows says "These rows were shown to you earlier", not lines |
+| `search_document` | `mode`, `query` (its first 200 characters), `total_matching_lines`, `lines_shown` (up to 60 ranges, such as `"120-180"`, the last match's among them when the search showed it); with `group_by`, `group_by`, `total_groups` and the first 30 `groups`; since 0.99.15, `partial_note`; since 0.99.17, `pages_shown` (up to 60 page ranges of a PDF), `rows_shown` (a workbook's hit rows by sheet, as `{ section?, rows }`, `rows` such as `"2-4, 9"`) and `sections_shown` (up to 10 headings of the other hits and passages: text of the document) |
+| `aggregate_table` | `table`, `rows_matched`, `total_groups`, and the first 30 `groups` (with their `row_numbers` and `extreme_rows` since 0.99.17); since 0.99.17, `sheet` and `header_row`; since 0.99.15, also `coverage`, `hidden_rows_matched`, `without_hidden_rows`, `filter_active`, `date_order`, `date_filters`, `date_note`, `total_rows_left_out` and `total_rows_counted` (with their `_count`), `printed_total_check`, `numbers_stored_as_text` as its counts alone (`{ "<metric>": { "count": N } }`, without the samples), `numbers_stored_as_text_note`, `unlisted_text_numbers_note`, `formula_zeros_left_out`, `formula_zeros_note` and `tables_split` (table and line numbers and a fixed note), so that a shortened result does not look complete, keeps what the table prints as its total, still says why a sum left cells out, and still says a PDF table was read apart from the one beside it |
 | `analyze_whole_document` | `parts_read`, and the first 6,000 characters of `answer`, followed by "…" when it was longer: the answer cannot be asked for again. A read that lists items (`output: "items"`): `parts_read`, `total_items`, `counts_by_label`, `unverified_items` and the first 20 `items`. Since 0.99.13 the stand-in of an incomplete read also keeps every field that says so (`parts_that_failed`, `notes_cut_short`, `notes_left_out`, `notes_only`, `answer_cut_short`, and since 0.99.15 `file_read_in_part`; for items, `parts_failed`, `parts_cut_short`, `file_read_in_part` and `more_items`, counted again against the 20 items kept), with the read's own note after the stand-in's, so a later question still knows the answer is incomplete. The stand-in of a complete read is unchanged |
 | `view_pages` | `pages`, `total_pages` |
 | `get_document_overview`, any other | nothing more than `document` and the note |

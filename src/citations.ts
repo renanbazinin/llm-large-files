@@ -320,7 +320,7 @@ const LIST_MARKS = /[\x60"'״׳“”‘’*_]{0,4}/uy;
  * list, "(x L1203, 1209, 2 times)" holds 1209, as the hider reads them. A part of a date or a time,
  * or a number written with a leading zero, is no entry, after a plural head too: "(x L1203,
  * 2024-03-01)", "(x lines 1203-1204, 2024-03-01)" and "(x L1203, 2024-03)" hold no list (F4, F9 of
- * 0.99.16's review, and its round 2). New in 0.99.16.
+ * 0.99.16's review, and its round 2). New in 0.99.17.
  */
 function listAfter(read: string, head: Cited, inParentheses: boolean, startsHere: (at: number) => boolean = () => false): Cited[] {
   const plural = PLURAL_HEAD.test(head.written ?? "");
@@ -539,7 +539,7 @@ function wordCharBefore(text: string, at: number): boolean {
  * name: a pattern of hundreds of names, run over the held text several times for each character
  * streamed, made the hider about ten times slower (F6 of 0.99.16's review). Names are compared in
  * lower case, each at an edge of a word, the longest first, as the pattern did. Names may hold
- * brackets, commas and signs ("Sales (2024)", "Sales, East"). New in 0.99.16.
+ * brackets, commas and signs ("Sales (2024)", "Sales, East"). New in 0.99.17.
  */
 class SheetNameIndex {
   /** By the key a name starts with: its lengths, longest first, each with the names of that length in lower case. */
@@ -832,7 +832,7 @@ const heldAt = (text: string, pos: number): Held => {
 
 /**
  * A number of a citation, as an entry of `CitationHider` gives it: its lines, whether they are lines
- * or rows, and the sheet written beside it ("Sales", "Sheet 2", "גיליון 2"; since 0.99.16, only
+ * or rows, and the sheet written beside it ("Sales", "Sheet 2", "גיליון 2"; since 0.99.17, only
  * when it is a sheet of the workbook, `CitationHiderOptions.sheets`). New in 0.99.14.
  */
 export type HiderNumber = { from: number; to: number; form: "line" | "row"; sheet?: string };
@@ -910,7 +910,7 @@ export type CitationHiderOptions = {
    * then part of it, and goes with it. A sheet counts only inside brackets
    * that name the file and hold its citation, and only when it is one of its sheets; with no file
    * named, only "Sheet N" or "גיליון N" counts, when the question has one workbook. Not read by the
-   * 0.99.12 rules. New in 0.99.16.
+   * 0.99.12 rules. New in 0.99.17.
    */
   sheets?: Record<string, readonly string[]>;
 };
@@ -2278,7 +2278,7 @@ export class CitationHider {
     this.step(char, pos);
   }
 
-  /** A link whose target is not the file: shown as text, as before 0.99.16; then `char`. */
+  /** A link whose target is not the file: shown as text, as before 0.99.17; then `char`. */
   private notALinkToTheFile(char: string, pos: number): void {
     const { group, target } = this.bracketPending!;
     this.bracketPending = undefined;

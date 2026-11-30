@@ -762,7 +762,7 @@ refusing a whole-file read that would pass a ceiling of the question before it s
      planned by its numbered size, about 8% to 16% more tokens, so a file at the edge of
      `inlineTokens` may become a card. `instruction` asks for citations only when a file is
      searched. When none is (no tools, a table shown in full, a PDF whose pages can be looked at),
-     add `Cite line numbers like (report.docx L12).` to the system text after it. Since 0.99.16 an
+     add `Cite line numbers like (report.docx L12).` to the system text after it. Since 0.99.17 an
      XLSX workbook is not numbered: its rows go as Excel's, `Row 8: | … |`, and its frame counts its
      sheets. When the files sent whole are all workbooks, add `Cite the Row number shown, like
      (sales.xlsx, Sales, Row 8).` in its place; when they are workbooks and other files, `Cite line

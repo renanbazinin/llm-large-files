@@ -282,7 +282,7 @@ function joinShapes(boxes: readonly LayoutBox[], items: readonly PdfTextItem[], 
  *
  * Besides the text it returns, since 0.99.15, `tableJoins` (the tables it found to run on across
  * pages, for `aggregate_table`) and `runningLines` (the running headers and footers, which exact
- * searches count apart): lines of its text; and since 0.99.16 `pageLabels`, the labels printed on
+ * searches count apart): lines of its text; and since 0.99.17 `pageLabels`, the labels printed on
  * pages that are not their number (pages, not lines). An extractor of your own that wraps this one and keeps
  * its text as it is passes both on; one that changes the lines leaves them out.
  */
@@ -424,7 +424,7 @@ export function createPdfExtractor(options: PdfExtractorOptions = {}): Extractor
  * The labels a PDF prints on its pages (its /PageLabels: "i", "ii", "A-1"), from pdf.js, for the
  * pages whose label is not their number: [page, label] in page order, at most `MAX_PAGE_LABELS`.
  * Ingest cleans and cuts them (`DocumentMeta.pageLabels`). Undefined for a PDF without labels, or
- * when they cannot be read: a label is never guessed. The text is not changed. New in 0.99.16 (FMT-10).
+ * when they cannot be read: a label is never guessed. The text is not changed. New in 0.99.17 (FMT-10).
  */
 async function printedPageLabels(document: { getPageLabels(): Promise<Array<string> | null> }): Promise<Array<[number, string]> | undefined> {
   let labels: unknown;

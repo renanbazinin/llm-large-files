@@ -296,7 +296,7 @@ First lines:
 --- End large attached file [mark 0c7ca7eb] ---
 ```
 
-Since 0.99.16 the card's first and last lines carry the mark of a file sent whole, so that no line of
+Since 0.99.17 the card's first and last lines carry the mark of a file sent whole, so that no line of
 the file can end the card early; until 0.99.15 they were `--- Large attached file: app.log ---` and
 `--- End large attached file: app.log ---`. A workbook's card counts sheets ("xlsx · 9 KB · 3 sheets
 · about …"), shows its first rows as `Row 1: | … |` with no line number, and its outline without
@@ -446,7 +446,7 @@ New in 0.10.0. `askWithFiles` asks `prepare` for two things that 0.9 did not do,
 
 - **Numbered lines** (always in `askWithFiles` since 0.99.9; `numberInline: true` in `prepare`).
   Every line of a file sent whole carries its number, `12| `, as the tools show lines, but a
-  workbook's: since 0.99.16 its rows go as Excel's, `Row 8: | … |`, and the model cites the row it
+  workbook's: since 0.99.17 its rows go as Excel's, `Row 8: | … |`, and the model cites the row it
   sees, "(sales.xlsx, Sales, Row 8)". The model can then cite a line, "(report.docx L12)", and
   `result.citations` checks the citation against the file's lines. The plan counts each such file
   at its numbered size, about 1.2 tokens a digit of the numbers and 1.5 a line more: 8% to 16% more
@@ -456,7 +456,7 @@ New in 0.10.0. `askWithFiles` asks `prepare` for two things that 0.9 did not do,
   searched, no tool guide asks for citations, so the system text gets one fixed line:
   `Cite line numbers like (report.docx L12).` Its file name is an example, the same in every
   question, so the line does not change the start of the requests from one question to the next.
-  Since 0.99.16 the line follows the files: `Cite the Row number shown, like (sales.xlsx, Sales,
+  Since 0.99.17 the line follows the files: `Cite the Row number shown, like (sales.xlsx, Sales,
   Row 8).` when they are all workbooks, and one sentence with both forms when some are.
 - **Tables that the tools still count** (always in `askWithFiles` since 0.99.9;
   `inlineTables: "tools"` in `prepare`). A file sent whole
@@ -892,7 +892,7 @@ provider has answered, by the provider's own count ([Token estimates](#token-est
 - **Making room.** When the room is less than the calls of the turn could return together, older
   results are replaced by [stand-ins](#stand-ins), one at a time, as far as needed (since 0.99.17):
   first the reads whose lines a later read of the same document shows in full, then the oldest
-  results; the last round, and the whole-file reads `history` keeps whole, go last. (0.99.16
+  results; the last round, and the whole-file reads `history` keeps whole, go last. (0.99.15
   replaced those of all but the last three tool rounds, then all but the last two, then all but the
   last one.) `steps` then holds "Older tool results were shortened to make room in the request". When any model of the question, the
   answering model or the explorer, may only grow its conversation (`capabilities.appendOnly`:
@@ -1108,7 +1108,7 @@ is sent to the answering model, and it must be answered in text:
   prompt), or `FINAL_ANSWER_WITHOUT_TOOLS` when no call was answered at all. Since 0.10.0, after
   text tools in a question that also sent files whole, numbered or with tables the tools count, the
   message says to answer from those files too: "Stop using tools now. Answer my question using only
-  the files shown in full and what the tools returned above, with citations. …" (since 0.99.16
+  the files shown in full and what the tools returned above, with citations. …" (since 0.99.17
 "with citations", where it said "with line citations": the system text says in which form). In a chat with
   Gemini Flash-Lite told "only what the tools returned", two answers said that a fact of a file
   shown in full was not in the tool results. For Gemini the request declares no tools; for an

@@ -249,7 +249,7 @@ for a connection that failed, the request is sent again as one that got no answe
 |---|---|---|
 | `requestId` | `string` | The request whose reply holds the text. |
 | `delta` | `string` | The text, as `onText` gets it. |
-| `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the events of 0.99.16. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
+| `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the `text` events of 0.99.15. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
 
 Joined, the deltas of a run are `AskResult.text`, less the text a notice with `discardText` took
 back (a dropped filtered answer, a hidden remark). Only the text that is shown comes: the answering

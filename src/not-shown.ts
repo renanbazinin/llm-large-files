@@ -3,7 +3,7 @@
 // in a PDF, slides in a deck. The words come from the locators of the stored text (src/locators.ts),
 // so they say only what a chip would say, and nothing when no unit is certain: then a note gives
 // the count alone, never the lines. A log's, a text's and a JSON file's notes keep their lines,
-// which are the file's own (CIT-1). New in 0.99.16.
+// which are the file's own (CIT-1). New in 0.99.17.
 import { describeLocator } from "./describe-locator.js";
 import { deriveLocatorTables, locatorOfLine, locatorsOfRange, numberingOf, type LocatorTables } from "./locators.js";
 import type { DocumentSource } from "./search.js";

@@ -903,7 +903,7 @@ async function ingestFile(
     // Read as aggregate_table reads them: split lines joined, total rows and the cells Excel's SUM
     // leaves out left out (since 0.99.15's review).
     tableProfile = await profileTables(lines, format, slicer, { format, wrappedLines: wrapped, ...(wrapped > 0 && lineSplits ? { lineSplits } : {}), ...metaFields } as DocumentMeta);
-    // Whether aggregate_table has a table to read here, by the rule of files sent whole (decision 78, since 0.99.16).
+    // Whether aggregate_table has a table to read here, by the rule of files sent whole (decision 78, since 0.99.17).
     hasTable = await hasTableInSlices(lines, format, slicer);
     quality = await measureQuality(lines, format, slicer);
     // The line index, so that the text can be read by range: a few bytes a line, built from the

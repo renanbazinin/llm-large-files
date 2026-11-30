@@ -3,7 +3,7 @@
 // change one file. The tool set (`createDocumentTools`) hands the handler what it needs of
 // itself (`ReadTool`).
 //
-// Since 0.99.16 (decisions 57-60), a workbook's lines are shown without "N|" (src/workbook-view.ts),
+// Since 0.99.17 (decisions 57-60), a workbook's lines are shown without "N|" (src/workbook-view.ts),
 // and a read can name a sheet and rows (`sheet`, `start_row`, `end_row`), which win over
 // `start_line` and `end_line`. They are declared only when a workbook is in the question.
 import { DocumentTextError } from "./errors.js";

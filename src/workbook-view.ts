@@ -2,7 +2,7 @@
 // stored text, one shown line per stored line, with no line number. A piece of a row split at 2,000
 // characters reads "Row R (continued): <piece>"; headings, `Columns:`, notes and blank lines are
 // shown as stored. Whole-file read parts and previews keep "N|". Also which stored result of an
-// earlier version is replaced by a stand-in (`needsStandIn`). New in 0.99.16.
+// earlier version is replaced by a stand-in (`needsStandIn`). New in 0.99.17.
 //
 // No runtime import but the tool names and the patterns of a workbook's lines
 // (src/workbook-lines.ts), which load no other file: model.ts reads this file, and the adapters

@@ -227,7 +227,7 @@ export function outlineLines(outline: OutlineEntry[]): string[] {
   return outline.map((entry) => `L${entry.line} ${"  ".repeat(entry.level - top)}${entry.title}`);
 }
 
-/** `outlineLines` without the line numbers: a workbook's sheets ("Sheet 2: Sales"; decision 64). New in 0.99.16. */
+/** `outlineLines` without the line numbers: a workbook's sheets ("Sheet 2: Sales"; decision 64). New in 0.99.17. */
 export const outlineTitles = (outline: OutlineEntry[]): string[] => outlineLines(outline).map((line) => line.replace(/^L\d+ /, ""));
 
 /**
@@ -270,7 +270,7 @@ export function frameMark(id: string): string {
  *
  * `withId` puts the document_id in the first line, for a file the tools read too (a table whose
  * rows they count, `PrepareOptions.inlineTables: "tools"`): the tools take it, and a file sent whole
- * has no card to give it. New in 0.10.0; without it, the frame of 0.9. Since 0.99.16, a
+ * has no card to give it. New in 0.10.0; without it, the frame of 0.9. Since 0.99.17, a
  * workbook's frame counts its sheets, not its lines (decision 64).
  */
 export function renderInline(meta: DocumentMeta, text: string, withId = false): string {
@@ -294,7 +294,7 @@ export function numberedText(text: string): string {
 /**
  * The text of a file sent whole as `numberInline` gives it: numbered (`numberedText`), or for a
  * workbook, its stored lines without "N|", a piece of a split row marked by its row
- * (decision 57). New in 0.99.16.
+ * (decision 57). New in 0.99.17.
  */
 export function inlineText(meta: DocumentMeta, text: string): string {
   if (!showsRows(meta)) return numberedText(text);
@@ -343,7 +343,7 @@ export function isToolable(format: DocumentFormat, text: string): boolean {
 
 /**
  * `isToolable` over the lines of a text, a slice of time at a time: what ingest stores as
- * `DocumentMeta.hasTable` (decision 78). The same rule as `hasPipeRows`, line by line. New in 0.99.16.
+ * `DocumentMeta.hasTable` (decision 78). The same rule as `hasPipeRows`, line by line. New in 0.99.17.
  */
 export async function hasTableInSlices(lines: readonly string[], format: DocumentFormat, slicer: TimeSlicer): Promise<boolean> {
   if (format === "csv" || format === "xlsx") return true;
@@ -360,7 +360,7 @@ export async function hasTableInSlices(lines: readonly string[], format: Documen
 
 /**
  * Whether a document holds a table `aggregate_table` reads (decision 78): `hasTable`, stored at
- * ingest since 0.99.16; for a document stored before, its format (`TABLE_FORMATS`), as in 0.99.15.
+ * ingest since 0.99.17; for a document stored before, its format (`TABLE_FORMATS`), as in 0.99.15.
  */
 export function holdsTable(meta: Pick<DocumentMeta, "format" | "hasTable">): boolean {
   return typeof meta.hasTable === "boolean" ? meta.hasTable : TABLE_FORMATS.has(meta.format);
@@ -387,7 +387,7 @@ const HOW_TO_READ: Record<WholeRead, string> = {
   not_offered: "This file is NOT in your context. Use the document tools to search it and to read line ranges.",
 };
 
-/** `HOW_TO_READ` on a workbook's card: its rows, not line ranges (decision 59). New in 0.99.16. */
+/** `HOW_TO_READ` on a workbook's card: its rows, not line ranges (decision 59). New in 0.99.17. */
 const HOW_TO_READ_ROWS: Record<WholeRead, string> = {
   offered: "This file is NOT in your context. Use the document tools to search it, read the rows of a sheet, or analyze all of it.",
   too_large: "This file is NOT in your context. Use the document tools to search it and to read the rows of a sheet. It is too large to be analyzed whole.",
@@ -398,7 +398,7 @@ const HOW_TO_READ_ROWS: Record<WholeRead, string> = {
  * The parts of a card that hold text of the document: its first `CARD_LINES` lines as the card
  * shows them (`head`, numbered), its outline, and the profiles of a log and of its tables. A card
  * is written from them (`renderCard`) and from the metadata for the rest, so that what a hook
- * returns for them can take their place (CARD-HOOK, decision 79). New in 0.99.16.
+ * returns for them can take their place (CARD-HOOK, decision 79). New in 0.99.17.
  */
 export type CardParts = {
   head: string;
@@ -416,7 +416,7 @@ export const CARD_HEAD_CHARACTERS = 300;
 
 /**
  * The lines of a card's outline, as it shows them (without their indent): the first
- * `CARD_OUTLINE_ENTRIES` headings. A card hook is given these (CARD-HOOK). New in 0.99.16.
+ * `CARD_OUTLINE_ENTRIES` headings. A card hook is given these (CARD-HOOK). New in 0.99.17.
  */
 export function cardOutlineLines(outline: OutlineEntry[], meta: DocumentMeta): string[] {
   // A workbook: no line numbers (decision 64).
@@ -424,7 +424,7 @@ export function cardOutlineLines(outline: OutlineEntry[], meta: DocumentMeta): s
 }
 
 /**
- * The first and last lines of a card. Since 0.99.16 (SEC-FRAME-CARDS, decision 80), those of a file
+ * The first and last lines of a card. Since 0.99.17 (SEC-FRAME-CARDS, decision 80), those of a file
  * sent whole (`renderInline`): the mark of the document, the name quoted, and only the line with the
  * mark ends the card, so a line of its first lines cannot end it early.
  */
@@ -435,7 +435,7 @@ export function cardFrame(meta: Pick<DocumentMeta, "id" | "name">): { first: str
 
 /**
  * The parts of the card of `meta` whose first lines are `lines` (`CARD_LINES` of them, from line 1).
- * A workbook's head is shown without "N|" (decision 57). New in 0.99.16.
+ * A workbook's head is shown without "N|" (decision 57). New in 0.99.17.
  */
 export function cardParts(meta: DocumentMeta, lines: string[]): CardParts {
   return {
@@ -448,7 +448,7 @@ export function cardParts(meta: DocumentMeta, lines: string[]): CardParts {
 
 /**
  * A compact stand-in for a document that is too large for the prompt. `parts` are its first
- * lines, outline and profiles (`cardParts`; since 0.99.16, in place of the numbered first lines
+ * lines, outline and profiles (`cardParts`; since 0.99.17, in place of the numbered first lines
  * alone). `viewable` adds a line saying that its pages can be looked at with `view_pages`.
  * `wholeRead` says whether the card offers a whole-document read. A workbook's card counts its
  * sheets and no lines, reads its rows, and has no line numbers in its outline (decisions 59, 64);
@@ -480,7 +480,7 @@ export function renderCard(meta: DocumentMeta, parts: CardParts, viewable = fals
       for (const issue of profile.topIssues.slice(0, 8)) out.push(`  [${issue.level} ×${issue.count}, L${issue.firstLine}] ${wellFormed(issue.template)}`);
     }
   }
-  // The outline as a card hook returned it, else from the headings (CARD-HOOK, since 0.99.16).
+  // The outline as a card hook returned it, else from the headings (CARD-HOOK, since 0.99.17).
   // A shorter card (E4) shows fewer of them: those a card hook returned, cut, never more.
   const outline = (parts.outlineShown ?? cardOutlineLines(parts.outline, meta)).slice(0, caps.outline);
   if (outline.length) {
@@ -519,18 +519,18 @@ const SEARCH_LINES = [
 ];
 const AGGREGATE_LINE = "- To add up, average, count or group the rows of a table (a CSV, an Excel sheet, a | cell | table), use aggregate_table: it reads every row it has, and its numbers are exact. Do not add numbers up from rows you read.";
 const READ_LINE = "- read_document reads a line range. Read around search hits before you rely on them.";
-/** `READ_LINE` when a workbook is searched (decision 59). New in 0.99.16. */
+/** `READ_LINE` when a workbook is searched (decision 59). New in 0.99.17. */
 const READ_ROWS_LINE = "- read_document reads a line range, or the rows of a workbook's sheet (sheet, start_row). Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";
 const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
-// Since 0.99.16 (decisions 66-67): the same line for a question whose files are all workbooks, and for
+// Since 0.99.17 (decisions 66-67): the same line for a question whose files are all workbooks, and for
 // one with workbooks and other files. A question with no workbook keeps EVIDENCE_LINE.
 const EVIDENCE_LINE_ROWS = "Base your answer on text you actually read. Cite the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
 const EVIDENCE_LINE_MIXED = "Base your answer on text you actually read. Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
 
 /**
- * How a question's files are cited (since 0.99.16): "lines" when none is a workbook, "rows" when
+ * How a question's files are cited (since 0.99.17): "lines" when none is a workbook, "rows" when
  * all are, "mixed" otherwise. `files` are those searched and those sent whole.
  */
 export function citationForm(files: readonly Pick<DocumentMeta, "format">[]): "lines" | "rows" | "mixed" {
@@ -548,7 +548,7 @@ const VIEW_LINES = [
  * text tools. `viewable` are the PDFs whose pages it can look at with `view_pages`: some of them
  * may be searchable, and some may have their whole text in the prompt. `wholeReads` is false when
  * the tools have no `analyze_whole_document`, or every searchable file is too large for it: the
- * guide then leaves it out. Since 0.99.16, the citation line follows the formats of the files
+ * guide then leaves it out. Since 0.99.17, the citation line follows the formats of the files
  * searched and of those sent whole (`inline`), the read line names a workbook's rows when a
  * workbook is searched, and the line on aggregate_table is there only when a searched file holds a
  * table (`offersAggregate`).
@@ -600,7 +600,7 @@ export function toolsInOrder(names: Iterable<string>): ToolName[] {
  * aggregate_table when one may hold a table, and analyze_whole_document when `wholeReads`; for
  * documents sent whole whose tables the tools count (`toolable`), search_document, read_document
  * and aggregate_table; and view_pages for PDFs whose pages can be shown. None when there is
- * nothing to search, count or look at. New in 0.10.0. Since 0.99.16, aggregate_table for searched
+ * nothing to search, count or look at. New in 0.10.0. Since 0.99.17, aggregate_table for searched
  * files that hold a table (`offersAggregate`).
  */
 export function questionTools(documents: { searchable: readonly DocumentMeta[]; toolable?: readonly DocumentMeta[]; viewable?: readonly DocumentMeta[] }, wholeReads: boolean): ToolName[] {
@@ -631,7 +631,7 @@ export const CITATION_EXAMPLE_NAME = "report.docx";
  */
 export const INLINE_CITATION_LINE = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12).`;
 
-// Since 0.99.16 (decisions 66-67): the citation line of a question whose files are all workbooks, and
+// Since 0.99.17 (decisions 66-67): the citation line of a question whose files are all workbooks, and
 // of one with workbooks and other files; and INLINE_TABLES_LINE without its row sentence, once one
 // of those lines asks for the Row number (D11). The workbook example is always the same invented one.
 const INLINE_CITATION_LINE_ROWS = "Cite the Row number shown, like (sales.xlsx, Sales, Row 8).";
@@ -644,7 +644,7 @@ const INLINE_TABLES_LINE_WITHOUT_ROWS = "Files shown in full can still be counte
  * `INLINE_CITATION_LINE` when their lines are numbered and no file is searched, since only the
  * guide to searched files asks for citations: a question without tools, one over tables shown in
  * full, one whose PDF pages can be looked at. `""` when there is neither. New in 0.10.0. Since
- * 0.99.16, both lines follow the formats of the question's files, and the row sentence is said
+ * 0.99.17, both lines follow the formats of the question's files, and the row sentence is said
  * once (D10, D11).
  */
 export function inlineInstruction(prepared: Pick<PreparedContext, "plan" | "toolable">, numbered: boolean): string {

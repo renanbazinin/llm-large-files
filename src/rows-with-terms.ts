@@ -1,4 +1,4 @@
-// The rows a keyword search's passage marks (decision 81, new in 0.99.16): a keyword passage
+// The rows a keyword search's passage marks (decision 81, new in 0.99.17): a keyword passage
 // over a table is a block of about 40 rows, and Flash-Lite took an amount four rows up. Each passage
 // of a file that holds a table says which of its rows hold the query, as `rows_with_terms`: a
 // workbook's as its sheet and Excel row, any other file's as line numbers (a CSV line is its row).

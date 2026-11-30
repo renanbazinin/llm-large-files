@@ -298,7 +298,7 @@ function dateFormatsOf(given: unknown): DocumentMeta["dateFormats"] {
   return { dayFirst, monthFirst };
 }
 
-/** Direction marks and line breaks `removeInvisible` keeps, which a page label does not, and the line and paragraph separators (since 0.99.16). */
+/** Direction marks and line breaks `removeInvisible` keeps, which a page label does not, and the line and paragraph separators (since 0.99.17). */
 const LABEL_MARKS = /[\u200E\u200F\u061C\t\n\r\u2028\u2029]/g;
 
 /**

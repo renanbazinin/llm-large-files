@@ -125,7 +125,7 @@ export function numberingOf(line: string | undefined): string | undefined {
 /**
  * The last page whose printed label a PDF's `pageLabels` gives for certain: every page (Infinity)
  * when the list is shorter than `MAX_PAGE_LABELS`, where a page it leaves out prints its number; the
- * last page it lists when it holds that many, as the labels past it were not kept. New in 0.99.16.
+ * last page it lists when it holds that many, as the labels past it were not kept. New in 0.99.17.
  */
 export function pageLabelsKnownThrough(pageLabels: unknown): number {
   if (!Array.isArray(pageLabels) || pageLabels.length < MAX_PAGE_LABELS) return Infinity;
@@ -151,7 +151,7 @@ export const CSV_LINE_START: CsvQuote = Object.freeze({ quoted: false, blank: tr
  * record starts from `CSV_LINE_START`; a quoted line break, or the piece of a line split at 2,000
  * characters, goes on from the state the line above ended in. `nextIsPiece`: the next stored line
  * is a piece of this one, so a quote at the very end of `text` inside a quoted field is held
- * (`pendingQuote`) until that piece's first character says whether it closes the field. New in 0.99.16.
+ * (`pendingQuote`) until that piece's first character says whether it closes the field. New in 0.99.17.
  */
 export function csvQuoteAfter(text: string, separator: string, before: CsvQuote, nextIsPiece = false): CsvQuote {
   let { quoted, blank } = before;
@@ -726,7 +726,7 @@ export type CitationToResolve = {
   written?: string;
   /**
    * The sheet written beside it ("Sales", "Sheet 2", "גיליון 2"), as the hider read it: when it is
-   * a sheet of the workbook (`sheetIndexOf`), the row is read in that sheet. New in 0.99.16.
+   * a sheet of the workbook (`sheetIndexOf`), the row is read in that sheet. New in 0.99.17.
    */
   sheet?: string;
 };
@@ -755,7 +755,7 @@ const sheetKey = (name: string) => normalized(name).replace(/\s+/g, " ").trim().
  * The number (from 1) of the sheet `written` names among a workbook's sheet names in order, by
  * aggregate_table's first rules (TOOLS-4): a sheet whose name it is, ignoring case; else "Sheet N"
  * or "גיליון N" with N a sheet. No part of a name, and no bare number for the Nth sheet: a bare
- * number is a sheet's name or nothing. Undefined when it names none. New in 0.99.16.
+ * number is a sheet's name or nothing. Undefined when it names none. New in 0.99.17.
  */
 export function sheetIndexOf(names: readonly string[], written: string): number | undefined {
   const key = sheetKey(written);
@@ -769,7 +769,7 @@ export function sheetIndexOf(names: readonly string[], written: string): number 
 
 /**
  * The names of a workbook's sheets in order, from its outline ("Sheet 2: Sales"): "" for a sheet the
- * outline does not name. Undefined for a document that is not a workbook. New in 0.99.16.
+ * outline does not name. Undefined for a document that is not a workbook. New in 0.99.17.
  */
 export function sheetNamesOf(meta: Pick<DocumentMeta, "format" | "outline" | "pages">): string[] | undefined {
   if (meta.format !== "xlsx") return undefined;
@@ -801,7 +801,7 @@ const NOT_LINE_FIELDS = /^(?:text|before|after|outline|cite|error|first_lines|la
  * The line numbers a tool result gives in its fields, as the model may copy them (decision 61, D5):
  * `line`, `header_line`, `next_start_line` and the like; `lines` as a list or a range ("29-53", both
  * ends); `extreme_lines` per metric; at any depth (`total_rows_left_out[].line`). Not counts such
- * as `total_matching_lines`, and not the numbers inside text. A JSON string is read too. New in 0.99.16.
+ * as `total_matching_lines`, and not the numbers inside text. A JSON string is read too. New in 0.99.17.
  */
 export function fieldLinesOf(result: unknown): Set<number> {
   const out = new Set<number>();
@@ -987,13 +987,13 @@ export type ResolveInput = {
   evidence?: readonly Evidence[];
   /**
    * The workbooks the model was shown as "Row R:" lines without line numbers, by document ID
-   * (CIT-11): sent whole, read, searched or in an overview. New in 0.99.16.
+   * (CIT-11): sent whole, read, searched or in an overview. New in 0.99.17.
    */
   shownAsRows?: ReadonlySet<string>;
   /**
    * The line numbers the question's tool results gave in their fields, by document (`fieldLinesOf`):
    * on a workbook shown as rows (`shownAsRows`), an L-number among them is read as that text
-   * line, any other by the cells (decision 61). New in 0.99.16.
+   * line, any other by the cells (decision 61). New in 0.99.17.
    */
   fieldLines?: ReadonlyMap<string, ReadonlySet<number>>;
 };
@@ -1017,10 +1017,10 @@ const single = (locators: SourceLocator[]): SourceLocator => (locators.length ==
  *   ("l_number_contradicts_claim"): it never names a doubtful row.
  * - A sheet written beside it (`citation.sheet`, a sheet of the workbook by `sheetIndexOf`) reads
  *   the row in that sheet; a line on another sheet gives the written sheet alone, "ambiguous"
- *   ("sheet_written_differs"). Since 0.99.16.
+ *   ("sheet_written_differs"). Since 0.99.17.
  * - On a workbook shown as rows (a document of `shownAsRows`), an L-number that
  *   no field of the question's results gave (`fieldLines`) is read by the cells, as "שורה N" is;
- *   one a field gave is read as that text line (decision 61). Since 0.99.16.
+ *   one a field gave is read as that text line (decision 61). Since 0.99.17.
  */
 export function resolveCitation(input: ResolveInput): ResolvedLocation | "pending" {
   const { citation, claim, group, tablesOf } = input;
@@ -1079,7 +1079,7 @@ export function resolveCitation(input: ResolveInput): ResolvedLocation | "pendin
     return sheet ? { kind: "sheet", sheetIndex: sheet.index, sheet: sheet.name } : undefined;
   };
   const onlySheet = (): SourceLocator => (t.sheets.length === 1 ? sheetOf(t.sheets[0]!.index)! : documentLocator());
-  // The sheet written beside it, when it is one of this workbook's (D13, since 0.99.16): the row is read in that sheet.
+  // The sheet written beside it, when it is one of this workbook's (D13, since 0.99.17): the row is read in that sheet.
   const writtenSheet = t.format === "xlsx" && typeof citation.sheet === "string" ? sheetIndexOf(sheetNamesOfTables(t), citation.sheet) : undefined;
   const inWrittenSheet = (locator: SourceLocator) => writtenSheet === undefined || ((locator.kind === "row" || locator.kind === "sheet") && locator.sheetIndex === writtenSheet);
 

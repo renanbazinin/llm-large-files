@@ -68,7 +68,7 @@ describe("F47: security.md names the text-bearing fields 0.99.16 adds to tool re
 
   it("the hook section lists them for a hook that masks named fields", () => {
     const hook = between(security, "- **It fails closed.**", "### Cards\n");
-    const bullet = between(hook, "- **New fields quote the document (0.99.16).**", "\n- **");
+    const bullet = between(hook, "- **New fields quote the document (0.99.17).**", "\n- **");
     for (const field of ["section", "table_headers", "page_label", "page_labels", "rows_with_terms", "sheet", "sections_shown", "rows_shown", "note"]) {
       expect(bullet, field).toContain("`" + field);
     }
@@ -209,7 +209,7 @@ describe("F63: tools.md result tables against default results", () => {
 });
 
 describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
-  it("tsc gives TS2739 for DocumentMeta, TS2741 for Evidence and ExtractedText, as the pages say", () => {
+  it("tsc gives TS2739 for DocumentMeta and Evidence, TS2741 for ExtractedText, as the pages say", () => {
     const dir = mkdtempSync(join(tmpdir(), "docs-ts-"));
     try {
       const source = join(dir, "case.ts");
@@ -238,11 +238,13 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    const upgrading = between(read("docs/upgrading-0.99.md"), "## From 0.99.15 to 0.99.16", "### Behavior to check in 0.99.16");
+    const upgrading = between(read("docs/upgrading-0.99.md"), "## From 0.99.15 to 0.99.17", "### Behavior to check in 0.99.17");
     const row = (text: string) => upgrading.split("\n").find((line) => line.startsWith(`| A \`Record<keyof ${text}, …>\``))!;
     expect(row("DocumentMeta")).toContain("| TS2739:");
-    expect(row("Evidence")).toContain("| TS2741:");
+    // The page has one step, from 0.99.15 to 0.99.17: there Evidence has two keys more, as line 9 above.
+    expect(row("Evidence")).toContain("| TS2739:");
     expect(row("ExtractedText")).toContain("| TS2741:");
+    expect(upgrading).not.toContain("TS2740");
     // The changelog has one entry for 0.99.16 and 0.99.17, read from 0.99.15: there Evidence has two keys more.
     const entry = between(changelog, "## 0.99.17", "### New: what you can add");
     expect(flat(entry)).toContain("A `Record<keyof DocumentMeta, …>` fails with TS2739, as does one of the other types with two keys more (`AskOptions`, `ChatTurn`, `AskResult`, `Evidence`), and one of a type with one key more (`AskLimits`, `CitedSource`, `ExtractedText`, `PrepareOptions`, `ToolResultContext`) with TS2741");
@@ -260,7 +262,7 @@ describe("F65: ask.md's API list, CitationHider and describeLocator", () => {
   it("says sheets is a new option of CitationHider, whose constructor takes options", () => {
     const hider = between(ask, "### `CitationCheck`", "### Sources and chips");
     expect(hider).toContain("constructor(names?: Record<string, string>, content?: readonly string[], options?: CitationHiderOptions);");
-    expect(hider).toContain("Since 0.99.16 `CitationHiderOptions` has `sheets`");
+    expect(hider).toContain("Since 0.99.17 `CitationHiderOptions` has `sheets`");
     expect(hider).not.toContain("takes a third argument");
   });
   it("gives describeLocator's page-label form", () => {

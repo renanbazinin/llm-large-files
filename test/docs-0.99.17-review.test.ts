@@ -93,8 +93,8 @@ describe("G48: the guides describe 0.99.17's shortening", () => {
     const stale = /all but the last three tool rounds, then all but the last two, then all but the last one|results of all but the last three tool rounds are replaced/;
     for (const path of ["docs/how-it-works.md", "docs/guides/conversations.md", "docs/guides/errors-and-reliability.md"]) {
       const text = flat(path);
-      // The round order may stay, named as the one of 0.99.16: only next to "0.99.16".
-      const hits = [...text.matchAll(new RegExp(stale, "g"))].filter((hit) => !/0\.99\.16/.test(text.slice(Math.max(0, hit.index! - 160), hit.index! + 260)));
+      // The round order may stay, named as the one of 0.99.15: only next to "0.99.15".
+      const hits = [...text.matchAll(new RegExp(stale, "g"))].filter((hit) => !/0\.99\.15/.test(text.slice(Math.max(0, hit.index! - 160), hit.index! + 260)));
       expect(hits.map((hit) => `${path}: ${hit[0]}`)).toEqual([]);
     }
     expect(flat("docs/guides/conversations.md")).not.toMatch(/As the history grows, a document that went in whole may be searched instead/);
@@ -151,7 +151,7 @@ describe("G53: reference gaps", () => {
     expect(modelTextRow).not.toContain("What the model wrote, as it wrote it:");
     expect(modelTextRow).toMatch(/remarks: "hide"/);
     const guide = read("docs/upgrading-0.99.md");
-    expect(guide).toMatch(/## From 0\.99\.16 to 0\.99\.17/);
+    expect(guide).toMatch(/## From 0\.99\.15 to 0\.99\.17/);
     const rolling = guide.slice(guide.indexOf("## Rolling deploys"), guide.indexOf("## New and optional"));
     expect(rolling).toMatch(/\*\*Removed files\*\* \(0\.99\.17\)/);
     expect(rolling).toMatch(/history\.unplanned/);

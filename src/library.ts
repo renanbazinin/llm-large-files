@@ -489,7 +489,7 @@ export type PrepareOptions = AccessOptions & {
    * fields returned, within the card's caps and with no more lines or entries than it had;
    * `{ reject }` keeps only its header, document_id, sizes, how to read it and the lines made from
    * metadata, and says why; what it throws fails the call. Another value than a function is a
-   * TypeError. New in 0.99.16.
+   * TypeError. New in 0.99.17.
    */
   onCard?: (context: CardContext) => ToolResultVerdict | undefined | Promise<ToolResultVerdict | undefined>;
 };
@@ -1254,7 +1254,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       wholeReads: documents.some((meta) => canBeReadWhole(meta, budget)),
       // `aggregate_table` only when one may hold a table: by `hasTable` (decision 78).
       tables: documents.some((meta) => offersAggregate(meta)),
-      // Its description over a workbook and read_document's sheet and rows, since 0.99.16.
+      // Its description over a workbook and read_document's sheet and rows, since 0.99.17.
       workbooks: documents.some((meta) => meta.format === "xlsx"),
       dateOrder,
       ...rest,

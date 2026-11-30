@@ -475,7 +475,7 @@ has the kind `classifyModelError` gives its status, message and `code`.
 1. It takes the provider's count and window for the rest of the question, replaces tool results
    with stand-ins, one at a time, until the request fits by that count (since 0.99.17: the reads a
    later read covers, then the oldest, the whole-file reads `history` keeps last.
-   0.99.16 replaced those of all but the last three tool rounds, then all but the last two, then
+   0.99.15 replaced those of all but the last three tool rounds, then all but the last two, then
    all but the last one, then all of them), and sends the request again, at most twice in a
    question. The step says "The request was larger than the model takes: older tool
    results were shortened, and it was sent again", or for an allowance, "The request was larger

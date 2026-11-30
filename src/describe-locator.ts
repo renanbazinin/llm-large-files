@@ -42,7 +42,7 @@ export function describeLocator(locator: SourceLocator, language: "he" | "en" = 
     case "page": {
       const word = he ? (many(locator.page, locator.toPage) ? "עמודים" : "עמוד") : many(locator.page, locator.toPage) ? "pages" : "page";
       const pages = `${word} ${span(locator.page, locator.toPage)}`;
-      // A printed label (since 0.99.16) comes first, then the PDF's own page, as pdf.js shows them.
+      // A printed label (since 0.99.17) comes first, then the PDF's own page, as pdf.js shows them.
       // An end with no label is printed with its number.
       const label = typeof locator.pageLabel === "string" && locator.pageLabel ? locator.pageLabel : undefined;
       const toLabel = typeof locator.toPageLabel === "string" && locator.toPageLabel ? locator.toPageLabel : undefined;

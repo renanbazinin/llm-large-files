@@ -74,7 +74,7 @@ export function areaFields(result: AggregateResult, meta: DocumentMeta): Record<
 
 /**
  * The result of an `aggregate_table` call, before it is fitted to the room it has (`fit`, on its
- * "groups"). Since 0.99.16 the `cite` field is given for a searched document as for one sent
+ * "groups"). Since 0.99.17 the `cite` field is given for a searched document as for one sent
  * whole, and for a workbook names its sheet and Excel rows (`citeField`). `rowsOfLines` gives the
  * row of each line listed, where it is certain.
  */
@@ -132,7 +132,7 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
 
 /**
  * How the result says to cite it, from its first group: the lines, for a document sent whole and,
- * since 0.99.16 (D14), for a searched one too; for a workbook its sheet and Excel rows
+ * since 0.99.17 (D14), for a searched one too; for a workbook its sheet and Excel rows
  * ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
  */
 function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string } {

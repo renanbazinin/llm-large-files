@@ -1,4 +1,4 @@
-// The citations in a whole-file read's notes (CIT-13, new in 0.99.16): every form a note writes a
+// The citations in a whole-file read's notes (CIT-13, new in 0.99.17): every form a note writes a
 // line in, put in the one form the hider reads ("(L49)", "(L49–52)", "(L96, L106, L116)") and
 // checked against the parts the notes cover. A citation into another part, a part that could not be
 // read or past the end of the file is taken out and counted; a note that cites its own whole part

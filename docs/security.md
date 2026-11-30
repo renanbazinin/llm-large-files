@@ -412,7 +412,7 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   number was found in) and `running_header_example`; the overview `tables` (column names). A hook
   that masks every string of a result, as the sample above does, masks them. One that masks named
   fields, such as `matches[].text`, must add them.
-- **New fields quote the document (0.99.16).** Results now say where they are, in words read from
+- **New fields quote the document (0.99.17).** Results now say where they are, in words read from
   the stored text: `read_document` gives `section` (the heading the read starts under, or a
   workbook's sheet), `table_headers` (the header rows above it, as `{ line, text }`) and, for a PDF,
   `page_labels` (printed page labels); keyword passages give `section`, `page_labels` and
@@ -441,10 +441,10 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   it replaced, so a hook that returned `{ result: { note: "redacted" } }` for a look at pages still
   showed the model those pages. To keep every page from the model, reject the call
   (`call.name === "view_pages"`), or ask without `viewPages`.
-- **It sees tool results and, since 0.99.16, cards.** The card of a searched document holds its
+- **It sees tool results and, since 0.99.17, cards.** The card of a searched document holds its
   first 25 lines, up to 40 outline headings, for a log up to 8 message templates, and for a CSV
   file or a workbook the names of its columns, their smallest and largest values and the commonest
-  values of each column of text (up to 10 tables of 12 columns). Since 0.99.16 these go through the
+  values of each column of text (up to 10 tables of 12 columns). Since 0.99.17 these go through the
   hook too ([Cards](#cards)). The model still gets text of the files that the hook
   does not see:
   - a document small enough to be sent whole goes into the prompt as it is;
@@ -459,7 +459,7 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
 
 ### Cards
 
-New in 0.99.16. Until 0.99.15 the card of a searched document reached the model without
+New in 0.99.17. Until 0.99.15 the card of a searched document reached the model without
 `onToolResult`: in a probe over synthetic files with planted canaries (unique words, ID numbers,
 names), 1,523 canaries a hook masked in tool results still reached the model through the cards of
 0.99.15, in 60 of 81 runs (1,275 on 0.99.12). Now `askWithFiles` gives each card's text to your
@@ -498,7 +498,7 @@ hook before the model gets it:
   `run.finish` with `eventResults: true` still holds the outline and table profile from the
   metadata, and the locators of sources still name headings and sheets read from the stored text.
 
-On the same probe, 0.99.16 sends no canary that a card's own hook took out of that card. Canaries
+On the same probe, 0.99.17 sends no canary that a card's own hook took out of that card. Canaries
 can still reach a card when the hook treats the card otherwise than the tool results: a hook that
 drops a whole passage of a search for one line keeps the other lines of the card, and a hook chosen
 per call can choose to keep a card.
@@ -537,11 +537,12 @@ from showing what the model was not shown:
   path) is read from the stored text, as a card's head and the plan's outline are, and reaches
   `citation` events and `run.finish` (SSE too) without `eventResults`. `onToolResult` does not see
   it: a heading a hook masked in a tool result can still name a chip's place. It never holds a line
-  of the file. Since 0.99.16 a page locator of a PDF can hold its printed page label
+  of the file. Since 0.99.17 a page locator of a PDF can hold its printed page label
   (`pageLabel`, `toPageLabel`): text of the file, cut to 16 characters, with control characters and
   direction marks taken out. With DLP, mask at ingest, or ask with `sources: "off"`.
-- **Evidence holds no document text.** The field 0.99.16 adds to `evidence` (`failedParts`) holds
-  line ranges; it reaches `run.finish`, `run.error` and SSE with the rest of it.
+- **Evidence holds no document text.** The fields 0.99.17 adds to `evidence` (`failedParts` and
+  `skippedParts`) hold line ranges; they reach `run.finish`, `run.error` and SSE with the rest of
+  it.
 - **A chat with no sources.** `sources: "off"` keeps every file name, locator and quote of a
   source out of events and SSE; refuse previews for such a chat too
   ([A chat with files as knowledge](./guides/chatbot.md#a-chat-with-files-as-knowledge-and-no-chips)).
@@ -573,7 +574,7 @@ What limits the damage:
   in other ways is not ([Hidden text in Word, PowerPoint and HTML](#hidden-text-in-word-powerpoint-and-html)).
 - **A file name cannot add lines to the instruction.** At ingest it is reduced to one printable line
   without most characters that show nothing (see [Uploads](#uploads)), and the system instruction
-  and the frames of a file sent whole and, since 0.99.16, of a card quote it as a JSON string (the
+  and the frames of a file sent whole and, since 0.99.17, of a card quote it as a JSON string (the
   requests of a whole-file read write it as it is: [The frame around a file](#the-frame-around-a-file)).
   It is still text the model reads, like the file's content.
 
@@ -645,7 +646,7 @@ What the mark does not do:
   look like the start of a line. Since the real end line holds the mark, such a line cannot pass
   for it. NEL (U+0085) is a control character, removed at ingest.
 
-Since 0.99.16 cards and the parts of a whole-file read have the mark too. A card starts with
+Since 0.99.17 cards and the parts of a whole-file read have the mark too. A card starts with
 `--- Large attached file [mark M]: "<name>" (it ends only at the line with mark M) ---` and ends
 at `--- End large attached file [mark M] ---`; until 0.99.15 it had `--- Large attached file:
 <name> ---` lines with no mark and the name as it is, and a line of the file such as
@@ -1557,7 +1558,7 @@ What you log is your choice, and some of what the library hands you holds user d
 - Pass `refuseCrossSite: true` to `createDocumentHandlers`, with `allowedOrigins` for other sites
   of yours that upload ([Uploads from another site's page](#uploads-from-another-sites-page)).
 - With data loss prevention, mask at ingest: the parts of whole-file reads reach the model without
-  `onToolResult`. Cards go through it since 0.99.16 ([Cards](#cards)).
+  `onToolResult`. Cards go through it since 0.99.17 ([Cards](#cards)).
 - Keep `eventResults` off in a stream to a browser ([What the library logs](#what-the-library-logs)).
 - Set `ttlMs` to your data policy, run `sweep` on a schedule, and make your deletion rules cover
   stored `toolTurns` ([Storage and retention](#storage-and-retention)).

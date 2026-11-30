@@ -93,7 +93,7 @@ export type AggregateGroup = {
   values: Record<string, number | string | null>;
   /** The lines of the group's first rows. */
   lines: number[];
-  /** For a workbook, the Excel rows of those lines, in the same order ("Row 7:" is 7). New in 0.99.16. */
+  /** For a workbook, the Excel rows of those lines, in the same order ("Row 7:" is 7). New in 0.99.17. */
   sheetRows?: number[];
   /** For each `min` and `max` metric, the lines of the rows that hold its value, every tied row up to 5 (TOOLS-5). New in 0.99.15. */
   extremes?: Record<string, number[]>;

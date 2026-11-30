@@ -34,8 +34,8 @@ export type ResultVisibility = {
  * `run.error` that `sseMessageOf` sends has neither, as it has no text to place chips in.
  *
  * `evidence` goes everywhere whole, each entry as it is: its fields are tools, document IDs and
- * names, line and page ranges, counts, and the query or task the model wrote. 0.99.16 adds
- * `failedParts` and 0.99.17 `skippedParts`, both line ranges, absent unless a whole-file read
+ * names, line and page ranges, counts, and the query or task the model wrote. 0.99.17 adds
+ * `failedParts` and `skippedParts`, both line ranges, absent unless a whole-file read
  * calls for them. A field that would hold text of a document must not be added to `Evidence`
  * (principle 9).
  *

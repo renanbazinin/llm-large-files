@@ -15,7 +15,7 @@ export function locatorTextOf(tools: unknown): LocatorTextSource | undefined {
 /** The key of a whole-file read's result where the lines its notes cite, and its failed parts, are kept (CIT-9): a symbol, so JSON never sends it. */
 export const READ_LINES = Symbol("llm-large-files.readLines");
 
-/** What a whole-file read keeps under `READ_LINES`; since 0.99.16 also what became of its notes' citations. */
+/** What a whole-file read keeps under `READ_LINES`; since 0.99.17 also what became of its notes' citations. */
 export type ReadLines = {
   noted: Array<[number, number]>;
   failed: Array<[number, number]>;

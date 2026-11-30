@@ -46,7 +46,7 @@ export type WholeReadCost = {
  * longer rules of a list: no merge and no answer. A part read again in halves, when its list does
  * not fit the output limit, is not in the price, as a part halved by an answer read is not.
  *
- * Since 0.99.16 each part's frame carries the document's mark (`PART_MARK_TOKENS`).
+ * Since 0.99.17 each part's frame carries the document's mark (`PART_MARK_TOKENS`).
  */
 export function wholeReadCost(
   meta: Pick<DocumentMeta, "estimatedTokens" | "lines" | "textBytes" | "jsonBytes"> & Partial<Pick<DocumentMeta, "format" | "outline">>,

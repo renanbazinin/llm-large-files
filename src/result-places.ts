@@ -3,7 +3,7 @@
 // starts in and the header rows of the table it is in, a PDF page's printed label, the lines that
 // continue a line split at 2,000 characters (HL2), and the rows of the lines `aggregate_table`
 // lists. Each is given only when it is certain, by the rules of src/locators.ts: never from the
-// line before, a nearby heading or a default. New in 0.99.16.
+// line before, a nearby heading or a default. New in 0.99.17.
 import type { AggregateResult } from "./aggregate.js";
 import { CSV_LINE_START, csvQuoteAfter, KNOWN_TEXT_VERSIONS, pageLabelsKnownThrough } from "./locators.js";
 import { scanSource, type DocumentSource } from "./search.js";

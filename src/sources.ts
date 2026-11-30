@@ -16,7 +16,7 @@
  *   total computed over the sheet, a heading line, or a row number that may be read two ways.
  * - `page`: a page of a PDF, counted from 1 (not the label printed on it). `toPage` for a range.
  *   `pageLabel` and `toPageLabel`: the label printed on the page (or the last page of the range),
- *   where the PDF gives one that is not the page's number (new in 0.99.16).
+ *   where the PDF gives one that is not the page's number (new in 0.99.17).
  * - `slide`: a slide of a deck, counted from 1. `notes: true` when the line is in its speaker notes.
  * - `section`: a part of a DOCX, HTML or Markdown file: its headings, from the top one, and the
  *   number written at the start of the cited line itself ("3.1", "5.", "(ב)").
@@ -65,7 +65,7 @@ export type CitedSource = {
    * `${documentId}:${from}-${to}`, the same in every event and in the result; "?:from-to" when the
    * citation names no file and the question has several. A citation that names a sheet of a
    * workbook ("(sales.xlsx, Costs, Row 2)") adds "@" and the sheet's name ("doc:2-2@Costs"), so that
-   * the same row number of two sheets is two sources (since 0.99.16).
+   * the same row number of two sheets is two sources (since 0.99.17).
    */
   key: string;
   /** The document. Absent when it could not be decided (no file named, or two files of the name). */

@@ -157,7 +157,7 @@ const DECLARATIONS: Record<keyof typeof TOOL_NAMES, ToolDeclaration> = {
   },
 };
 
-// Since 0.99.16 (D14): aggregate_table's last sentence when a workbook is among the files: where the
+// Since 0.99.17 (D14): aggregate_table's last sentence when a workbook is among the files: where the
 // groups' rows are, not their lines. Other questions keep 0.99.15's.
 const AGGREGATE_LINES_SENTENCE = "Each group lists the lines of its first rows, to cite.";
 const AGGREGATE_FOR_WORKBOOKS: ToolDeclaration = { ...DECLARATIONS.aggregate, description: DECLARATIONS.aggregate.description.replace(AGGREGATE_LINES_SENTENCE, "Each group lists where its first rows are, to cite.") };
@@ -180,7 +180,7 @@ function forWorkbooks(declaration: ToolDeclaration, workbooks: boolean): ToolDec
  * The declarations of the tools `names`, in the order a tool set declares them (search, read,
  * overview, aggregate, analyze, view), whatever the order of `names`: those `files.tools(…,
  * { declare: names })` gives, byte for byte, when `options.workbooks` says whether a workbook is
- * among the documents (since 0.99.16, a workbook adds read_document's sheet and rows and changes
+ * among the documents (since 0.99.17, a workbook adds read_document's sheet and rows and changes
  * aggregate_table's last sentence). For planning the size of a request before the tools are made. A
  * name that is not a tool's is left out. New in 0.10.0.
  */
@@ -236,7 +236,7 @@ const notesLeftOutNote = (leftOut: number, relevant: number): string =>
 
 /**
  * The note of a read whose parts could not all be read, even after their retries: its answer misses
- * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5). Since 0.99.16
+ * what they hold. Joined to any other note of the read. New in 0.99.13 (LOOP-5). Since 0.99.17
  * (D21) it names the parts' places in words when each is certain, and never their lines.
  */
 const failedPartsNote = (failed: number, parts: number, places?: readonly string[]): string =>
@@ -531,7 +531,7 @@ export function toolCallKey(name: string, args: Record<string, unknown>, total?:
       ? [name, id, args.query, mode, integer(args.max_results, 5, 1, 10), ...scope]
       : [name, id, args.query, mode, groupBy ? integer(args.max_results, DEFAULT_GROUPS, 1, MAX_GROUPS) : integer(args.max_results, DEFAULT_GREP_RESULTS, 1, MAX_GREP_RESULTS), groupBy ? 0 : integer(args.context_lines, 0, 0, 5), caseSensitive, ...scope]);
   }
-  // A read by sheet and rows (since 0.99.16) is keyed by them too.
+  // A read by sheet and rows (since 0.99.17) is keyed by them too.
   if (name === TOOL_NAMES.read) return JSON.stringify([name, id, ...requestedLines(args, total), ...(readsRows(args) ? [[args.sheet ?? null, args.start_row ?? null, args.end_row ?? null]] : [])]);
   if (name === TOOL_NAMES.aggregate) {
     try {
@@ -573,7 +573,7 @@ export function alreadyShown(call: { name: string; args: Record<string, unknown>
   if (call.name === TOOL_NAMES.search && typeof result.total_matching_lines === "number" && Array.isArray(result.matches)
     && result.matches.length < result.total_matching_lines && typeof result.note !== "string") return undefined;
   const document = typeof result.document === "string" ? { document: result.document } : {};
-  // A read by sheet and rows (since 0.99.16) does not know its lines before it runs: only the same call is pointed to.
+  // A read by sheet and rows (since 0.99.17) does not know its lines before it runs: only the same call is pointed to.
   if (call.name === TOOL_NAMES.read && !readsRows(call.args)) {
     const shown = typeof result.lines === "string" ? /^(\d+)-(\d+)$/.exec(result.lines) : null;
     const total = result.total_lines;
@@ -671,7 +671,7 @@ export function toolResultSummary(label: string, result: ToolResult): string {
     const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.parts_not_read || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
     return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
   }
-  // A read by sheet and rows (since 0.99.16): its label names rows, and its `lines` are stored
+  // A read by sheet and rows (since 0.99.17): its label names rows, and its `lines` are stored
   // lines, never its rows. It says only that it was cut short of the rows asked (review F50), or
   // stopped inside a row that does not fit one read (`row_note`, review R2-workbook-3).
   const rowRead = typeof result.lines === "string" && typeof result.total_lines === "number" ? ROW_READ_LABEL.exec(label) : null;
@@ -822,7 +822,7 @@ export function createDocumentTools(options: {
   /**
    * True when a document of the question is a workbook: aggregate_table's description says
    * where the rows of its groups are (D14), and read_document is declared with a sheet and rows
-   * to read by (decision 59). Defaults to false. New in 0.99.16.
+   * to read by (decision 59). Defaults to false. New in 0.99.17.
    */
   workbooks?: boolean;
 }): ToolSet {
@@ -1012,7 +1012,7 @@ export function createDocumentTools(options: {
       const mode = args.mode === "exact" || args.mode === "regex" ? args.mode : "keywords";
       const rows = showsRows(document.meta);
       // Page numbers are added for a PDF whose pages can be looked at: they are what view_pages
-      // takes. Since 0.99.16, every PDF gets them (FMT-07), and the printed label where it is not
+      // takes. Since 0.99.17, every PDF gets them (FMT-07), and the printed label where it is not
       // the page's number (FMT-10).
       const paged = viewable.has(document.meta.id) || document.meta.format === "pdf";
       const groupBy = groupByOf(args.group_by);
@@ -1519,7 +1519,7 @@ export function createDocumentTools(options: {
         return `Search ${file} (${mode}) for “${sliceWhole(String(args.query ?? ""), 80)}”${where}${how}`;
       }
       if (name === TOOL_NAMES.read && readsRows(args)) {
-        // A read by sheet and rows (since 0.99.16): its rows, never the sheet's name (text of the document).
+        // A read by sheet and rows (since 0.99.17): its rows, never the sheet's name (text of the document).
         const whole = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.trunc(Number(value)));
         const [startRow, endRow] = [whole(args.start_row), whole(args.end_row)];
         if ((startRow ?? 1) < 0 || (endRow ?? 1) < 0) {

@@ -1652,7 +1652,7 @@ function holdsName(lower: string, name: string): boolean {
  * names marks none. When no line holds every word: when the words the passage holds include a
  * number or code (an order number), the lines that hold all of those; else those that hold the
  * most words, if that is two or more. `lines` are the passage's lines, the first of them line
- * `firstLine`. New in 0.99.16; words, numbers, columns and function words since its review.
+ * `firstLine`. New in 0.99.17; words, numbers, columns and function words since its review.
  */
 export function linesWithTerms(query: string, lines: readonly string[], firstLine: number, columns: ReadonlyArray<readonly string[]> = []): number[] {
   const all = searchTerms(query);

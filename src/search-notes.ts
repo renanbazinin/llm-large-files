@@ -137,7 +137,7 @@ export function lastMatches(base: ToolResult, first: LineMatch | undefined, last
  * The words of `whole_file` on a `read_document` result cut short of its range by the size limit:
  * how many lines fit (`shown`, or none whole when `cut`: the text of the first line was cut), and
  * that `analyze_whole_document` reads all of the file. Whether the hint is given at all is the
- * tool set's to decide. Since 0.99.16 the file's lines are not counted (`total_lines` gives them)
+ * tool set's to decide. Since 0.99.17 the file's lines are not counted (`total_lines` gives them)
  * and the cut line is not named: an answer told the user it "could not read all 1,348 lines".
  */
 export function wholeFileHint(shown: number, cut: boolean): string {

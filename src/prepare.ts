@@ -85,7 +85,7 @@ type Shape = { numbered: boolean; tables: boolean; native?: NativeDocumentsPlan;
  * The prompt text of a document, and, for one sent whole, whether the tools can count its tables,
  * the size of its numbered text with 200 bytes for its frame (`numberInline`), and, with
  * `nativeDocuments`, whether its pages show what its text cannot and it has no table to count;
- * for a card, whether its hook changed it (`onCard`, since 0.99.16).
+ * for a card, whether its hook changed it (`onCard`, since 0.99.17).
  */
 type Rendered = { text: string; toolable: boolean; size?: Size; visual?: boolean; redacted?: true; card?: CardSource };
 
@@ -131,7 +131,7 @@ async function block(context: PrepareContext, id: string, meta: DocumentMeta, ca
     if (parts) {
       const plain = renderCard(document.meta, parts, viewable, wholeRead);
       rendered = { text: plain, toolable: false, card: { meta: document.meta, parts, viewable, wholeRead } };
-      // The card's parts go through the application's hook (CARD-HOOK, since 0.99.16). What it
+      // The card's parts go through the application's hook (CARD-HOOK, since 0.99.17). What it
       // throws fails the call. A card it changed marks its document redacted for its sources.
       if (shape.card) {
         const hooked = await cardThroughHook(shape.card.hook, document.meta, parts, { ...(caller.owner !== undefined ? { owner: caller.owner } : {}), ...(caller.scope !== undefined ? { scope: caller.scope } : {}), signal: shape.card.signal });
@@ -332,7 +332,7 @@ export async function prepareDocuments(context: PrepareContext, ids: string[], b
       viewable,
       ...(toolable ? { toolable } : {}),
       ...(native ? { native } : {}),
-      // The cards a hook changed (CARD-HOOK, since 0.99.16), for the sources of the question.
+      // The cards a hook changed (CARD-HOOK, since 0.99.17), for the sources of the question.
       ...(redactedCards && redactedCards.length > 0 ? { [CARDS_REDACTED]: redactedCards } : {}),
       [PREPARED_HERE]: true,
     };

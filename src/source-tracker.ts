@@ -40,7 +40,7 @@ type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number
 /**
  * A line the model was sent, of a document: its text, and whether the result was one `onToolResult`
  * replaced. `placed`: a workbook line shown without "N|", whose line is known by its place in the
- * result (since 0.99.16).
+ * result (since 0.99.17).
  */
 type SentLine = { text: string; redacted: boolean; placed?: true };
 
@@ -99,7 +99,7 @@ export class SourceTracker {
     }
   }
 
-  /** Marks a document redacted for its sources: a hook changed its card (CARD-HOOK, since 0.99.16). */
+  /** Marks a document redacted for its sources: a hook changed its card (CARD-HOOK, since 0.99.17). */
   markRedacted(documentId: string): void {
     if (this.metas.has(documentId)) this.redactedDocuments.add(documentId);
   }

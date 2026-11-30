@@ -68,7 +68,7 @@ import { atStandInSize, shrinkOrder } from "./room.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
 
 /**
- * Sent (invisibly to the user) when the model must stop using tools and answer. Since 0.99.16 it
+ * Sent (invisibly to the user) when the model must stop using tools and answer. Since 0.99.17 it
  * asks "with citations", no longer "with line citations": the system text says in which form.
  */
 export const FINAL_ANSWER_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with citations. Say plainly what you could not find. Answer in the language of my question.";
@@ -191,7 +191,7 @@ export type AskOptions = {
    * and what they let through is then fitted to the room in the request. The parts of a whole-file
    * read go to the model that reads them, not through this. New in 0.10.0.
    *
-   * Since 0.99.16 the card of each file searched with the tools goes through it too, before the
+   * Since 0.99.17 the card of each file searched with the tools goes through it too, before the
    * model gets it (CARD-HOOK, decision 79): a card's first lines, outline and profiles are text of
    * the document. Its context is then shaped like that of a `get_document_overview` call, with
    * `card: true` (`CardContext`); return undefined for `context.card` to send a card as it is.
@@ -510,7 +510,7 @@ export type AskResult = {
  * it is fitted to the room in the request), the document it names, who asks, and a signal that
  * aborts when the question is stopped or fails. New in 0.10.0. Since 0.99.10 also `files`: the files
  * the call hands the model next to its result (the pages of `view_pages`, as a PDF or as images),
- * present when there is at least one. Since 0.99.16 `card: true` on the card of a searched file,
+ * present when there is at least one. Since 0.99.17 `card: true` on the card of a searched file,
  * which goes through the hook too (see `CardContext`); absent on a tool call's result.
  */
 export type ToolResultContext = { call: ToolCall; result: ToolResult; files?: ToolFile[]; documentId?: string; owner?: string; scope?: DocumentScope; signal: AbortSignal; card?: true };
@@ -528,7 +528,7 @@ export type ToolResultVerdict = { result: ToolResult; keepFiles?: boolean } | { 
  * What a hook is given for a card (`AskOptions.onToolResult`, `PrepareOptions.onCard`): a context
  * shaped like that of a `get_document_overview` call, with `call.id` "card" and `card: true`. Its
  * result holds the parts of the card that are text of the document:
- * `{ document, format, first_lines, outline, log_profile?, table_profile? }`. New in 0.99.16.
+ * `{ document, format, first_lines, outline, log_profile?, table_profile? }`. New in 0.99.17.
  */
 export type CardContext = ToolResultContext & { card: true };
 
@@ -655,7 +655,7 @@ function checkNativeDocuments(given: unknown): void {
  * lines or pages it showed, a search's query and total, the largest groups of a count, and a note
  * that it was dropped. Errors and small results stay as they are. Copies: the turns given are not
  * changed. For rounds stored by `storeRounds: "full"`, or by an earlier version. New in 0.10.2. A
- * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9). Since 0.99.16 a
+ * round of a newer version is a `TypeError`, as in `askWithFiles` (since 0.99.9). Since 0.99.17 a
  * result that shows a workbook as the tools showed it until 0.99.15, with numbered row lines
  * ("12| Row 7: | East |"), is replaced by its stand-in, however small (`needsStandIn`).
  */
@@ -1330,7 +1330,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const deadline = deadlineOf(state, limits.answerWithinMs, clockOf(options));
   /** True once the deadline stopped the tools: `budget_reached` then says so. */
   let stoppedByTime = false;
-  // The cards go through `onToolResult` (CARD-HOOK, since 0.99.16), once per card per question: a
+  // The cards go through `onToolResult` (CARD-HOOK, since 0.99.17), once per card per question: a
   // document planned again (onMissingDocuments, a Replan) is not asked about twice.
   const cardHook = options.onToolResult ? oncePerCard(options.onToolResult, state.cardVerdicts ??= new Map()) : undefined;
   // A question planned again goes on counting what its first try paid for.
@@ -3110,7 +3110,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
           // A whole-file read read every line, from 1 to the last (CIT-9, 0.99.14): its entry says so,
           // so that `checkCitations` given this evidence marks a line past the end unsupported, as
           // `AskResult.citations` does. What its notes cite, and its parts that failed, go to the
-          // chips: from the read's own result, unless the hook replaced it. Since 0.99.16 the entry
+          // chips: from the read's own result, unless the hook replaced it. Since 0.99.17 the entry
           // also gives the failed parts' lines (D20).
           if (shown?.whole === true && call.name === TOOL_NAMES.analyze) {
             const lines = metaOf(shown.documentId)?.lines;

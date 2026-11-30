@@ -287,12 +287,12 @@ its own in some ways, and not in others.
   are counted before any document goes in whole: since 0.99.17 the stored rounds at their
   stand-ins' size (the whole-file reads `history` keeps whole, whole), since they are shortened
   before a request that needs the room. So a document sent whole in the first question of a chat
-  stays whole as the chat grows (until 0.99.16, it could be searched instead). `result.plan.searchable` lists the documents that did not go in
+  stays whole as the chat grows (until 0.99.15, it could be searched instead). `result.plan.searchable` lists the documents that did not go in
   whole, which the model reaches only through the tools.
 - **It shortens old tool results.** When the results of a new turn do not fit, results are
   replaced by short stand-ins, one at a time (since 0.99.17): first the reads a later read of the
   same document covers, then the oldest; the last round and the whole-file reads `history` keeps
-  whole go last. Stored rounds of earlier questions are the oldest, so they go first. (0.99.16
+  whole go last. Stored rounds of earlier questions are the oldest, so they go first. (0.99.15
   replaced the results of all but the last three tool rounds, then two, then one.) Results are
   shortened only when a request does not fit, and only until it fits. Since 0.9.0 this is done
   before the first request too, when the stored rounds make it larger than its room in tokens (the
@@ -665,7 +665,7 @@ the explorer's calls and results, built in its own form ([Explorer model](./expl
   `usedDocumentIds` name it is sent as "[This answer is not shown: it used a file that was removed
   ("salary.txt").]". Before, the stored rounds that held its lines still went to the model. An app
   that scopes `documentIds` per question on purpose passes `history: { unplanned: "send" }` for
-  0.99.16's behavior, or `"keep"` for the stand-ins with the answers kept.
+  0.99.15's behavior, or `"keep"` for the stand-ins with the answers kept.
 - **Stored rounds hold the text of the files, word for word**, up to `toolResultCharacters` per
   result, and the answers of whole-file reads (up to 40,000 characters). They outlive the
   document: its expiry (`ttlMs` of `createLargeFiles`) and `files.delete`. Your rules for keeping and

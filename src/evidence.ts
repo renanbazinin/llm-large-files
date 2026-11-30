@@ -33,7 +33,7 @@ export type Evidence = {
   whole?: boolean;
   /** The tool call it came from, as its events name it ("call_3"). Set by `askWithFiles`. New in 0.7.0. */
   callId?: string;
-  /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.16. */
+  /** For a whole-file read: the lines of each part that could not be read, as ranges in order. New in 0.99.17. */
   failedParts?: NumberRange[];
   /**
    * For a whole-file read: the lines of each part that was not read because no time was left
@@ -197,7 +197,7 @@ const rangeText = ([from, to]: NumberRange) => (to > from ? `${from}-${to}` : St
  * dropped with it, however small its JSON is: its stand-in is always given. The stand-in of a
  * whole-file read keeps the start of its answer (6,000 characters) or its first 20 items, and,
  * since 0.99.13, every field that says the read is incomplete, with the read's note after its own.
- * Since 0.99.16, the stand-in of a read that showed a workbook's rows says rows, not lines, and a
+ * Since 0.99.17, the stand-in of a read that showed a workbook's rows says rows, not lines, and a
  * stand-in keeps the sheet, rows, pages and sections the result showed (CIT-12). What
  * `askWithFiles` calls too, for the stand-ins it sends and those it stores.
  */

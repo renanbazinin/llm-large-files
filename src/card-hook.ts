@@ -1,4 +1,4 @@
-// CARD-HOOK (decision 79, new in 0.99.16): the card of a searched file holds text of the document,
+// CARD-HOOK (decision 79, new in 0.99.17): the card of a searched file holds text of the document,
 // its first lines, outline and profiles, which reached the model without `onToolResult`. `prepare`
 // now gives those parts to the application's hook, shaped like a get_document_overview result, and
 // writes the card from what the hook returns, within the card's caps: a hook can mask or drop a

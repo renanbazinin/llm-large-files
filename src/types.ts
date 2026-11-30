@@ -235,8 +235,8 @@ export type DocumentMeta = {
    * For a PDF: the printed label of each page whose label is not its number ("iv" on page 4), as
    * [page, label], in page order: the page is the physical one, from 1, as `view_pages` takes it.
    * Each label is cut to 16 characters, with control and direction marks taken out. Absent when
-   * every page's label is its number or there are none, and on documents from before 0.99.16. New
-   * in 0.99.16 (decision 72).
+   * every page's label is its number or there are none, and on documents from before 0.99.17. New
+   * in 0.99.17 (decision 72).
    */
   pageLabels?: Array<[page: number, label: string]>;
   /**
@@ -265,8 +265,8 @@ export type DocumentMeta = {
    * Whether the text holds a table `aggregate_table` reads: always for a CSV file and a workbook;
    * for a document of another format that the tool reads, a `| cell |` table of at least 3 rows. A
    * question declares `aggregate_table` only when one of its files holds a table. Absent on
-   * documents from before 0.99.16, which are taken to hold one when their format may (decision 78).
-   * New in 0.99.16.
+   * documents from before 0.99.17, which are taken to hold one when their format may (decision 78).
+   * New in 0.99.17.
    */
   hasTable?: boolean;
   /**
@@ -510,7 +510,7 @@ export type ExtractedText = {
   /**
    * For a PDF: the printed label of each page whose label is not its number, as [page, label], kept
    * as `DocumentMeta.pageLabels` (checked and cut there). Pages, not lines: not moved by split lines.
-   * New in 0.99.16.
+   * New in 0.99.17.
    */
   pageLabels?: Array<[page: number, label: string]>;
 };
@@ -905,7 +905,7 @@ export type HistoryOptions = {
    * - "forget" (the default): its stored calls go back as "removed" stand-ins, and an assistant turn
    *   that used it (`ChatTurn.usedDocumentIds`) goes back as a stand-in too (decision 3);
    * - "keep": the stand-ins for its calls, and the assistant turns as they are;
-   * - "send": everything as stored, as in 0.99.16, for apps that pass `documentIds` per question.
+   * - "send": everything as stored, as in 0.99.15, for apps that pass `documentIds` per question.
    */
   unplanned?: "forget" | "keep" | "send";
 };
