@@ -101,7 +101,7 @@ describe("askGemini with an explorer model", () => {
     const gemini = fakeGemini([
       { candidates: [{ content: { role: "model", parts: explored } }] },
       say("DONE"),
-      say("20 deadlocks (app.log L250).", { finishReason: "STOP" }),
+      say("20 deadlocks [[app.log:L250]].", { finishReason: "STOP" }),
     ]);
     const deltas: string[] = [];
     const activity: string[] = [];
@@ -189,7 +189,7 @@ describe("askGemini with an explorer model", () => {
     const result = await askGemini({ files, endpoint, fetch: gemini.fetch, documentIds: [meta.id], system: "Be brief.", explorerGenerationConfig: { temperature: 0 }, messages: question("What is the code word?") });
     expect(gemini.sent.map((request) => request.url)).toEqual([endpoint.url]);
     // Since 0.10.0 the system text asks to cite the numbered lines of the file sent whole.
-    expect(systemOf(gemini.sent[0]!.body)).toBe("Be brief.\n\nCite line numbers like (report.docx L12).");
+    expect(systemOf(gemini.sent[0]!.body)).toBe("Be brief.\n\nCite line numbers like [[report.docx:L12]].");
     expect(gemini.sent[0]!.body.generationConfig).toBeUndefined();
     expect(result).toMatchObject({ text: "Heron.", answered: true, turns: 1 });
   });
@@ -199,7 +199,7 @@ describe("askGemini with an explorer model", () => {
     const partRead = (body: Body) => body.systemInstruction?.role === "system";
     const explored = (body: Body) => (body.contents as Body[]).some((content) => content.parts.some((part: Body) => part.functionResponse));
     const gemini = fakeGemini([({ body }) => {
-      if (partRead(body)) return say("Deadlocks on table orders (L250).", { finishReason: "STOP" });
+      if (partRead(body)) return say("Deadlocks on table orders [[L250]].", { finishReason: "STOP" });
       if (!body.tools) return say("Deadlocks, twenty of them.", { finishReason: "STOP" });
       return explored(body) ? say("DONE") : call("analyze_whole_document", { document_id: meta.id, task: "List every kind of error." });
     }]);
@@ -211,7 +211,7 @@ describe("askGemini with an explorer model", () => {
     expect(parts[0]!.body.generationConfig).toEqual({ maxOutputTokens: 4_096, temperature: 0 });
     expect(gemini.sent.filter((request) => request.url !== EXPLORER_URL).map((request) => request.url)).toEqual([endpoint.url]);
     expect(gemini.sent.at(-1)!.url).toBe(endpoint.url);
-    expect(gemini.sent.at(-1)!.body.contents.at(-2).parts[0].functionResponse.response.answer).toBe("Deadlocks on table orders (L250).");
+    expect(gemini.sent.at(-1)!.body.contents.at(-2).parts[0].functionResponse.response.answer).toBe("Deadlocks on table orders [[app.log:L250]].");
     // The part reads are not counted as turns: two of the explorer's, and the answer.
     expect(result).toMatchObject({ text: "Deadlocks, twenty of them.", answered: true, turns: 3 });
     expect(result.steps).toHaveLength(1);
@@ -249,7 +249,7 @@ describe("askGemini with an explorer model", () => {
       { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [] } }] },
       // The explorer is asked once more, with a note that its call could not be read: malformed again.
       { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [] } }] },
-      say("20 deadlocks (app.log L250).", { finishReason: "STOP" }),
+      say("20 deadlocks [[app.log:L250]].", { finishReason: "STOP" }),
     ];
     const gemini = fakeGemini(replies);
     const result = await askGemini({ files, endpoint, fetch: gemini.fetch, documentIds: [meta.id], messages: question("How many deadlocks?") });
@@ -283,7 +283,7 @@ describe("askGemini with an explorer model", () => {
     const plain = geminiApi({ apiKey: "test-key", model: "gemini-answer" });
     const script = () => fakeGemini([
       { candidates: [{ content: { role: "model", parts: [{ text: "Checking." }, { functionCall: { name: "search_document", args: { document_id: meta.id, query: "deadlock", mode: "exact" } }, thoughtSignature: "sig" }] } }] },
-      say("20 deadlocks (app.log L250).", { finishReason: "STOP" }),
+      say("20 deadlocks [[app.log:L250]].", { finishReason: "STOP" }),
     ]);
     const ask = (gemini: ReturnType<typeof fakeGemini>, target: GeminiEndpoint) => askGemini({ files, endpoint: target, fetch: gemini.fetch, documentIds: [meta.id], messages: question("How many deadlocks?"), explorerGenerationConfig: { temperature: 0 } });
     const without = script();

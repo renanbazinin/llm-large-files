@@ -68,7 +68,7 @@ describe("tables sent whole get the tools that count them", () => {
     const files = await library();
     const meta = await files.ingest({ name: "חשבוניות.csv", bytes: utf8(invoices()) });
     const count = { id: "c1", name: "aggregate_table", args: { document_id: meta.id, metrics: ["count"], filters: [{ column: "סטטוס", op: "=", value: "באיחור" }] } };
-    const model = fakeModel([calls([count]), says("יש 750 חשבוניות באיחור (חשבוניות.csv L4).")]);
+    const model = fakeModel([calls([count]), says("יש 750 חשבוניות באיחור [[חשבוניות.csv:L4]].")]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [question("כמה חשבוניות באיחור?")] });
     // Sent whole, as before: about 113K tokens, now numbered.
     expect(result.plan.inline.map((document) => document.id)).toEqual([meta.id]);
@@ -94,7 +94,7 @@ describe("tables sent whole get the tools that count them", () => {
   it("answers a question over a table sent whole that needs no count in one request, with the tools declared", async () => {
     const files = await library();
     const meta = await files.ingest({ name: "חשבוניות.csv", bytes: utf8(invoices(40)) });
-    const model = fakeModel([says("העמודות הן מספר, לקוח, סכום, סטטוס ותאריך (חשבוניות.csv L1).")]);
+    const model = fakeModel([says("העמודות הן מספר, לקוח, סכום, סטטוס ותאריך [[חשבוניות.csv:L1]].")]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [question("אילו עמודות יש בקובץ?")] });
     expect(model.requests).toHaveLength(1);
     expect(names(model.requests[0])).toEqual(["search_document", "read_document", "aggregate_table"]);
@@ -230,7 +230,7 @@ describe("tables sent whole get the tools that count them", () => {
       if (!found) return says("The file has no document_id.");
       return calls([{ id: "c1", name: "aggregate_table", args: { document_id: found[1], metrics: ["count"], filters: [{ column: "סטטוס", op: "=", value: "באיחור" }] } }]);
     };
-    const model = fakeModel([fromFrame, says("750 חשבוניות באיחור (חשבוניות.csv L4).")]);
+    const model = fakeModel([fromFrame, says("750 חשבוניות באיחור [[חשבוניות.csv:L4]].")]);
     const result = await askWithFiles({ files, model, documentIds: [csv.id, note.id], messages: [question("כמה חשבוניות באיחור?")] });
     expect(model.requests).toHaveLength(2);
     expect(resultsOf(model.requests[1]!)[0]).toMatchObject({ rows_matched: 750 });
@@ -378,7 +378,7 @@ describe("files sent whole are numbered", () => {
     const store = new MemoryDocumentStore();
     const files = createLargeFiles({ requireOwner: false, store });
     const meta = await files.ingest({ name: "notes.md", bytes: utf8(NOTE) });
-    const model = fakeModel([says("The code word is heron (notes.md L3). The import runs at 02:00 (notes.md L9).")]);
+    const model = fakeModel([says("The code word is heron [[notes.md:L3]]. The import runs at 02:00 [[notes.md:L9]].")]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [question("What is the code word?")] });
     const block = renderInline(meta, numberedText((await store.get(meta.id))!.text));
     expect(model.requests[0]!.messages[0]).toEqual({ role: "user", parts: [{ text: block }, { text: "What is the code word?" }] });
@@ -420,7 +420,7 @@ describe("files sent whole are numbered", () => {
     const runbook = await files.ingest({ name: "runbook.md", bytes: utf8("# Runbook\nRestart the payment worker.\n") });
     const log = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(2_000)) });
     const search = { id: "c1", name: "search_document", args: { document_id: log.id, query: "ERROR", mode: "exact", max_results: 3 } };
-    const model = fakeModel([calls([search]), says("20 errors (app.log L97).")]);
+    const model = fakeModel([calls([search]), says("20 errors [[app.log:L97]].")]);
     const result = await askWithFiles({ files, model, documentIds: [runbook.id, log.id, note.id], messages: [question("How many errors?")] });
     expect(result.evidence.slice(0, 2)).toEqual([
       { tool: "inline", documentId: runbook.id, document: "runbook.md", lines: [[1, 2]], whole: true },

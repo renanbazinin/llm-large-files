@@ -56,8 +56,8 @@ export type QuestionRun = {
   /**
    * The facts checked on what the model wrote (`modelText`), apart from the gate (0.99.16, CIT-16):
    * the report of the facts on the answer kept with its citations, for one release, and, for `rows`
-   * and `mustNotClaim`, what the model believed: a wrong row the hider took out of the text stays in
-   * `modelText`, which goes back as history.
+   * and `mustNotClaim`, what the model believed: a wrong row in a citation mark, taken out of the
+   * text shown, stays in `modelText`, which goes back as history.
    */
   modelFacts?: FactResult[];
   /** Every `rows` and `mustNotClaim` fact holds on `modelText`. Absent when there is none. */
@@ -465,8 +465,8 @@ function compare(recorded: CaseFile, run: CaseRun, replay: ReturnType<typeof rep
       if (fact.status === "pass" && now.facts[at]?.status === "fail") problems.push(`question ${index + 1}: the fact "${fact.fact}" held when recorded and does not now (${now.facts[at]!.detail ?? ""})`);
     }
   }
-  // Stale only when what the model wrote holds too (0.99.16, CIT-16): a wrong row the hider took out
-  // of the text is still in modelText, which goes back as history.
+  // Stale only when what the model wrote holds too (0.99.16, CIT-16): a wrong row in a citation mark,
+  // taken out of the text shown, is still in modelText, which goes back as history.
   if (evalCase.failsOn && Object.hasOwn(evalCase.failsOn, run.model) && run.passed && run.questions.every((question) => question.modelPassed !== false) && !replay.misses.length) {
     problems.push(`known to fail, and passes: case "${run.model}/${run.case}" is in failsOn for ${run.model}, and its recorded answer passes every fact, on the text shown and on what the model wrote. Take it out of failsOn in evals/cases.ts.`);
   }

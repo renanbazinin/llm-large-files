@@ -132,7 +132,8 @@ describe("an OpenAI-compatible endpoint", () => {
     const model = openAiCompatible({ model: "m", baseUrl: "https://llm.example/v1", fetch: endpoint.fetch });
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("What is on line 97?"), onText: (delta) => deltas.push(delta) });
     expect(endpoint.sent[0]!.body).toMatchObject({ stream: true, stream_options: { include_usage: true } });
-    expect(deltas).toEqual(["Look", "ing.", "\n\n", "Line 97 ", "is an error."]);
+    // A space at the end of a piece is held until what follows it is known: it may stand before a citation mark, and then goes with it.
+    expect(deltas).toEqual(["Look", "ing.", "\n\n", "Line 97", " is an error."]);
     // The message that goes back holds the call whole, and what the server sent with it.
     expect(endpoint.sent[1]!.body.messages.at(-2)).toEqual({
       role: "assistant",

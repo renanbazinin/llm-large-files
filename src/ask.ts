@@ -1,11 +1,12 @@
 // The tool loop, for any model: plan the documents, offer the tools, run the calls within the
 // limits of the request, and end with an answer. A provider is an adapter (see model.ts).
 import { eventErrorOf, EventEmitter, eventStream, newRunId, noteModelFailure, type AskEvent, type EventStream, type NoticeCode, type RequestPurpose, type RequestRole, type ToolOutcome } from "./events.js";
-import { CitationHider, checkCitations, type CitationCheck, type LineCitation } from "./citations.js";
+import { MarkReader, MarkScanner, markInBrackets, type CitationMark, type MarkPiece } from "./citation-marks.js";
+import { checkCitations, type CitationCheck, type LineCitation } from "./citations.js";
 import { hebrewWords, linesInWords, showsNothing } from "./citations-only.js";
 import { documentRef, eventResultOf, withoutQuotes } from "./event-visibility.js";
 import { TOKEN_CLOSE, TOKEN_OPEN } from "./citation-tokens.js";
-import { SourceTracker } from "./source-tracker.js";
+import { SourceTracker, type CitedMark } from "./source-tracker.js";
 import { locatorTextOf, readLinesOf } from "./locator-text.js";
 import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMode } from "./sources.js";
 import { evidenceOf, stubResult, type Evidence } from "./evidence.js";
@@ -46,7 +47,7 @@ import { statusOf, withRetry, type RetryNotice, type RetryOptions } from "./retr
 import { estimateTokens, jsonBytes, wellFormedJson } from "./text.js";
 import { attachedByTurn, attachmentsLine, checkTurnFields, pointerTo, storedNames, unplannedMode, unpointed, usedByTurn, withoutUnplanned } from "./history.js";
 import { boundMessages, checkedHistory, newestWholeReads } from "./history-bound.js";
-import { checkRemarks, isRemark, refedHider, REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
+import { checkRemarks, isRemark, REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
 import {
   eventErrorTextOf,
   failureKind,
@@ -265,33 +266,34 @@ export type AskOptions = {
    */
   nativeDocuments?: boolean;
   /**
-   * Whether the user sees the answer's line citations. True (the default): the answer is shown as
-   * the model wrote it. False: the model is asked for citations all the same, and
-   * `AskResult.citations` checks and lists them (`cited`), but the citations in parentheses
-   * ("(report.docx L188-L200)", "(L12)", "(חוזה.docx שורות 188-200)"), and parentheses of document
-   * IDs alone ("(policy-1)"), are taken out of what is shown: `onText`, the `text` events and `AskResult.text`. Text from a "(" is then held back
-   * until its ")" or the end of its line, so that a citation never shows for a moment. What stays
-   * (`CitationHider`): a parenthesis with other words in it, code, a form with no file name that is
-   * written in the files the model read ("(L4-L5)" of a medical report), and a citation written
-   * into a sentence ("line 12 of the contract says"). `AskResult.modelText` keeps the answer as the
-   * model wrote it, citations included (since 0.99.13): send that back as the assistant turn. A
-   * value that is not true or false is a `TypeError` before any request. New in 0.99.12.
+   * Whether the user sees the answer's citations. True (the default): each is shown in brackets,
+   * "(report.docx L188-L200)", as `citationMarkers: "keep"` shows it. False: the model is asked to
+   * cite all the same, and `AskResult.citations` checks and lists the citations (`cited`), but they
+   * are taken out of what is shown: `onText`, the `text` events and `AskResult.text`. Since
+   * 0.99.17 the model cites with marks ("[[report.docx:L188-L200]]"), read exactly: text from a
+   * "[[" is held back until its "]]" or the end of its line, so that a mark never shows for a
+   * moment. What is no whole mark stays as the model wrote it: brackets with other words in them,
+   * a file that is not in the question, a mark inside code, and a line or row told in a sentence
+   * ("line 12 of the contract says"). `AskResult.modelText` keeps the answer as the model wrote it,
+   * marks included (since 0.99.13): send that back as the assistant turn. A value that is not true
+   * or false is a `TypeError` before any request. New in 0.99.12.
    */
   showCitations?: boolean;
   /**
    * How the citations of the answer are shown (CIT-3), in `onText`, the `text` events and
-   * `AskResult.text`:
-   * - "keep" (the default): as the model wrote them, as before 0.99.14. No anchors, no sources and
+   * `AskResult.text`. The model writes each as a mark, "[[app.log:L1203]]" (since 0.99.17):
+   * - "keep" (the default): each mark in brackets with its file's name, "(app.log L1203)",
+   *   "(sales.xlsx, Sales, Row 8)", as answers held them until 0.99.17. No anchors, no sources and
    *   no `citation` events.
-   * - "remove": taken out, as `showCitations: false` did, with more forms (lead-ins, square
-   *   brackets, lists, a citation run at the end of a parenthesis), and a citation the answer needs
-   *   ("באיזו שורה?" → "(שורה 8)") put into words where it stood. Each one leaves a chip:
-   *   `AskResult.anchors` and `AskResult.sources`, and a `citation` event.
-   * - "token": as "remove", with `⟦n⟧` at each chip's place (`insertCitationTokens`), for apps that
+   * - "remove": each mark taken out, with the spaces before it. Each one leaves a chip:
+   *   `AskResult.anchors` and `AskResult.sources`, and a `citation` event. No citation is put
+   *   into words where it stood any more: a mark is not part of a sentence.
+   * - "token": as "remove", with `⟦n⟧` in each mark's place (`insertCitationTokens`), for apps that
    *   render Markdown, where an offset breaks once the text is trimmed.
    * `showCitations: false` is "remove", and `showCitations: true` is "keep": given both, they must
    * agree (`showCitations: false` with "token" agrees). `AskResult.modelText` keeps the model's own
-   * text in every mode. Another value is a `TypeError` before any request. New in 0.99.14.
+   * text, with its marks, in every mode. Another value is a `TypeError` before any request. New in
+   * 0.99.14.
    */
   citationMarkers?: CitationMarkers;
   /**
@@ -456,10 +458,9 @@ export type AskResult = {
    */
   finish?: ModelReply["finish"];
   /**
-   * The line citations of `text`, checked against what the tools showed (`checkCitations`): a
-   * document sent whole counts as shown. Set when the question had documents. With
-   * `showCitations: false`, read from the answer as the model wrote it, before its citations were
-   * taken out, and listed in `cited`. New in 0.10.0.
+   * The citations of the answer, checked against what the tools showed (`checkCitations`): a
+   * document sent whole counts as shown. Set when the question had documents. Read from the
+   * answer as the model wrote it (`modelText`), by its marks, and listed in `cited`. New in 0.10.0.
    */
   citations?: CitationCheck;
   /**
@@ -469,10 +470,10 @@ export type AskResult = {
    */
   questionId?: string;
   /**
-   * Where each chip goes in `text`, in order (CIT-2): one for each citation `citationMarkers`
-   * "remove" or "token" took out or put in words. Empty with `sources: "off"`, and absent with
-   * "keep". Also in `run.finish`, in `run.error`'s partial for `onEvent`, and in what `sseMessageOf`
-   * sends for `run.finish`. New in 0.99.14.
+   * Where each chip goes in `text`, in order (CIT-2): one for each citation mark `citationMarkers`
+   * "remove" or "token" took out. Empty with `sources: "off"`, and absent with "keep". Also in
+   * `run.finish`, in `run.error`'s partial for `onEvent`, and in what `sseMessageOf` sends for
+   * `run.finish`. New in 0.99.14.
    */
   anchors?: CitationAnchor[];
   /**
@@ -572,18 +573,6 @@ function checkFilteredAnswer(given: unknown): void {
 function checkStoreRounds(given: unknown): void {
   if (given === undefined || given === "full" || given === "compact") return;
   throw new TypeError(`storeRounds must be "full" or "compact", and is ${shownValue(given)}.`);
-}
-
-/** The quotes of a whole-file read's items (`quote`, at any depth): the words of the file in its result. */
-function quotesIn(value: unknown, found: string[] = []): string[] {
-  if (Array.isArray(value)) for (const item of value) quotesIn(item, found);
-  else if (value !== null && typeof value === "object") {
-    for (const [key, item] of Object.entries(value)) {
-      if (key === "quote" && typeof item === "string") found.push(item);
-      else quotesIn(item, found);
-    }
-  }
-  return found;
 }
 
 /** `showCitations` checked: true, false or nothing (0.99.12). */
@@ -1565,26 +1554,20 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (numbered && showsRows(meta)) shownAsRows.add(id);
     return [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])];
   });
-  // With `citationMarkers` "remove" or "token" (`showCitations: false`), what is shown is the text
-  // without its citations: `text` is what the model wrote, which the citations are read from, and
-  // `shownText` what the user saw. A question without documents has none to hide. With sources on,
-  // each citation taken out leaves a chip (`tracker`, since 0.99.14).
+  // The citations of the answer are the marks the model writes ("[[app.log:L1203]]", since 0.99.17),
+  // found by one scanner as the text comes. `text` is what the model wrote, and `shownText` what the
+  // user saw: with `citationMarkers` "keep", each mark in the form answers had until 0.99.17
+  // ("(app.log L1203)"); with "remove" (`showCitations: false`), nothing; with "token", its chip's
+  // token. A question without documents has no mark to read. With "remove" or "token" and sources
+  // on, each mark leaves a chip (`tracker`, since 0.99.14).
   const citedFiles = [...prepared.plan.inline, ...prepared.plan.searchable];
   const { markers, sourcesOn } = markersOf(options);
   const hides = markers !== "keep" && citedFiles.length > 0;
-  /**
-   * Whether the words the hider adds are in Hebrew: by the answer so far and the question, as the
-   * words of an answer of citations only are (LOOP-10), so that a Hebrew chat about "contract.txt"
-   * gets "שורה 8".
-   */
-  const lastQuestion = [...options.messages].reverse().find((message): message is ChatTurn => message.role === "user" && typeof (message as Partial<ChatTurn>).text === "string")?.text;
-  const hebrewAnswer = () => hebrewWords(text.slice(-2_000), lastQuestion, citedFiles.map((meta) => meta.name));
   const tracker = hides
     ? new SourceTracker({
       documents: citedFiles,
       evidence,
       shownAsRows,
-      hebrew: hebrewAnswer,
       ...(sourcesOn && events.active ? { onCitation: (anchor: CitationAnchor, sources: CitedSource[]) => events.emit({ type: "citation", requestId: anchor.requestId, anchor, sources: (options.eventResults === true ? sources : withoutQuotes(sources)) as CitedSource[] }) } : {}),
       shownLength: () => shownText.length,
       ...(signal ? { signal } : {}),
@@ -1592,43 +1575,18 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     : undefined;
   // The documents whose card the hook changed: their sources are marked redacted (CARD-HOOK).
   for (const id of cardsRedactedOf(prepared)) tracker?.markRedacted(id);
-  // The sheets of each workbook, so that a sheet written in a citation goes with it (0.99.16, D13).
-  const sheets = Object.fromEntries(citedFiles.flatMap((meta) => {
-    const names = sheetNamesOf(meta);
-    return names ? [[meta.id, names] as const] : [];
-  }));
-  const hiderNames = Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name]));
-  const newHider = () => new CitationHider(hiderNames, [], { describe: tracker!.describe, wholeAnswer: false, sheets });
-  // A take-back (a hidden remark: src/remarks.ts) puts a fresh one in its place.
-  let hider = hides ? newHider() : undefined;
-  /** What the hider was fed of the files, in order: a fresh hider is fed it again (0.99.17). */
-  const hiderFed: unknown[] = [];
-  /** Where the text of each request whose hider was flushed ends in `text`: a fresh hider is given it again. */
-  const said: number[] = [];
-  /**
-   * What the model read of the files, for the hider: a citation form written there ("L4-L5" of a
-   * medical report) is a word of the file, and stays. The results of a round, but a whole-file
-   * read's notes, which hold the model's own citations: only the quotes of its items. The tracker
-   * keeps the lines of the round, for quotes, and what `aggregate_table` computed.
-   */
-  const readByModel = (round: ModelToolRound) => {
-    if (!hider) return;
-    for (const { call, result } of round.answers) {
-      const fed = call.name !== TOOL_NAMES.analyze ? result : quotesIn(result);
-      hiderFed.push(fed);
-      hider.addToolResult(fed);
-    }
-    tracker?.addRound(round);
-  };
-  if (hider) {
-    // A file sent whole, without its frame lines, which hold its name and maybe its document_id.
-    for (const meta of prepared.plan.inline) {
-      const block = prepared.blocks.get(meta.id) ?? "";
-      const content = block.slice(block.indexOf("\n") + 1, Math.max(block.indexOf("\n") + 1, block.lastIndexOf("\n")));
-      hiderFed.push(content);
-      hider.addContent(content);
-      if (numbered) tracker?.addWhole(meta, block);
-    }
+  // The documents a mark may name: each by its name or its ID, a workbook with its sheets.
+  const nameOf = new Map(citedFiles.map((meta) => [meta.id, meta.name]));
+  const scanner = citedFiles.length > 0
+    ? new MarkScanner(new MarkReader(citedFiles.map((meta) => {
+      const sheets = sheetNamesOf(meta);
+      return { id: meta.id, name: meta.name, ...(sheets ? { sheets } : {}) };
+    })))
+    : undefined;
+  /** What the model read of the files, for the chips: the lines of the round, for quotes, and what `aggregate_table` computed. */
+  const readByModel = (round: ModelToolRound) => tracker?.addRound(round);
+  if (tracker) {
+    if (numbered) for (const meta of prepared.plan.inline) tracker.addWhole(meta, prepared.blocks.get(meta.id) ?? "");
     for (const message of messages) if (isRound(message)) readByModel(message);
   }
   let shownText = "";
@@ -1642,45 +1600,46 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const purpose = tagged ? purposeOf.get(requestId) : undefined;
     events.emit({ type: "text", requestId, delta, ...(purpose ? { purpose } : {}) });
   };
-  /** Characters shown that the hider did not give: tokens, and the words of a request that was only citations. */
-  let added = 0;
   /** The chips of the answer so far: the last one's number. */
   let labels = 0;
-  /** Characters the hider gave so far (the text of "remove" mode). */
-  let hidden = 0;
-  /** "token": the line breaks at the end of what the hider gave, held so that a chip at the end of the line before can take its token. */
-  let heldBreaks = "";
-  /** The hider's text `piece`, shown with a token at each chip ("token"), and its chips given to the tracker. */
-  const fromHider = (piece: string, requestId: string, last: boolean) => {
-    const entries = hider!.drainEntries();
-    const base = hidden - heldBreaks.length;
-    hidden += piece.length;
-    let out = heldBreaks + piece;
-    heldBreaks = "";
-    const chips: Array<{ entry: (typeof entries)[number]; at: number; label: number }> = [];
-    if (markers === "token") {
-      // Each token at its chip's place in what is shown now, or at its start when that place was shown already.
-      const placed = entries.filter((entry) => entry.kind !== "kept" && entry.at !== undefined && entry.numbers.length > 0).map((entry) => ({ entry, local: Math.max(0, Math.min(out.length, entry.at! - base)) }));
-      let built = "";
-      let from = 0;
-      for (const { entry, local } of placed) {
-        built += out.slice(from, local);
-        from = local;
-        const at = shownText.length + built.length;
-        const label = ++labels;
-        const token = `${TOKEN_OPEN}${label}${TOKEN_CLOSE}`;
-        built += token;
-        added += token.length;
-        chips.push({ entry, at, label });
+  /** "remove": a mark was just taken out, and nothing shown since. */
+  let afterMark = false;
+  /** "remove": a comma or semicolon right after a mark taken out, held until what follows is known: before another mark it goes with it ("x [[a:L1]], [[a:L2]]." is shown as "x."). */
+  let heldSeparator = "";
+  /** The file name a mark is shown with ("keep"): its one document's name, also when it wrote the ID; none for a mark that names no file. */
+  const shownFile = (mark: CitationMark): string | undefined => (mark.file === undefined ? undefined : mark.ids.length === 1 ? nameOf.get(mark.ids[0]!) ?? mark.file : mark.file);
+  /** What the scanner settled, shown as `markers` says, and its marks given to the tracker as chips. */
+  const fromScanner = (pieces: MarkPiece[], requestId: string, last: boolean) => {
+    let out = "";
+    const chips: Array<{ mark: CitedMark; at: number; label: number }> = [];
+    for (const piece of pieces) {
+      if ("text" in piece) {
+        if (afterMark && !heldSeparator && /^[,;،]$/u.test(piece.text)) {
+          heldSeparator = piece.text;
+          continue;
+        }
+        out += heldSeparator + piece.text;
+        heldSeparator = "";
+        afterMark = false;
+        continue;
       }
-      out = built + out.slice(from);
-      if (!last) {
-        const breaks = /\n+$/u.exec(out)?.[0] ?? "";
-        heldBreaks = breaks;
-        out = out.slice(0, out.length - breaks.length);
+      const { mark } = piece;
+      if (markers === "keep") {
+        out += piece.before + markInBrackets(mark, shownFile(mark));
+        continue;
       }
-    } else {
-      for (const entry of entries) if (entry.kind !== "kept" && entry.at !== undefined && entry.numbers.length > 0) chips.push({ entry, at: entry.at + added, label: ++labels });
+      // The mark goes with the spaces before it, and with a separator that stood between it and the mark before.
+      heldSeparator = "";
+      const at = shownText.length + out.length;
+      const label = ++labels;
+      if (markers === "token") out += `${TOKEN_OPEN}${label}${TOKEN_CLOSE}`;
+      else afterMark = true;
+      chips.push({ mark: { span: [piece.start, piece.end], ids: mark.ids, ...(mark.sheet !== undefined ? { sheet: mark.sheet } : {}), places: mark.places }, at, label });
+    }
+    if (last) {
+      out += heldSeparator;
+      heldSeparator = "";
+      afterMark = false;
     }
     show(out, requestId);
     tracker?.addAnchors(chips, requestId);
@@ -1689,38 +1648,32 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const emit = (delta: string, requestId: string) => {
     text += delta;
     if (delta) wroteText = true;
-    if (!hider) return show(delta, requestId);
+    if (!scanner) return show(delta, requestId);
     tracker?.pushRaw(delta);
-    fromHider(hider.push(delta), requestId, false);
+    fromScanner(scanner.push(delta), requestId, false);
   };
-  /** The end of a request's text: what the hider held back is shown, unless the question was stopped. */
+  /** The end of a request's text: what the scanner held back is shown, unless the question was stopped. */
   const release = (requestId: string) => {
-    if (!hider) return;
-    const rest = hider.flush();
-    said.push(text.length);
+    if (!scanner) return;
+    const rest = scanner.flush();
     if (signal?.aborted) return;
-    fromHider(rest, requestId, true);
+    fromScanner(rest, requestId, true);
   };
   /** Where the text stands now: a take-back of the request about to begin goes back here. */
-  const markOf = (): TextMark => ({ text: text.length, shown: shownText.length, labels, said: said.length });
+  const markOf = (): TextMark => ({ text: text.length, shown: shownText.length, labels, ...(scanner ? { marks: scanner.memory() } : {}) });
   /**
    * Takes back the text of request `requestId`, to where it stood at `mark` (`keepChars` is
-   * `mark.shown`): its chips and the sources only they open go, and a fresh hider, fed again every
-   * round read and the text before the mark, takes the old one's place (0.99.17, E16).
+   * `mark.shown`): its chips and the sources only they open go, and the scanner of marks goes back
+   * to where it was (0.99.17, E16).
    */
   const takeBack = (mark: TextMark, requestId: string) => {
     text = text.slice(0, mark.text);
     shownText = shownText.slice(0, mark.shown);
-    said.length = Math.min(said.length, mark.said);
     labels = mark.labels;
-    heldBreaks = "";
+    afterMark = false;
+    heldSeparator = "";
     tracker?.dropRequest(requestId, mark.text);
-    if (!hider) return;
-    const fresh = refedHider(newHider, hiderFed, said.map((end, index) => text.slice(index > 0 ? said[index - 1]! : 0, end)));
-    hider = fresh.hider;
-    hidden = fresh.shown;
-    // What is shown is what the hider gave and what it did not (tokens, words): a chip's place is counted so.
-    added = mark.shown - fresh.shown;
+    if (scanner && mark.marks) scanner.rewind(mark.marks);
   };
   /** The remarks of the question (`AskResult.remarks`), those of a first try planned again included. */
   const remarks: AnswerRemark[] = (state.remarks ??= []);
@@ -1760,7 +1713,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   /** "citations_only" is told once a question. */
   let citationsOnlySaid = false;
   /**
-   * An answer of a request made only of citations, which the hider took out (LOOP-10, since
+   * An answer of a request made only of citation marks, which were taken out (LOOP-10, since
    * 0.99.13): what was shown of it (`shownFrom` on) has no letter, digit or symbol. The lines it
    * cited are shown in words after it ("line 8", "שורה 8"), and a "citations_only" notice says so.
    * `written` is what the model wrote in the request: its citations are read from it, as
@@ -1768,16 +1721,15 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
    */
   const citationsOnly = (written: string, shownFrom: number, requestId: string) => {
     const before = shownText.slice(shownFrom);
-    if (!hider || signal?.aborted || !showsNothing(before)) return;
+    if (!hides || signal?.aborted || !showsNothing(before)) return;
     const names = Object.fromEntries(citedFiles.map((meta) => [meta.id, meta.name]));
     // A citation with no file found names a workbook when every file of the question is one.
     const workbooks = new Set(citedFiles.filter((meta) => meta.format === "xlsx").map((meta) => meta.id));
     const inWorkbook = ({ documentId }: LineCitation) => (documentId !== undefined ? workbooks.has(documentId) : citedFiles.length > 0 && workbooks.size === citedFiles.length);
     const words = linesInWords(checkCitations(written, [], names).cited ?? [], hebrewWords(written, question, citedFiles.map((meta) => meta.name)), inWorkbook);
     if (!words) return;
-    // Not glued to what the hider left of the request ("." of "(contract.txt L2)."): a space between.
+    // Not glued to what is left of the request ("." of "[[contract.txt:L2]]."): a space between.
     const shown = before && !/\s$/u.test(before) ? ` ${words}` : words;
-    added += shown.length;
     show(shown, requestId);
     if (citationsOnlySaid) return;
     citationsOnlySaid = true;
@@ -1983,7 +1935,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     return checkCitations(text, evidence.map(bounded), names, formats);
   };
   const result = (answered: boolean): AskResult => ({
-    text: hider ? shownText : text,
+    text: scanner ? shownText : text,
     modelText: text,
     answered,
     ...(blockReason ? { blockReason } : {}),
@@ -2029,7 +1981,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     return {
       anchors: sourcesOn && tracker ? tracker.anchors.map((anchor) => ({ ...anchor, sources: [...anchor.sources] })) : [],
       sources: sourcesOn && tracker ? [...tracker.sources.values()].map((source) => structuredClone(source)) : [],
-      ...(tracker && hider ? { lineTalk: tracker.lineTalk(shownText, hider.held()) } : {}),
+      ...(tracker && scanner ? { lineTalk: tracker.lineTalk(shownText, scanner.holds()) } : {}),
     };
   };
   /**

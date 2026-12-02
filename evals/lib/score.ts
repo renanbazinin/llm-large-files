@@ -22,11 +22,11 @@ export type Destinations = {
   resolved: number;
   ambiguous: number;
   unresolved: number;
-  /** Line or row talk the converter did not take out (`lineTalk` harmful mentions), and empty brackets left where a citation was ("[]", "[](file)"). */
+  /** Line or row talk left in the shown text (`lineTalk` harmful mentions), and empty brackets left where a citation was ("[]", "[](file)", "()"). */
   leftInText: number;
-  /** Facts that hold on what the model wrote and not on what the user sees: the hider took out what the answer needed. */
+  /** Facts that hold on what the model wrote and not on what the user sees: what the answer needed went with a citation mark. */
   removedButNeeded: number;
-  /** Chips put into words because the answer needed the place (`kind: "converted"`). Also counted by status. */
+  /** Chips put into words because the answer needed the place (`kind: "converted"`): none since 0.99.17, counted in results of earlier builds. Also counted by status. */
   converted: number;
 };
 

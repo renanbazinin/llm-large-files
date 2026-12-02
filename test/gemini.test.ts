@@ -47,7 +47,7 @@ describe("askGemini", () => {
     const body = JSON.parse(String(init.body));
     expect(body.tools).toBeUndefined();
     // Since 0.10.0 the system text asks to cite the numbered lines of the file sent whole.
-    expect(body.systemInstruction.parts[0].text).toBe("Be brief.\n\nCite line numbers like (report.docx L12).");
+    expect(body.systemInstruction.parts[0].text).toBe("Be brief.\n\nCite line numbers like [[report.docx:L12]].");
     // The document comes first and the question last.
     expect(body.contents[0].parts[0].text).toContain("\n3| The code word is heron.");
     expect(body.contents[0].parts[1].text).toBe("What is the code word?");
@@ -90,7 +90,7 @@ describe("askGemini", () => {
           { functionCall: { name: "search_document", args: { document_id: meta.id, query: "deadlock", mode: "exact" } }, thoughtSignature: "sig" },
         ] } }] }]);
       }
-      return sse([text("20 deadlocks (app.log L250)."), text("", { finishReason: "STOP" })]);
+      return sse([text("20 deadlocks [[app.log:L250]]."), text("", { finishReason: "STOP" })]);
     });
     const deltas: string[] = [];
     const activity: string[] = [];
@@ -148,7 +148,7 @@ describe("askGemini", () => {
       { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [] } }] },
       // Asked once more, with a note that its call could not be read: malformed again.
       { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [] } }] },
-      text("20 deadlocks (app.log L250).", { finishReason: "STOP" }),
+      text("20 deadlocks [[app.log:L250]].", { finishReason: "STOP" }),
     ];
     const fetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       bodies.push(JSON.parse(String(init?.body)));

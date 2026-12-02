@@ -94,7 +94,7 @@ describe("small visual files sent as they are", () => {
 
   it("adds evidence of tool original after the inline evidence, and checkCitations still flags a line past the end", async () => {
     const { files, meta } = await withPictures();
-    const model = fakeModel([says(`The chart is on page 2 (report.pdf L4). See also (report.pdf L${meta.lines + 5}).`)], { documents: PDF_ONLY });
+    const model = fakeModel([says(`The chart is on page 2 [[report.pdf:L4]]. See also [[report.pdf:L${meta.lines + 5}]].`)], { documents: PDF_ONLY });
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: ask("Where is the chart?") });
     expect(result.evidence).toEqual([
       { tool: "inline", documentId: meta.id, document: "report.pdf", lines: [[1, meta.lines]], whole: true },
@@ -102,7 +102,7 @@ describe("small visual files sent as they are", () => {
     ]);
     expect(result.citations).toMatchObject({ checked: 2, supported: 1, unsupported: [{ document: "report.pdf", line: meta.lines + 5 }] });
     // The entry of the file alone shows no line.
-    expect(checkCitations("(report.pdf L1)", [result.evidence[1]!], { [meta.id]: "report.pdf" })).toMatchObject({ checked: 1, supported: 0 });
+    expect(checkCitations("[[report.pdf:L1]]", [result.evidence[1]!], { [meta.id]: "report.pdf" })).toMatchObject({ checked: 1, supported: 0 });
   });
 
   it("counts the pages of the files in the request's estimate", async () => {

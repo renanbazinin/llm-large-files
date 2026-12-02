@@ -155,6 +155,6 @@ describe("the fixed lines for files sent whole", () => {
   it("are the plan's words, with an example name that is never a real file's", () => {
     expect(INLINE_TABLES_LINE).toBe("Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines. In a spreadsheet, give the Row number when asked which row.");
     expect(CITATION_EXAMPLE_NAME).toBe("report.docx");
-    expect(INLINE_CITATION_LINE).toBe("Cite line numbers like (report.docx L12).");
+    expect(INLINE_CITATION_LINE).toBe("Cite line numbers like [[report.docx:L12]].");
   });
 });

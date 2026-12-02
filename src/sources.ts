@@ -1,4 +1,4 @@
-// The sources of an answer: where each citation the model wrote points to in the original file,
+// The sources of an answer: where each citation mark the model wrote points to in the original file,
 // as a person finds it there (a sheet and row, a page, a slide, a section), and where in the shown
 // text its chip goes. Types only, with no import, so that the browser entry (`llm-large-files/client`)
 // can take them as they are. New in 0.99.14.
@@ -123,8 +123,8 @@ export type CitationAnchor = {
   /**
    * The place in `AskResult.text`, in UTF-16 units: the text of the question's `text` events
    * joined, from `run.start` or the last notice with `discardText`, less what such a notice took
-   * back past its `keepChars` (since 0.99.17). Always at most `text.length`.
-   * Never inside code, never at the start of a line, and outside emphasis.
+   * back past its `keepChars` (since 0.99.17). Always at most `text.length`. Where its mark stood
+   * (since 0.99.17): after the claim it follows, and never inside code, where no mark is read.
    */
   at: number;
   /** The request whose text holds it. */
@@ -139,7 +139,7 @@ export type CitationAnchor = {
   status: "resolved" | "ambiguous" | "unresolved" | "pending";
   /** Its number in the answer, 1 for the first chip: the label of `citationMarkers: "token"`. */
   label: number;
-  /** "removed": the citation was taken out of the text; "converted": it was put into words there ("שורה 8 בגיליון לקוחות"), as the answer needs the place. */
+  /** "removed": the citation mark was taken out of the text. Always so since 0.99.17; before it, a citation the answer needed was put into words where it stood ("converted"). */
   kind: "removed" | "converted";
 };
 
@@ -165,9 +165,9 @@ export type LineTalk = {
     harmful: { wrongWorkbookRow: number; workbookTextLine: number; documentLine: number; csvShifted: number; outOfRange: number; unattributed: number };
     hashes: string[];
   };
-  /** Citations converted into words because the answer needed the place. */
+  /** Citations converted into words because the answer needed the place. Always 0 since 0.99.17: none is. */
   kept: { count: number };
-  /** What the hider held back while it decided: the most characters at once, and how many times. */
+  /** What was held back of the text while it could still be a citation mark: the most characters at once, and how many times. */
   held: { characters: number; times: number };
   /** Citations whose place could not be told apart (status "ambiguous"). */
   ambiguous: { count: number };

@@ -34,9 +34,9 @@ async function probe() {
     const result = await askWithFiles({ files, model: fakeModel(script), owner, scope, documentIds: all, messages: [...plain(records), { role: "user", text: question }], budget: { inlineTokens: 1 }, citationMarkers: "remove" });
     records.push({ question, result });
   };
-  await ask("Penalty and Dana's salary?", [calls([{ name: "read_document", args: { document_id: contract.id, start_line: 1 } }, { name: "read_document", args: { document_id: salary.id, start_line: 1 } }]), says("The penalty is 10,000 ILS (contract.txt L1); Dana earns 31,000 (salary.txt L1).")]);
-  await ask("When does the office open?", [calls([{ name: "read_document", args: { document_id: memo.id, start_line: 1 } }]), says("At 9 (memo.txt L1).")]);
-  await ask("And twice Dana's salary?", [says("62,000 ILS, twice 31,000 (salary.txt L1).")]);
+  await ask("Penalty and Dana's salary?", [calls([{ name: "read_document", args: { document_id: contract.id, start_line: 1 } }, { name: "read_document", args: { document_id: salary.id, start_line: 1 } }]), says("The penalty is 10,000 ILS [[contract.txt:L1]]; Dana earns 31,000 [[salary.txt:L1]].")]);
+  await ask("When does the office open?", [calls([{ name: "read_document", args: { document_id: memo.id, start_line: 1 } }]), says("At 9 [[memo.txt:L1]].")]);
+  await ask("And twice Dana's salary?", [says("62,000 ILS, twice 31,000 [[salary.txt:L1]].")]);
   clock += 24 * HOUR;
   await files.delete(salary.id, { owner, scope });
   clock += 49 * HOUR;

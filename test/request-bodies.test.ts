@@ -148,10 +148,10 @@ function readSystemOf(to: string, body: ReadBody): string | undefined {
 }
 
 /** Notes of a part long enough that the notes of three parts of about 8,000 tokens need a merge. */
-const LONG_NOTES = `Notes on these lines (L1). ${"The worker answered the orders route in time. ".repeat(450)}`;
+const LONG_NOTES = `Notes on these lines [[L1]]. ${"The worker answered the orders route in time. ".repeat(450)}`;
 
 /** What answers a request of a whole-file read, told by its system text: a part's notes, a merge, or the read's answer. */
-const readReply = (system: string) => (system.startsWith("You read one part") ? LONG_NOTES : system.startsWith("You merge") ? "Merged notes (L1)." : "Every request was answered in time (L1).");
+const readReply = (system: string) => (system.startsWith("You read one part") ? LONG_NOTES : system.startsWith("You merge") ? "Merged notes [[L1]]." : "Every request was answered in time [[L1]].");
 
 /** The requests in the order they are kept: each run of whole-file reads with the same system text sorted by its bytes. */
 function settled(requests: Sent[]): Sent[] {
@@ -185,7 +185,7 @@ async function askCases(): Promise<Case[]> {
     const search = { id: "c1", name: "search_document", args: { document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 } };
     const totals = { id: "c2", name: "aggregate_table", args: { document_id: "sales-1", metrics: ["count", "sum:Amount"], group_by: ["Region"] } };
     const read = { id: "c3", name: "read_document", args: { document_id: "log-1", start_line: 95, end_line: 99 } };
-    const model = fakeModel([calls([search, totals], { text: "Checking." }), calls([read]), says("51 errors (app.log L97). North sold the most.")], { generateText: reader(log, () => "unused") });
+    const model = fakeModel([calls([search, totals], { text: "Checking." }), calls([read]), says("51 errors [[app.log:L97]]. North sold the most.")], { generateText: reader(log, () => "unused") });
     const first = await askWithFiles({
       files, owner: "user-1", model: recorded(model, log), documentIds: ["notes-1", "log-1", "sales-1"], system: "Be brief.",
       messages: [question("How many errors are in the log, and which region sold the most?")],
@@ -226,7 +226,7 @@ async function explorerCases(): Promise<Case[]> {
     const log: Sent[] = [];
     const search = { id: "c1", name: "search_document", args: { document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 } };
     const explorer = fakeModel([calls([search], { text: "Searching." }), says("DONE")], { id: "fake-explorer", generateText: reader(log, () => "unused") });
-    const model = fakeModel([says("51 errors (app.log L97).")], { id: "fake-answer" });
+    const model = fakeModel([says("51 errors [[app.log:L97]].")], { id: "fake-answer" });
     await askWithFiles({ files, owner: "user-1", model: recorded(model, log), explorer: recorded(explorer, log), documentIds: ["notes-1", "log-1"], system: "Be brief.", messages: [question("How many errors?")] });
     cases.push({ name: "fake models: the explorer searches and says DONE, the other model answers", requests: log });
   }
@@ -237,7 +237,7 @@ async function explorerCases(): Promise<Case[]> {
     const fetch = recordingFetch([
       Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "Searching.", thought: true }, { functionCall: search, thoughtSignature: "signature-1" }] }, finishReason: "STOP" }] }),
       Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "DONE" }] }, finishReason: "STOP" }] }),
-      Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "51 errors (app.log L97)." }] }, finishReason: "STOP" }] }),
+      Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "51 errors [[app.log:L97]]." }] }, finishReason: "STOP" }] }),
     ], log);
     await askGemini({ files, owner: "user-1", endpoint, fetch, documentIds: ["notes-1", "log-1"], system: "Be brief.", generationConfig: { temperature: 0.2 }, messages: [question("How many errors?")] });
     cases.push({ name: "askGemini with an explorer model: two explorer turns, then the answer", requests: log });
@@ -288,7 +288,7 @@ async function geminiCases(): Promise<Case[]> {
     const search = { id: "call-1", name: "search_document", args: { document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 } };
     const fetch = recordingFetch([
       Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "Checking." }, { functionCall: search, thoughtSignature: "signature-1" }] }, finishReason: "STOP" }] }),
-      geminiText("51 errors (app.log L97)."),
+      geminiText("51 errors [[app.log:L97]]."),
     ], log);
     const first = await askGemini({ files, owner: "user-1", endpoint, fetch, documentIds: ["notes-1", "log-1", "sales-1"], system: "Be brief.", generationConfig: { temperature: 0.2 }, messages: [question(asked)] });
     cases.push({ name: "a tool turn with a thought signature, then the answer", requests: log });
@@ -304,7 +304,7 @@ async function geminiCases(): Promise<Case[]> {
     const analyze = { id: "call-1", name: "analyze_whole_document", args: { document_id: "short-log-1", task: "Summarize the log." } };
     const fetch = recordingFetch([(sent) => {
       // A part read, or the read's answer: Gemini's part reads give their system instruction a role.
-      if (sent.body.systemInstruction?.role === "system") return geminiText(String(sent.body.systemInstruction.parts[0].text).startsWith("You read one part") ? "Requests answered in time (L1)." : "Every request was answered in time (L1).");
+      if (sent.body.systemInstruction?.role === "system") return geminiText(String(sent.body.systemInstruction.parts[0].text).startsWith("You read one part") ? "Requests answered in time [[L1]]." : "Every request was answered in time [[L1]].");
       const called = (sent.body.contents as Array<{ parts: Array<Record<string, unknown>> }>).some((content) => content.parts.some((part) => "functionResponse" in part));
       return called ? geminiText("All in time.") : Response.json({ candidates: [{ content: { role: "model", parts: [{ functionCall: analyze }] }, finishReason: "STOP" }] });
     }], log);
@@ -323,7 +323,7 @@ async function openAiCases(): Promise<Case[]> {
   const asked = "How many errors are in the log?";
   const log: Sent[] = [];
   const toolCall = { id: "call_1", type: "function", function: { name: "search_document", arguments: JSON.stringify({ document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 }) } };
-  const model = openAiCompatible({ model: "gpt-test", apiKey: "test-key", fetch: recordingFetch([openAiReply({ content: null, tool_calls: [toolCall] }, "tool_calls"), openAiReply({ content: "51 errors (app.log L97)." })], log) });
+  const model = openAiCompatible({ model: "gpt-test", apiKey: "test-key", fetch: recordingFetch([openAiReply({ content: null, tool_calls: [toolCall] }, "tool_calls"), openAiReply({ content: "51 errors [[app.log:L97]]." })], log) });
   const first = await askWithFiles({ files, owner: "user-1", model, documentIds: ["notes-1", "log-1", "sales-1"], system: "Be brief.", messages: [question(asked)] });
   cases.push({ name: "a tool turn, then the answer", requests: log });
 
@@ -367,7 +367,7 @@ async function openAiResponsesCases(): Promise<Case[]> {
   const reasoning = { type: "reasoning", id: "rs_1", summary: [], encrypted_content: "encrypted-1" };
   const checking = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Checking.", annotations: [] }] };
   const search = { type: "function_call", id: "fc_1", call_id: "call_1", name: "search_document", arguments: JSON.stringify({ document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 }), status: "completed" };
-  const model = openAiResponses({ model: "gpt-test", apiKey: "test-key", fetch: recordingFetch([responsesReply([reasoning, checking, search]), responsesText("51 errors (app.log L97).")], log) });
+  const model = openAiResponses({ model: "gpt-test", apiKey: "test-key", fetch: recordingFetch([responsesReply([reasoning, checking, search]), responsesText("51 errors [[app.log:L97]].")], log) });
   const first = await askWithFiles({ files, model, owner: "user-1", documentIds: ["notes-1", "log-1", "sales-1"], system: "Be brief.", messages: [question(asked)] });
   cases.push({ name: "a tool turn with a reasoning item, then the answer", requests: log });
 
@@ -418,7 +418,7 @@ async function anthropicCases(): Promise<Case[]> {
   const asked = "How many errors are in the log?";
   const log: Sent[] = [];
   const search = { type: "tool_use" as const, id: "toolu_1", name: "search_document", input: { document_id: "log-1", query: "ERROR", mode: "exact", max_results: 3 } };
-  const model = anthropic({ model: "claude-test", apiKey: "test-key", fetch: recordingFetch([claudeStream([{ type: "text", text: "Checking." }, search], "tool_use"), claudeStream([{ type: "text", text: "51 errors (app.log L97)." }], "end_turn")], log) });
+  const model = anthropic({ model: "claude-test", apiKey: "test-key", fetch: recordingFetch([claudeStream([{ type: "text", text: "Checking." }, search], "tool_use"), claudeStream([{ type: "text", text: "51 errors [[app.log:L97]]." }], "end_turn")], log) });
   const first = await askWithFiles({ files, owner: "user-1", model, documentIds: ["notes-1", "log-1", "sales-1"], system: "Be brief.", messages: [question(asked)] });
   cases.push({ name: "a tool turn, then the answer", requests: log });
 

@@ -1,8 +1,7 @@
-// The pure parts of src/remarks.ts (0.99.17, E16): what a remark is, how it is shown, and the
-// fresh hider a take-back makes.
+// The pure parts of src/remarks.ts (0.99.17, E16): what a remark is, and how it is shown. What a
+// take-back does to the citation marks is in test/citation-marks.test.ts (the scanner's rewind).
 import { describe, expect, it } from "vitest";
-import { CitationHider } from "llm-large-files";
-import { checkRemarks, isRemark, refedHider, shownRemark } from "../src/remarks.js";
+import { checkRemarks, isRemark, shownRemark } from "../src/remarks.js";
 import type { ModelReply } from "../src/model.js";
 
 const reply = (more: Partial<ModelReply>): ModelReply => ({ text: "", calls: [], ...more });
@@ -30,29 +29,5 @@ describe("remarks: the pure parts", () => {
     expect(shownRemark("\n\nNow the warnings.", true)).toBe("Now the warnings.");
     expect(shownRemark("\n\nNow the warnings.", false)).toBe("\n\nNow the warnings.");
     expect(shownRemark("Looking.", true)).toBe("Looking.");
-  });
-
-  it("makes a fresh hider in the old one's state: what comes next is shown alike, chips at the same places", () => {
-    const names = { "log-1": "app.log", "notes-1": "notes.md" };
-    const fed = ["see L4-L5 of the runbook", { lines: ["12| policy-1 says L9"] }];
-    const make = () => new CitationHider(names, [], { wholeAnswer: false });
-    const requests = ["Looking at the errors (app.log L97), and", "\n\nthe warnings (app.log L13) too (L4-L5)."];
-    // The old hider: fed as the question went, each request streamed in pieces, then flushed.
-    const old = make();
-    for (const value of fed) old.addToolResult(value);
-    let shown = 0;
-    for (const text of requests) {
-      for (let at = 0; at < text.length; at += 7) shown += old.push(text.slice(at, at + 7)).length;
-      shown += old.flush().length;
-      old.drainEntries();
-    }
-    const fresh = refedHider(make, fed, requests);
-    expect(fresh.shown).toBe(shown);
-    const next = "\n\nThere are 51 errors (app.log L194). (L4-L5) stays";
-    const outOld = old.push(next) + old.flush();
-    const outFresh = fresh.hider.push(next) + fresh.hider.flush();
-    expect(outFresh).toBe(outOld);
-    expect(fresh.hider.drainEntries()).toEqual(old.drainEntries());
-    expect(outFresh).toContain("(L4-L5)");
   });
 });

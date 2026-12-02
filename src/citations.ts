@@ -1,4 +1,5 @@
 // The line citations of an answer, checked against what the tools showed the model. New in 0.10.0.
+import { scanMarks } from "./citation-marks.js";
 import { mergeRanges, type Evidence, type NumberRange } from "./evidence.js";
 import { sheetIndexOf } from "./locators.js";
 import type { DocumentFormat } from "./types.js";
@@ -454,23 +455,20 @@ export function attributedCitations(text: string, names: Record<string, string>,
 }
 
 /**
- * Finds the line citations of `text` ("(name L12)", "(name L12-14)", "name L12", "line 12", "Row
- * 12", and the Hebrew "שורה 12" and "שורות 12-14") and checks them against `evidence`. `names`
- * gives each document ID's file name, and `formats` its format. Hebrew points and marks of
- * direction in the text are not read.
+ * Finds the citation marks of `text` ("[[name:L12]]", "[[name:L12-L14]]", "[[name:Sheet:Row 8]]",
+ * read by `src/citation-marks.ts`) and checks them against `evidence`. `names` gives each document
+ * ID's file name, and `formats` its format. Until 0.99.17 it read citations written in prose
+ * ("(name L12)", "line 12", "שורה 12"), which answers no longer hold: they are not read.
  *
- * A citation goes with the file name next to it: in the same parentheses, or on the same line
- * within 40 characters. A name after it introduced as its own ("line 40 of x", "בשורה 40 בקובץ
- * x", "שורה 40 בx") is its name. Else, of the name before it and the name after it, the nearer
- * one, where a comma, a semicolon, the end of a sentence or "and" ("ו") between them counts as far,
- * except a comma or colon right after the name before ("x, line 97"). With one file it may have none. A bare "L12"
- * with no name next to it counts only inside parentheses ("(L12)"): "L2 cache" is no citation. A
- * citation is supported when every line it names was shown, by the lines of an evidence entry of
- * that document. An entry with `whole` (a file read whole, or sent whole) and no lines shows every
- * line; one with lines (`[[1, lines]]`) shows those, so a line past the end of the file is not
- * supported. Two documents of one name support it by either. A row ("Row 12", "שורה 12") of a
- * workbook (XLSX) is unchecked: it may be Excel's row, which is not the line. Every citation read
- * is listed in `cited`, in order, with what was found of it (since 0.99.12). New in 0.10.0.
+ * A mark is of the file it names, by its name or its document ID. With one file it may name none;
+ * with several, a mark that names none is of the file of the mark before it in the text. A list in
+ * one mark ("[[name:L4, L9]]") is one citation per place. A citation is supported when every line
+ * it names was shown, by the lines of an evidence entry of that document. An entry with `whole` (a
+ * file read whole, or sent whole) and no lines shows every line; one with lines (`[[1, lines]]`)
+ * shows those, so a line past the end of the file is not supported. Two documents of one name
+ * support it by either. A row ("Row 12") of a workbook (XLSX) is unchecked: it is the row of a
+ * sheet, not a line. So is a mark with no file to go with. Every citation read is listed in
+ * `cited`, in order, with what was found of it (since 0.99.12). New in 0.10.0.
  */
 export function checkCitations(text: string, evidence: Evidence[], names: Record<string, string>, formats?: Record<string, DocumentFormat>): CitationCheck {
   const cited: LineCitation[] = [];
@@ -487,24 +485,28 @@ export function checkCitations(text: string, evidence: Evidence[], names: Record
     if (entry.whole === true && !Array.isArray(entry.lines)) shown.set(entry.documentId, "whole");
     else if (entry.lines?.length) shown.set(entry.documentId, mergeRanges([...before ?? [], ...entry.lines]));
   }
-  for (const one of attributed(plain(text), nameById)) {
-    const ids = one.ids;
-    const lines = { from: one.from, to: one.to, form: one.form };
-    // A row of a workbook may be Excel's row: there is no line to check it against.
-    const lined = ids?.filter((id) => one.form === "line" || formats?.[id] !== "xlsx");
-    if (!lined?.length) {
-      check.unchecked++;
-      const id = ids?.[0];
-      cited.push({ ...(id !== undefined ? { document: nameById.get(id) ?? id, documentId: id } : {}), ...lines, status: "unchecked" });
-      continue;
+  const documents = [...nameById].map(([id, name]) => ({ id, name }));
+  for (const piece of scanMarks(text, documents)) {
+    if (!("mark" in piece)) continue;
+    const ids = piece.mark.ids;
+    for (const place of piece.mark.places) {
+      const lines = { from: place.from, to: place.to, form: place.form };
+      // A row of a workbook is a row of a sheet: there is no line to check it against.
+      const lined = ids.filter((id) => place.form === "line" || formats?.[id] !== "xlsx");
+      if (!lined.length) {
+        check.unchecked++;
+        const id = ids[0];
+        cited.push({ ...(id !== undefined ? { document: nameById.get(id) ?? id, documentId: id } : {}), ...lines, status: "unchecked" });
+        continue;
+      }
+      check.checked++;
+      const missing = lined.map((id) => firstNotShown(shown.get(id) ?? [], place.from, place.to));
+      const showing = missing.findIndex((line) => line === undefined);
+      const id = lined[Math.max(0, showing)]!;
+      cited.push({ document: nameById.get(id) ?? id, documentId: id, ...lines, status: showing >= 0 ? "supported" : "unsupported" });
+      if (showing >= 0) check.supported++;
+      else check.unsupported.push({ document: nameById.get(lined[0]!) ?? lined[0]!, line: missing[0]! });
     }
-    check.checked++;
-    const missing = lined.map((id) => firstNotShown(shown.get(id) ?? [], one.from, one.to));
-    const showing = missing.findIndex((line) => line === undefined);
-    const id = lined[Math.max(0, showing)]!;
-    cited.push({ document: nameById.get(id) ?? id, documentId: id, ...lines, status: showing >= 0 ? "supported" : "unsupported" });
-    if (showing >= 0) check.supported++;
-    else check.unsupported.push({ document: nameById.get(lined[0]!) ?? lined[0]!, line: missing[0]! });
   }
   return check;
 }
