@@ -40,7 +40,9 @@ matter.
 
 What the model sees, and a chat that stays cheap and honest. A workbook goes to the model as
 Excel's rows ("Row 8: | … |") with no line number, and the model is asked to cite the row it
-sees, so it no longer has a line number and a row number for the same row; tool results name where
+sees, so it no longer has a line number and a row number for the same row. It cites with a mark
+that is no prose, `[[sales.xlsx:Sales:Row 8]]`, which the library reads exactly: the code that
+guessed which brackets of a sentence were citations is gone. Tool results name where
 they are (a sheet's row, a page and its printed label, a section), the notes of a search name what
 they leave out in the user's units, and the notes of a whole-file read are checked against the
 parts they cover. Cards of searched files go through `onToolResult` and carry the frame mark, and
@@ -53,15 +55,22 @@ answer, and a library can share the provider's quota fairly between questions.
 
 ### Upgrading: what you need to change
 
-Code written for 0.99.15 compiles, with two exceptions:
+Code written for 0.99.15 compiles, with three exceptions:
 
+- **Removed: `CitationHider`, `hideCitations`, `attributedCitations`**, and their types
+  `CitationHiderOptions`, `HiderEntry`, `HiderPlace`, `HiderNumber` and `AttributedCitation`. An
+  import of one fails with TS2305. They read citations written into a sentence, "(app.log L12)",
+  which answers no longer hold. **Who:** a loop of your own that hid citations, or code that hid
+  them in a stored text. **What to do:** set `citationMarkers: "remove"` (or `showCitations:
+  false`) on `askWithFiles`, which takes the marks out as the answer streams, and keep the shown
+  `text` with the turn: there is no function that hides the citations of a stored text now.
+  `checkCitations` stays, and reads marks.
 - **Some types have more optional keys:** `AskOptions` has `history` and `remarks`; `AskLimits`
   has `answerWithinMs`; `ChatTurn` has `attachments` and `usedDocumentIds`; `AskResult` has
   `usedDocumentIds` and `remarks`; `Evidence` has `failedParts` and `skippedParts`; `CitedSource`
   has `removed`; `DocumentMeta` has `hasTable` and `pageLabels`; `ExtractedText` has `pageLabels`;
-  `PrepareOptions` has `onCard`; `ToolResultContext` has `card`; `CitationHiderOptions` has
-  `sheets` and `HiderNumber` has `sheet`; a page `SourceLocator` has `pageLabel` and
-  `toPageLabel`; the library options have `maxConcurrentModelRequests` and `files.stats()` has
+  `PrepareOptions` has `onCard`; `ToolResultContext` has `card`; a page `SourceLocator` has
+  `pageLabel` and `toPageLabel`; the library options have `maxConcurrentModelRequests` and `files.stats()` has
   `modelRequests`; a notice has `keepChars` and `requestId`; a `text` event has `purpose`. A
   `Record<keyof DocumentMeta, …>` fails with TS2739, as does one of the other types with two keys
   more (`AskOptions`, `ChatTurn`, `AskResult`, `Evidence`), and one of a type with one key more
@@ -128,6 +137,22 @@ These changes in behavior may need a line in an application:
   compares a result, a `run.finish` payload or the list of events whole must expect them.
 - **`files.stats()` has a `modelRequests` key** (zeros without the limit): a `toEqual` on the whole
   object needs it.
+- **The model cites with marks, and only marks are read**
+  ([The citation mark](docs/reference/ask.md#the-citation-mark)). **Who:** every application
+  that shows answers over files. **What to check:**
+  - With `citationMarkers: "keep"`, the default, each mark is shown in brackets with its file's
+    name, "(app.log L1203)", as before. But `result.text` is then no longer the model's own text:
+    `result.modelText` holds the marks. Send `modelText` back as the assistant turn, and expect
+    both in a test that compared them.
+  - With `"remove"`, no citation is put into words where it stood any more: `anchor.kind` is
+    always `"removed"`, `lineTalk.kept.count` is 0, and a mark that a sentence used as its place
+    leaves the sentence without it. With `"token"` the chip stands there. A chip is where its mark
+    stood: it may be at the start of a line, or inside emphasis.
+  - `checkCitations` finds nothing in an answer of 0.99.15, whose citations are in brackets: give
+    it `modelText` of this version.
+  - A chat stored by 0.99.15 holds "(app.log L12)" in its answers: they go back to the model as
+    stored. In a live check, follow-ups after such an answer wrote marks in 40 of 42 citations;
+    the two others copied the old form, and were shown as written, with no chip.
 - **`FINAL_ANSWER_REQUEST` says "with citations"**, where it said "with line citations" (the
   system text says in which form). **Who:** tests that pin the closing request.
 - **A negative `start_line` counts from the end** (OQ-2, decision 115): -50 reads the last 50
@@ -199,8 +224,6 @@ These changes in behavior may need a line in an application:
   workbook sentence). `declarationsFor(names)` alone gives the declarations of a question without a
   workbook, as before: over a workbook it undercounts by about 500 characters
   ([declarationsFor](docs/reference/tools.md#declarationsfornames)).
-- **`CitationHiderOptions.sheets`, `HiderNumber.sheet`**: a sheet written in a citation is read
-  with it (below).
 - **`PrepareOptions.onCard`**, with the exported type `CardContext`: the hook the cards of
   `files.prepare` go through, where `askWithFiles` passes its `onToolResult`. `{ result }` writes
   the card from the fields returned, with no more lines or values than it had, each string cut to
@@ -220,16 +243,11 @@ These changes in behavior may need a line in an application:
 - **`pruneToolTurns(turns, liveIds)`, `pruneSources(sources, liveIds)`** (decision 101): keep the
   shape, drop the content of removed files (`RemovedSource`, `CitedSource.removed`); and
   **`assistantTurnOf(record, liveIds, "forget" | "keep", { names, sheets })`** (decisions 102-104):
-  the assistant turn to send again, withheld under `"forget"` when it used a removed file, with
-  citations it can tie to a stored source on a live file as written, a workbook's line citation in
-  the current form `(file, Sheet, Row R)`, and the others deleted or put in words. A citation that
-  names a sheet ties to the stored source of that sheet, so `(budget.xlsx, Costs, Row 6)` goes back
-  as written, also when another sheet's Row 6 is cited too. A citation that names two files,
-  `(budget.xlsx L8; memo.txt L3)`, is kept as written when each of its numbers ties to a resolved
-  stored source on a live file it names, and deleted otherwise: which file each number is of is not
-  worked out, so no part of it is written in the current form. One that names a removed file's name
-  that a live file shares, or no file, is kept in `"keep"` with no sources; a number written in a
-  second form (`שורה 1` after `L1`) still ties
+  the assistant turn to send again, withheld under `"forget"` when it used a removed file. Each
+  citation mark of a file still there stays as the model wrote it; a mark of a file that was
+  removed is taken out; a mark that names no file is of the file of the mark before it, or of the
+  one document the answer used. An answer stored by 0.99.15 cites in brackets, and goes back as
+  stored
   ([`assistantTurnOf`](docs/reference/ask.md#assistantturnofrecord-liveids-mode-options)).
 - **`AskResult.usedDocumentIds`** (decision 99): the documents of the evidence (files sent whole
   included) and of the sources; IDs only, in `run.finish` and SSE. **`ChatTurn.usedDocumentIds`**:
@@ -265,10 +283,26 @@ These changes in behavior may need a line in an application:
 
 ### Changed: what works differently
 
+- **Citations are marks.** The model is asked for `[[app.log:L1203]]` and
+  `[[sales.xlsx:Sales:Row 8]]` where it was asked for "(app.log L1203)", and one reader reads that
+  form in the answer as it streams, in `checkCitations`, in the notes of a whole-file read and in
+  the history. A mark names a file of the question by its name or its document ID, and with
+  several files a mark with no file is of the file of the mark before it. Anything that is not a
+  whole mark stays as the model wrote it. `"keep"` shows each mark in brackets with its file's
+  name, `"remove"` takes it out with the spaces before it, `"token"` puts its chip's token there.
+  Text that may still be a mark (from `[[` to `]]`, on one line), and the spaces right before it,
+  are held back until it is known: in every mode the pieces `onText` and the `text` events get may
+  be cut at other places than the model's ("Line 97 ", "is an error." comes as "Line 97", " is an
+  error."), and joined they are the same text.
+  In a live pilot (Gemini 3.5 Flash-Lite and 3.8 Flash, 126 runs of 19 cases, against the same
+  build asking for brackets): 1,647 of 1,658 citations written are marks by these rules, no case
+  regressed, answers with a chip went from 88% to 96% on Flash-Lite, and chips with no file among
+  several files from 152 of 1,014 to 41 of 1,174 on Flash
+  ([The citation mark](docs/reference/ask.md#the-citation-mark)).
 - **The citation request follows the formats of the question's files** (U1, decisions 66-70). A
-  question over workbooks asks for "the Row number shown, like (sales.xlsx, Sales, Row 8)"; one
+  question over workbooks asks for "the Row number shown, like [[sales.xlsx:Sales:Row 8]]"; one
   with workbooks and other files gets one sentence with both forms; other questions keep their
-  sentence. The tables line's row sentence is said once.
+  sentence, with a mark as its example. The tables line's row sentence is said once.
 - **Workbooks, as the model sees them** (CIT-11, decisions 57-65): rows as "Row R: | … |" with no
   line number in files sent whole, cards, `read_document`, keyword passages and
   `get_document_overview`; headings, `Columns:` and notes as stored. Frames and cards count sheets
@@ -297,16 +331,16 @@ These changes in behavior may need a line in an application:
   takes 3 reads where it took 7. The declaration is unchanged.
 - **The refusal of a `start_line` past the end** of a file that is not a workbook adds "A negative
   start_line counts from the end: -50 reads the last 50 lines." (decision 116).
-- **Whole-file reads check their notes** (CIT-13, decisions 73-77): the citations in each part's
-  notes, in each merge and in the read's answer are put in one form ("(L49)", "(L49–52)", "(L96,
-  L106, L116)") and checked against the parts those notes cover; one into another part, a part that
-  could not be read, or past the end of the file is taken out. A note that cites its own whole part
-  gets the part's place in words (inside a bracket group the range stays as lines). A part that
-  could not be read is named by its place in the merge ("### A part that could not be read: clauses
-  93–137") and in the result's `note`; a heading alone is not a place, and when no place is certain
-  the note keeps the count only and a part is "part k of n". Words that name no line of the file (a
-  row with its sheet, a form's line, "the L2 cache") are left as written, and a citation taken out
-  leaves no broken text. The part, merge and final prompts are unchanged.
+- **Whole-file reads check their notes** (CIT-13, decisions 73-77). A part is asked to cite with
+  a mark (`Cite line numbers like [[L123]].`), and the marks in each part's notes, in each merge
+  and in the read's answer are checked against the parts those notes cover: a line they cover
+  stays; one into another part, a part that could not be read, or past the end of the file is
+  taken out. A note that cites its own whole part gets the part's place in words. The read's
+  `answer` gives each mark with the file's name, "[[contract.docx:L49]]". A part that could not be
+  read is named by its place in the merge ("### A part that could not be read: clauses 93–137")
+  and in the result's `note`; a heading alone is not a place, and when no place is certain the
+  note keeps the count only and a part is "part k of n". A line told in words in a note is not
+  read, and stays as the note wrote it. The merge and final prompts are unchanged.
 - **A whole-file read is priced in requests** as `wholeReadCost(...).requests + 1` (decision 95).
 - **The default input ceiling counts the question's own work** (E2, decision 91), and the history
   policy bounds what the history costs. `limits.inputTokens` counts everything, as before.
@@ -329,57 +363,34 @@ These changes in behavior may need a line in an application:
 - **Sources over a workbook shown as rows** are cut by the line's place in the result, only when the
   result shows exactly the lines it says: a hook that drops or adds a line leaves no quote from that
   result. On such a workbook, an L-number no tool result gave in a field is read by the cells of
-  the claim (decision 61). A source's `key` gains `@<sheet>` when its citation names a sheet
+  the claim (decision 61). A source's `key` gains `@<sheet>` when its mark names a sheet
   ("book.xlsx:2-2@Costs"), so the same row number of two sheets gives two sources; keys without a
   sheet are as before.
-- **`checkCitations` and `attributedCitations` read lists** ("שורות 96, 106, 116", "lines 96, 106",
-  "(x L96, 106)") as one citation per number; `result.citations.cited` can count more citations than
-  before. Inside brackets without a plural head, a later number counts only when a comma, a colon,
-  the bracket (with a sentence's "." before it or not), "…", another number, "etc."/"וכו׳", another
-  citation or a file name follows it, as the hider reads it, so "(app.log L1203, 3 times)" reads one
-  citation and "(app.log L1203, 1209, etc.)" two. A number with a leading zero, or followed by a
-  date or time part ("2024-03", "2024-03-01", "10:30"), is never a list number, after a plural head
-  too: "(app.log L1203, 2024-03)" shows "(2024-03)" and cites L1203 only.
-
-`history`, `answerWithinMs`, `maxConcurrentModelRequests` and `ChatTurn.attachments` change nothing
-unless set. The `remarks` option changes `text` and `modelText` only when `"hide"`, and puts
-`purpose` on `text` events when given; `AskResult.remarks` and the `remark` notice come without it
-(Upgrading, above).
+- **`checkCitations` reads marks**, one citation per place of a mark: `[[app.log:L96, L106]]` is
+  two. `result.citations.cited` lists a row of a workbook as `"unchecked"`, as before, and a mark
+  with no file to go with.
 
 ### Fixed
 
 - **Citations**
   - A workbook's row was shown as "34| Row 32: …": Flash-Lite answered with both numbers ("שורה 32
     בגיליון (שורה 34 בקובץ)"). Workbooks now show the row alone, and the request asks for it.
-  - A sheet written in a citation ("Sheet 2", "גיליון 2", the sheet's name) left the citation whole
-    in the text, or "(file, Sales)" behind: it is now hidden with the citation, and the chip opens
-    the row in that sheet. A sheet written before a citation carries on to the next ones in the
-    brackets, one written after a citation is that citation's alone ("(book.xlsx Row 2, Costs; Row
-    3, Sales)" gives row 2 of Costs and row 3 of Sales), and so is one joined to the citation before
-    it by a word ("Row 2 in Costs and Row 3 in Sales", "שורה 2 בגיליון Costs"). The recorded "(Sheet
-    1 L4–L12)" and "(Sheet 1 L8)" now resolve to rows 2–6 and row 5 and leave nothing in the text.
-  - A markdown link around a citation ("[(report.xlsx Row 8)](report.xlsx)") left "[]" or
-    "[](file)": it goes whole.
-  - A list in one parenthesis whose later entries are ranges written with a word,
-    "(שורות 2 עד 4, 6 עד 8, ו-10 בגיליון)" or "(rows 2 to 4, 6 to 8, and 10)", was shown cut,
-    "(6 עד 8, ו-10 בגיליון)", in 0.99.15 too. It is now taken out whole, and each range is a source.
-  - A citation in doubled parentheses, "((policy-1 L28))", left "()" in the text (8 of 237 Gemini
-    3.5 Flash-Lite answers of a live run). It now goes whole.
-  - A list after words that stay, "(יומן L138, L140, L149)", was shown with its first number
-    alone, "(יומן L138)". It now stays as written.
-  - "Row R (continued):" is the library's marker, never taken for a citation of the file.
+  - A citation was found by reading the sentence around it, and some were missed or cut: a word
+    before the file's name, "(שכ"ט policy.docx L17)", left three citations in the shown text with no
+    chip; a sheet written beside a citation left "(file, Sales)" behind; doubled parentheses left
+    "()". A mark is read whole or not at all.
+  - A citation that named no file, in a chat with several files, got an unresolved chip: 152 of
+    1,014 chips of a live run on Gemini 3.8 Flash. A mark names its file, or takes the file of
+    the mark before it: 41 of 1,174.
   - A source quoted from a search's context lines kept its "N| " prefix in the quote.
   - A sheet's row cited in an answer counted as shown when the same row number of another sheet
     had been shown.
-  - The citation hider took seconds on a long run of spaces after a citation head; it is linear
-    now, also with workbooks of many sheets.
 - **Sources**
   - A follow-up question that the model answered with no tool call, from what an earlier question
     read, got an unresolved chip (`document_not_in_hand`) for a citation that was right, or a
     `lineTalk` verdict of a wrong workbook row (`wrongWorkbookRow`) for a right one. The text of
-    the files the earlier questions read is now read before the model is asked, so a citation
-    such a follow-up needs in words is said by its place ("row 3 of sheet Sales", not "row 3"),
-    and `lineTalk` does not call a row wrong when it has no text of the file, or when the sentence
+    the files the earlier questions read is now read before the model is asked, so the chip
+    resolves, and `lineTalk` does not call a row wrong when it has no text of the file, or when the sentence
     names no cell of the row.
   - A file whose text could not be read for its sources (the read failed or gave nothing) held
     its chips, and every chip after them, to the end of the question. They are now told in their
@@ -411,10 +422,6 @@ unless set. The `remarks` option changes `text` and `modelText` only when `"hide
     that used it went back as stored. On the expiry probe, "31,000" was in the next question's
     request in every flow of the 0.99.12 guide; with `pruneToolTurns` and `assistantTurnOf`, or
     with `ChatTurn.usedDocumentIds` passed to `askWithFiles`, it is in none (decision 3).
-  - A workbook citation in an earlier answer ("(budget.xlsx L34)") went back in the line form the
-    model is no longer asked for; `assistantTurnOf` rewrites it as the row
-    ("(budget.xlsx, תקציב, Row 32)") for an answer stored with its `sources` (`citationMarkers`
-    `"remove"` or `"token"`); one of `"keep"`, the default, has none and goes as stored.
   - On a 128K window, a contract sent whole became a card from the fourth question of a chat, and
     stayed one.
   - 60 searched logs on a 128K window sent a request the provider refused, twice, and then threw;

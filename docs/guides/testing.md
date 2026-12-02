@@ -142,7 +142,7 @@ describe("questions about documents", () => {
     const files = createLargeFiles({ store: new MemoryDocumentStore(), budget: { inlineTokens: 1_000 }, requireOwner: false });
     const meta = await files.ingest({ name: "app.log", bytes: utf8(appLog(400)) });
     const search = { id: "call_1", name: "search_document", args: { document_id: meta.id, query: "ERROR", mode: "exact" } };
-    const model = fakeModel([calls([search]), says("8 payments failed, the first on line 50 (app.log L50).")]);
+    const model = fakeModel([calls([search]), says("8 payments failed [[app.log:L50]].")]);
 
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("How many payments failed?") });
 
@@ -670,7 +670,7 @@ describe("Gemini on Vertex AI, without the network", () => {
     const { files, meta } = await largeLog();
     const api = fakeFetch([
       Response.json(geminiCall("search_document", { document_id: meta.id, query: "ERROR", mode: "exact" })),
-      Response.json(geminiText("8 payments failed (app.log L50).")),
+      Response.json(geminiText("8 payments failed [[app.log:L50]].")),
     ]);
     const model = gemini(endpoint, { fetch: api.fetch });
 
@@ -679,7 +679,8 @@ describe("Gemini on Vertex AI, without the network", () => {
     expect(api.sent[0]!.url).toBe("https://europe-west4-aiplatform.googleapis.com/v1/projects/test-project/locations/europe-west4/publishers/google/models/gemini-test:generateContent");
     expect(api.sent[0]!.headers.Authorization).toBe("Bearer test-token");
     expect(api.sent[1]!.body.contents.at(-1).parts[0].functionResponse.response).toMatchObject({ total_matching_lines: 8 });
-    expect(result).toMatchObject({ text: "8 payments failed (app.log L50).", answered: true, turns: 2, finishReason: "STOP" });
+    // The model cites with a mark; shown as the default shows it, in brackets with the file's name.
+    expect(result).toMatchObject({ text: "8 payments failed (app.log L50).", modelText: "8 payments failed [[app.log:L50]].", answered: true, turns: 2, finishReason: "STOP" });
     expect(result.usage.byModel["gemini-test"]).toMatchObject({ requests: 2, inputTokens: 2_100, outputTokens: 35 });
   });
 

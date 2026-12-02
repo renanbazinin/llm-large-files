@@ -113,11 +113,11 @@ were the rules no recorded answer reached. These rules are what that cost taught
   them) and its non-goals are written down and agreed with the maintainer: a new parser, a stored
   field, a tool field or argument, a public option, prompt text. The build decides only what is
   inside them.
-- **A parser rule needs a recorded shape.** The code that reads what a model writes (citations,
-  notes, remarks) gets a new rule only for a shape that a recorded answer holds.
-  `test/citation-readers-recorded.test.ts` reads every answer of `evals/cassettes`, and grows when
-  they are recorded again. A shape that nobody recorded fails open: the text stays as the model
-  wrote it, and the docs list it once as a limit.
+- **A parser rule needs a recorded shape.** The code that reads what a model writes (citation
+  marks, notes, remarks) gets a new rule only for a shape that a recorded answer holds.
+  `test/citation-marks.test.ts` names the shapes the answers of the live pilot of 2026-12-01 held:
+  those read as a mark, and those left as written. A shape that nobody recorded fails open: the
+  text stays as the model wrote it, and the docs list it once as a limit.
 - **Two kinds of finding.** Wrong data (a number tied to the wrong file, text of a removed file
   kept), a leak, a crash or unbounded work is always fixed. A miss of text-guessing code is fixed
   only under the rule above.
