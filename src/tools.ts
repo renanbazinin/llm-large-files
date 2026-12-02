@@ -22,6 +22,7 @@ import type { RetryOptions } from "./retry.js";
 import { plural, removeInvisible, sliceWhole, wellFormedJson } from "./text.js";
 import { LOCATOR_TEXT, withReadLines } from "./locator-text.js";
 import { READ_DECLARATION, READ_ROWS_DECLARATION, readCapOf, readDocument, readsFromEnd, readsRows, requestedLines, type ReadTool } from "./read-tool.js";
+import { marksWithFile } from "./note-citations.js";
 import { firstAndLastMatches, fit, lastMatches, wholeFileHint } from "./search-notes.js";
 import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
@@ -1310,7 +1311,8 @@ export function createDocumentTools(options: {
         ...(result.answerFailed !== undefined || result.answerSkipped ? { notes_only: true } : {}),
         ...(partialAnalysisNote(document.meta) ? { file_read_in_part: true } : {}),
         ...(note ? { note } : {}),
-        answer: result.answer,
+        // The read's own marks name no file ("[[L49]]"): the question's model is given them with it, as it is asked to cite.
+        answer: marksWithFile(result.answer, document.meta.name),
       }, room), result.lineNotes);
     },
   };
