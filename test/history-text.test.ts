@@ -1,12 +1,12 @@
 // The text of an earlier answer as it goes back to the model (0.99.17): `assistantTurnOf` withholds
-// an answer that used a removed file under "forget" (E9, E10), and otherwise makes the minimal edit
-// of HISTORY-CITES (E13, unit u12): a citation every number of which a stored source on a file still
-// there resolves stays as written; a workbook row is written in the current form "(file, Sheet, Row
-// R)" while u1 is on; the rest is deleted with its separator, or put in the words the user saw when
-// the answer needed the place. A record with no stored sources goes as stored, but citations of
-// removed files whose name is known are deleted (E14). Names come from the sources and a names map (E15).
+// an answer that used a removed file under "forget" (E9, E10), and otherwise makes the edit of
+// HISTORY-CITES (E13). Since 0.99.17 it reads the answer's citation marks alone: a mark of a file
+// still there stays as the model wrote it; a mark of a removed file is taken out, with the spaces
+// before it; a mark that names no file is of the file of the mark before it, or of the one document
+// the answer used. An answer stored before 0.99.17 cites in brackets, "(salary.txt L1)": that is
+// not read, and goes back as stored. Names come from the sources and a names map (E14, E15).
 import { describe, expect, it } from "vitest";
-import { askWithFiles, assistantTurnOf, createLargeFiles, hideCitations, MemoryDocumentStore, type CitationAnchor, type CitedSource } from "llm-large-files";
+import { askWithFiles, assistantTurnOf, createLargeFiles, MemoryDocumentStore, type CitationAnchor, type CitedSource } from "llm-large-files";
 import { fakeModel, says } from "llm-large-files/testing";
 import { book } from "./workbook-fixtures.js";
 
@@ -19,7 +19,7 @@ const anchor = (keys: string[], status: CitationAnchor["status"] = "resolved", a
 
 describe("forget: an answer that used a removed file is not sent (E9, E10)", () => {
   const record = {
-    modelText: "Dana earns 31,000 (salary.txt L1).",
+    modelText: "Dana earns 31,000 [[salary.txt:L1]].",
     text: "Dana earns 31,000.",
     usedDocumentIds: ["salary-1"],
     sources: [source("salary-1", "salary.txt", 1, 1)],
@@ -44,7 +44,7 @@ describe("forget: an answer that used a removed file is not sent (E9, E10)", () 
     expect(turn).toEqual({ role: "assistant", text: record.modelText, usedDocumentIds: ["salary-1"] });
   });
 
-  it("\"keep\" sends the answer, with the removed file's citation deleted, and no usedDocumentIds", () => {
+  it("\"keep\" sends the answer, with the removed file's mark taken out, and no usedDocumentIds", () => {
     const turn = assistantTurnOf(record, [], "keep");
     expect(turn).toEqual({ role: "assistant", text: "Dana earns 31,000." });
   });
@@ -59,78 +59,71 @@ describe("forget: an answer that used a removed file is not sent (E9, E10)", () 
   });
 });
 
-describe("HISTORY-CITES: the minimal edit (E13, u12)", () => {
+describe("HISTORY-CITES: the marks of an earlier answer (E13)", () => {
   const budget = source("budget-1", "budget.xlsx", 34, 34, { locators: [{ kind: "row", sheetIndex: 1, sheet: "Budget", row: 32 }], reason: "row_prefix" });
   const range = source("budget-1", "budget.xlsx", 40, 42, { locators: [{ kind: "row", sheetIndex: 1, sheet: "Budget", row: 38, toRow: 40 }] });
   const policy = source("policy-1", "policy.docx", 17, 17, { locators: [{ kind: "section", numbering: "4.2" }] });
   const live = ["budget-1", "policy-1", "log-1", "orders-1"];
 
-  it("rewrites a resolved workbook L-citation to the current form, and keeps other resolved forms as written", () => {
+  it("leaves a mark of a file still there as the model wrote it: rows of a sheet, and lines of a file named by its ID", () => {
     const record = {
-      modelText: "Marketing spent 412,000 (budget.xlsx L34); rows L40-L42 hold the rest (budget.xlsx L40-L42). Leave is 12 days (policy-1 L17).",
-      text: "Marketing spent 412,000; rows L40-L42 hold the rest. Leave is 12 days.",
+      modelText: "Marketing spent 412,000 [[budget.xlsx:Budget:Row 32]]; the rest is below [[budget.xlsx:Budget:Row 38-40]]. Leave is 12 days [[policy-1:L17]].",
+      text: "Marketing spent 412,000; the rest is below. Leave is 12 days.",
       sources: [budget, range, policy],
       anchors: [anchor(["budget-1:34-34"]), anchor(["budget-1:40-42"]), anchor(["policy-1:17-17"])],
     };
-    expect(assistantTurnOf(record, live, "keep")!.text).toBe("Marketing spent 412,000 (budget.xlsx, Budget, Row 32); rows L40-L42 hold the rest (budget.xlsx, Budget, Rows 38-40). Leave is 12 days (policy-1 L17).");
-  });
-
-  it("deletes, with its separator, a citation of no file in a chat of two (the recorded chat-log-orders case), an ambiguous one and one past the end", () => {
-    const record = {
-      modelText: "There are 51 errors (e.g., L17280, L25680). The total is 9 (budget.xlsx L7). Late ones (budget.xlsx L900).",
-      text: "There are 51 errors. The total is 9. Late ones.",
-      sources: [source("?", "", 17280, 17280, { key: "?:17280-17280", documentId: undefined, name: undefined }), source("budget-1", "budget.xlsx", 7, 7, { locators: [{ kind: "sheet", sheetIndex: 1, sheet: "Budget" }], candidates: [{ documentId: "budget-1", locator: { kind: "row", sheetIndex: 1, row: 5 } }] }), source("budget-1", "budget.xlsx", 900, 900, { locators: [{ kind: "document" }], seen: "past_end", shown: false })],
-      anchors: [anchor(["?:17280-17280", "?:25680-25680"], "unresolved"), anchor(["budget-1:7-7"], "ambiguous"), anchor(["budget-1:900-900"], "unresolved")],
-    };
-    expect(assistantTurnOf(record, live, "keep")!.text).toBe("There are 51 errors. The total is 9. Late ones.");
-  });
-
-  it("keeps a citation that named no file when its stored sources tied it to one file (0.99.16's recording of chat-log-orders)", () => {
-    const log = (line: number) => source("log-1", "payments-service.log", line, line, { reason: "no_name_content_one+line_and_time" });
-    const record = {
-      modelText: "There are 37 errors (e.g., L17280, L25680).",
-      text: "There are 37 errors.",
-      sources: [log(17280), log(25680)],
-      anchors: [anchor(["log-1:17280-17280", "log-1:25680-25680"])],
-    };
-    expect(assistantTurnOf(record, live, "keep", { names: { "log-1": "payments-service.log", "orders-1": "orders.csv" } })!.text).toBe(record.modelText);
-    // Not once the file is gone.
-    expect(assistantTurnOf(record, ["orders-1"], "keep", { names: { "log-1": "payments-service.log", "orders-1": "orders.csv" } })!.text).toBe("There are 37 errors.");
-  });
-
-  it("puts a needed place it cannot keep into words, never a form with no number", () => {
-    const removed = { modelText: "ראו (salary.txt L1) לפרטים.", text: "ראו שורה 1 לפרטים.", sources: [source("salary-1", "salary.txt", 1, 1)], anchors: [{ ...anchor(["salary-1:1-1"]), kind: "converted" as const }] };
-    expect(assistantTurnOf(removed, live, "keep")!.text).toBe("ראו שורה 1 לפרטים.");
-    const ambiguous = {
-      modelText: "The amount is in (budget.xlsx L7).",
-      text: "The amount is in line 7.",
-      sources: [source("budget-1", "budget.xlsx", 7, 7, { locators: [{ kind: "sheet", sheetIndex: 1, sheet: "Budget" }] })],
-      anchors: [{ ...anchor(["budget-1:7-7"], "ambiguous"), kind: "converted" as const }],
-    };
-    const text = assistantTurnOf(ambiguous, live, "keep")!.text;
-    expect(text).toBe("The amount is in line 7.");
-    expect(text).not.toMatch(/\(budget\.xlsx(, Budget)?\)/);
-  });
-
-  it("leaves a form the user saw as it was written (a word of the file, kept by the hider then)", () => {
-    const record = { modelText: "The scan shows a disc at (L4-L5).", text: "The scan shows a disc at (L4-L5).", sources: [], anchors: [] };
     expect(assistantTurnOf(record, live, "keep")!.text).toBe(record.modelText);
   });
 
+  it("a mark that names no file is of the file of the mark before it", () => {
+    const record = { modelText: "Dana earns 31,000 [[salary.txt:L1]], with a bonus [[L4]]. Leave is 12 days [[memo.txt:L3]], and more in May [[L5]]." };
+    const names = { "s-1": "salary.txt", "m-1": "memo.txt" };
+    expect(assistantTurnOf(record, ["m-1"], "keep", { names })!.text).toBe("Dana earns 31,000, with a bonus. Leave is 12 days [[memo.txt:L3]], and more in May [[L5]].");
+    expect(assistantTurnOf(record, ["s-1", "m-1"], "keep", { names })!.text).toBe(record.modelText);
+  });
+
+  it("a mark that names no file, with none before it, is of the one document the answer used", () => {
+    const record = { modelText: "There are 37 errors [[L17280, L25680]].", text: "There are 37 errors.", usedDocumentIds: ["log-1"] };
+    const names = { "log-1": "payments-service.log", "orders-1": "orders.csv" };
+    expect(assistantTurnOf(record, live, "keep", { names })!.text).toBe(record.modelText);
+    // Not once the file is gone.
+    expect(assistantTurnOf(record, ["orders-1"], "keep", { names })!.text).toBe("There are 37 errors.");
+  });
+
+  it("a mark that names no file stays when nothing says whose it is", () => {
+    const names = { "log-1": "payments-service.log", "orders-1": "orders.csv" };
+    const two = { modelText: "There are 37 errors [[L17280, L25680]].", usedDocumentIds: ["log-1", "orders-1"] };
+    expect(assistantTurnOf(two, ["orders-1"], "keep", { names })!.text).toBe(two.modelText);
+    expect(assistantTurnOf({ modelText: two.modelText }, ["orders-1"], "keep", { names })!.text).toBe(two.modelText);
+  });
+
+  it("sends an old citation in brackets back as stored, also one of a removed file", () => {
+    const record = {
+      modelText: "Dana earns 31,000 (salary.txt L1). The scan shows a disc at (L4-L5).",
+      text: "Dana earns 31,000. The scan shows a disc at (L4-L5).",
+      usedDocumentIds: ["salary-1"],
+      sources: [source("salary-1", "salary.txt", 1, 1)],
+      anchors: [anchor(["salary-1:1-1"], "resolved", 17)],
+    };
+    expect(assistantTurnOf(record, [], "keep")!.text).toBe(record.modelText);
+    expect(assistantTurnOf(record, ["salary-1"], "keep")!.text).toBe(record.modelText);
+  });
+
   it("is pure: the record is not changed", () => {
-    const record = { modelText: "Spent 412,000 (budget.xlsx L34).", text: "Spent 412,000.", sources: [budget], anchors: [anchor(["budget-1:34-34"])] };
+    const record = { modelText: "Spent 412,000 [[budget.xlsx:Budget:Row 32]].", text: "Spent 412,000.", sources: [budget], anchors: [anchor(["budget-1:34-34"])] };
     const before = JSON.stringify(record);
     assistantTurnOf(record, live, "keep");
+    assistantTurnOf(record, [], "keep");
     expect(JSON.stringify(record)).toBe(before);
   });
 });
 
 describe("a record with no stored sources (E14) and the names of removed files (E15)", () => {
-  it("goes as stored, but a citation of a removed file whose name is known is deleted", () => {
-    const record = { modelText: "The penalty is 10,000 (contract.txt L1); Dana earns 31,000 (salary.txt L1). See (L4-L5).", usedDocumentIds: ["contract-1", "salary-1"] };
+  it("goes as stored, but a mark of a removed file whose name is known is taken out", () => {
+    const record = { modelText: "The penalty is 10,000 [[contract.txt:L1]]; Dana earns 31,000 [[salary.txt:L1]]. See (L4-L5).", usedDocumentIds: ["contract-1", "salary-1"] };
     const names = { "contract-1": "contract.txt", "salary-1": "salary.txt" };
-    expect(assistantTurnOf(record, ["contract-1"], "keep", { names })!.text).toBe("The penalty is 10,000 (contract.txt L1); Dana earns 31,000. See (L4-L5).");
-    // Without the name it cannot be read as a citation of that file, and stays (E15's reason).
+    expect(assistantTurnOf(record, ["contract-1"], "keep", { names })!.text).toBe("The penalty is 10,000 [[contract.txt:L1]]; Dana earns 31,000. See (L4-L5).");
+    // Without the name it cannot be read as a mark of that file, and stays (E15's reason).
     expect(assistantTurnOf(record, ["contract-1"], "keep")!.text).toBe(record.modelText);
   });
 });
@@ -144,80 +137,48 @@ async function budgetLibrary() {
 }
 
 describe("on records askWithFiles stored", () => {
-  it("re-reads a 0.99.16 Row citation to the key of its stored source, so it is kept as written", async () => {
+  it("a mark of a row of a file still there goes back as the model wrote it", async () => {
     const { files, meta } = await budgetLibrary();
-    const model = fakeModel([says("Dept 4 spent 103 (budget.xlsx, Budget, Row 6).")]);
+    const model = fakeModel([says("Dept 4 spent 103 [[budget.xlsx:Budget:Row 6]].")]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }], citationMarkers: "remove" });
-    expect(result.sources?.map((one) => one.key)).toEqual(["budget-1:6-6"]);
+    expect(result.sources?.map((one) => one.key)).toEqual(["budget-1:6-6@Budget"]);
     expect(result.usedDocumentIds).toEqual(["budget-1"]);
     const turn = assistantTurnOf(result, [meta.id]);
     expect(turn).toEqual({ role: "assistant", text: result.modelText, usedDocumentIds: ["budget-1"] });
+    expect(turn!.text).toBe("Dept 4 spent 103 [[budget.xlsx:Budget:Row 6]].");
   });
 
-  it("a 2-question workbook chat: the 0.99.15 L-citation goes back as a Row citation the converter reads, and nothing like \"(file, Sheet)\" reaches the text shown", async () => {
+  it("a 2-question workbook chat: the mark goes back as written, and the mark of the next answer is read", async () => {
     const { files, meta } = await budgetLibrary();
-    const first = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 (budget.xlsx L8).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }], citationMarkers: "remove" });
+    const first = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 [[budget.xlsx:L8]].")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }], citationMarkers: "remove" });
     expect(first.sources?.[0]?.locators).toEqual([{ kind: "row", sheetIndex: 1, sheet: "Budget", row: 6 }]);
     const turn = assistantTurnOf(first, [meta.id])!;
-    expect(turn.text).toBe("Dept 4 spent 103 (budget.xlsx, Budget, Row 6).");
-    // The converter of 0.99.16 reads the form it was written in (D13), sheet and all.
-    expect(hideCitations(turn.text, { [meta.id]: meta.name }, [], { sheets: { [meta.id]: ["Budget", "Notes"] } })).toBe("Dept 4 spent 103.");
+    expect(turn.text).toBe("Dept 4 spent 103 [[budget.xlsx:L8]].");
     // The second question, as a model that copies the form of its history would answer it.
-    const model = fakeModel([says("And Dept 5 spent 104 (budget.xlsx, Budget, Row 7).")]);
+    const model = fakeModel([says("And Dept 5 spent 104 [[budget.xlsx:L9]].")]);
     const second = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }, ...first.toolTurns, turn, { role: "user", text: "And Dept 5?" }], citationMarkers: "remove" });
-    expect(JSON.stringify(model.requests[0]!.messages)).toContain("(budget.xlsx, Budget, Row 6)");
+    expect(JSON.stringify(model.requests[0]!.messages)).toContain("[[budget.xlsx:L8]]");
     expect(second.text).toBe("And Dept 5 spent 104.");
-    expect(second.text).not.toMatch(/budget\.xlsx|Budget\)|Row \d/);
-    expect(second.sources?.[0]).toMatchObject({ key: "budget-1:7-7", form: "row", locators: [{ kind: "row", sheet: "Budget", row: 7 }] });
+    expect(second.sources?.[0]).toMatchObject({ key: "budget-1:9-9", form: "line", locators: [{ kind: "row", sheet: "Budget", row: 7 }] });
   });
 });
 
-describe("a citation that names two files (G20)", () => {
-  const modelText = "Pay and leave are set (memo.txt L3; salary.txt L1).";
-  it("stays when both files are live and each number resolves on its own file (E13)", () => {
-    const record = { modelText, usedDocumentIds: ["m-1", "s-1"], sources: [source("m-1", "memo.txt", 3, 3), source("s-1", "salary.txt", 1, 1)], anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22)] };
-    expect(assistantTurnOf(record, ["m-1", "s-1"], "keep")!.text).toBe(modelText);
-  });
-  it("goes when the second file is removed, with sources (E13)", () => {
-    const record = { modelText, usedDocumentIds: ["m-1", "s-1"], sources: [source("m-1", "memo.txt", 3, 3), source("m-1", "memo.txt", 1, 1), source("s-1", "salary.txt", 1, 1, { removed: true } as Partial<CitedSource>)], anchors: [anchor(["m-1:3-3", "s-1:1-1"], "resolved", 22)] };
-    expect(assistantTurnOf(record, ["m-1"], "keep")!.text).toBe("Pay and leave are set.");
-  });
-  it("goes when the second file is removed and there are no sources (E14)", () => {
-    const text = assistantTurnOf({ modelText, usedDocumentIds: ["m-1"] }, ["m-1"], "keep", { names: { "m-1": "memo.txt", "s-1": "salary.txt" } })!.text;
-    expect(text).toBe("Pay and leave are set.");
-  });
-});
-
-describe("E14 does not guess the file of a citation (G21)", () => {
-  it("a name that a live file shares: the citation stays, whatever the order of the names", () => {
-    const record = { modelText: "Old salary 31,000 (salary.txt L1)." };
+describe("the file of a mark is not guessed (G21)", () => {
+  it("a name that a live file shares: the mark stays, whatever the order of the names", () => {
+    const record = { modelText: "Old salary 31,000 [[salary.txt:L1]]." };
     const a = assistantTurnOf(record, ["s-2"], "keep", { names: { "s-1": "salary.txt", "s-2": "salary.txt" } })!.text;
     const b = assistantTurnOf(record, ["s-2"], "keep", { names: { "s-2": "salary.txt", "s-1": "salary.txt" } })!.text;
     expect(a).toBe(record.modelText);
     expect(b).toBe(record.modelText);
   });
-  it("a citation by the removed file's ID still goes", () => {
-    const text = assistantTurnOf({ modelText: "Old salary 31,000 (salary-1 L1)." }, ["salary-2"], "keep", { names: { "salary-1": "salary.txt", "salary-2": "salary.txt" } })!.text;
+  it("a mark by the removed file's ID still goes", () => {
+    const text = assistantTurnOf({ modelText: "Old salary 31,000 [[salary-1:L1]]." }, ["salary-2"], "keep", { names: { "salary-1": "salary.txt", "salary-2": "salary.txt" } })!.text;
     expect(text).toBe("Old salary 31,000.");
   });
-  it("a bare (L3) is not pinned to the one removed name", () => {
-    expect(assistantTurnOf({ modelText: "Leave is 12 days (L3)." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Leave is 12 days (L3).");
+  it("a mark with no file is not pinned to the one removed name", () => {
+    expect(assistantTurnOf({ modelText: "Leave is 12 days [[L3]]." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Leave is 12 days [[L3]].");
   });
-  it("a citation that names the one removed file still goes", () => {
-    expect(assistantTurnOf({ modelText: "Old salary 31,000 (salary.txt L1)." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Old salary 31,000.");
-  });
-});
-
-describe("a resolved citation written in a second form (G25)", () => {
-  const pay = source("pay-1", "משכורות.txt", 1, 1);
-  it("keeps 'שורה 1' after 'L1' of the same line of a text file", () => {
-    const modelText = "השכר 31,000 (משכורות.txt L1), וכך גם הבונוס (משכורות.txt שורה 1).";
-    const record = { modelText, text: "השכר 31,000, וכך גם הבונוס.", usedDocumentIds: ["pay-1"], sources: [pay], anchors: [anchor(["pay-1:1-1"], "resolved", 10), anchor(["pay-1:1-1"], "resolved", 40)] };
-    expect(assistantTurnOf(record, ["pay-1"], "keep")!.text).toBe(modelText);
-  });
-  it("keeps the same in L form both times (control)", () => {
-    const modelText = "השכר 31,000 (משכורות.txt L1), וכך גם הבונוס (משכורות.txt L1).";
-    const record = { modelText, text: "x", usedDocumentIds: ["pay-1"], sources: [pay], anchors: [anchor(["pay-1:1-1"], "resolved", 10), anchor(["pay-1:1-1"], "resolved", 40)] };
-    expect(assistantTurnOf(record, ["pay-1"], "keep")!.text).toBe(modelText);
+  it("a mark that names the one removed file still goes", () => {
+    expect(assistantTurnOf({ modelText: "Old salary 31,000 [[salary.txt:L1]]." }, ["m-1"], "keep", { names: { "s-1": "salary.txt" } })!.text).toBe("Old salary 31,000.");
   });
 });
