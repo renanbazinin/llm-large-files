@@ -1726,7 +1726,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     // A citation with no file found names a workbook when every file of the question is one.
     const workbooks = new Set(citedFiles.filter((meta) => meta.format === "xlsx").map((meta) => meta.id));
     const inWorkbook = ({ documentId }: LineCitation) => (documentId !== undefined ? workbooks.has(documentId) : citedFiles.length > 0 && workbooks.size === citedFiles.length);
-    const words = linesInWords(checkCitations(written, [], names).cited ?? [], hebrewWords(written, question, citedFiles.map((meta) => meta.name)), inWorkbook);
+    // A mark may name its file by the document ID: neither a name nor an ID is a word of the answer.
+    const words = linesInWords(checkCitations(written, [], names).cited ?? [], hebrewWords(written, question, citedFiles.flatMap((meta) => [meta.name, meta.id])), inWorkbook);
     if (!words) return;
     // Not glued to what is left of the request ("." of "[[contract.txt:L2]]."): a space between.
     const shown = before && !/\s$/u.test(before) ? ` ${words}` : words;

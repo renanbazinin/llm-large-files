@@ -713,7 +713,7 @@ const linesOfRange = (t: LocatorTables, from: number, to: number): string[] => {
   return out;
 };
 
-/** A citation as `checkCitations` reads it, with every document ID of the file name it goes with. */
+/** A place of a citation mark, with every document ID of the file it names. */
 export type CitationToResolve = {
   /** The document `checkCitations` gave it, when one. */
   documentId?: string;
@@ -722,10 +722,10 @@ export type CitationToResolve = {
   from: number;
   to: number;
   form: "line" | "row";
-  /** The citation as it is written ("Row 7", "שורה 7"): an English "Row N" is Excel's row N. */
+  /** The place as its mark writes it ("Row 7", "L7"): "Row N" is the row a workbook's text shows, Excel's row N. A stored citation of before 0.99.17 may hold the Hebrew "שורה 7". */
   written?: string;
   /**
-   * The sheet written beside it ("Sales", "Sheet 2", "גיליון 2"), as the hider read it: when it is
+   * The sheet its mark names ("Sales", "Sheet 2", "גיליון 2"): when it is
    * a sheet of the workbook (`sheetIndexOf`), the row is read in that sheet. New in 0.99.17.
    */
   sheet?: string;
