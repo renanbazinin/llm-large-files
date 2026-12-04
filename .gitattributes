@@ -1,2 +1,4 @@
 * text=auto eol=lf
 test/fixtures/stored/**/*.idx binary
+# The recordings are written by `npm run eval:record`: GitHub folds them in a diff.
+evals/cassettes/** linguist-generated=true
