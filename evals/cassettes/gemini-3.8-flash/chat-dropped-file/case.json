@@ -51,11 +51,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 2,
+    "written": 6,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 2,
+     "resolved": 6,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -67,19 +67,19 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 2
     }
    },
    "requests": 1,
-   "inputTokens": 7546,
+   "inputTokens": 7547,
    "cachedInputTokens": 0,
-   "outputTokens": 621,
-   "thoughtTokens": 396,
-   "ms": 6523,
+   "outputTokens": 866,
+   "thoughtTokens": 563,
+   "ms": 7175,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 6,
+    "supported": 6,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -94,7 +94,39 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 27,
+      "from": 25,
+      "to": 31,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 29,
+      "to": 29,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 31,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -111,26 +143,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10036,
-     "ms": 6512,
+     "estimatedInputTokens": 10037,
+     "ms": 7124,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7546,
+      "inputTokens": 7547,
       "cachedInputTokens": 0,
-      "outputTokens": 621,
-      "thoughtTokens": 396
+      "outputTokens": 866,
+      "thoughtTokens": 563
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית.\n\nמספר ימי החופשה עולה עם הוותק בחברה בהתאם לטבלה הבאה:\n* **ותק של 1–4 שנים:** 18 ימים (לפי חוק חופשה שנתית).\n* **ותק של 5 שנים:** 19 ימים (לפי חוק חופשה שנתית).\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).",
-   "modelText": "לפי סעיף 3 בנוהל, עובד במשרה מלאה זכאי בתחילת דרכו ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה עם הוותק בחברה בהתאם לטבלה הבאה (מדיניות משאבי אנוש 2026.docx L27–31):\n* **ותק של 1–4 שנים:** 18 ימים (לפי חוק חופשה שנתית).\n* **ותק של 5 שנים:** 19 ימים (לפי חוק חופשה שנתית).\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).",
+   "answer": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית.\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד:\n* **1–4 שנות ותק:** 18 ימים (לפי חוק חופשה שנתית).\n* **5 שנות ותק:** 19 ימים (לפי חוק חופשה שנתית).\n* **6–7 שנות ותק:** 21 ימים (כולל יום בחירה אחד).\n* **8 שנות ותק ומעלה:** 24 ימים (כולל יום בחירה אחד).",
+   "modelText": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית [[מדיניות משאבי אנוש 2026.docx:L17]].\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד [[מדיניות משאבי אנוש 2026.docx:L25-L31]]:\n* **1–4 שנות ותק:** 18 ימים (לפי חוק חופשה שנתית) [[מדיניות משאבי אנוש 2026.docx:L28]].\n* **5 שנות ותק:** 19 ימים (לפי חוק חופשה שנתית) [[מדיניות משאבי אנוש 2026.docx:L29]].\n* **6–7 שנות ותק:** 21 ימים (כולל יום בחירה אחד) [[מדיניות משאבי אנוש 2026.docx:L30]].\n* **8 שנות ותק ומעלה:** 24 ימים (כולל יום בחירה אחד) [[מדיניות משאבי אנוש 2026.docx:L31]].",
    "calls": [],
    "anchors": [
     {
-     "at": 92,
+     "at": 84,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -138,11 +170,43 @@
      ]
     },
     {
-     "at": 147,
+     "at": 128,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:27-31"
+      "policy-1:25-31"
+     ]
+    },
+    {
+     "at": 179,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:28-28"
+     ]
+    },
+    {
+     "at": 228,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:29-29"
+     ]
+    },
+    {
+     "at": 278,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:30-30"
+     ]
+    },
+    {
+     "at": 332,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:31-31"
      ]
     }
    ],
@@ -163,9 +227,66 @@
      "reason": "clause_prefix"
     },
     {
-     "key": "policy-1:27-31",
+     "key": "policy-1:25-31",
      "documentId": "policy-1",
-     "from": 27,
+     "from": 25,
+     "to": 31,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3.5"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:28-28",
+     "documentId": "policy-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:29-29",
+     "documentId": "policy-1",
+     "from": 29,
+     "to": 29,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:30-30",
+     "documentId": "policy-1",
+     "from": 30,
+     "to": 30,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:31-31",
+     "documentId": "policy-1",
+     "from": 31,
      "to": 31,
      "form": "line",
      "locators": [
@@ -174,7 +295,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "no_common_heading_no_number"
+     "reason": "no_heading_no_number"
     }
    ],
    "lineTalk": {
@@ -202,8 +323,8 @@
      "count": 0
     },
     "held": {
-     "characters": 36,
-     "times": 11
+     "characters": 40,
+     "times": 6
     },
     "ambiguous": {
      "count": 0
@@ -266,11 +387,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7787,
-   "cachedInputTokens": 5499,
-   "outputTokens": 252,
-   "thoughtTokens": 192,
-   "ms": 3742,
+   "inputTokens": 7866,
+   "cachedInputTokens": 5501,
+   "outputTokens": 320,
+   "thoughtTokens": 258,
+   "ms": 3748,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -298,22 +419,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10285,
-     "ms": 3735,
+     "estimatedInputTokens": 10363,
+     "ms": 3742,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7787,
-      "cachedInputTokens": 5499,
-      "outputTokens": 252,
-      "thoughtTokens": 192
+      "inputTokens": 7866,
+      "cachedInputTokens": 5501,
+      "outputTokens": 320,
+      "thoughtTokens": 258
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
-   "modelText": "ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (מדיניות משאבי אנוש 2026.docx L23).",
+   "answer": "ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים [[מדיניות משאבי אנוש 2026.docx:L23]].",
    "calls": [],
    "anchors": [
     {
@@ -367,7 +488,7 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
+     "characters": 36,
      "times": 1
     },
     "ambiguous": {

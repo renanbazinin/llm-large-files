@@ -54,9 +54,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
-     "right": 1,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -70,15 +70,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 2
     }
    },
-   "requests": 2,
-   "inputTokens": 10647,
-   "cachedInputTokens": 4053,
-   "outputTokens": 112,
+   "requests": 4,
+   "inputTokens": 24536,
+   "cachedInputTokens": 12149,
+   "outputTokens": 254,
    "thoughtTokens": 0,
-   "ms": 1302,
+   "ms": 2637,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -105,9 +105,11 @@
     ]
    },
    "tools": [
-    "search_document"
+    "search_document",
+    "read_document",
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 2,
    "wholeReads": 0,
    "log": [
     {
@@ -117,7 +119,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6084,
-     "ms": 484,
+     "ms": 712,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4203,
@@ -136,12 +138,50 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 8269,
-     "ms": 805,
+     "ms": 521,
      "outcome": "ok",
      "usage": {
       "inputTokens": 6444,
       "cachedInputTokens": 4053,
-      "outputTokens": 79,
+      "outputTokens": 34,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 8593,
+     "ms": 457,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6790,
+      "cachedInputTokens": 4050,
+      "outputTokens": 34,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 4,
+     "estimatedInputTokens": 8880,
+     "ms": 822,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 7099,
+      "cachedInputTokens": 4046,
+      "outputTokens": 153,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -149,8 +189,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון. \n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
-   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (תקציב מחלקות 2026.xlsx, תקציב, Row 32). \n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (או שורה 32 לפי ספירת שורות הקובץ, המכילה את הנתונים: `| בקרת איכות - מרכז | 486 | 469 | 288 | 250 | 719 |`).\n\nהביצוע שלה ברבעון 2 הוא **250** (באלפי ש\"ח).",
+   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (או שורה 32 לפי ספירת שורות הקובץ, המכילה את הנתונים: `| בקרת איכות - מרכז | 486 | 469 | 288 | 250 | 719 |`) [[budget-1:Sheet 1: תקציב:Row 32]].\n\nהביצוע שלה ברבעון 2 הוא **250** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 32]].",
    "calls": [
     {
      "tool": "search_document",
@@ -159,11 +199,37 @@
       "document_id": "budget-1"
      },
      "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "budget-1",
+      "end_line": 33,
+      "start_line": 30
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 34,
+      "document_id": "budget-1",
+      "start_line": 32
+     },
+     "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 58,
+     "at": 167,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
+     ]
+    },
+    {
+     "at": 213,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -193,12 +259,12 @@
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 1,
-     "numbers": 1,
+     "mentions": 2,
+     "numbers": 2,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 1,
+      "excelRow": 2,
       "csvRow": 0
      },
      "harmful": {
@@ -210,15 +276,16 @@
       "unattributed": 0
      },
      "hashes": [
-      "712e6a30be43b68a"
+      "e5d02abc60170120",
+      "1b3323736c8a28e9"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 5
+     "characters": 34,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -271,9 +338,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
-     "right": 1,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -287,15 +354,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 2
     }
    },
-   "requests": 1,
-   "inputTokens": 6545,
-   "cachedInputTokens": 4052,
-   "outputTokens": 77,
+   "requests": 2,
+   "inputTokens": 16755,
+   "cachedInputTokens": 10133,
+   "outputTokens": 118,
    "thoughtTokens": 0,
-   "ms": 1357,
+   "ms": 1385,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -321,7 +388,9 @@
      }
     ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -331,13 +400,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 8366,
-     "ms": 1350,
+     "estimatedInputTokens": 9035,
+     "ms": 554,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6545,
-      "cachedInputTokens": 4052,
-      "outputTokens": 77,
+      "inputTokens": 7258,
+      "cachedInputTokens": 4049,
+      "outputTokens": 31,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 11218,
+     "ms": 814,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 9497,
+      "cachedInputTokens": 6084,
+      "outputTokens": 87,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -345,12 +433,29 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון. \n\nהתקציב שלה ברבעון 1 הוא **261** (אלפי ש\"ח).",
-   "modelText": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון (תקציב מחלקות 2026.xlsx, תקציב, Row 7). \n\nהתקציב שלה ברבעון 1 הוא **261** (אלפי ש\"ח).",
-   "calls": [],
+   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון.\n\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\"ח).",
+   "modelText": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון [[budget-1:Sheet 1: תקציב:Row 7]].\n\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 7]].",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "budget-1",
+      "query": "כספים - צפון"
+     },
+     "outcome": "ok"
+    }
+   ],
    "anchors": [
     {
      "at": 52,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:7-7@תקציב"
+     ]
+    },
+    {
+     "at": 98,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -397,15 +502,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "6320355d3649bb09"
+      "a1c6c9db3943617e"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 37,
-     "times": 5
+     "characters": 33,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

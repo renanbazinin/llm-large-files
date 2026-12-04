@@ -63,11 +63,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7530,
+   "inputTokens": 7531,
    "cachedInputTokens": 0,
-   "outputTokens": 440,
-   "thoughtTokens": 360,
-   "ms": 4874,
+   "outputTokens": 421,
+   "thoughtTokens": 343,
+   "ms": 4370,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -95,26 +95,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10018,
-     "ms": 4854,
+     "estimatedInputTokens": 10019,
+     "ms": 4267,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7530,
+      "inputTokens": 7531,
       "cachedInputTokens": 0,
-      "outputTokens": 440,
-      "thoughtTokens": 360
+      "outputTokens": 421,
+      "thoughtTokens": 343
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי טבלת חופשה שנתית המופיעה בסעיף 3.5 של המסמך, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד).",
-   "modelText": "לפי טבלת חופשה שנתית המופיעה בסעיף 3.5 של המסמך, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד) (מדיניות משאבי אנוש 2026.docx L30).",
+   "answer": "לפי הטבלה בסעיף 3.5 במסמך, לעובד עם ותק של 6 שנים (טווח 6–7 שנים) מגיעים **21 ימי חופשה** (כולל יום בחירה אחד).",
+   "modelText": "לפי הטבלה בסעיף 3.5 במסמך, לעובד עם ותק של 6 שנים (טווח 6–7 שנים) מגיעים **21 ימי חופשה** (כולל יום בחירה אחד) [[מדיניות משאבי אנוש 2026.docx:L30]].",
    "calls": [],
    "anchors": [
     {
-     "at": 115,
+     "at": 110,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -163,8 +163,8 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
-     "times": 3
+     "characters": 36,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

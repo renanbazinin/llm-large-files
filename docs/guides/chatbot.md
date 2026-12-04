@@ -26,7 +26,7 @@ The library cannot know these. Each answer becomes a line of the code below.
 | Do you trust the uploads? | If not, read them in child processes: `createIsolatedExtractors`. | [Security](../security.md#uploads) |
 | How long is a file kept? | 72 hours by default (`ttlMs`). With `touchOnUse: true`, as below, from its last use; without it, from the upload. | [Expiry from the last use](./storage.md#expiry-from-the-last-use) |
 | What may one question cost? | The limits of a question, and its usage, which you count for each user. | [Costs and limits](./costs-and-limits.md) |
-| Do users see the line citations, "(report.docx L188-L200)"? | If not, `showCitations: false`: the model still cites, the page gets the answer without them, and `result.citations.cited` keeps them for a list of sources. | [Citations the user does not see](../reference/ask.md#citations-the-user-does-not-see) |
+| Do users see the citations, "(report.docx L188-L200)"? | If not, `showCitations: false`: the model still cites, the page gets the answer without them, and `result.citations.cited` keeps them for a list of sources. | [Citations the user does not see](../reference/ask.md#citations-the-user-does-not-see) |
 
 ## 1. Install
 
@@ -214,11 +214,11 @@ export async function deleteChat(userId: string, chatId: string): Promise<void> 
   whole), and the 15 questions cost 0.45 of sending every round; with reads only, 0.90 times and
   0.37 (measured offline, `test/gate15.test.ts`).
 - Show `text`, and send the model's own words back as the assistant's turn: `assistantTurnOf`
-  (new in 0.99.17) gives `modelText` with each citation it can tie to a stored source on a file
-  still there as written, a workbook row in the form the model is asked for now ("(sales.xlsx,
-  Sales, Row 8)"), and the others taken out, as the page took them out. With
+  (new in 0.99.17) gives `modelText` with each citation mark of a file still there as the model
+  wrote it ("[[sales.xlsx:Sales:Row 8]]"), and the marks of a file that was removed taken out. With
   `citationMarkers: "remove"`, `text` and `modelText` differ: the page gets the answer without its
-  line citations, and the model gets its own words with them.
+  marks, and the model gets its own words with them. An answer stored before 0.99.17 cites in
+  brackets, "(sales.xlsx L12)": it goes back as stored.
 - Keep `anchors` and `sources` with the turn (new in 0.99.14), so that a chat opened again draws
   its chips. Keep the sources without their quotes: a page reads the cited lines when it shows a
   hover card (step 5), so a file that was deleted since reads "file removed" instead of showing
@@ -416,7 +416,7 @@ The page reads the events and shows them:
   broken connection: [Web app](./web-app.md#reading-the-events-in-the-browser).
 - Show labels and steps as plain text, never as markdown or HTML: they quote the model's words,
   which a file can steer.
-- With `citationMarkers: "remove"`, an answer made only of line citations comes as the lines in
+- With `citationMarkers: "remove"`, an answer made only of citations comes as the lines in
   words ("line 8", "שורה 8") in the `text` events, with a `citations_only` notice (new in 0.99.13):
   the page needs nothing more.
 - The model answers in the language of the question. The labels, the steps and the error messages
@@ -426,8 +426,8 @@ The page reads the events and shows them:
 
 ### Chips
 
-With `citationMarkers: "remove"` (new in 0.99.14) the model cites as it always did, the citations
-leave the text, and each one leaves a chip: `result.anchors` says where it goes in `text`, and
+With `citationMarkers: "remove"` (new in 0.99.14) the model cites with its marks
+(`[[report.docx:L12]]`, since 0.99.17), the marks leave the text, and each one leaves a chip: `result.anchors` says where it goes in `text`, and
 `result.sources` what it opens. A `citation` event brings each one while the answer streams, and
 `run.finish` brings them all, so a page that joined late, or opened the chat again, draws the same
 chips.

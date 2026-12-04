@@ -265,7 +265,7 @@ describe("cards in a question", () => {
 
   it("marks the document redacted for its sources when the hook changed the card", async () => {
     const { files, meta } = await people();
-    const answer = "Name 3 is on team 3 (people.csv L5).";
+    const answer = "Name 3 is on team 3 [[people.csv:L5]].";
     const changed = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: question("Who?"), citationMarkers: "remove", sources: "on", onToolResult: masking });
     expect(changed.sources?.length).toBeGreaterThan(0);
     expect(changed.sources!.every((source) => source.redacted === true)).toBe(true);

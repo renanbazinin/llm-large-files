@@ -65,11 +65,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 4,
+    "written": 5,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 4,
+     "resolved": 5,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -87,16 +87,24 @@
    "requests": 2,
    "inputTokens": 5261,
    "cachedInputTokens": 0,
-   "outputTokens": 245,
+   "outputTokens": 224,
    "thoughtTokens": 0,
-   "ms": 1575,
+   "ms": 1761,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 4,
+    "unchecked": 5,
     "unsupported": [],
     "cited": [
+     {
+      "document": "מכירות לפי סניפים.xlsx",
+      "documentId": "branches-1",
+      "from": 1,
+      "to": 1,
+      "form": "row",
+      "status": "unchecked"
+     },
      {
       "document": "מכירות לפי סניפים.xlsx",
       "documentId": "branches-1",
@@ -144,7 +152,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4376,
-     "ms": 423,
+     "ms": 757,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2486,
@@ -163,12 +171,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 4648,
-     "ms": 1136,
+     "ms": 889,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2775,
       "cachedInputTokens": 0,
-      "outputTokens": 219,
+      "outputTokens": 198,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -176,8 +184,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי הנתונים בגיליון \"מכירות\":\n\n1. **סך המכירות בכל אזור:**\n   * **צפון:** 175 (חיפה: 100, עכו: 50, נהריה: 25) —\n   * **דרום:** 100 (אשדוד: 70, אילת: 30) —\n   * **סה\"כ כללי:** 275 —\n\n2. **לאיזה אזור שייך סניף נהריה:**\n   * סניף נהריה שייך לאזור **צפון** —.",
-   "modelText": "על פי הנתונים בגיליון \"מכירות\":\n\n1. **סך המכירות בכל אזור:**\n   * **צפון:** 175 (חיפה: 100, עכו: 50, נהריה: 25) — (מכירות לפי סניפים.xlsx, מכירות, Row 5)\n   * **דרום:** 100 (אשדוד: 70, אילת: 30) — (מכירות לפי סניפים.xlsx, מכירות, Row 8)\n   * **סה\"כ כללי:** 275 — (מכירות לפי סניפים.xlsx, מכירות, Row 9)\n\n2. **לאיזה אזור שייך סניף נהריה:**\n   * סניף נהריה שייך לאזור **צפון** — (מכירות לפי סניפים.xlsx, מכירות, Row 4).",
+   "answer": "על פי הנתונים בגיליון המכירות:\n\n1. **סך המכירות בכל אזור:**\n   * **אזור צפון:** 175\n   * **אזור דרום:** 100\n   *(סך הכל כללי: 275)*\n\n2. **לאיזה אזור שייך סניף נהריה:**\n   * סניף נהריה שייך לאזור **צפון**.",
+   "modelText": "על פי הנתונים בגיליון המכירות [[מכירות לפי סניפים.xlsx:מכירות:Row 1]]:\n\n1. **סך המכירות בכל אזור:**\n   * **אזור צפון:** 175 [[מכירות לפי סניפים.xlsx:מכירות:Row 5]]\n   * **אזור דרום:** 100 [[מכירות לפי סניפים.xlsx:מכירות:Row 8]]\n   *(סך הכל כללי: 275 [[מכירות לפי סניפים.xlsx:מכירות:Row 9]])*\n\n2. **לאיזה אזור שייך סניף נהריה:**\n   * סניף נהריה שייך לאזור **צפון** [[מכירות לפי סניפים.xlsx:מכירות:Row 4]].",
    "calls": [
     {
      "tool": "read_document",
@@ -190,7 +198,15 @@
    ],
    "anchors": [
     {
-     "at": 113,
+     "at": 29,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "branches-1:1-1@מכירות"
+     ]
+    },
+    {
+     "at": 83,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -198,7 +214,7 @@
      ]
     },
     {
-     "at": 156,
+     "at": 107,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -206,7 +222,7 @@
      ]
     },
     {
-     "at": 182,
+     "at": 129,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -214,7 +230,7 @@
      ]
     },
     {
-     "at": 256,
+     "at": 203,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -223,6 +239,23 @@
     }
    ],
    "sources": [
+    {
+     "key": "branches-1:1-1@מכירות",
+     "documentId": "branches-1",
+     "from": 1,
+     "to": 1,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "מכירות",
+       "row": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
     {
      "key": "branches-1:5-5@מכירות",
      "documentId": "branches-1",
@@ -317,8 +350,8 @@
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 9
+     "characters": 39,
+     "times": 5
     },
     "ambiguous": {
      "count": 0

@@ -11,19 +11,37 @@ async function twoSheets() {
 }
 
 describe("I2: HISTORY-CITES and '@<sheet>' keys", () => {
-  it("(a) keeps a resolved citation of the second sheet", async () => {
+  it("(a) keeps a resolved mark of the second sheet", async () => {
     const { files, meta } = await twoSheets();
-    const result = await askWithFiles({ files, model: fakeModel([says("Item 4 cost 503 (budget.xlsx, Costs, Row 6).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Item 4?" }], citationMarkers: "remove" });
+    const result = await askWithFiles({ files, model: fakeModel([says("Item 4 cost 503 [[budget.xlsx:Costs:Row 6]].")]), documentIds: [meta.id], messages: [{ role: "user", text: "Item 4?" }], citationMarkers: "remove" });
     expect(result.sources?.map((s) => s.key)).toEqual(["budget-1:6-6@Costs"]);
     expect(result.anchors?.every((a) => a.status === "resolved")).toBe(true);
-    // e63653e: "Item 4 cost 503." (passes at 26ce561)
-    expect(assistantTurnOf(result, [meta.id], "keep")!.text).toBe("Item 4 cost 503 (budget.xlsx, Costs, Row 6).");
+    expect(assistantTurnOf(result, [meta.id], "keep")!.text).toBe("Item 4 cost 503 [[budget.xlsx:Costs:Row 6]].");
   });
   it("(b) keeps each sheet's own name when the same row is cited on both", async () => {
     const { files, meta } = await twoSheets();
-    const answer = "Dept 4 spent 103 (budget.xlsx, Budget, Row 6) and item 4 cost 503 (budget.xlsx, Costs, Row 6).";
+    const answer = "Dept 4 spent 103 [[budget.xlsx:Budget:Row 6]] and item 4 cost 503 [[budget.xlsx:Costs:Row 6]].";
     const result = await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: [meta.id], messages: [{ role: "user", text: "Item 4?" }], citationMarkers: "remove" });
-    // e63653e: "... item 4 cost 503 (budget.xlsx, Budget, Row 6)."
     expect(assistantTurnOf(result, [meta.id], "keep")!.text).toBe(answer);
+  });
+});
+
+describe("a mark that names a sheet and no file", () => {
+  const record = { modelText: "Item 4 cost 503 [[Costs:Row 6]].", usedDocumentIds: ["budget-1"] };
+  const names = { "budget-1": "budget.xlsx", "memo-1": "memo.txt" };
+
+  it("is of the workbook that has the sheet, by the sheet names given: it goes with the workbook", () => {
+    const sheets = { "budget-1": ["Budget", "Costs"] };
+    expect(assistantTurnOf(record, ["memo-1"], "keep", { names, sheets })!.text).toBe("Item 4 cost 503.");
+    expect(assistantTurnOf(record, ["budget-1", "memo-1"], "keep", { names, sheets })!.text).toBe(record.modelText);
+    // With no sheet names it is no mark, and stays as written.
+    expect(assistantTurnOf(record, ["memo-1"], "keep", { names })!.text).toBe(record.modelText);
+  });
+
+  it("goes with its workbook when the answer used other files too, and so does the mark after it", () => {
+    const two = { modelText: "Dept 4 spent 103 [[Budget:Row 6]]. Next [[Row 7]]. See [[memo.txt:L2]].", usedDocumentIds: ["budget-1", "memo-1"] };
+    const sheets = { "budget-1": ["Budget", "Notes"] };
+    expect(assistantTurnOf(two, ["memo-1"], "keep", { names, sheets })!.text).toBe("Dept 4 spent 103. Next. See [[memo.txt:L2]].");
+    expect(assistantTurnOf(two, ["budget-1"], "keep", { names, sheets })!.text).toBe("Dept 4 spent 103 [[Budget:Row 6]]. Next [[Row 7]]. See.");
   });
 });

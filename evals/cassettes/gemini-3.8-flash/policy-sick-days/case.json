@@ -73,11 +73,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7531,
+   "inputTokens": 7532,
    "cachedInputTokens": 0,
-   "outputTokens": 307,
-   "thoughtTokens": 239,
-   "ms": 3681,
+   "outputTokens": 339,
+   "thoughtTokens": 271,
+   "ms": 4065,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -105,26 +105,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10019,
-     "ms": 3670,
+     "estimatedInputTokens": 10020,
+     "ms": 3941,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7531,
+      "inputTokens": 7532,
       "cachedInputTokens": 0,
-      "outputTokens": 307,
-      "thoughtTokens": 239
+      "outputTokens": 339,
+      "thoughtTokens": 271
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי נוהל מדיניות משאבי אנוש, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים**.",
-   "modelText": "לפי נוהל מדיניות משאבי אנוש, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים** (מדיניות משאבי אנוש 2026.docx L33).",
+   "answer": "לפי סעיף 4.1 במסמך, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים**.",
+   "modelText": "לפי סעיף 4.1 במסמך, עובד צובר **1.5 ימי מחלה** בכל חודש עבודה מלא, עד לתקרה של **90 ימים** [[מדיניות משאבי אנוש 2026.docx:L33]].",
    "calls": [],
    "anchors": [
     {
-     "at": 99,
+     "at": 90,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -174,7 +174,7 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
+     "characters": 36,
      "times": 1
     },
     "ambiguous": {

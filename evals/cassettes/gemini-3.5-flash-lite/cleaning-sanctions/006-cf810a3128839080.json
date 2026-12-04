@@ -1,0 +1,74 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "cf810a3128839080",
+  "bytes": 5371,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3374 chars #25d47605"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #177c6733"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 137, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"4,110 ש\\\"ח\", \"quote\": \"בגין השארת דלת חדר השרתים פתוחה ישלם הספק למזמין פיצוי מוסכם בסך 4,110 ש\\\"ח\"}\n{\"line\": 141, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"4,790 ש\\\"ח\", \"quote\": \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\\\"ח\"}\n{\"line\": 146, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"940 ש\\\"ח\", \"quote\": \"במקרה של שימוש בחומרי ניקוי שלא אושרו יופחתו 940 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 150, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"1,620 ש\\\"ח\", \"quote\": \"במקרה של אי פינוי פסולת בסוף היום יופחתו 1,620 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 154, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,300 ש\\\"ח\", \"quote\": \"במקרה של איחור של יותר משעה בתחילת משמרת הניקיון יופחתו 2,300 ש\\\"ח\"}\n{\"line\": 158, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,980 ש\\\"ח\", \"quote\": \"במקרה של עבודה ללא תג עובד יופחתו 2,980 ש\\\"ח מהתמורה החודשית\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3tf3Cd1d10YXBl2rkPxQgrwLB6ZopqmgHhbn3lSD/E5KropkBfLTz8VPjih5TZa6fOTSAVQEKUCD1jsA2dnePABx6cJ7AK5HJEOFathnYnmThmPyhgkRd7fantbxADt+RbjnE4xVgH4+8g68rVzECrbIBM/QBhvGJkvwtecHrX3WlqNAo3Upa5jjrwtVnfDcBEARHGNEnIsT1BJAnY="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1736,
+    "candidatesTokenCount": 479,
+    "totalTokenCount": 2215,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1736
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "8cAPa8eBEuDbxs0P4LKw4Qg"
+  }
+ }
+}

@@ -63,11 +63,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7530,
+   "inputTokens": 7531,
    "cachedInputTokens": 0,
-   "outputTokens": 70,
+   "outputTokens": 60,
    "thoughtTokens": 0,
-   "ms": 1349,
+   "ms": 989,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -95,13 +95,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10018,
-     "ms": 1302,
+     "estimatedInputTokens": 10019,
+     "ms": 910,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7530,
+      "inputTokens": 7531,
       "cachedInputTokens": 0,
-      "outputTokens": 70,
+      "outputTokens": 60,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -109,12 +109,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד).",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21 ימי חופשה** (כולל יום בחירה אחד) (מדיניות משאבי אנוש 2026.docx L30).",
+   "answer": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21** ימי חופשה בשנה (כולל יום בחירה אחד).",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, עובד עם ותק של 6 שנים זכאי ל-**21** ימי חופשה בשנה (כולל יום בחירה אחד) [[policy-1:L30]].",
    "calls": [],
    "anchors": [
     {
-     "at": 97,
+     "at": 102,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -163,8 +163,8 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
-     "times": 3
+     "characters": 16,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

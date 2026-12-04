@@ -138,7 +138,7 @@ describe("structure (review fixes)", () => {
   it("quotes a hidden row when the answer cites it, as a visible one", async () => {
     const bytes = await book([{ xml: `${row(1, ["Name", "Salary"])}${row(2, ["Alice Cohen", 400])}${row(3, ["Bob Levi", 500], ' hidden="1"')}` }]);
     const { files, meta } = await opened("book.xlsx", bytes);
-    const model = fakeModel([calls([{ id: "r", name: "read_document", args: { document_id: meta.id, start_line: 1, end_line: 10 } }]), says("Alice earns 400 (book.xlsx Row 2) and Bob earns 500 (book.xlsx Row 3).")]);
+    const model = fakeModel([calls([{ id: "r", name: "read_document", args: { document_id: meta.id, start_line: 1, end_line: 10 } }]), says("Alice earns 400 [[book.xlsx:Row 2]] and Bob earns 500 [[book.xlsx:Row 3]].")]);
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: [{ role: "user", text: "salaries?" }], citationMarkers: "remove", eventResults: true, inline: false, wholeDocumentBytes: 0 } as never);
     const rows = (result.sources ?? []).filter((source) => source.form === "row").map((source) => [source.from, source.seen, source.quote]);
     expect(rows).toEqual([[2, "shown", "| Alice Cohen | 400 |"], [3, "shown", "| Bob Levi | 500 |"]]);

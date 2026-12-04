@@ -1,0 +1,130 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "43ca458dcb66409c",
+  "bytes": 19341,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3147 chars #d4b464a5"
+      },
+      {
+       "text": "70 chars #8eaab04c"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #7705136d",
+        "id": "call_1210694064246063701"
+       },
+       "thoughtSignature": "224 chars #b24b8168"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_1210694064246063701",
+        "response": "{4 keys} #61fee1a8"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1996 chars #579707fe"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"read_document\",\"args\": {\"document_id\": \"policy-1\",\"end_line\": 32,\"start_line\": 27},\"id\": \"call_5754503034845944675\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3t7kvaE7D9fJ7GXA+uxZFYpC+dfBCR+pTzl9pFAZfwZb4ElOb509aB4G4x7VD4Ifudyp5jbYhEvEIV9pJvgd69d9sR4jFPfWXG5hPveHM6IGOF1MdP60jDqc/LjGYn+JlrFqr+PE+YFsi8KfASykFr5J6habO/ZYkNd4Ly3CIXgP/joGTcXANQM1RkmelscheALYKfpKot691VpEQA=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4987,\"candidatesTokenCount\": 34,\"totalTokenCount\": 5021,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4987}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa57lA66N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4987,\"candidatesTokenCount\": 34,\"totalTokenCount\": 5021,\"cachedContentTokenCount\": 2020,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4987}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2020}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa57lA66N7M8Pte_FoAs\"}\r\n\r\n"
+  ]
+ }
+}

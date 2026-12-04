@@ -1,0 +1,75 @@
+{
+ "n": 9,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "593b892e05951272",
+  "bytes": 5174,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3190 chars #839c4867"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "142 chars #7ff2d63c"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 8192
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "להלן פירוט כל האירועים החריגים (תקלות ואירועים לא שגרתיים) שתועדו ביומן המשמרות לחודש אוקטובר 2026, על פי סדר התרחשותם:\n\n---\n\n### פירוט האירועים החריגים\n\n1. **נזילת מים והשבתת ארונות שרתים**\n   * **תאריך:** יום ראשון, 4 באוקטובר 2026 [[L132]].\n   * **שעת התחלה:** 02:17 (התראת לחות ראשונית) [[L138]].\n   * **שעת סיום / פתרון:** 07:40 [[L149]].\n   * **משך הזמן:** 5 שעות ו-23 דקות (מרגע ההתראה ב-02:17 ועד החזרת השירותים ב-07:40). *הערת פער/חישוב:* אם מודדים את משך הזמן מרגע כיבוי הארונות בפועל (02:40) ועד סיום האירוע, משך הזמן הוא 5 שעות בדיוק [[L140], [L149]].\n   * **פירוט האירוע:** התקבלה התראת לחות בחדר השרתים בקומה 3 עקב פיצוץ צינור בקומה שמעל וטפטוף מים מהתקרה מעל ארונות 4 עד 6 [[L138]]. בשעה 02:40 כובו הארונות להגנה על הציוד והשירותים הועברו לאתר משני [[L140]]. לאחר ייבוש ובדיקה, בשעה 07:40 הארונות הודלקו מחדש והשירותים הוחזרו לאתר הראשי [[L149]].\n\n2. **תקלה בנתב הליבה והשבתת אתר ההזמנות**\n   * **תאריך:** יום ראשון, 11 באוקטובר 2026 [[L436]].\n   * **שעת התחלה:** 14:05 [[L462]].\n   * **שעת סיום / פתרון:** 15:20 [[L466]].\n   * **משך הזמן:** שעה ו-15 דקות (75 דקות).\n   * **פירוט האירוע:** לקוחות דיווחו שאתר ההזמנות אינו נטען, וצוות הרשת זיהה כי נתב הליבה הראשי נתקע [[L462]]. ניסיון אתחול ב-14:30 לא פתר את הבעיה [[L464]]. בשעה 15:20 הוחלף הנתב בנתב הגיבוי ואתר ההזמנות חזר לפעול [[L466]].\n\n3. **התחברות חשודה לחשבון עובדת כספים (אירוע אבטחת מידע)**\n   * **תאריך:** יום שני, 19 באוקטובר 2026 [[L783]].\n   * **שעת התחלה:** 09:30 [[L801]].\n   * **שעת סיום / פתרון:** 11:00 [[L806]].\n   * **משך הזמן:** שעה וחצי (90 דקות).\n   * **פירוט האירוע:** צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים; החשבון ננעל באופן מידי והסיסמה אופסה [[L801]]. ב-10:15 בוצע תחקור של כל הפעולות שבוצעו מהחשבון בשבוע החולף [[L804]]. בשעה 11:00 הסתיימה הבדיקה, נקבע כי לא הוצא מידע, והחשבון נפתח מחדש עם מנגנון אימות דו-שלבי [[L806]].\n\n4. **אזעקת אש (אזעקת שווא)**\n   * **תאריך:** יום שישי, 23 באוקטובר 2026 [[L958]].\n   * **שעת התחלה:** 22:45 [[L998]].\n   * **שעת סיום / פתרון:** 23:10 [[L1001]].\n   * **משך הזמן:** 25 דקות.\n   * **פירוט האירוע:** הופעלה אזעקת אש בבניין ואנשי המשמרת התפנו לנקודת הכינוס בחניון [[L998]]. כוחות הכבאות הגיעו בשעה 22:58 [[L1000]], ובשעה 23:10 קבעו כי מדובר באזעקת שווא שנגרמה מגלאי עשן תקול, וצוות המשמרת הורשה לחזור לבניין [[L1001]].\n\n5. **כשל בגיבוי הלילה עקב חוסר במקום אחסון**\n   * **תאריך:** יום רביעי, 28 באוקטובר 2026 [[L1176]].\n   * **שעת התחלה:** 06:00 [[L1188]].\n   * **שעת סיום / פתרון:** 13:30 [[L1202]].\n   * **משך הזמן:** 7 שעות ו-30 דקות.\n   * **פירוט האירוע:** גיבוי הלילה לא הושלם מכיוון שמערך האחסון התמלא ולא נותר מקום לעותק חדש [[L1188]]. בשעה 09:10 נמחקו עותקים ישנים שפג תוקפם כדי לפנות מקום זמני [[L1194]], ובשעה 13:30 הוסף מדף דיסקים למערך האחסון והגיבוי הושלם בהצלחה [[L1202]].\n\n---\n\n### סיכום וממצאים נוספים\n\n* **סך כל האירועים החריגים בחודש:** 5 אירועים.\n* **האירוע הקצר ביותר:** **אזעקת האש** ביום שישי, 23 באוקטובר 2026 [[L958]].\n  * **משך הזמן:** 25 דקות (22:45 עד 23:10) [[L998], [L1001]].\n  * **מה קרה בו:** הופעלה אזעקת אש והעובדים התפנו לחניון, עד שלוחמי האש בדקו וקבעו כי מדובר באזעקת שווא בעקבות גלאי עשן תקול והעובדים שבו למשמרת [[L998]–[L1001]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1700,
+    "candidatesTokenCount": 1683,
+    "totalTokenCount": 4493,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1700
+     }
+    ],
+    "thoughtsTokenCount": 1110,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "hb4Pa4egL7OtkdUPneTryQQ"
+  }
+ }
+}

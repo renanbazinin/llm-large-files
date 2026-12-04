@@ -1,0 +1,87 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "e813096a169e129d",
+  "bytes": 28289,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "70 chars #a0bef3c2"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7523,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7525,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7523}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"AcAPa8GqIP2nkdUP5Lax4QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מדיניות משאבי אנוש 2026, החזר הוצאות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7523,\"candidatesTokenCount\": 21,\"totalTokenCount\": 7544,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7523}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"AcAPa8GqIP2nkdUP5Lax4QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" נסיעה ברכב פרטי הוא **2.35 ש\\\"ח לכל קילומטר**, לפי דיווח חוד\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7523,\"candidatesTokenCount\": 50,\"totalTokenCount\": 7573,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7523}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"AcAPa8GqIP2nkdUP5Lax4QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שי במערכת [[policy-1:L47]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7523,\"candidatesTokenCount\": 63,\"totalTokenCount\": 7586,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7523}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"AcAPa8GqIP2nkdUP5Lax4QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3tw1lZs/ECNNJDhD0Qpcm4kZCvGiXzdg9Tye8bQTRhbDF0T01g9xgxLCXDmAMjp5ySoPLxoLZAQUEzGtG4UngYmL05O9b+EcU6QpBM9Qutcs+rb+zGv13ldAIRx9TY9jWwHK9OODrH9g5+HSbwUVSdBkSj7NC4589lyU3U2nKtZvPOZQvxeSBomb9+S2bQXCdYhccwj4nlbS63VbWM=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7523,\"candidatesTokenCount\": 63,\"totalTokenCount\": 7586,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7523}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"AcAPa8GqIP2nkdUP5Lax4QQ\"}\r\n\r\n"
+  ]
+ }
+}

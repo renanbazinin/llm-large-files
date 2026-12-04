@@ -46,11 +46,11 @@
     }
    },
    "requests": 3,
-   "inputTokens": 368798,
-   "cachedInputTokens": 241110,
-   "outputTokens": 308,
-   "thoughtTokens": 106,
-   "ms": 12266,
+   "inputTokens": 368852,
+   "cachedInputTokens": 241130,
+   "outputTokens": 354,
+   "thoughtTokens": 144,
+   "ms": 9335,
    "ceilingReached": false,
    "citations": {
     "checked": 15,
@@ -193,14 +193,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134472,
-     "ms": 4012,
+     "estimatedInputTokens": 134473,
+     "ms": 3810,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122485,
+      "inputTokens": 122486,
       "cachedInputTokens": 0,
-      "outputTokens": 99,
-      "thoughtTokens": 46
+      "outputTokens": 116,
+      "thoughtTokens": 63
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -212,14 +212,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 134666,
-     "ms": 2383,
+     "estimatedInputTokens": 134668,
+     "ms": 2493,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122748,
-      "cachedInputTokens": 120421,
-      "outputTokens": 71,
-      "thoughtTokens": 32
+      "inputTokens": 122767,
+      "cachedInputTokens": 120422,
+      "outputTokens": 86,
+      "thoughtTokens": 47
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -231,36 +231,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 135440,
-     "ms": 5763,
+     "estimatedInputTokens": 135442,
+     "ms": 2552,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 123565,
-      "cachedInputTokens": 120689,
-      "outputTokens": 138,
-      "thoughtTokens": 28
+      "inputTokens": 123599,
+      "cachedInputTokens": 120708,
+      "outputTokens": 152,
+      "thoughtTokens": 34
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "There are **15** invoices belonging to the customer **\"לקוח 17\"**.",
-   "modelText": "There are **15** invoices belonging to the customer **\"לקוח 17\"** (חשבוניות.csv L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972).",
+   "answer": "עבור הלקוח **\"לקוח 17\"** קיימות **15** חשבוניות בקובץ.",
+   "modelText": "עבור הלקוח **\"לקוח 17\"** קיימות **15** חשבוניות בקובץ [[חשבוניות.csv:L18, L229, L440, L651, L862, L1073, L1284, L1495, L1706, L1917, L2128, L2339, L2550, L2761, L2972]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
       "document_id": "invoices-1",
-      "filters": [
-       {
-        "op": "=",
-        "value": "לקוח 17",
-        "column": "לקוח"
-       }
-      ],
       "metrics": [
        "count"
+      ],
+      "filters": [
+       {
+        "value": "לקוח 17",
+        "column": "לקוח",
+        "op": "="
+       }
       ]
      },
      "outcome": "ok"
@@ -268,16 +268,16 @@
     {
      "tool": "search_document",
      "args": {
+      "mode": "regex",
       "document_id": "invoices-1",
-      "query": ",לקוח 17,",
-      "mode": "exact"
+      "query": ",לקוח 17,"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 65,
+     "at": 53,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -551,7 +551,7 @@
      "count": 0
     },
     "held": {
-     "characters": 111,
+     "characters": 114,
      "times": 1
     },
     "ambiguous": {

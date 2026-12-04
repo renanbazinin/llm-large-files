@@ -1,13 +1,12 @@
-// The sources and anchors of one question (CIT-2): the citations the hider took out or put in
-// words become chips, each with where it points to in the original file. Nothing here changes what
-// is sent to the model. New in 0.99.14.
-import { attributedCitations, type HiderEntry } from "./citations.js";
-import { locatorInWords } from "./describe-locator.js";
+// The sources and anchors of one question (CIT-2): the citation marks of the answer become chips,
+// each with where it points to in the original file. Nothing here changes what is sent to the
+// model. New in 0.99.14; since 0.99.17 it is given marks (src/citation-marks.ts), and reads no text.
+import { placeWritten, type MarkPlace } from "./citation-marks.js";
 import type { Evidence } from "./evidence.js";
 import { lineTalkOf, type LineTalkFile } from "./line-talk.js";
 import { aggregateSideOf, claimAround, deriveLocatorTables, fieldLinesOf, resolveCitation, sheetIndexOf, sheetNamesOf, type AggregateSide, type LocatorTables, type ResolvedLocation } from "./locators.js";
 import type { ModelToolRound } from "./model.js";
-import type { CitationAnchor, CitedSource, LineTalk, SourceLocator, SourceSeen } from "./sources.js";
+import type { CitationAnchor, CitedSource, LineTalk, SourceSeen } from "./sources.js";
 import { TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta } from "./types.js";
 import { versionToken } from "./version-token.js";
@@ -34,8 +33,14 @@ export function pageStartsOf(lines: readonly string[]): number[] {
   return starts;
 }
 
-/** An anchor still waiting for its line to end (its claim and its file may come after it). */
-type Waiting = { entry: HiderEntry; requestId: string; at: number; label: number };
+/**
+ * A citation of the answer, as its mark gives it: where the mark is in the model's text (all of
+ * it, in UTF-16 units), the documents it is of, the sheet it names and its places. Since 0.99.17.
+ */
+export type CitedMark = { span: [number, number]; ids: readonly string[]; sheet?: string; places: readonly MarkPlace[] };
+
+/** An anchor still waiting for its line to end (its claim may come after it). */
+type Waiting = { mark: CitedMark; requestId: string; at: number; label: number };
 
 /**
  * A line the model was sent, of a document: its text, and whether the result was one `onToolResult`
@@ -52,8 +57,6 @@ export type SourceTrackerOptions = {
   evidence: readonly Evidence[];
   /** The workbooks the model was shown as rows without line numbers, by document ID, as the set grows (decision 61). */
   shownAsRows: ReadonlySet<string>;
-  /** Whether words the hider adds are in Hebrew when the answer has no words of its own there: the chat's language. */
-  hebrew: () => boolean;
   /** Sends a `citation` event (sources on, and an event listener). */
   onCitation?: (anchor: CitationAnchor, sources: CitedSource[]) => void;
 
@@ -85,10 +88,9 @@ export class SourceTracker {
   private readonly removedSpans: Array<[number, number]> = [];
   readonly anchors: CitationAnchor[] = [];
   readonly sources = new Map<string, CitedSource>();
-  private converted = 0;
   private ambiguous = 0;
-  /** What each request added to `converted` and `ambiguous`: taken off when its text is taken back (0.99.17). */
-  private readonly countedBy = new Map<string, { converted: number; ambiguous: number }>();
+  /** What each request added to `ambiguous`: taken off when its text is taken back (0.99.17). */
+  private readonly countedBy = new Map<string, number>();
   /** The raw text of the question so far (`AskResult.modelText`). */
   private raw = "";
   private reader?: LocatorTextReader;
@@ -322,56 +324,16 @@ export class SourceTracker {
     return pending;
   }
 
-  /**
-   * The words for a citation the answer needs, where it stood: its place in the file ("שורה 8
-   * בגיליון לקוחות") when one locator is certain from what is in hand, else its lines ("שורה 8",
-   * "lines 2–3"), in the answer's language, or the chat's when the answer has no words yet.
-   */
-  describe = (place: { ids: string[]; numbers: Array<{ from: number; to: number; form: "line" | "row" }>; hebrew: boolean; span?: [number, number] }): string | undefined => {
-    const hebrew = place.hebrew || this.options.hebrew();
-    const language = hebrew ? "he" : "en";
-    const ids = place.ids.length > 0 ? place.ids : this.metas.size === 1 ? [...this.metas.keys()] : [];
-    if (place.numbers.length === 0) return undefined;
-    if (ids.length === 1) {
-      // The claim is the line before the citation: what follows it is not written yet.
-      const before = place.span ? this.raw.slice(this.raw.lastIndexOf("\n", place.span[0] - 1) + 1, place.span[0]) : "";
-      const group = place.numbers.map((number) => ({ documentId: ids[0]!, ids, ...number }));
-      const locators: SourceLocator[] = [];
-      for (const citation of group) {
-        const resolved = resolveCitation({ citation, claim: { before, after: "" }, group, tablesOf: (id) => this.tables.get(id), aggregates: this.aggregates, evidence: [...this.options.evidence], shownAsRows: this.options.shownAsRows, fieldLines: this.fieldLines });
-        if (resolved === "pending" || resolved.status !== "resolved" || resolved.locators.length !== 1) {
-          locators.length = 0;
-          break;
-        }
-        locators.push(resolved.locators[0]!);
-      }
-      // A Markdown, text or HTML file's lines are its own: a section with no number reads better as its lines.
-      const ownLines = ["markdown", "text", "html", "log", "json"].includes(this.metas.get(ids[0]!)?.format ?? "") && locators.every((one) => one.kind === "section" && !one.numbering);
-      const words = locators.length === place.numbers.length && !ownLines ? joinedInWords(locators, language) : undefined;
-      if (words) return words;
-      // A workbook's lines are not its rows: no words that would read as rows.
-      if (this.metas.get(ids[0]!)?.format === "xlsx") return undefined;
-    }
-    const many = place.numbers.length > 1 || place.numbers.some((number) => number.to !== number.from);
-    const spans = place.numbers.map((number) => (number.to !== number.from ? `${number.from}\u2013${number.to}` : String(number.from)));
-    const list = spans.length > 1 ? `${spans.slice(0, -1).join(", ")}${hebrew ? " ו-" : " and "}${spans.at(-1)}` : spans[0]!;
-    return hebrew ? `${many ? "שורות" : "שורה"} ${list}` : `${many ? "lines" : "line"} ${list}`;
-  };
-
   /** Text the model wrote, as it came (`modelText`). */
   pushRaw(delta: string): void {
     this.raw += delta;
   }
 
-  /** Chips the hider placed: each removed or converted citation, at `at` in the shown text, becomes an anchor once its line ends. */
-  addAnchors(chips: ReadonlyArray<{ entry: HiderEntry; at: number; label: number }>, requestId: string): void {
-    for (const { entry, at, label } of chips) {
-      if (entry.kind === "removed") this.removedSpans.push(entry.span);
-      else {
-        this.converted++;
-        this.countOf(requestId).converted++;
-      }
-      this.waiting.push({ entry, requestId, at, label });
+  /** The marks of the answer: each, at `at` in the shown text, becomes an anchor once its line ends. */
+  addAnchors(chips: ReadonlyArray<{ mark: CitedMark; at: number; label: number }>, requestId: string): void {
+    for (const { mark, at, label } of chips) {
+      this.removedSpans.push(mark.span);
+      this.waiting.push({ mark, requestId, at, label });
     }
   }
 
@@ -379,7 +341,7 @@ export class SourceTracker {
   settle(final = false, silent = false): void {
     while (this.waiting.length > 0) {
       const next = this.waiting[0]!;
-      if (!final && (!this.raw.includes("\n", next.entry.span[1]) || next.at > this.options.shownLength())) return;
+      if (!final && (!this.raw.includes("\n", next.mark.span[1]) || next.at > this.options.shownLength())) return;
       if (!final && !this.ready(next)) return;
       this.waiting.shift();
       this.resolve(next, silent, final);
@@ -394,7 +356,7 @@ export class SourceTracker {
    */
   private ready(waiting: Waiting): boolean {
     let ready = true;
-    for (const id of this.idsOf(waiting.entry)) {
+    for (const id of this.idsOf(waiting.mark)) {
       if (this.tables.has(id) || this.unread.has(id)) continue;
       void this.load(id);
       if (this.loading.has(id) && !this.unread.has(id)) ready = false;
@@ -402,36 +364,24 @@ export class SourceTracker {
     return ready;
   }
 
-  /** The documents a citation may be of: those named inside it, else those checkCitations' name rule gives, else the only one. */
-  private idsOf(entry: HiderEntry): string[] {
-    if (entry.ids?.length) return entry.ids;
-    const found = this.attributed().find((one) => one.start >= entry.span[0] && one.end <= entry.span[1] && one.ids?.length);
-    if (found?.ids) return found.ids;
+  /** The documents a mark is of: those it names (or took from the mark before it), else the question's only one. */
+  private idsOf(mark: CitedMark): readonly string[] {
+    if (mark.ids.length > 0) return mark.ids;
     return this.metas.size === 1 ? [...this.metas.keys()] : [];
-  }
-
-  private attributedCache?: { length: number; list: ReturnType<typeof attributedCitations> };
-  private attributed(): ReturnType<typeof attributedCitations> {
-    if (this.attributedCache?.length !== this.raw.length) this.attributedCache = { length: this.raw.length, list: attributedCitations(this.raw, this.names, this.formats) };
-    return this.attributedCache.list;
   }
 
   /** The documents of the anchors still waiting, to read before `run.finish`. */
   waitingDocuments(): string[] {
     const ids = new Set<string>();
-    for (const waiting of this.waiting) for (const id of this.idsOf(waiting.entry)) if (!this.tables.has(id)) ids.add(id);
+    for (const waiting of this.waiting) for (const id of this.idsOf(waiting.mark)) if (!this.tables.has(id)) ids.add(id);
     return [...ids];
   }
 
-  private resolve({ entry, requestId, at, label }: Waiting, silent: boolean, final: boolean): void {
-    const ids = this.idsOf(entry);
-    const claim = claimAround(this.raw, entry.span[0], entry.span[1], this.removedSpans.map(([rawStart, rawEnd]) => ({ rawStart, rawEnd })));
-    // How each number was written ("Row 7": Excel's row 7), from the citations read in the span.
-    const inSpan = this.attributed().filter((one) => one.start >= entry.span[0] && one.end <= entry.span[1]);
-    const group = entry.numbers.map((number) => {
-      const read = inSpan.find((one) => one.from === number.from && one.to === number.to);
-      return { ...(ids.length === 1 ? { documentId: ids[0]! } : {}), ids, ...number, ...(read ? { written: this.raw.slice(read.start, read.end) } : {}) };
-    });
+  private resolve({ mark, requestId, at, label }: Waiting, silent: boolean, final: boolean): void {
+    const ids = this.idsOf(mark);
+    const claim = claimAround(this.raw, mark.span[0], mark.span[1], this.removedSpans.map(([rawStart, rawEnd]) => ({ rawStart, rawEnd })));
+    // Each place as a mark writes it: "Row 7" is the row the workbook's text shows, "L7" a line.
+    const group = mark.places.map((place) => ({ ...(ids.length === 1 ? { documentId: ids[0]! } : {}), ids, from: place.from, to: place.to, form: place.form, written: placeWritten(place), ...(mark.sheet !== undefined ? { sheet: mark.sheet } : {}) }));
     // A document whose text cannot be had, and at the end one whose text was not read in time, is
     // known by its metadata alone: the same chip whether the text streams or not.
     const tablesOf = (id: string) => this.tables.get(id) ?? ((final || this.unread.has(id)) && this.metas.has(id) ? deriveLocatorTables({ meta: this.metas.get(id)! }) : undefined);
@@ -470,9 +420,9 @@ export class SourceTracker {
     }
     if (status === "ambiguous") {
       this.ambiguous++;
-      this.countOf(requestId).ambiguous++;
+      this.countedBy.set(requestId, (this.countedBy.get(requestId) ?? 0) + 1);
     }
-    const anchor: CitationAnchor = { at, requestId, sources: keys, status, label, kind: entry.kind === "converted" ? "converted" : "removed" };
+    const anchor: CitationAnchor = { at, requestId, sources: keys, status, label, kind: "removed" };
     this.anchors.push(anchor);
     if (!silent) this.options.onCitation?.(anchor, keys.map((key) => this.sources.get(key)!));
   }
@@ -612,19 +562,13 @@ export class SourceTracker {
     this.settle(true);
   }
 
-  /** The talk of lines left in `shown`, with what the hider held. */
+  /** The talk of lines left in `shown`, with what the scanner of marks held. No citation is put into words since 0.99.17: `kept` counts none. */
   lineTalk(shown: string, held: { characters: number; times: number }): LineTalk {
     const files: LineTalkFile[] = [...this.metas.values()].map((meta) => {
       const lines = this.lines.get(meta.id);
       return { id: meta.id, name: meta.name, format: meta.format, lines: meta.lines, wrappedLines: meta.wrappedLines, ...(lines ? { lineAt: (line: number) => lines[line - 1] } : {}) };
     });
-    return { ...lineTalkOf(shown, files), kept: { count: this.converted }, held, ambiguous: { count: this.ambiguous } };
-  }
-
-  private countOf(requestId: string): { converted: number; ambiguous: number } {
-    let counted = this.countedBy.get(requestId);
-    if (!counted) this.countedBy.set(requestId, (counted = { converted: 0, ambiguous: 0 }));
-    return counted;
+    return { ...lineTalkOf(shown, files), kept: { count: 0 }, held, ambiguous: { count: this.ambiguous } };
   }
 
   /**
@@ -635,12 +579,8 @@ export class SourceTracker {
    * those of earlier requests stay.
    */
   dropRequest(requestId: string, rawLength: number): void {
-    const counted = this.countedBy.get(requestId);
-    if (counted) {
-      this.converted -= counted.converted;
-      this.ambiguous -= counted.ambiguous;
-      this.countedBy.delete(requestId);
-    }
+    this.ambiguous -= this.countedBy.get(requestId) ?? 0;
+    this.countedBy.delete(requestId);
     const kept = this.anchors.filter((anchor) => anchor.requestId !== requestId);
     this.anchors.splice(0, this.anchors.length, ...kept);
     const waiting = this.waiting.filter((one) => one.requestId !== requestId);
@@ -650,8 +590,6 @@ export class SourceTracker {
     const opened = new Set(kept.flatMap((anchor) => anchor.sources));
     for (const key of [...this.sources.keys()]) if (!opened.has(key)) this.sources.delete(key);
     this.raw = this.raw.slice(0, rawLength);
-    // Read again: the raw text may grow back to the same length with other words.
-    this.attributedCache = undefined;
   }
 
   /** Every anchor and source dropped: the text they were in was taken back (`discardText`). */
@@ -672,34 +610,6 @@ function covered(ranges: ReadonlyArray<readonly [number, number]>, from: number,
     if (next > to) return true;
   }
   return next > to;
-}
-
-/** Locators of one kind, and one sheet, in words: "שורות 6 ו-8 בגיליון לקוחות", "pages 3 and 5"; one locator as `locatorInWords` says it. */
-function joinedInWords(locators: readonly SourceLocator[], language: "he" | "en"): string | undefined {
-  const first = locators[0]!;
-  if (locators.length === 1) return locatorInWords(first, language);
-  const hebrew = language === "he";
-  const numberOf = (locator: SourceLocator): string | undefined => {
-    switch (locator.kind) {
-      case "row": return locator.toRow === undefined ? String(locator.row) : undefined;
-      case "page": return locator.toPage === undefined ? String(locator.page) : undefined;
-      case "slide": return locator.toSlide === undefined ? String(locator.slide) : undefined;
-      case "line": return locator.line !== undefined && locator.toLine === undefined ? String(locator.line) : undefined;
-      case "section": return locator.numbering;
-      default: return undefined;
-    }
-  };
-  const sheetOf = (locator: SourceLocator) => (locator.kind === "row" ? locator.sheet ?? locator.sheetIndex : undefined);
-  if (!locators.every((one) => one.kind === first.kind && sheetOf(one) === sheetOf(first))) return undefined;
-  const numbers = locators.map(numberOf);
-  if (numbers.some((one) => one === undefined)) return undefined;
-  const nouns: Record<string, [string, string]> = { row: ["שורות", "rows"], page: ["עמודים", "pages"], slide: ["שקופיות", "slides"], line: ["שורות", "lines"], section: ["סעיפים", "clauses"] };
-  const noun = nouns[first.kind];
-  if (!noun) return undefined;
-  const list = `${numbers.slice(0, -1).join(", ")}${hebrew ? " ו-" : " and "}${numbers.at(-1)}`;
-  const sheet = sheetOf(first);
-  const words = `${hebrew ? noun[0] : noun[1]} ${list}`;
-  return sheet === undefined ? words : hebrew ? `${words} בגיליון ${sheet}` : `${words} of sheet ${sheet}`;
 }
 
 const sameSheet = (found: number | undefined, wanted: number) => found === undefined || found === wanted;

@@ -1,0 +1,75 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "9cbec3bbc3a32225",
+  "bytes": 32894,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20282 chars #790add94"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "Here are the notes for lines 1–325:\n\n### Week 1 (1–7 November 2026) [[L3–L305]]\n* **Routine activities & maintenance:**\n  * **Routine checks and inspections:** Checking security cameras (recording properly), server room inspection rounds (temperature consistently 20°C, all normal), electrical panel checks (normal load), fire suppression gas system pressure checks, generator fuel level checks (fluctuating between 74%–94%), and shift handovers (no open tasks).\n  * **Logistics & maintenance tasks:** Regular delivery of new disk shipments registered into inventory; network technician updates cabling documentation in racks (racks 2, 5, 8); cleaning AC air filters (units 1–5); planned maintenance on AC unit 2 by AC technician; equipment room cleaning rounds; backup tapes replaced and transferred to safe; planned software updates deployed to mail servers; routine notices sent to users regarding Friday's maintenance window; routine weekly generator tests.\n* **Abnormal / Irregular Incident:**\n  * **Start:** Thursday, 5 November 2026, 01:50 (night shift) [[L181]].\n  * **End / Resolution:** Thursday, 5 November 2026, 09:30 (morning shift) [[L194]].\n  * **Details:** Monitoring system alerted that one of the power supplies in Rack 12 shut down, and servers in the rack switched to the redundant power supply [[L181]]. At 09:30, the vendor technician replaced the power supply in Rack 12, and all tests passed successfully [[L194]].\n\n---\n\n### Week 2 (8–14 November 2026 – partial: 8 November up to 10:12) [[L306–L325]]\n* **Routine activities:**\n  * Routine cycle continues normally on 8 November: mail server software update, shift handovers, AC maintenance, security cameras check, filter cleaning, disk shipment logging, rack cabling documentation (Rack 8), electrical checks, room cleaning, maintenance notifications, generator fuel inspection (94%), server room round (20°C), fire suppression inspection, weekly generator test, and backup tape replacement.\n  * No abnormal incidents logged in this period (up to 10:12, 8 November).",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12337,
+    "candidatesTokenCount": 522,
+    "totalTokenCount": 13709,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12337
+     }
+    ],
+    "thoughtsTokenCount": 850,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "hsAPa7PjO5nyvdIPo8vwgAU"
+  }
+ }
+}

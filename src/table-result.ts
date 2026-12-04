@@ -133,7 +133,7 @@ export function aggregateToolResult(result: AggregateResult, request: AggregateR
 /**
  * How the result says to cite it, from its first group: the lines, for a document sent whole and,
  * since 0.99.17 (D14), for a searched one too; for a workbook its sheet and Excel rows
- * ("(budget.xlsx, Sales, Row 5, Row 9)"), as the system text asks.
+ * ("[[budget.xlsx:Sales:Row 5, Row 9]]"), as the system text asks. A citation mark since 0.99.17.
  */
 function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string } {
   const first = result.groups[0];
@@ -141,8 +141,8 @@ function citeField(result: AggregateResult, meta: DocumentMeta): { cite?: string
   if (lines.length === 0) return {};
   const rows = first?.sheetRows;
   const sheet = meta.format === "xlsx" ? sheetOfTable(result.table) : undefined;
-  if (sheet !== undefined && rows && rows.length === lines.length) return { cite: `Cite the rows in your answer by sheet and Row number, like (${meta.name}, ${sheet}, ${rows.map((row) => `Row ${row}`).join(", ")}).` };
-  return { cite: `Cite the lines listed in your answer, like (${meta.name} ${lines.map((line) => `L${line}`).join(", ")}).` };
+  if (sheet !== undefined && rows && rows.length === lines.length) return { cite: `Cite the rows in your answer by sheet and Row number, like [[${meta.name}:${sheet}:${rows.map((row) => `Row ${row}`).join(", ")}]].` };
+  return { cite: `Cite the lines listed in your answer, like [[${meta.name}:${lines.map((line) => `L${line}`).join(", ")}]].` };
 }
 
 /** The sheet a workbook's result names ("Sheet 2: Sales" gives "Sales"), or "Sheet 2" for a name a citation could not hold. */

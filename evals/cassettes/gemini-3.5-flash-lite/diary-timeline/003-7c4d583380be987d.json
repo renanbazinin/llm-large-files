@@ -1,0 +1,74 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7c4d583380be987d",
+  "bytes": 32186,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19916 chars #7ea2de5a"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום ראשון, 11 באוקטובר 2026**:\n  - תקלה באתר ההזמנות:\n    - **התחלה**: 14:05, משמרת בוקר – לקוחות דיווחו שאתר ההזמנות אינו נטען, וצוות הרשת מצא שנתב הליבה הראשי נתקע [[L462]]. ניסיון לאתחל את נתב הליבה לא עזר [[L464]].\n    - **סיום**: 15:20, משמרת ערב – נתב הליבה הוחלף בנתב הגיבוי, ואתר ההזמנות זמין שוב [[L466]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3svfSd6bmpdHhFeEZVmeagPU7SvU1zGgnk6ryz8nDymTWG8uNFW4DDlQ03isNOu93PVvEfPuyOMfJVcopmbXIS6Y5Gsx9ehFUUmIpOaDnqXXRQfN1J5LE9rldrGEmGIlM9dPPImujo7HtXXLAeutJ0dWS7f3t0kv3+ykfsn1/GvGGl3IhfWUEgLltjO4qEq7ulhcRpmTOD/oywqeOA="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12203,
+    "candidatesTokenCount": 174,
+    "totalTokenCount": 12377,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12203
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4r4Pa9zoI-yZkdUPwITxwQw"
+  }
+ }
+}

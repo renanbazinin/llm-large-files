@@ -1,0 +1,103 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "26938a547b7142ab",
+  "bytes": 12879,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "1948 chars #1037b32f"
+      },
+      {
+       "text": "54 chars #b23fe5d4"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1982 chars #52cd4b89"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"aggregate_table\",\"args\": {\"metrics\": [\"count\",\"sum:סכום\"],\"document_id\": \"invoices-1\",\"filters\": [{\"value\": \"באיחור\",\"column\": \"סטטוס\",\"op\": \"=\"}]},\"id\": \"call_15988099485465028926\"},\"thoughtSignature\": \"EqYECqMEAVjVB3sYscd6Fistf7PrBCt3G07GVNI9+yeAWbZQhilJZZtmvrhIjwmNEpXjTuJnchbSTMgTDjHBPwmGKjb8/OpRQ9x3snjjUOe/2g3hxwoaMGwghIhJx4lHW1Ev+IUJCw0Go/m0aXsPhd3D+bGLIpBSmwYlYfO9OjKXTsvuWu0+pry0/3b/sHwy7Bjc3UYISnxx0shlNvfBW9J+rE6ayhNbvWSo9SDhwr3kJ4pxjVm5+FShZuIWWVPqwHr2FwXWxS8dbSIfzA7WfVmGahsKHt7/eVqSepMtPjyhxdrb1+C8NfqLmBX3rFBqlEhh3iKkA2BgmF1MsS/YJXfRPT0YY3LqMOOB7JJlSiWd3hIc1+Q5nUy3lkcQ1BF2O2LlZwla+QpoWGoyxjlZKSNy9sCKYzXY3x4luZVTgA/RxRm3f9T4VDjMcAqEleuqgLndn9Ew89zHdRlJQgtTL+IS7e+o1pW1/RNTZhe2QbGAWQiAojpFQyL965NiDOhpT/vhJI5gYihzsW7B3aslsI5YYFfmjUuHdy57aFeLvz0iUaXw2FCmEPgJ/cdy5m8yqnr2+hWqxMV49fbC75QrJEHaFH9n6ckb/z7JYXjsTwTmf7A3uOvqHKGn6vmMzWI1VsuXdopiImh5zu6ZHLluVqVT0SRLqt3uppyFX",
+   "YZx+78OHt7nPIMsBVQ2h6QkK0y8a0VGQl2VTw6KQPqm3rI1pZcWa3o6Z+qk8Q==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4029,\"candidatesTokenCount\": 61,\"totalTokenCount\": 4183,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4029}],\"thoughtsTokenCount\": 93,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"278Pa76CPZC8vdIP-o6KoQU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4029,\"candidatesTokenCount\": 61,\"totalTokenCount\": 4183,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4029}],\"thoughtsTokenCount\": 93,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"278Pa76CPZC8vdIP-o6KoQU\"}\r\n\r\n"
+  ]
+ }
+}

@@ -6,7 +6,7 @@ import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, t
 import { calls, fakeModel, says } from "./fake-model.js";
 import { book, SALES_BOOK } from "./workbook-fixtures.js";
 
-async function run(search: boolean, options: Partial<AskOptions> = {}, answer = "East sold 1200 (sales.xlsx Row 2).\n", read = true) {
+async function run(search: boolean, options: Partial<AskOptions> = {}, answer = "East sold 1200 [[sales.xlsx:Row 2]].\n", read = true) {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore(), budget: { inlineTokens: 10 } });
   const workbook = await files.ingest({ id: "sales", name: "sales.xlsx", bytes: await book(SALES_BOOK) });
   const model = fakeModel([
@@ -30,12 +30,12 @@ describe("context lines of a search, then a read of the same rows", () => {
   });
 
   it("the search alone: a row shown only around a match is quoted", async () => {
-    const { result } = await run(true, {}, "East sold 1200 (sales.xlsx Row 2).\n", false);
+    const { result } = await run(true, {}, "East sold 1200 [[sales.xlsx:Row 2]].\n", false);
     expect(quotes(result.sources)).toEqual(["| East | 1200 |"]);
   });
 
   it("the search alone: a piece shown around a match is quoted without its mark", async () => {
-    const { result } = await run(true, {}, "South has a long note (sales.xlsx L8).\n", false);
+    const { result } = await run(true, {}, "South has a long note [[sales.xlsx:L8]].\n", false);
     for (const quote of quotes(result.sources)) expect(quote ?? "").not.toMatch(/\(continued\)|^\d+\| /);
   });
 });

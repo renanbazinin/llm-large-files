@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "1fe62875af154a34",
+  "bytes": 31579,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19644 chars #e9ddb8ef"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום שישי, 23 באוקטובר 2026**:\n  - 22:45–23:10, משמרת ערב ולילה: אזעקת אש בבניין עקב גלאי עשן תקול. אנשי המשמרת יצאו לנקודת הכינוס בחניון (22:45), כוחות הכבאות הגיעו לבניין (22:58), ולאחר שהכבאים קבעו שזו אזעקת שווא, המשמרת חזרה לבניין ב-23:10 [[L998-L1001]].\n\n- **יום רביעי, 28 באוקטובר 2026**:\n  - 06:00–13:30, משמרת לילה ובוקר: גיבוי הלילה לא הושלם כי מערך האחסון התמלא ואין מקום לעותק חדש (06:00) [[L1188]]. בשעה 09:10 נמחקו עותקים ישנים שתוקפם פג כדי לפנות מקום זמני [[L1194]]. ב-13:30 נוסף מדף דיסקים למערך האחסון והגיбוי הושלם [[L1202]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3uzqiFz4u1QMs6FurCETTkMtlChVzUT2WWe32mktse6wBZEKaeJUMqnhzB5+RhNSdx9R0XrGievPburHcnxoMzTQxrlcHdQBIkjP1/sfn1wvutvVIRVhoL6gH7h1V7cBuzTTkimcIATRb8zoKoUrZZ1crIdpicYpnBZY4rRxJbCLvum5CEHTvlOdn317wyx11neAvyEG16fD+18oig="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12121,
+    "candidatesTokenCount": 308,
+    "totalTokenCount": 12429,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12121
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4r4Pa5mfLuW6kdUPl6mN6Ao"
+  }
+ }
+}

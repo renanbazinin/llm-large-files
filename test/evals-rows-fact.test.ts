@@ -87,10 +87,11 @@ describe("the rows fact", () => {
     });
     // On the 0.99.15 recordings failsOn named the two answers the rows fact failed (Flash-Lite's
     // budget-units and budget-which-row). On those of 0.99.17 both pass, and it names the answers
-    // that count the cleaning agreement's clauses wrong, or find no incident in the diary.
+    // that count the cleaning agreement's clauses wrong, or find no incident in the diary. On the
+    // recordings made again with citation marks, Flash's chat-five-questions passes every fact.
     expect(Object.fromEntries(cases.filter((one) => one.failsOn).map((one) => [one.id, Object.keys(one.failsOn!)]))).toEqual({
       "cleaning-sanctions": ["gemini-3.5-flash-lite"],
-      "chat-five-questions": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+      "chat-five-questions": ["gemini-3.5-flash-lite"],
       "chat-five-questions-history": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
     });
   });

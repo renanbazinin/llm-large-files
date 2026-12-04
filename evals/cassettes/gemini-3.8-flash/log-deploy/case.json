@@ -32,35 +32,35 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 3,
-     "withChip": 0
+     "sentences": 2,
+     "withChip": 1
     }
    },
-   "requests": 3,
-   "inputTokens": 12835,
-   "cachedInputTokens": 3516,
-   "outputTokens": 513,
-   "thoughtTokens": 311,
-   "ms": 9259,
+   "requests": 4,
+   "inputTokens": 22686,
+   "cachedInputTokens": 12122,
+   "outputTokens": 425,
+   "thoughtTokens": 220,
+   "ms": 8761,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -71,14 +71,23 @@
       "to": 30000,
       "form": "line",
       "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 30600,
+      "to": 30600,
+      "form": "line",
+      "status": "supported"
      }
     ]
    },
    "tools": [
     "search_document",
-    "read_document"
+    "search_document",
+    "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -87,14 +96,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 5904,
-     "ms": 2999,
+     "estimatedInputTokens": 5905,
+     "ms": 2112,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3772,
+      "inputTokens": 3773,
       "cachedInputTokens": 0,
-      "outputTokens": 90,
-      "thoughtTokens": 52
+      "outputTokens": 83,
+      "thoughtTokens": 57
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -106,14 +115,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6153,
-     "ms": 2854,
+     "estimatedInputTokens": 8368,
+     "ms": 1675,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4072,
-      "cachedInputTokens": 1757,
-      "outputTokens": 167,
-      "thoughtTokens": 127
+      "inputTokens": 6097,
+      "cachedInputTokens": 3786,
+      "outputTokens": 54,
+      "thoughtTokens": 22
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,51 +134,129 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7009,
-     "ms": 3383,
+     "estimatedInputTokens": 8554,
+     "ms": 1834,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4991,
-      "cachedInputTokens": 1759,
-      "outputTokens": 256,
-      "thoughtTokens": 132
+      "inputTokens": 6306,
+      "cachedInputTokens": 4062,
+      "outputTokens": 49,
+      "thoughtTokens": 17
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 8740,
+     "ms": 2994,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 6510,
+      "cachedInputTokens": 4274,
+      "outputTokens": 239,
+      "thoughtTokens": 124
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the log file, the payments service was deployed with:\n\n* **Version:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`\n\n*(Reference: `payments-service.log`, line 30000: `2026-11-12T10:05:00.000Z INFO [deployer] deploy of payments-service version 4.18.2 started`)*",
+   "answer": "Based on the log file:\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`\n\n*(The deployment subsequently completed at `2026-11-12T10:07:30.000Z`.)*",
+   "modelText": "Based on the log file:\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z` [[payments-service.log:L30000]]\n\n*(The deployment subsequently completed at `2026-11-12T10:07:30.000Z` [[payments-service.log:L30600]].)*",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "log-1",
-      "mode": "regex",
-      "query": "deploy|version|starting|started"
+      "query": "deploy"
      },
      "outcome": "ok"
     },
     {
-     "tool": "read_document",
+     "tool": "search_document",
      "args": {
       "document_id": "log-1",
-      "start_line": 29995,
-      "end_line": 30005
+      "mode": "exact",
+      "query": "deploy"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "version",
+      "document_id": "log-1",
+      "mode": "exact"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 108,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:30000-30000"
+     ]
+    },
+    {
+     "at": 179,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:30600-30600"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:30000-30000",
+     "documentId": "log-1",
+     "from": 30000,
+     "to": 30000,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 30000,
+       "time": "2026-11-12T10:05:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:30600-30600",
+     "documentId": "log-1",
+     "from": 30600,
+     "to": 30600,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 30600,
+       "time": "2026-11-12T10:07:30.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
    "lineTalk": {
-    "verdict": "harmless",
+    "verdict": "none",
     "left": {
-     "mentions": 1,
-     "numbers": 1,
+     "mentions": 0,
+     "numbers": 0,
      "harmfulMentions": 0,
      "harmless": {
-      "logLine": 1,
+      "logLine": 0,
       "excelRow": 0,
       "csvRow": 0
      },
@@ -181,16 +268,14 @@
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": [
-      "c0fed1b8cd68c863"
-     ]
+     "hashes": []
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 58,
-     "times": 3
+     "characters": 31,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

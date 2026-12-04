@@ -1,0 +1,75 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c16c966f48bb447d",
+  "bytes": 32855,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20330 chars #a63c7e43"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "להלן תמצית המידע הרלוונטי מחלק 3 של היומן:\n\n### שבוע 3 (15–21 בנובמבר 2026) – המשך החל מ-15 בנובמבר, 22:48 [[L647–L910]]:\n* **פעילויות שוטפות ושגרתיות:**\n  * בדיקות שגרתיות: מצלמות אבטחה (כולן מקליטות), לוחות חשמל (עומס רגיל), מערכת כיבוי אש בגז (לחץ תקין), סבבי בדיקה בחדר שרתים (טמפרטורה יציבה 20 מעלות), בדיקות שבועיות של הגנרטור.\n  * בדיקות מלאי סולר לגנרטור (נע בין 74% ל-94%).\n  * החלפת קלטות גיבוי והעברתן לכספת.\n  * עדכוני תוכנה מתוכננים בשרתי הדואר.\n  * תחזוקה שוטפת: ניקוי מסנני אוויר במזגנים (מזגנים 1–5), תחזוקה מתוכננת של טכנאי מיזוג במזגן 2, סבבי ניקיון בחדר הציוד.\n  * עדכון תיעוד כבילה על ידי טכנאי רשת בארונות תקשורת (ארונות 2, 5, 8).\n  * קבלת משלוחי דיסקים חדשים ורישומם במלאי.\n  * שליחת הודעות למשתמשים על חלון התחזוקה של יום שישי.\n  * חילופי משמרות ללא משימות פתוחות.\n\n* **אירוע חריג – תקלת מיזוג והתחממות בחדר ה-UPS (17 בנובמבר 2026):**\n  * **התחלה:** 17 בנובמבר 2026, שעה 03:20 (משמרת לילה) – התקבלה התראת חום בחדר ה-UPS; מזגן 3 הפסיק לעבוד והטמפרטורה עלתה ל-34 מעלות [[L702]].\n  * **פעולת ביניים:** בשעה 03:45 הופעל מזגן נייד בחדר ה-UPS, והטמפרטורה החלה לרדת [[L704]].\n  * **סיום:** 17 בנובמבר 2026, שעה 11:15 (משמרת בוקר) – טכנאי המיזוג תיקן את מזגן 3 והמזגן הנייד פונה [[L717]].\n\n---\n\n### שבוע 4 (22–28 בנובמבר 2026) – תחילת השבוע (22 בנובמבר ועד 23 בנובמבר 06:00) [[L912–L967]]:\n* **פעילויות שוטפות ושגרתיות:**\n  * פעילויות שגרתיות מלאות וללא חריגות: סבבי בדיקות שרתים (20 מעלות), בדיקת מצלמות אבטחה, לוחות חשמל, מערכת כיבוי אש בגז, בדיקות גנרטור שבועיות ובדיקות סולר (74%–94%).\n  * ניקוי מסננים במזגנים, תחזוקה מתוכננת במזגן 2, עדכון תיעוד כבילה בארונות (2, 5, 8), קבלת משלוחי דיסקים, גיבויים לכספת, עדכוני שרתי דואר, הודעות חלון תחזוקה.\n* **אירועים חריגים:** לא נרשמו אירועים חריגים בטווח שעות זה.",
+        "thoughtSignature": "EqcbCqQbAVjVB3uFzwjvy9DP+4yYRZZr7OGhYTLHXIf/tyoFkZ9aMrlw+aLwb5yALT8t4lu83qQlAV+PK164mVMWsQ4HVhZiM0jdQa0mljxu7wfhQVmRMf4ULfv4HpLNMNhtOnHQZL3mn9MO4VGalMW5z4FeAMdziGw3zoZzD6f9YgOXMv7hjwjHV4anNVPTwDZw6/cacnBo0k67kHp5jYGhqrKzmWuFY6xs5QsDa5coTjiAB4me1xR/yHryZ8VeGqvhyagO9BClE+vO8izdLtmjCquTSFrD8K0dy4Fq0KuaGZ5fzJ5+YqtYsW0E+hgfsBIUBQAEJWulFj+/l2Yr4pqqnGHdjcb6W2DnPdsZyCyoPpCsqqbc0oaJAPOo4DtN9rDB0MP6S4WxrGaNlBkMEwOHm+VPaxsbJ6a4Yb2OB6WTGm+t6I0NXf6UIHkfWAE9a9CgMIRHNuhOCydYmNbe3Wklw8n4I9OtI+1/PrBO7BppgD7xJOxJDiifSl/siOINjtKsenQ+wAEfE7dSEnwoGri25ySfJjaL5cXWDHhDasXqjt+rfLcdsYwqN9mPV0pnH9HyHNW+E6KCoyb39GIP7M0CjV9FeoqHIIZNotRoOFKDLJcARVWz4Z5Z5MtSFSi7Ob4UKnyP3CCPpARSD3EE3QQdHkzZU5B68SIAkvgf4Oz69vlbb/SIjysF5ZhJjswgP/9LPrqVNE0ZDSostqt3LGVb3nIvwTJcZvdHyNe9nypjZDB9m7SZY9E1gem+N2W48WYq9rZIrUmIfuA4Z28e6y7GP1NuHuQUpNpL3bj1RoH+xeYA6xWWxo7x7H/7XbJsM7bJMRP92juTkgiP4yGy+JOdm172g1pCC47MMbTR+s0iJPyBP6XGVY1DMduuGHjpJ42TcKu/Nis87JCM0wtsf2WYNCoiMiMMwravjrpGJI3itJobOSEqu+4dPpp7s0xI+/Ho9Jiw30SCzZvOAOBBUuDo11p6NP7e763iprmWXcp7gBByKA7YPOIqKokG0rJME39DLHkRysek9BU1L1xk5yY9y4yuCuqtaFjw9CnxVj76tqqWykYIuOU3L3BcnOp7JNAxtsW5Xh0cYMCxjzxLGQZQs8s/6Ji48P0a63RU3qeYZJkBBHQh23X4FIcstJXv5DrkMQPH686kuAyH5tiBxVNbRAUcek7ursU2DaZH123M+3ywlAw+KB7GCA37bIZGQBmEDZ09pqR3wncFgGkKRxTDr76PzvKct5dwlmGmQyx8tDBliknqtpTufDQYsr+JG3Oz6EJTcZw6RcCFhZC5OrsPeSIeE6EgWAV3YpSItyuJNEoN3vaEiY+AplnB41inqVc3v3gD6qAltX11cgd/uirwZrRMtbwGQmYGL48MyCX7I4jVdzy/eBCQQ6tVqwl/+NPKVWe5fvi3lnGnSx7ADamvwgZVRQS8mPG7shtuFKw7bUdvKe3pyGHbHlemf1HPPGo4Pmjj59mnUoXR7XwODrnIWE/OjWAlJrwXbZIzED/4DVqHaeBZonNkYmcHPMlq6NAiCcQ7YhtTg4y4emfK1+ihmgg5iZNbIsjFULR2HtaNOrpjer9qHM8BlalXWQ8TYDGfJ5PKcgY+8dElVRQS7e+gXyNdky2cujJgzaceGjPnLhwj1mPXVE10v6GbjMSyWHvfXbiGPBHzOjlIgxoE0Tsu3JWL67QASrltr6sHe4DKYqpXWJGyLg/qGBi34ymP+bZbb47JBWa1kxkaxEl8kHJUKP1q27R6lcjVtjPkzX5OGUCN3/U8ts0Jo5NsUhRzh/oMPrXQr4vlG+qsqiP8xPLuB4hyWiiGw92jarBz+uPPryjow+PupgFNG4F9RGxMC2jqVW0qhozBXWzRYsD+UXisIIG2YXsZRmblU80Bwk68fTuRsds4kxjsQh1jPysyFnQZV16zjmmEX6vOwt6IQlNfo6ue/tA84RF+FFFgxwizzDWXozSa7oujdrqeMAT/rRRO0/uHiG838wlQMwd2eh0sP5DHJnm/KCT0WRgdS5ZNTXfVezFd7TlGmZ3iMxiKXWNNhBvWxVAEkyOqZtZ1LGuCmjwdEuIGck6HJWjwjP5RRTmQ4mzVkeoViZRk1dkA8DvAZ5qH7yzL4C46ZblHwJiqJDvzGwqiHuaYg70zba0ldF1nKPjufiopv7rK1N/Mi3ztiU1iRsDHxVAY5/tcZjqwMjz5dZKTuWJYzD3/n/eryPEXuuhuXXL6s1hhf8LLQ9cwCy6UOe/BVvk3wI8bEhNrzFbhgOG4rMnzk6cK+RYUZbskXhi8BM3WFGrQlrpqpMZgYd8ShJTH2+QldmaZ0PzDuNy2yFNdnpNkZr9+WLVqypokUHkBMrBoV9PMI03U2oHFyj5yfwlcsAliNXT7KMcaY/t1hIRmcSig5rWj/ZonfL9/q1nhYf1fqQYs7YGi27VepPaGvfug33XKJg5MkP0iPWqxF2P1bRhX68P0dcId8m1870UiZFyMY4aMjvC66GWpkmww05mMpYRPHHl+oG0BCMFwQxVTytOY/2rRsHqBeuwrE04sq9qbGziosJiBD3gGgHDtAikGKO0Wzl7VAVJDwiBkEDP1HZ7so2Es6pEVb9U6qGIEMvCxOmxSUR/n7K4YlnsRYeqwBekbmgJ8a2+UxqwXG1yiXtNoiBTA/Lq+Ej4vaqVi91qI/xdOz/hinqCcFg9lu0EmdOk8STVdxCo6M02yanFZHnhNxtw95pNnfjWJjwi0dRpkRiAkOXOBAOa2v1gzyGXX5lpTkVN4hTxmEAJ8ZtHUdUXLZCysOify+IPK4wwP/6dDACGON5Ju/dIAWEoyL7b+puqSvFUq8EzVgeNRCk62BO6Ik4p+dZZKgvj3f/PJTvgbxQUAZXFyIdT8XqR6Wg8BUxhdclDvu3kAwEPfpMpmfHlfyyVELFdNOw3RSEAKcTk43AplTrnjt4bit8kH0/n5xQoSHgpNFgkOeWojQEFuStJ+JJ2AtwuXv/a4O2pdBV7DVMO+/2/Mj0Xh6Jp0UPwEPngeU4KeX/syqpV7DjzB4+nI06KakDKLmwzFm8qf9xCbarlbHTEj0WvvINCqr66v2k5QS0Uhgy+jIAra/docy10q7B8PRevfMdlBtjg5okce47QeXPCkXS7CupCGVranJfPGr2yyKDcWNp7C4+h4NE5sj+H+ZF6lV+UNU/ds6IRmsdT0k3aP9mrGyVnu+8wKsmNKj6FrxYPWfwrYJwOXRkuor6Bqmsdp5i9k4+UgAz9Z0W0RVEiBbM8txeOXenCHeN3vcWkHnaf1x2H/MXPzab1vn6YlHluxEmJaD72XXFykAyjWL6nXC4YpBUnT/fbrhkjWy2OZuac+VBlw6N4IlGbz2QYYI2sFzESAoEnBhC9OgosYSBEHgqsb3Ila1nTpKSE77dCAoHn//Mu06wZZc83jPzL2y9NpNRJgecK2EHW3dMQCrbtO7tsG1G0QVBox3hWOvEYb5sYDMqV+zc0uBzrsth8YE+1+fHKpLEws2cT+HIw8DlqYKzGbZSNqtuOAHxWjcKvhwUF4yReH2fhft1bYK1rf+dvHWYtZuBLxRAxcHRu8LCFRic8i89sw+UVKXPd3WdEP+8PpAcBA4OcHg3TB/CqrpqU4uJBb37mY9cgJY48wK3rmZVJuCii4StB06+g6HZ7+t2dZ1kZgHq6KkwrId4fZDuhYsKJCgribzl8rXleBRZfIOQoNglTIOPB+NQzt8hJyg+DgfRlK+at4ul2Ntmglx5b7fEd5X8cQHcKwxtUk5/I4SdH4TVebhAA8YAc6vHTK0mjO6ZnD3VR9z9z9UGgfOLuA7W2vPVzSU6yeWk3tTt+Ekb4PTn9GoyO4dfQfszLn8cDcyUsInrCC8Hdme6MbOX8w90OzxyOK0hFB4c8KNHv/JkQ5i0zes29NuryMmPBbrkOq43H/PCklv9XXDj7CB7WKWg63JM3uc7tlZ47BL7/TUROnnHoBsvYUBUPWDoXm/gJJvIGj7nP9m8f9lCI5Tnes8hSCkYL+D3ni6dvvaC3Bh6q/CXL4ZnRVia4dXqpJDkQlSnrWrUFQpiUA9hNhUvyFjPHZ2AI1+fhEK/Ixd3Kh9BxszK2h/FaeVIb9WY7ciTlZG0pvShNLQc0zZweNLDGnntG6Hfg7pLIbIz/QjaJzfGXshJSS8U0RfDV2ehRTJDEs6/zQXd76MR6dC1d6vs96LsOIMdK0vhFa0DHZ0ujR+hIbYbX2iPykTza8E5ZemVjquhD9Xhut0gMLKNG7HMyw/gkUcXxtN+vyw22PXTSo7Y9OWa0TNfmWfqw11TqVhuMBxqQMsN087L3SH5EGWdmk0SBfyFcpg8ai/7oazzMbkHfBXgbhsJbAoMn34/ScutPlu/uEM+x6zv1gQpue56GiPkSfMSBz06Bcp1SSuiiv9hysoHvTComobbinGOKc9GpmypH95bND2F8mrDUPdWvlfG1WudDiOViAb7CxLaoBbXLbySFOGsq6iWEhlW8nL0MmjfjfBVLrbN6uzhuS5BLVa3521bA9mFi9+Gch5NxpA0iKmzZWnWwZq/EoIRqwl9qqSxtpLpk6A7hGaRwn7MpZuixzOyemBEkuqezighx7CRxin8fWUzJa2Zsy8az/6qYpkNAtBBB0QfY+cfTgIngTIgbdVR2+QHUz"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12385,
+    "candidatesTokenCount": 925,
+    "totalTokenCount": 14498,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12385
+     }
+    ],
+    "thoughtsTokenCount": 1188,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "ksAPa6LTI5uqkdUP5NfuiAw"
+  }
+ }
+}

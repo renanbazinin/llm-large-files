@@ -36,11 +36,11 @@
     }
    ],
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -51,23 +51,31 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 4,
-     "withChip": 1
+     "sentences": 3,
+     "withChip": 2
     }
    },
-   "requests": 8,
-   "inputTokens": 68305,
-   "cachedInputTokens": 38518,
-   "outputTokens": 432,
+   "requests": 9,
+   "inputTokens": 135005,
+   "cachedInputTokens": 93661,
+   "outputTokens": 431,
    "thoughtTokens": 0,
-   "ms": 6222,
+   "ms": 5972,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "חוזה שירותי תחזוקה.docx",
       "documentId": "contract-1",
@@ -83,9 +91,10 @@
     "search_document",
     "search_document",
     "search_document",
-    "read_document",
     "search_document",
-    "search_document"
+    "search_document",
+    "search_document",
+    "read_document"
    ],
    "reads": 1,
    "wholeReads": 0,
@@ -96,11 +105,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4904,
-     "ms": 500,
+     "estimatedInputTokens": 4905,
+     "ms": 581,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2920,
+      "inputTokens": 2921,
       "cachedInputTokens": 0,
       "outputTokens": 27,
       "thoughtTokens": 0
@@ -115,13 +124,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 9445,
-     "ms": 601,
+     "estimatedInputTokens": 9446,
+     "ms": 558,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7472,
+      "inputTokens": 7473,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -134,13 +143,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 9533,
-     "ms": 802,
+     "estimatedInputTokens": 13986,
+     "ms": 482,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7568,
-      "cachedInputTokens": 4056,
-      "outputTokens": 51,
+      "inputTokens": 12025,
+      "cachedInputTokens": 6106,
+      "outputTokens": 36,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -153,13 +162,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 10665,
-     "ms": 663,
+     "estimatedInputTokens": 18544,
+     "ms": 588,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8748,
-      "cachedInputTokens": 6086,
-      "outputTokens": 37,
+      "inputTokens": 16598,
+      "cachedInputTokens": 10189,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -172,13 +181,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 5,
-     "estimatedInputTokens": 10810,
-     "ms": 667,
+     "estimatedInputTokens": 20179,
+     "ms": 966,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8900,
-      "cachedInputTokens": 6080,
-      "outputTokens": 36,
+      "inputTokens": 18233,
+      "cachedInputTokens": 14263,
+      "outputTokens": 49,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -191,12 +200,12 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 6,
-     "estimatedInputTokens": 11411,
-     "ms": 668,
+     "estimatedInputTokens": 20264,
+     "ms": 539,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9502,
-      "cachedInputTokens": 6078,
+      "inputTokens": 18325,
+      "cachedInputTokens": 14255,
       "outputTokens": 50,
       "thoughtTokens": 0
      },
@@ -210,13 +219,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 7,
-     "estimatedInputTokens": 12846,
-     "ms": 771,
+     "estimatedInputTokens": 21394,
+     "ms": 664,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11046,
-      "cachedInputTokens": 8109,
-      "outputTokens": 58,
+      "inputTokens": 19504,
+      "cachedInputTokens": 16289,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -229,13 +238,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 8,
-     "estimatedInputTokens": 13887,
-     "ms": 1504,
+     "estimatedInputTokens": 21542,
+     "ms": 633,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12149,
-      "cachedInputTokens": 8109,
-      "outputTokens": 120,
+      "inputTokens": 19662,
+      "cachedInputTokens": 16282,
+      "outputTokens": 36,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_9",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 9,
+     "estimatedInputTokens": 22143,
+     "ms": 871,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 20264,
+      "cachedInputTokens": 16277,
+      "outputTokens": 119,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -243,22 +271,49 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the contract (\"חוזה שירותי תחזוקה.docx\"):\n\n* **Largest fine:** 48,000 ש\"ח (and in addition to any other remedy)\n* **Clause:** Clause 148, which states:\n  > \"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
-   "modelText": "Based on the contract (\"חוזה שירותי תחזוקה.docx\"):\n\n* **Largest fine:** 48,000 ש\"ח (and in addition to any other remedy)\n* **Clause:** Clause 148 (L150), which states:\n  > \"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
+   "answer": "הקנס הגדול ביותר בחוזה הוא בסך **48,000 ש\"ח**.\n\nהוא מופיע **בסעיף 148**, אשר קובע: \n> \"בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
+   "modelText": "הקנס הגדול ביותר בחוזה הוא בסך **48,000 ש\"ח** [[contract-1:L150]].\n\nהוא מופיע **בסעיף 148** [[contract-1:L150]], אשר קובע: \n> \"בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "קנס",
-      "document_id": "contract-1"
+      "document_id": "contract-1",
+      "query": "קנס"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
+      "document_id": "contract-1",
+      "query": "ש\"ח"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "to_line": 202,
+      "document_id": "contract-1",
+      "query": "ש\"ח"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "from_line": 180,
+      "to_line": 202,
+      "document_id": "contract-1",
+      "query": "קנס"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "REGEXP": true,
       "query": "סך (\\d+,\\d+) ש\"ח",
-      "REGULAR_EXPRESSION": true,
       "document_id": "contract-1",
       "group_by": "capture"
      },
@@ -268,10 +323,10 @@
     {
      "tool": "search_document",
      "args": {
+      "query": "סך ([\\d,]+) ש\"ח",
       "document_id": "contract-1",
-      "query": "סך ([0-9,]+) ש\"ח",
-      "group_by": "capture",
-      "mode": "regex"
+      "mode": "regex",
+      "group_by": "capture"
      },
      "outcome": "ok"
     },
@@ -280,7 +335,7 @@
      "args": {
       "document_id": "contract-1",
       "mode": "regex",
-      "query": "48,000"
+      "query": "סך 48,000 ש\"ח"
      },
      "outcome": "ok"
     },
@@ -288,36 +343,23 @@
      "tool": "read_document",
      "args": {
       "start_line": 145,
-      "end_line": 155,
-      "document_id": "contract-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "mode": "regex",
-      "to_line": 202,
-      "query": "סך [0-9,]+ ש\"ח",
-      "document_id": "contract-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "סך [0-9,]+ ש\"ח",
-      "from_line": 114,
       "document_id": "contract-1",
-      "mode": "regex",
-      "to_line": 197
+      "end_line": 155
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 145,
+     "at": 45,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:150-150"
+     ]
+    },
+    {
+     "at": 71,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -367,8 +409,8 @@
      "count": 0
     },
     "held": {
-     "characters": 26,
-     "times": 5
+     "characters": 19,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

@@ -1,0 +1,163 @@
+{
+ "n": 9,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "91ae416698233c44",
+  "bytes": 21707,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #d88b96de",
+        "id": "25 chars #7ccf0ce8"
+       },
+       "thoughtSignature": "224 chars #3b746715"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #7ccf0ce8",
+        "response": "{5 keys} #bf1ea4f8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #0beb923e",
+        "id": "25 chars #827eada9"
+       },
+       "thoughtSignature": "224 chars #d7c8fecf"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #827eada9",
+        "response": "{5 keys} #c488ed1c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{3 keys} #386ab588",
+        "id": "25 chars #4fc327a7"
+       },
+       "thoughtSignature": "224 chars #1c81024d"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "25 chars #4fc327a7",
+        "response": "{6 keys} #d842a004"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7572,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ניתוח יומן המשמרות לאוקטובר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 18,\"totalTokenCount\": 7588,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26, היו 4 אירועים חריגים (מרصד/חורגים מהשגרה):\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 43,\"totalTokenCount\": 7613,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\n1. **התראת לחות בחדר השרתים** (4 באוקטובר 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 69,\"totalTokenCount\": 7639,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026) – התחילה בשעה 02:17 [[יומן משמרות אוקטובר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 98,\"totalTokenCount\": 7668,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.md:L138]] והסתיימה בבדיקת ארונות 4 עד 6 בש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 125,\"totalTokenCount\": 7695,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עה 07:40 [[יומן משמרות אוקטובר 2026.md:L14\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 153,\"totalTokenCount\": 7723,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"9]] (משך של כ-5 שעות ו-23 דקות).\\n2. **תק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 177,\"totalTokenCount\": 7747,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לה באתר ההזמנות** (11 באוקטובר 2026) – החלה בש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 201,\"totalTokenCount\": 7771,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עה 14:05 [[יומן משמרות אוקטובר 2026.md:L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 227,\"totalTokenCount\": 7797,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"462]] והסתיימה בהחלפת נתב הליבה בשעה 15:20 [[יומן\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 255,\"totalTokenCount\": 7825,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" משמרות אוקטובר 2026.md:L466]] (משך של\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 279,\"totalTokenCount\": 7849,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שעה ו-15 דקות).\\n3. **התחברות חשודה מחוץ לארץ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 304,\"totalTokenCount\": 7874,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** (19 באוקטובר 2026) – זוהתה ביומן והסתיימה ב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 330,\"totalTokenCount\": 7900,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בדיקה ובפתיחת החשבון מחדש [[יומן משמרות אוקטובר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 354,\"totalTokenCount\": 7924,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 2026.md:L801-L806]] (השעות המדוי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 379,\"totalTokenCount\": 7949,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קות לתחילת וסיום האירוע לא צוינו במלואן בתוצאות החיפוש הח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 406,\"totalTokenCount\": 7976,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לקיות).\\n4. **תקלת גיבוי עקב מערך אחסון מלא** (2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 431,\"totalTokenCount\": 8001,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"8 באוקטובר 2026) – החלה בגיבוי שלא הושלם [[יומן\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 456,\"totalTokenCount\": 8026,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" משמרות אוקטובר 2026.md:L1188]] והסתיי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 480,\"totalTokenCount\": 8050,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מה בהוספת מדף דיסקים והשלמת הגיבוי [[יומן משמרות אוק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 504,\"totalTokenCount\": 8074,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"טובר 2026.md:L1202]] (השעות המדויקות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 528,\"totalTokenCount\": 8098,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" לא צוינו בסיכום).\\n\\n**האירוע הקצר ביותר** מבין אלו ששעות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 554,\"totalTokenCount\": 8124,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחילתם וסיומם צוינו במפורש הוא **התקלה באתר ההזמנות**,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 581,\"totalTokenCount\": 8151,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שנמשכה כשעה ו-15 דקות (משעה 14:05 ועד 15:2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 608,\"totalTokenCount\": 8178,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"0).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 610,\"totalTokenCount\": 8180,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3ud90vUVq38jgKi8vw31FG79FGvm05BcX9JXM5leb+WWdH1akKJu7XTDMT1YU+DKfeJs2TG/VOlWT/FAJJgCdt4U8f1Re5pUfKCldM/rjFDSD9MycbBzG29EIaIZgK386mW9x1IkvDYXf04NO8YNYUCFpXBH7HLkEtndXuH0Hr91QKqaoO+SL8aTfAiSUtgQutV+WCz0rUGUn6UqPs=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7570,\"candidatesTokenCount\": 610,\"totalTokenCount\": 8180,\"cachedContentTokenCount\": 4055,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7570}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4055}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jr4Pa4vGItmH28oPlKK9iAU\"}\r\n\r\n"
+  ]
+ }
+}

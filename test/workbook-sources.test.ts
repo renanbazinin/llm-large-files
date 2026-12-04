@@ -40,21 +40,21 @@ async function ask(inlineTokens: number, read: Record<string, unknown> | undefin
 
 describe("quotes of a workbook shown without \"N|\"", () => {
   it("are cut from a read by rows, and from a split row's piece with its row", async () => {
-    const { result, requests } = await ask(10, { sheet: "Sales", start_row: 2, end_row: 6 }, "East sold 1200 (sales.xlsx Row 2), South 50 (sales.xlsx Row 6).\n");
+    const { result, requests } = await ask(10, { sheet: "Sales", start_row: 2, end_row: 6 }, "East sold 1200 [[sales.xlsx:Row 2]], South 50 [[sales.xlsx:Row 6]].\n");
     expect(quotes(result)).toEqual(["| East | 1200 |", expect.stringMatching(/^\| South \| 50 \| long x+$/)]);
     expect(uncovered(result, requests)).toEqual([]);
     expect(result.evidence.find((entry) => entry.tool === "read_document")).toMatchObject({ lines: [[4, 8]] });
   });
 
   it("are cut from a line read by its L-number, the piece without its mark", async () => {
-    const { result, requests } = await ask(10, { start_line: 7, end_line: 9 }, "South's note goes on (sales.xlsx L8).\n");
+    const { result, requests } = await ask(10, { start_line: 7, end_line: 9 }, "South's note goes on [[sales.xlsx:L8]].\n");
     // A quote is at most 300 characters.
     expect(quotes(result)).toEqual(["x".repeat(300)]);
     expect(uncovered(result, requests)).toEqual([]);
   });
 
   it("are cut from a workbook sent whole", async () => {
-    const { result, requests } = await ask(100_000, undefined, "East sold 1200 (sales.xlsx Row 2).\n");
+    const { result, requests } = await ask(100_000, undefined, "East sold 1200 [[sales.xlsx:Row 2]].\n");
     expect(quotes(result)).toEqual(["| East | 1200 |"]);
     expect(uncovered(result, requests)).toEqual([]);
     expect(result.evidence[0]).toMatchObject({ tool: "inline" });
@@ -62,7 +62,7 @@ describe("quotes of a workbook shown without \"N|\"", () => {
 
   it("an L-number no result gave is read by the cells, on a workbook sent whole and on one read by its rows (decision 61)", async () => {
     // Text line 6 is Row 5 (North, 300); Excel's row 6 is South, 50: the claim's cells say which.
-    const answer = "South sold 50 (sales.xlsx L6).\n";
+    const answer = "South sold 50 [[sales.xlsx:L6]].\n";
     const whole = await ask(100_000, undefined, answer);
     expect(whole.result.sources?.map((source) => source.locators)).toEqual([[expect.objectContaining({ kind: "row", row: 6 })]]);
     const read = await ask(10, { sheet: "Sales", start_row: 2, end_row: 6 }, answer);
@@ -76,12 +76,12 @@ describe("quotes of a workbook shown without \"N|\"", () => {
       if (context.call.name !== "read_document") return undefined;
       return { result: { ...context.result, text: String(context.result.text).split("\n").filter((line) => !line.startsWith("Row 3:")).join("\n") } };
     };
-    const dropped = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 (sales.xlsx Row 2).\n", { onToolResult: dropping });
+    const dropped = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 [[sales.xlsx:Row 2]].\n", { onToolResult: dropping });
     expect(quotes(dropped.result)).toEqual([]);
     // The same answer, the same read, no hook: a quote.
-    expect(quotes((await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 (sales.xlsx Row 2).\n")).result)).toEqual(["| East | 1200 |"]);
+    expect(quotes((await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 [[sales.xlsx:Row 2]].\n")).result)).toEqual(["| East | 1200 |"]);
     const masking = (context: ToolResultContext): ToolResultVerdict | undefined => (context.call.name === "read_document" ? { result: { ...context.result, text: String(context.result.text).replace("1200", "****") } } : undefined);
-    const masked = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 (sales.xlsx Row 2).\n", { onToolResult: masking });
+    const masked = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 [[sales.xlsx:Row 2]].\n", { onToolResult: masking });
     expect(quotes(masked.result)).toEqual(["| East | **** |"]);
     expect(masked.result.sources?.[0]).toMatchObject({ redacted: true });
   });
@@ -93,18 +93,18 @@ describe("quotes of a workbook shown without \"N|\"", () => {
       const [first, second, ...rest] = String(context.result.text).split("\n");
       return { result: { ...context.result, text: [second, first, ...rest].join("\n") } };
     };
-    const { result } = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 (sales.xlsx L4).\n", { onToolResult: swapping });
+    const { result } = await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 [[sales.xlsx:L4]].\n", { onToolResult: swapping });
     expect(quotes(result)).toEqual([]);
-    expect(quotes((await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 (sales.xlsx L4).\n")).result)).toEqual(["| East | 1200 |"]);
+    expect(quotes((await ask(10, { sheet: "Sales", start_row: 2, end_row: 5 }, "East sold 1200 [[sales.xlsx:L4]].\n")).result)).toEqual(["| East | 1200 |"]);
   });
 
   it("are cut from an overview's first lines and a keyword passage, by their places", async () => {
     const { files, workbook } = await library(10);
-    const model = fakeModel([calls([{ id: "c1", name: "get_document_overview", args: { document_id: workbook.id } }]), says("East sold 1200 (sales.xlsx L4).\n")]);
+    const model = fakeModel([calls([{ id: "c1", name: "get_document_overview", args: { document_id: workbook.id } }]), says("East sold 1200 [[sales.xlsx:L4]].\n")]);
     const overview = await askWithFiles({ files, model, documentIds: [workbook.id], messages: [{ role: "user", text: "?" }], showCitations: false });
     expect(quotes(overview)).toEqual(["| East | 1200 |"]);
     expect(uncovered(overview, model.requests as ModelRequest[])).toEqual([]);
-    const searched = fakeModel([calls([{ id: "c1", name: "search_document", args: { document_id: workbook.id, query: "two three", mode: "keywords" } }]), says("Three is 33 (sales.xlsx L21).\n")]);
+    const searched = fakeModel([calls([{ id: "c1", name: "search_document", args: { document_id: workbook.id, query: "two three", mode: "keywords" } }]), says("Three is 33 [[sales.xlsx:L21]].\n")]);
     const found = await askWithFiles({ files, model: searched, documentIds: [workbook.id], messages: [{ role: "user", text: "?" }], showCitations: false });
     expect(quotes(found)).toEqual(["| three | 33 |"]);
     expect(uncovered(found, searched.requests as ModelRequest[])).toEqual([]);

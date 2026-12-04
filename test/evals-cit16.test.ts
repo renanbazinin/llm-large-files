@@ -133,7 +133,7 @@ describe("mustCite on the answer's sources (D28)", () => {
   });
 
   it("reads the text's citations when the answer has no sources (kept with its citations)", () => {
-    expect(status(cite, "18 ימי חופשה (מדיניות.docx L17).", { linesWith: () => [17] })).toBe("pass");
+    expect(status(cite, "18 ימי חופשה [[מדיניות.docx:L17]].", { linesWith: () => [17] })).toBe("pass");
   });
 
   it("covers a place by kind: rows of a sheet, pages, slides, lines, the same section", () => {
@@ -266,12 +266,12 @@ describe("the eval runner of 0.99.16", () => {
     const evalCase: EvalCase = { id: "tiny", language: "en", kinds: ["lookup"], budget: { inlineTokens: 10 }, turns: [{ question: "What is the code word?", documentIds: ["notes-1"], facts: [{ says: "heron" }, { mustCite: { document: "notes-1", text: "heron" } }, { mustNotClaim: /L3/ }] }] };
     const answers = fakeFetch([
       reply([{ functionCall: { name: "read_document", args: { document_id: "nope", start_line: 1 } } }]),
-      reply([{ text: "The code word is heron (notes.md L3)." }]),
+      reply([{ text: "The code word is heron [[notes.md:L3]]." }]),
     ]);
     const run = await runCase({ mode: "record", evalCase, model: "gemini-test", library: await tinyLibrary(), cassettes, apiKey: "test-key", fetch: answers.fetch });
     const question = run.questions[0]!;
     expect(question.answer).toBe("The code word is heron.");
-    expect(question.modelText).toBe("The code word is heron (notes.md L3).");
+    expect(question.modelText).toBe("The code word is heron [[notes.md:L3]].");
     // On the text shown, the citation is gone; on what the model wrote, it is there.
     expect(question.facts.map((fact) => fact.status)).toEqual(["pass", "pass", "pass"]);
     expect(question.modelFacts!.map((fact) => fact.status)).toEqual(["pass", "pass", "fail"]);
@@ -299,7 +299,7 @@ describe("the eval runner of 0.99.16", () => {
     folders.push(cassettes);
     const evalCase: EvalCase = { id: "tiny", language: "en", kinds: ["lookup"], turns: [{ question: "Which word?", documentIds: ["notes-1"], facts: [{ says: "heron" }, { mustNotClaim: /L3/ }] }] };
     const shared = { model: "gemini-test", library: await tinyLibrary(), cassettes };
-    await runCase({ ...shared, mode: "record", evalCase, apiKey: "test-key", fetch: fakeFetch([reply([{ text: "It is heron (notes.md L3)." }])]).fetch });
+    await runCase({ ...shared, mode: "record", evalCase, apiKey: "test-key", fetch: fakeFetch([reply([{ text: "It is heron [[notes.md:L3]]." }])]).fetch });
     expect((await runCase({ ...shared, mode: "replay", evalCase: { ...evalCase, failsOn: { "gemini-test": "It names a line." } } })).replayProblems).toEqual([]);
   });
 

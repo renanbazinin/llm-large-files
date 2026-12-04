@@ -1,0 +1,74 @@
+{
+ "n": 7,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "b96c0eb96b4e8fcc",
+  "bytes": 32053,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20113 chars #8c25262c"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 1188, \"quote\": \"גיבוי הלילה לא הושלם: מערך האחסון התמלא\"}\n{\"line\": 1194, \"quote\": \"נמחקו עותקים ישנים שתוקפם פג, כדי לפנות מקום זמני.\"}\n{\"line\": 1202, \"quote\": \"נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם.\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3vaMeNwqvYotrB2Q3fm1TD6/FzDXWU1IdyFTP3VGzk3JBhLZl/0OvMEzAAmeIgqQOqyqIr5eQTkiyHk0mEHlk85yMQxWufTwH59j44q0f7ISslD0jb9LmAZVSjexZebUO3ZpSBN+70rBkgET+R+UiV/oTk5EhDIyHa/sYBFNiBGbKSGzL3KWnRYWWoFe/F7y20o8b7MvJo0iGKmZec="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12265,
+    "candidatesTokenCount": 109,
+    "totalTokenCount": 12374,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12265
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "jb4Pa_afL6CtkdUP8cX9oAQ"
+  }
+ }
+}

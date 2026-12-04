@@ -344,7 +344,7 @@ instruction, after yours. It names those files (quoted, so a file name that read
 instruction stays a name), says which tool does what, sends counting and listing to exact or regex
 search, keeps the whole-file read for tasks that need meaning (a summary, a timeline, items judged
 one by one), asks the model to call independent tools in the same turn, and to cite line numbers
-like `(app.log L1203)`. The line on `analyze_whole_document` is left out when `prepare` gets
+like `[[app.log:L1203]]` (a citation mark, since 0.99.17). The line on `analyze_whole_document` is left out when `prepare` gets
 `wholeDocumentAnalysis: false` ([The plan](#how-the-plan-is-made)), or when every searchable file
 is too large for it. For PDFs whose pages can be looked at, it adds when to use `view_pages`, what
 its page numbers are, and not to describe a picture the model has not looked at.
@@ -447,17 +447,19 @@ New in 0.10.0. `askWithFiles` asks `prepare` for two things that 0.9 did not do,
 - **Numbered lines** (always in `askWithFiles` since 0.99.9; `numberInline: true` in `prepare`).
   Every line of a file sent whole carries its number, `12| `, as the tools show lines, but a
   workbook's: since 0.99.17 its rows go as Excel's, `Row 8: | … |`, and the model cites the row it
-  sees, "(sales.xlsx, Sales, Row 8)". The model can then cite a line, "(report.docx L12)", and
+  sees, "[[sales.xlsx:Sales:Row 8]]". The model can then cite a line, "[[report.docx:L12]]", and
   `result.citations` checks the citation against the file's lines. The plan counts each such file
   at its numbered size, about 1.2 tokens a digit of the numbers and 1.5 a line more: 8% to 16% more
   tokens (15.5% for a CSV of 3,000 short rows, 9.4% for a service log, 8.4% for Hebrew prose). It
   also measures the numbered text it reads, which can be larger (deeply indented lines), and plans
   again when it is. So a file at the edge of `inlineTokens` may become a card. When no file is
   searched, no tool guide asks for citations, so the system text gets one fixed line:
-  `Cite line numbers like (report.docx L12).` Its file name is an example, the same in every
+  `Cite line numbers like [[report.docx:L12]].` Its file name is an example, the same in every
   question, so the line does not change the start of the requests from one question to the next.
-  Since 0.99.17 the line follows the files: `Cite the Row number shown, like (sales.xlsx, Sales,
-  Row 8).` when they are all workbooks, and one sentence with both forms when some are.
+  Since 0.99.17 the line follows the files: `Cite the Row number shown, like
+  [[sales.xlsx:Sales:Row 8]].` when they are all workbooks, and one sentence with both forms when
+  some are, and its examples are citation marks; until then the line read
+  `Cite line numbers like (report.docx L12).` for every file.
 - **Tables that the tools still count** (always in `askWithFiles` since 0.99.9;
   `inlineTables: "tools"` in `prepare`). A file sent whole
   whose rows `aggregate_table` reads gets the tools: a CSV or an XLSX workbook always, and a DOCX,
@@ -722,7 +724,7 @@ the part reader (`generateText`) of the model that explores.
    most often not offered the read at all: its card, the tool guide and the overview say so
    ([The plan](#how-the-plan-is-made)).
 2. **Map.** Read the parts four at a time. Each part either takes notes with line citations
-   (`(L123)`) or replies `NOTHING RELEVANT`. A part that fails is sent again by the loop's rule
+   (`[[L123]]`, citation marks since 0.99.17) or replies `NOTHING RELEVANT`. A part that fails is sent again by the loop's rule
    ([Retries and waits](#retries-and-waits)), and an error with no status once more at once.
    - A part's request sends the file's name and lines, then the part between `<part mark=M>` and
      `</part mark=M>` (`<part>` and `</part>` until 0.99.15; `M` is the file's frame mark), then where the part is ("This is part 3 of 12."), the task and the rules. A part

@@ -50,7 +50,7 @@ describe("onMissingDocuments", () => {
   it("'drop' answers from the others, says so in one line of the system text, and lists them", async () => {
     const { files, note, log, old } = await documents();
     const events: AskEvent[] = [];
-    const model = fakeModel([says("The total is 42 (note.txt L1).")]);
+    const model = fakeModel([says("The total is 42 [[note.txt:L1]].")]);
     const result = await askWithFiles({ files, model, system: "Be brief.", documentIds: [note.id, old.id, log.id], messages: question("Total?"), onMissingDocuments: "drop", onEvent: (event) => events.push(event) });
     expect(result).toMatchObject({ answered: true, missing: [old.id] });
     expect(result.plan.inline.map((meta) => meta.id)).toEqual([note.id]);
@@ -96,7 +96,7 @@ describe("onMissingDocuments", () => {
     const { files, note, old, access } = await documents(owner, scope);
     const stop = new AbortController();
     const asked: Array<{ missing: string[]; context: MissingDocumentsContext }> = [];
-    const model = fakeModel([says("It was 7 (old.txt L1).")]);
+    const model = fakeModel([says("It was 7 [[old.txt:L1]].")]);
     const result = await askWithFiles({
       files, model, owner, scope, signal: stop.signal, documentIds: [note.id, old.id], messages: question("Old total?"),
       onMissingDocuments: async (missing, context) => {
@@ -140,7 +140,7 @@ describe("onMissingDocuments", () => {
       if (!second) firstIngested();
       return back === missing.length ? { retry: true } : "drop";
     };
-    const ask = () => askWithFiles({ files, model: fakeModel([says("It was 7 (old.txt L1).")]), owner, scope, documentIds: [note.id, old.id], messages: question("Old total?"), onMissingDocuments });
+    const ask = () => askWithFiles({ files, model: fakeModel([says("It was 7 [[old.txt:L1]].")]), owner, scope, documentIds: [note.id, old.id], messages: question("Old total?"), onMissingDocuments });
     const results = await Promise.all([ask(), ask()]);
     expect(asked).toBe(2);
     expect(results.map((result) => [result.answered, result.plan.inline.map((meta) => meta.id)])).toEqual([[true, [note.id, old.id]], [true, [note.id, old.id]]]);
@@ -163,7 +163,7 @@ describe("onMissingDocuments", () => {
   it("uses the new IDs of a replace", async () => {
     const { files, note, log, old } = await documents();
     let fresh = "";
-    const model = fakeModel([says("It was 7 (old.txt L1).")]);
+    const model = fakeModel([says("It was 7 [[old.txt:L1]].")]);
     const result = await askWithFiles({ files, model, documentIds: [note.id, old.id, log.id], messages: question("?"), onMissingDocuments: async () => {
       fresh = (await files.ingest({ name: "old.txt", bytes: utf8("The old total was 7.\n"), id: "old-2" })).id;
       return { replace: { [old.id]: fresh } };
@@ -267,7 +267,7 @@ describe("onMissingDocuments", () => {
     const result = await askGemini({ files, endpoint: geminiApi({ apiKey: "k", model: "gemini-test" }), fetch: gemini.fetch, documentIds: [note.id, old.id], messages: question("?"), onMissingDocuments: "drop" });
     expect(result.missing).toEqual([old.id]);
     // After the line that asks to cite the numbered lines of the note sent whole (since 0.10.0).
-    expect(gemini.sent[0]!.body.systemInstruction.parts[0].text).toBe(`Cite line numbers like (report.docx L12).\n\n${LINE_ONE}`);
+    expect(gemini.sent[0]!.body.systemInstruction.parts[0].text).toBe(`Cite line numbers like [[report.docx:L12]].\n\n${LINE_ONE}`);
   });
 });
 

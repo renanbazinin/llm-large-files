@@ -1,0 +1,576 @@
+// The citation marks of an answer (0.99.17): what the model is asked to write where it cites,
+// "[[app.log:L1203]]", "[[sales.xlsx:Sales:Row 8]]", read exactly. A mark is no prose: it names a
+// file of the question (by its name or its document_id), then a place, and nothing else. Anything
+// that is not a whole mark stays as the model wrote it: brackets that hold other words, a file
+// that is not in the question, a mark inside code. This is the one reader of citations: the
+// answer as it streams, `checkCitations`, the notes of a whole-file read and the history all read
+// marks through it. No import: the browser entry can take it.
+
+/** A place a mark names: lines "L12", "L12-L15"; rows "Row 8", "Row 8-12". */
+export type MarkPlace = { from: number; to: number; form: "line" | "row" };
+
+/** A citation mark, as the model wrote it. */
+export type CitationMark = {
+  /** As written, brackets included. */
+  written: string;
+  /** The file part as written. Absent when the mark names no file ("[[L12]]"). */
+  file?: string;
+  /**
+   * The documents the mark is of: those of the name or ID it gives (two files of one name are
+   * both), or the question's one document when it gives none. With several documents and no file,
+   * those of the mark before it in the same answer (`inherited`); empty when there is none.
+   */
+  ids: string[];
+  /** True when `ids` are those of the mark before it: the mark itself names no file. */
+  inherited?: true;
+  /** The sheet named before its rows. */
+  sheet?: string;
+  /** Its places, in order: a list gives one each ("L4, L9"). All lines, or all rows. */
+  places: MarkPlace[];
+};
+
+/** A document a mark may name: its ID, its file name, and the names of its sheets when it is a workbook. */
+export type MarkDocument = { id: string; name: string; sheets?: readonly string[] };
+
+/**
+ * A piece of scanned text: text as it is, or a mark, with the spaces that stood right before it
+ * and where it is in all the text scanned (`start` to `end`, in UTF-16 units, the brackets included).
+ */
+export type MarkPiece = { text: string } | { mark: CitationMark; before: string; start: number; end: number };
+
+/** Marks that set the direction of text and show nothing, which a model may put in mixed text. */
+const DIRECTION_MARKS = /[؜‎‏‪-‮⁦-⁩]/gu;
+/** A text as a name is compared: composed, without direction marks, trimmed, in lower case. */
+const key = (text: string): string => text.normalize("NFC").replace(DIRECTION_MARKS, "").trim().toLocaleLowerCase();
+
+/** One place: "L12", "L12-15", "L12-L15", "l 12"; "Row 8", "Rows 8-12", "Row 8-Row 12". */
+const PLACE = /^(?:[Ll] ?(\d{1,9})(?: ?[-–—] ?(?:[Ll] ?)?(\d{1,9}))?|[Rr]ows? (\d{1,9})(?: ?[-–—] ?(?:[Rr]ows? )?(\d{1,9}))?)$/u;
+/** A sheet named by its number, as a workbook's text heads it: "Sheet 2", "גיליון 2". */
+const SHEET_NUMBER = /^(?:sheet|גיליון|גליון) ?(\d{1,5})$/iu;
+
+/** A later item of a list of lines, its "L" left out: "L28,81,153" is lines 28, 81 and 153. */
+const LINE_NUMBER = /^\d{1,9}$/u;
+
+/**
+ * The places a mark's last part names, or undefined when it is not a list of places of one form.
+ * In a list of lines the "L" may stand before the first number only, so "L1,200" is lines 1 and
+ * 200: a line number is written with no comma.
+ */
+function placesOf(text: string): MarkPlace[] | undefined {
+  const places: MarkPlace[] = [];
+  for (const item of text.split(",")) {
+    const written = item.trim();
+    if (places[0]?.form === "line" && LINE_NUMBER.test(written) && Number(written) >= 1) {
+      places.push({ from: Number(written), to: Number(written), form: "line" });
+      continue;
+    }
+    const found = PLACE.exec(written);
+    if (!found) return undefined;
+    const form = found[1] !== undefined ? "line" : "row";
+    const from = Number(found[1] ?? found[3]);
+    const to = Number(found[2] ?? found[4] ?? from);
+    if (from < 1 || to < from || (places.length > 0 && places[0]!.form !== form)) return undefined;
+    places.push({ from, to, form });
+  }
+  return places.length > 0 ? places : undefined;
+}
+
+/** What `MarkReader.parse` gives of a mark: all but how it was written, and whose file it took. */
+type ParsedMark = Omit<CitationMark, "written" | "inherited">;
+
+/** The most characters between "[[" and "]]": a longer run is no mark, and is not held back. */
+export const MARK_CHARACTERS = 300;
+
+/**
+ * Reads marks for the documents of one question. `documents` are those the answer may cite, the
+ * searched ones and those sent whole.
+ */
+export class MarkReader {
+  private readonly byKey = new Map<string, string[]>();
+  /** The sheets of each workbook, in the workbook's order, each as a name is compared. */
+  private readonly sheetsOf = new Map<string, string[]>();
+  private readonly all: string[];
+
+  constructor(documents: readonly MarkDocument[]) {
+    this.all = documents.map((document) => document.id);
+    const add = (name: string, id: string) => {
+      const ids = this.byKey.get(key(name)) ?? [];
+      if (!ids.includes(id)) this.byKey.set(key(name), [...ids, id]);
+    };
+    // An ID first: a file whose name is another file's ID is found after it.
+    for (const document of documents) add(document.id, document.id);
+    for (const document of documents) {
+      if (key(document.name)) add(document.name, document.id);
+      if (document.sheets) this.sheetsOf.set(document.id, document.sheets.map(key));
+    }
+  }
+
+  /** The documents of a file part: by ID or by name, as written or in another case. */
+  private documentsOf(file: string): string[] | undefined {
+    return this.byKey.get(key(file));
+  }
+
+  /**
+   * Whether `sheet` is a sheet of the document: by its name, or by its number ("Sheet 2"). With
+   * `number`, whether it is the name of the sheet of that number.
+   */
+  private hasSheet(id: string, sheet: string, number?: number): boolean {
+    const sheets = this.sheetsOf.get(id);
+    if (sheets === undefined) return false;
+    if (number !== undefined) return sheets[number - 1] === key(sheet);
+    return sheets.includes(key(sheet)) || SHEET_NUMBER.test(sheet.trim());
+  }
+
+  /**
+   * The mark written between "[[" and "]]", or undefined when `inside` is no mark. Two ways of
+   * writing a list that the recorded answers hold are read as the list they are: the file again
+   * before each place ("policy-1:L17, policy-1:L28"), and each place in brackets of its own
+   * ("app.log:L6], [L19], [L21", "L7]–[L18").
+   */
+  parse(inside: string): ParsedMark | undefined {
+    const text = inside.replace(DIRECTION_MARKS, "").trim();
+    const read = this.list(text);
+    if (read || !/[[\]]/u.test(text)) return read;
+    return this.list(text.replace(/[[\]]/gu, ""));
+  }
+
+  /** A mark, or a list whose every item names the same file before its place. */
+  private list(text: string): ParsedMark | undefined {
+    const whole = this.one(text);
+    if (whole) return whole;
+    const items = text.split(",").map((item) => this.one(item.trim()));
+    const first = items[0];
+    if (items.length < 2 || !first || first.file === undefined) return undefined;
+    const places: MarkPlace[] = [];
+    for (const item of items) {
+      if (!item || item.file === undefined || item.sheet !== first.sheet || item.places[0]!.form !== first.places[0]!.form) return undefined;
+      if (item.ids.length !== first.ids.length || item.ids.some((id, index) => id !== first.ids[index])) return undefined;
+      places.push(...item.places);
+    }
+    return { ...first, places };
+  }
+
+  /**
+   * One mark, read from its end: the places after the last ":", for rows the sheet before them,
+   * and the file is all that is before, so a ":" in a file's name is part of the name.
+   */
+  private one(text: string): ParsedMark | undefined {
+    const cut = text.lastIndexOf(":");
+    const places = placesOf(cut < 0 ? text : text.slice(cut + 1));
+    if (!places) return undefined;
+    const lone = this.all.length === 1 ? [...this.all] : [];
+    if (cut < 0) return { ids: lone, places };
+    const head = text.slice(0, cut).trim();
+    if (!head) return undefined;
+    const whole = this.documentsOf(head);
+    if (whole) return { file: head, ids: whole, places };
+    if (places[0]!.form === "line") return undefined;
+    // Rows: a sheet before them, after the file or alone.
+    const split = head.lastIndexOf(":");
+    if (split >= 0) {
+      let file = head.slice(0, split).trim();
+      const sheet = head.slice(split + 1).trim();
+      let ids = file ? this.documentsOf(file) : undefined;
+      // The sheet as the workbook's text heads it, "sales.xlsx:Sheet 1: Sales": its number, then
+      // its name, which must be the name of that sheet.
+      let number: number | undefined;
+      const heading = ids ? -1 : file.lastIndexOf(":");
+      const numbered = heading > 0 ? SHEET_NUMBER.exec(file.slice(heading + 1).trim()) : null;
+      if (numbered) {
+        file = file.slice(0, heading).trim();
+        ids = file ? this.documentsOf(file) : undefined;
+        number = Number(numbered[1]);
+      }
+      if (!ids || !sheet) return undefined;
+      // A sheet of the workbook, by its name or its number. For a file whose sheets are not known
+      // here, any words but a list ("L3, app.log" is no sheet).
+      const known = ids.some((id) => this.sheetsOf.has(id));
+      if (known ? !ids.some((id) => this.hasSheet(id, sheet, number)) : sheet.includes(",")) return undefined;
+      return { file, ids, sheet, places };
+    }
+    // A sheet with no file: of the workbooks that have it, the question's one document or the only one that has it.
+    const holders = this.all.filter((id) => this.hasSheet(id, head));
+    if (lone.length === 1) return holders.length === 1 ? { ids: lone, sheet: head, places } : undefined;
+    return holders.length === 1 ? { ids: holders, sheet: head, places } : undefined;
+  }
+}
+
+const HORIZONTAL_SPACE = /^[ \t  ]$/u;
+
+/** What a scanner keeps from one piece of an answer to the next: how much it read, and the documents of its last mark. */
+export type ScannerMemory = { position: number; ids: string[] };
+
+/**
+ * Finds the marks of an answer as it is written, a piece at a time. `push` gives what is settled,
+ * and `flush` the rest at the end of a request. It holds back only what may still be a mark (from
+ * "[[" to "]]", on one line, at most `MARK_CHARACTERS`) and the spaces right before it, so that
+ * they can go with the mark. Code is left alone: a fenced block, and an inline span. A mark that
+ * names no file, in a question with several, takes the documents of the mark before it.
+ */
+export class MarkScanner {
+  private readonly reader: MarkReader;
+  /** Text settled and not given yet. */
+  private out = "";
+  private pieces: MarkPiece[] = [];
+  /** Spaces that may stand before a mark. */
+  private space = "";
+  /** A "[" and what follows it, while it may still be a mark. */
+  private held = "";
+  /** How many UTF-16 units were read, in every request so far. */
+  private position = 0;
+  /** The documents of the last mark that had some. */
+  private last: string[] = [];
+  /** The fence character of the fenced block the text is in, and its length. */
+  private fence: { char: string; length: number } | undefined;
+  /** Only spaces so far on this line (at most 3): a fence may start here. */
+  private lineStart = true;
+  private indent = 0;
+  /** A run of backticks or tildes being counted, and whether it began at the start of its line. */
+  private run: { char: string; length: number; atStart: boolean } | undefined;
+  /** The rest of the line is a fence's own (its info word): no mark there. */
+  private fenceLine = false;
+  /** The length of the backtick run that opened the inline code span the text is in; 0 outside. */
+  private ticks = 0;
+  /** The last character was a line break: a second one ends the paragraph, and an open code span. */
+  private blank = false;
+  private heldMost = 0;
+  private heldTimes = 0;
+
+  constructor(reader: MarkReader) {
+    this.reader = reader;
+  }
+
+  push(delta: string): MarkPiece[] {
+    for (const char of delta) {
+      this.step(char);
+      this.position += char.length;
+      this.heldMost = Math.max(this.heldMost, this.space.length + this.held.length);
+    }
+    return this.take();
+  }
+
+  /** The end of a request's text: what was held is text. The next request starts on a new line, outside code. */
+  flush(): MarkPiece[] {
+    this.endRun();
+    this.release();
+    const pieces = this.take();
+    this.startLine();
+    return pieces;
+  }
+
+  /** What to give `rewind` to come back here: at the end of a request, after `flush`. */
+  memory(): ScannerMemory {
+    return { position: this.position, ids: [...this.last] };
+  }
+
+  /** Back to where `memory` was taken: the text read since is taken back, and nothing is held. */
+  rewind(memory: ScannerMemory): void {
+    this.out = "";
+    this.pieces = [];
+    this.space = "";
+    this.held = "";
+    this.run = undefined;
+    this.position = memory.position;
+    this.last = [...memory.ids];
+    this.startLine();
+  }
+
+  /** The most characters held back at once, and how many times a "[[" was held. */
+  holds(): { characters: number; times: number } {
+    return { characters: this.heldMost, times: this.heldTimes };
+  }
+
+  private startLine(): void {
+    this.fence = undefined;
+    this.lineStart = true;
+    this.indent = 0;
+    this.fenceLine = false;
+    this.ticks = 0;
+    this.blank = false;
+  }
+
+  private take(): MarkPiece[] {
+    if (this.out) this.pieces.push({ text: this.out });
+    this.out = "";
+    const pieces = this.pieces;
+    this.pieces = [];
+    return pieces;
+  }
+
+  /** What was held is text after all. */
+  private release(): void {
+    this.out += this.space + this.held;
+    this.space = "";
+    this.held = "";
+  }
+
+  /** A run of fence characters ended: a fence opened or closed, or an inline span did. */
+  private endRun(): void {
+    const run = this.run;
+    if (!run) return;
+    this.run = undefined;
+    if (this.fence) {
+      if (run.atStart && run.char === this.fence.char && run.length >= this.fence.length) {
+        this.fence = undefined;
+        this.fenceLine = true;
+      }
+      return;
+    }
+    if (run.atStart && run.length >= 3 && this.ticks === 0) {
+      this.fence = { char: run.char, length: run.length };
+      this.fenceLine = true;
+      return;
+    }
+    if (run.char !== "`") return;
+    if (this.ticks === 0) this.ticks = run.length;
+    else if (this.ticks === run.length) this.ticks = 0;
+  }
+
+  private step(char: string): void {
+    if (char === "`" || char === "~") {
+      if (this.run?.char === char) {
+        this.run.length++;
+        this.out += char;
+        return;
+      }
+      this.endRun();
+      // A tilde opens only a fence, at the start of a line.
+      if (char === "`" || this.lineStart) {
+        this.release();
+        this.run = { char, length: 1, atStart: this.lineStart };
+        this.lineStart = false;
+        this.out += char;
+        return;
+      }
+    } else {
+      this.endRun();
+    }
+    if (char === "\n") {
+      this.release();
+      this.out += char;
+      if (this.blank) this.ticks = 0;
+      this.blank = true;
+      this.lineStart = true;
+      this.indent = 0;
+      this.fenceLine = false;
+      return;
+    }
+    if (char !== "\r") this.blank = false;
+    if (this.lineStart) {
+      if (char === " " && this.indent < 3) this.indent++;
+      else this.lineStart = false;
+    }
+    if (this.fence || this.fenceLine || this.ticks > 0) {
+      this.out += char;
+      return;
+    }
+    if (this.held) {
+      this.stepHeld(char);
+      return;
+    }
+    if (char === "[") {
+      this.held = char;
+      return;
+    }
+    if (HORIZONTAL_SPACE.test(char)) {
+      this.space += char;
+      return;
+    }
+    this.out += this.space + char;
+    this.space = "";
+  }
+
+  /** One more character after a held "[". */
+  private stepHeld(char: string): void {
+    if (this.held === "[") {
+      if (char === "[") {
+        this.held = "[[";
+        this.heldTimes++;
+        return;
+      }
+      // One bracket: not a mark. The character is read again as any other.
+      this.release();
+      this.step(char);
+      return;
+    }
+    // "[[" again: what was held before it is text, and a mark may open here ("[[[a.txt:L1]]]",
+    // "[[see [[a.txt:L1]]").
+    if (char === "[" && this.held.endsWith("[")) {
+      const before = this.held.slice(0, -1);
+      const words = before.replace(/[ \t  ]+$/u, "");
+      this.out += this.space + words;
+      this.space = before.slice(words.length);
+      this.held = "[[";
+      this.heldTimes++;
+      return;
+    }
+    this.held += char;
+    if (char === "]" && this.held.endsWith("]]")) {
+      const read = this.reader.parse(this.held.slice(2, -2));
+      if (!read) {
+        this.release();
+        return;
+      }
+      if (this.out) this.pieces.push({ text: this.out });
+      this.out = "";
+      const mark: CitationMark = { written: this.held, ...read };
+      // No file, and several in the question: the file of the mark before it in the answer.
+      if (mark.ids.length === 0 && this.last.length > 0) {
+        mark.ids = [...this.last];
+        mark.inherited = true;
+      } else if (mark.ids.length > 0) {
+        this.last = [...mark.ids];
+      }
+      // `position` is that of the character being read: the last "]".
+      const end = this.position + 1;
+      this.pieces.push({ mark, before: this.space, start: end - this.held.length, end });
+      this.space = "";
+      this.held = "";
+      return;
+    }
+    if (this.held.length - 2 > MARK_CHARACTERS) this.release();
+  }
+}
+
+/** The pieces of a whole text: `push` and `flush` of a fresh scanner, the text between two marks as one piece. */
+export function scanMarks(text: string, documents: readonly MarkDocument[] | MarkReader): MarkPiece[] {
+  const scanner = new MarkScanner(documents instanceof MarkReader ? documents : new MarkReader(documents));
+  const joined: MarkPiece[] = [];
+  for (const piece of [...scanner.push(text), ...scanner.flush()]) {
+    const last = joined.at(-1);
+    if ("text" in piece && last && "text" in last) last.text += piece.text;
+    else joined.push("text" in piece ? { text: piece.text } : piece);
+  }
+  return joined;
+}
+
+/** An open parenthesis at the end of a text, with the spaces before it. */
+const OPENS = /[ \t\u00a0\u202f]*\($/u;
+/** A closing parenthesis at the start of a text. */
+const CLOSES = /^[ \t\u00a0\u202f]*\)/u;
+/** What may stand between two marks of one pair of parentheses: at most one separator. */
+const BETWEEN = /^[ \t\u00a0\u202f]*[,;،]?[ \t\u00a0\u202f]*$/u;
+
+/**
+ * For the text an answer shows: parentheses that hold marks and nothing else,
+ * "… 90 days ([[policy.pdf:L33]])." or "([[a.txt:L4]], [[a.txt:L9]])", go, and their marks stand
+ * as if written without them. Each is then shown as any other mark, and none leaves "()" behind.
+ * Fed the scanner's pieces as they come. It holds back an open parenthesis until what follows it
+ * is known, and the marks after it until the parenthesis closes: on anything but marks, or past
+ * `MARK_CHARACTERS`, all of it is given as it was written.
+ */
+export class OwnParentheses {
+  /** An open parenthesis that ended the text so far, with the spaces before it: a mark may follow. */
+  private open = "";
+  /** The marks that followed it, and the separators between them. */
+  private group: MarkPiece[] | undefined;
+  /** The text after the last of them, while it is no more than a separator. */
+  private tail = "";
+  private heldMost = 0;
+
+  push(pieces: readonly MarkPiece[]): MarkPiece[] {
+    const out: MarkPiece[] = [];
+    for (const piece of pieces) {
+      if ("text" in piece) this.text(piece.text, out);
+      else this.mark(piece, out);
+    }
+    return out;
+  }
+
+  /** The end of a request's text: what was held is given as written. */
+  flush(): MarkPiece[] {
+    const out: MarkPiece[] = [];
+    this.asWritten(out);
+    return out;
+  }
+
+  /** Nothing is held any more: the text it was of is taken back. */
+  reset(): void {
+    this.open = "";
+    this.group = undefined;
+    this.tail = "";
+  }
+
+  /**
+   * The most characters of marks in parentheses held back at once: an open parenthesis, its marks
+   * and what stood between them. The same however the text is cut.
+   */
+  most(): number {
+    return this.heldMost;
+  }
+
+  /** What is held now was held: counted, but for the text after the last mark, which depends on the cut. */
+  private count(): void {
+    if (this.group) this.heldMost = Math.max(this.heldMost, this.size() - this.tail.length);
+  }
+
+  private size(): number {
+    return (this.group ?? []).reduce((sum, piece) => sum + ("text" in piece ? piece.text.length : piece.before.length + piece.mark.written.length), this.open.length + this.tail.length);
+  }
+
+  private mark(piece: Extract<MarkPiece, { mark: CitationMark }>, out: MarkPiece[]): void {
+    if (!this.group && !this.open) {
+      out.push(piece);
+      return;
+    }
+    if (this.tail) this.group!.push({ text: this.tail });
+    this.tail = "";
+    (this.group ??= []).push(piece);
+    if (this.size() > MARK_CHARACTERS) this.asWritten(out);
+  }
+
+  private text(text: string, out: MarkPiece[]): void {
+    if (this.group) {
+      const tail = this.tail + text;
+      if (CLOSES.test(tail)) {
+        // Marks alone: the parentheses go, and the first mark takes the spaces that stood before them.
+        this.count();
+        const [first, ...rest] = this.group as [Extract<MarkPiece, { mark: CitationMark }>, ...MarkPiece[]];
+        out.push({ ...first, before: this.open.slice(0, -1) }, ...rest);
+        this.reset();
+        this.text(tail.replace(CLOSES, ""), out);
+        return;
+      }
+      this.tail = tail;
+      if (BETWEEN.test(tail) && this.size() <= MARK_CHARACTERS) return;
+      this.asWritten(out);
+      return;
+    }
+    const all = this.open + text;
+    this.open = OPENS.exec(all)?.[0] ?? "";
+    const settled = all.slice(0, all.length - this.open.length);
+    if (settled) out.push({ text: settled });
+  }
+
+  /** What is held is no pair of parentheses around marks alone: it is given as it was written. */
+  private asWritten(out: MarkPiece[]): void {
+    this.count();
+    const pieces: MarkPiece[] = [...(this.open ? [{ text: this.open }] : []), ...(this.group ?? [])];
+    const tail = this.tail;
+    this.reset();
+    out.push(...pieces);
+    // The text after the marks is read again: it may end with an open parenthesis of its own.
+    if (tail) this.text(tail, out);
+  }
+}
+
+/** A place as a citation in brackets names it: "L12", "L12-L15", "Row 8", "Row 8-12". */
+export const placeWritten = (place: MarkPlace): string => (place.form === "line"
+  ? (place.from === place.to ? `L${place.from}` : `L${place.from}-L${place.to}`)
+  : (place.from === place.to ? `Row ${place.from}` : `Row ${place.from}-${place.to}`));
+
+/**
+ * A mark in the form answers had until 0.99.17, which `citationMarkers: "keep"` shows:
+ * "(app.log L1203)", "(app.log L12, L15)", "(sales.xlsx, Sales, Row 8)", "(L12)". `file` is the
+ * name to show for it; none for a mark that names no file.
+ */
+export function markInBrackets(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
+  const places = mark.places.map(placeWritten).join(", ");
+  if (mark.places[0]?.form === "row") return `(${[file, mark.sheet, places].filter((part) => part !== undefined).join(", ")})`;
+  return `(${file !== undefined ? `${file} ` : ""}${places})`;
+}
+
+/** A mark as the model is asked to write it: "[[app.log:L12, L15]]", "[[sales.xlsx:Sales:Row 8]]", "[[L12]]". */
+export function markWritten(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
+  return `[[${[file, mark.sheet, mark.places.map(placeWritten).join(", ")].filter((part) => part !== undefined).join(":")}]]`;
+}

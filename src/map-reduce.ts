@@ -131,11 +131,12 @@ export type WholeDocumentResult = {
 export type WholeReadLines = { noted: Array<[number, number]>; failed: Array<[number, number]>; checked?: NotesChecked; skipped?: Array<[number, number]> };
 
 /**
- * The lines the notes of part `from`-`to` cite, inside it: "L12", "L12-14", "line 12", "שורה 12",
- * "שורות 12-14", and since 0.99.17 every number of a list ("שורות 96, 106, 116"), not only its first.
+ * The lines the notes of part `from`-`to` cite, inside it, by their marks: "[[L12]]", "[[L12-L14]]",
+ * every place of a list ("[[L96, L106, L116]]"). `name`: the file's name, which a mark may carry.
+ * Marks since 0.99.17: a line told in words is not read.
  */
-export function citedInPart(text: string, from: number, to: number): Array<[number, number]> {
-  return noteCitations(text).filter(([start, end]) => start >= from && end <= to);
+export function citedInPart(text: string, from: number, to: number, name?: string): Array<[number, number]> {
+  return noteCitations(text, name).filter(([start, end]) => start >= from && end <= to);
 }
 
 /** An item a read with `output: "items"` found, checked against its line. New in 0.10.0 (M9). */
@@ -556,7 +557,7 @@ const notesPrompt = (name: string, from: number, to: number, text: string, headi
   ...partStart(name, from, to, text, heading, mark),
   `This is ${where}.`,
   `Task: ${task}`,
-  `Write concise notes on everything in this part that is relevant to the task, for a later step that combines the notes of every part. Keep exact names, numbers, and quotes that matter. Cite line numbers like (L123). If nothing in this part is relevant, reply exactly: ${NOTHING}`,
+  `Write concise notes on everything in this part that is relevant to the task, for a later step that combines the notes of every part. Keep exact names, numbers, and quotes that matter. Cite line numbers like [[L123]]. If nothing in this part is relevant, reply exactly: ${NOTHING}`,
 ].join("\n");
 
 /** The prompt of a part read that lists items (`output: "items"`): the part, where it is, the task, the format of the list. */
@@ -723,12 +724,12 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   const relevantParts = relevant.filter((note) => note.read).length;
   const skippedRanges = notes.flatMap((note): Array<[number, number]> => (note.skipped ? [[note.from, note.to]] : []));
   const lineNotes: WholeReadLines = {
-    noted: notes.flatMap((note) => (note.read ? citedInPart(note.text, note.from, note.to) : [])),
+    noted: notes.flatMap((note) => (note.read ? citedInPart(note.text, note.from, note.to, name) : [])),
     failed: notes.flatMap((note): Array<[number, number]> => (note.read || note.skipped ? [] : [[note.from, note.to]])),
     ...(skippedRanges.length > 0 ? { skipped: skippedRanges } : {}),
   };
-  // CIT-13 (since 0.99.17): the citations of each part's notes, of each merge and of the answer
-  // in the one form the hider reads, each checked against the parts the notes cover.
+  // CIT-13 (since 0.99.17): the citation marks of each part's notes, of each merge and of the
+  // answer, each checked against the parts the notes cover (marks since 0.99.17).
   const checked = noneChecked();
   const failedRanges = notes.flatMap((note): Array<[number, number]> => (note.read || note.skipped ? [] : [[note.from, note.to]]));
   let tables: Promise<LocatorTables | undefined> | undefined;
@@ -754,10 +755,8 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     return first === last ? `part ${first} of ${parts.length}` : `parts ${first}–${last} of ${parts.length}`;
   };
   type Covered = NoteScope["parts"];
-  /** A workbook or CSV file: a Hebrew "שורה" in its notes names a row of the sheet (F27, F28). */
-  const sheetRows = document.meta.format === "xlsx" || document.meta.format === "csv";
   const converted = async (text: string, covered: Covered): Promise<string> => {
-    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords, ...(sheetRows ? { sheetRows } : {}) });
+    const result = await convertNoteCitations(text, { parts: covered, failed: failedRanges, lineCount: document.lineCount, words: partWords, name });
     countInto(checked, result.checked);
     return result.text;
   };

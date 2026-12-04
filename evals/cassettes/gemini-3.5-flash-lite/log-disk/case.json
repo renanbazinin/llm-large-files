@@ -49,35 +49,30 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 3,
+     "sentences": 1,
      "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 8727,
+   "inputTokens": 8729,
    "cachedInputTokens": 0,
-   "outputTokens": 118,
+   "outputTokens": 74,
    "thoughtTokens": 0,
-   "ms": 1514,
+   "ms": 1532,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
-    "supported": 0,
+    "supported": 1,
     "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "payments-service.log",
-      "line": 13340
-     }
-    ],
+    "unsupported": [],
     "cited": [
      {
       "document": "payments-service.log",
       "documentId": "log-1",
-      "from": 13340,
-      "to": 13340,
+      "from": 11340,
+      "to": 11340,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      }
     ]
    },
@@ -93,11 +88,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5901,
-     "ms": 469,
+     "estimatedInputTokens": 5902,
+     "ms": 793,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3770,
+      "inputTokens": 3771,
       "cachedInputTokens": 0,
       "outputTokens": 26,
       "thoughtTokens": 0
@@ -112,13 +107,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7186,
-     "ms": 1035,
+     "estimatedInputTokens": 7187,
+     "ms": 595,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4957,
+      "inputTokens": 4958,
       "cachedInputTokens": 0,
-      "outputTokens": 92,
+      "outputTokens": 48,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -126,43 +121,43 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the log file, node **db-2** reported high disk usage:\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`\n\nIts disk was **95%** full.",
-   "modelText": "Based on the log file, node **db-2** reported high disk usage (payments-service.log L13340):\n\n> `2026-11-12T08:47:15.000Z WARN [node-monitor] disk usage 95% on node db-2 (/var/lib/postgres)`\n\nIts disk was **95%** full.",
+   "answer": "Based on the logs, node **db-2** reported high disk usage, and its disk was **95%** full (`/var/lib/postgres`).",
+   "modelText": "Based on the logs, node **db-2** reported high disk usage, and its disk was **95%** full (`/var/lib/postgres`) [[payments-service.log:L11340]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "log-1",
-      "query": "disk"
+      "query": "disk",
+      "document_id": "log-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 61,
+     "at": 110,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "log-1:13340-13340"
+      "log-1:11340-11340"
      ]
     }
    ],
    "sources": [
     {
-     "key": "log-1:13340-13340",
+     "key": "log-1:11340-11340",
      "documentId": "log-1",
-     "from": 13340,
-     "to": 13340,
+     "from": 11340,
+     "to": 11340,
      "form": "line",
      "locators": [
       {
        "kind": "line",
-       "line": 13340,
-       "time": "2026-11-12T08:55:35.000Z"
+       "line": 11340,
+       "time": "2026-11-12T08:47:15.000Z"
       }
      ],
-     "seen": "not_shown",
+     "seen": "shown",
      "reason": "line_and_time"
     }
    ],
@@ -191,7 +186,7 @@
      "count": 0
     },
     "held": {
-     "characters": 28,
+     "characters": 31,
      "times": 1
     },
     "ambiguous": {

@@ -61,9 +61,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
-     "right": 1,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -77,15 +77,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 2
     }
    },
    "requests": 1,
    "inputTokens": 4139,
    "cachedInputTokens": 0,
-   "outputTokens": 516,
-   "thoughtTokens": 415,
-   "ms": 5718,
+   "outputTokens": 771,
+   "thoughtTokens": 644,
+   "ms": 7363,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -122,25 +122,33 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6142,
-     "ms": 5705,
+     "ms": 7261,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4139,
       "cachedInputTokens": 0,
-      "outputTokens": 516,
-      "thoughtTokens": 415
+      "outputTokens": 771,
+      "thoughtTokens": 644
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32**.\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
-   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** (`תקציב מחלקות 2026.xlsx`, תקציב, Row 32).\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32**.\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** 250 (באלפי ש\"ח, כלומר 250,000 ש\"ח).",
+   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** [[תקציב מחלקות 2026.xlsx:תקציב:Row 32]].\n\nנתוני הביצוע שלה ברבעון 2:\n* **ביצוע רבעון 2:** 250 (באלפי ש\"ח, כלומר 250,000 ש\"ח) [[תקציב מחלקות 2026.xlsx:תקציב:Row 32]].",
    "calls": [],
    "anchors": [
     {
      "at": 50,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
+     ]
+    },
+    {
+     "at": 135,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -187,15 +195,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "735696d3c608a73b"
+      "368c05b9df64318b"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 40,
-     "times": 8
+     "characters": 39,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

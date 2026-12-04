@@ -114,7 +114,7 @@ export function fakeResponse(): ServerResponse & { body(): string } {
 }
 export const sseData = (body: string): Array<Record<string, unknown>> => body.split("\n\n").flatMap((block) => block.split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6))));
 
-export const ANSWER = "השכר (roster.txt L33). שורה סודית (roster.txt L35). לא נקראה (roster.txt L120). התאמה (roster.txt L62). נוהל (policy.md L45), כותרת (policy.md L16). סכום (table.csv L12). קנס (contract.txt L48). יומן (notes.txt L20). קובץ קטן (small.txt L3).";
+export const ANSWER = "השכר [[roster.txt:L33]]. שורה סודית [[roster.txt:L35]]. לא נקראה [[roster.txt:L120]]. התאמה [[roster.txt:L62]]. נוהל [[policy.md:L45]], כותרת [[policy.md:L16]]. סכום [[table.csv:L12]]. קנס [[contract.txt:L48]]. יומן [[notes.txt:L20]]. קובץ קטן [[small.txt:L3]].";
 
 export type Run = { result?: AskResult; error?: unknown; events: AskEvent[]; sse: Record<string, string>; requests: ModelRequest[]; removed: Set<string>; files: LargeFiles; registry: Map<string, Planted>; ids: Record<string, string> };
 
@@ -131,8 +131,8 @@ export async function runQuestion(options: { hookFor: (callId: string) => string
     const part = partBody(prompt);
     const lines = part.split("\n").map((l) => /^(\d+)\| (.*)$/.exec(l)).filter((m): m is RegExpExecArray => m !== null).map((m) => [Number(m[1]), m[2]!] as const);
     if (part && prompt.includes("- quote:")) return lines.filter(([, t]) => t.includes("קנס")).map(([line, t]) => JSON.stringify({ line, label: "penalty", quote: t.slice(t.indexOf("קנס"), t.indexOf("קנס") + 70).trim() })).join("\n") || "NOTHING RELEVANT";
-    if (part) return lines.slice(1, 3).map(([line, t]) => `(L${line}) ${t}`).join("\n") || "NOTHING RELEVANT";
-    return `סיכום: ${prompt.split("\n").filter((l) => /\(L\d+\)/.test(l)).slice(0, 4).join(" ")}`;
+    if (part) return lines.slice(1, 3).map(([line, t]) => `[[L${line}]] ${t}`).join("\n") || "NOTHING RELEVANT";
+    return `סיכום: ${prompt.split("\n").filter((l) => /\[\[L\d+\]\]/.test(l)).slice(0, 4).join(" ")}`;
   };
   let release = () => {};
   const gate = options.transport === "registry" ? new Promise<void>((r) => (release = r)) : Promise.resolve();

@@ -1,0 +1,74 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "442d871cea068c03",
+  "bytes": 32647,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20376 chars #9e777d14"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 801, \"quote\": \"צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ\"}\n{\"line\": 804, \"quote\": \"נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון\"}\n{\"line\": 806, \"quote\": \"הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3uQM56FP2V5uBPE4mQENhgc5NIjHWiEq//NRYr5n/6SjX68NbgEfNBr89PZ6i4OLjbyRNnId5d98dzZ9rZXtrlIIRhTMSGNQM9uK3ZOBxBSNFVrJvi6O1cHK0DLc9HSLlnpXcRC+3CMh/SJfb0DPsjUi1pHgQdfRRpVMQQwGpYbGOX6yCg4uYEOCCJ0zqdco3HD92281qkomZ3MSvY="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12329,
+    "candidatesTokenCount": 107,
+    "totalTokenCount": 12436,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12329
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "jb4Pa9WBK4LHnsEPqOKd2AQ"
+  }
+ }
+}

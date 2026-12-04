@@ -2,12 +2,8 @@
 // citations are resolved by the file's text, read when they need it, as those of a question that
 // calls a tool are, and lineTalk judges its rows by that text. The recorded case is
 // budget-chat-rows, question 2, on both models.
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type AskResult, type ChatMessage, type LargeFiles } from "llm-large-files";
-import { evalCases } from "../evals/cases.js";
-import { evalLibrary } from "../evals/fixtures.js";
-import { runCase } from "../evals/lib/runner.js";
 import { LOCATOR_TEXT, locatorTextOf } from "../src/locator-text.js";
 import { DEFERRED_MS } from "../src/source-tracker.js";
 import { calls, fakeModel, says, utf8, type FakeModel } from "./fake-model.js";
@@ -70,7 +66,7 @@ const ROWS = { sheet: "Sales", start_row: 2, end_row: 6 };
 describe("a follow-up answered from the stored rounds, with no tool call", () => {
   it("resolves a row of a workbook to its row and sheet, in the event and in the result", async () => {
     const { files, workbook } = await library();
-    const { first, second } = await chat(files, workbook.id, ROWS, "East sold 1200 (figures.xlsx, Sales, Row 2).\nThat is the first.", "West sold 900 (figures.xlsx, Sales, Row 3).\nThat is the other one.");
+    const { first, second } = await chat(files, workbook.id, ROWS, "East sold 1200 [[figures.xlsx:Sales:Row 2]].\nThat is the first.", "West sold 900 [[figures.xlsx:Sales:Row 3]].\nThat is the other one.");
     // The first question read the rows, and its chip is the row.
     expect(first.result.sources?.map((source) => source.locators)).toEqual([[expect.objectContaining({ kind: "row", sheet: "Sales", row: 2 })]]);
     // The follow-up made one request and called no tool.
@@ -87,14 +83,14 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
 
   it("resolves a row written with no sheet, by the cells of its claim", async () => {
     const { files, workbook } = await library();
-    const { second } = await chat(files, workbook.id, ROWS, "East sold 1200 (figures.xlsx, Sales, Row 2).\nThat is the first.", "West sold 900 (figures.xlsx Row 3).\nThat is the other one.");
+    const { second } = await chat(files, workbook.id, ROWS, "East sold 1200 [[figures.xlsx:Sales:Row 2]].\nThat is the first.", "West sold 900 [[figures.xlsx:Row 3]].\nThat is the other one.");
     expect(second.result.anchors).toMatchObject([{ status: "resolved" }]);
     expect(second.result.sources).toMatchObject([{ key: "figures:3-3", documentId: "figures", basis: "text", reason: "english_row_sheet_by_cells", locators: [{ kind: "row", sheet: "Sales", row: 3 }] }]);
   });
 
   it("resolves a line of a CSV to its row", async () => {
     const { files, table } = await library();
-    const { second } = await chat(files, table.id, { start_line: 1, end_line: 5 }, "Acme Ltd paid 1200 (orders.csv L2).\nThat is the first.", "Blue Sky paid 900 (orders.csv L3).\nThat is the other one.");
+    const { second } = await chat(files, table.id, { start_line: 1, end_line: 5 }, "Acme Ltd paid 1200 [[orders.csv:L2]].\nThat is the first.", "Blue Sky paid 900 [[orders.csv:L3]].\nThat is the other one.");
     expect(second.requests).toBe(1);
     expect(second.result.text).toBe("Blue Sky paid 900.\nThat is the other one.");
     expect(second.result.anchors).toMatchObject([{ status: "resolved" }]);
@@ -120,8 +116,8 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
   });
 
   describe("as the text streams", () => {
-    const FIRST = "East sold 1200 (figures.xlsx, Sales, Row 2).\nThat is the first.";
-    const SECOND = "West sold 900 (figures.xlsx, Sales, Row 3).\nThat is the other one.";
+    const FIRST = "East sold 1200 [[figures.xlsx:Sales:Row 2]].\nThat is the first.";
+    const SECOND = "West sold 900 [[figures.xlsx:Sales:Row 3]].\nThat is the other one.";
 
     it("a question that calls a tool is told its chip where it was: after the piece that ends its line, before the next", async () => {
       const { files, workbook } = await library();
@@ -137,16 +133,6 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       expect(told(second)).toEqual(["West sold 90", "0", ".\nThat", "<citation>", " is the othe", "r one.", "<request.end>"]);
       expect(citations(second).map((event) => [event.anchor.status, event.sources.map((source) => source.reason)])).toEqual([["resolved", ["row_in_written_sheet"]]]);
     });
-
-    it("a citation the follow-up needs in words is said by its place, as in the question that read the file", async () => {
-      const { files, workbook } = await library();
-      // A list of citations only: each is a place the answer needs, put in words where it stood.
-      const { first, second } = await chat(files, workbook.id, ROWS, "- (figures.xlsx, Sales, Row 2)\n- That is the first.", "- (figures.xlsx, Sales, Row 3)\n- That is the other one.", { streamText: true });
-      expect(first.result.text).toBe("- row 2 of sheet Sales\n- That is the first.");
-      expect(second.requests).toBe(1);
-      expect(second.result.text).toBe("- row 3 of sheet Sales\n- That is the other one.");
-      expect(second.result.anchors).toMatchObject([{ status: "resolved", kind: "converted" }]);
-    });
   });
 
   describe("when the text cannot be read", () => {
@@ -159,7 +145,7 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
         return Object.defineProperty({ ...set }, LOCATOR_TEXT, { value: (id: string, signal?: AbortSignal) => reader(id, (one) => real(one, signal)) });
       },
     });
-    const answer = "West sold 900 (figures.xlsx, Sales, Row 3), in Row 3 of the sheet.\nThat is the other one.";
+    const answer = "West sold 900 [[figures.xlsx:Sales:Row 3]], in Row 3 of the sheet.\nThat is the other one.";
     /** The chip as the metadata alone gives it: the sheet written, and no row. */
     const BY_METADATA = { key: "figures:3-3@Sales", documentId: "figures", basis: "outline", reason: "row_form_without_row_table", locators: [{ kind: "sheet", sheetIndex: 1, sheet: "Sales" }] };
 
@@ -222,7 +208,7 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       const { files, workbook, table } = await library();
       // The workbook is read by the tool. The CSV is not: its text is asked for when its chip needs it.
       const ask = async (given: LargeFiles): Promise<Asked> => {
-        const model = streaming([calls([{ id: "c1", name: "read_document", args: { document_id: workbook.id, ...ROWS } }]), says("Blue Sky paid 900 (orders.csv L3).\nEast sold 1200 (figures.xlsx, Sales, Row 2).\nThat is all of it.")]);
+        const model = streaming([calls([{ id: "c1", name: "read_document", args: { document_id: workbook.id, ...ROWS } }]), says("Blue Sky paid 900 [[orders.csv:L3]].\nEast sold 1200 [[figures.xlsx:Sales:Row 2]].\nThat is all of it.")]);
         const events: AskEvent[] = [];
         const began = Date.now();
         const result = await askWithFiles({ files: given, model, documentIds: [workbook.id, table.id], messages: [{ role: "user", text: "Who paid, and who sold?" }], citationMarkers: "remove", streamText: true, onEvent: (event: AskEvent) => events.push(event) });
@@ -242,40 +228,5 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       // Both chips before the answer's request ends, each way: neither is held to the end of the question.
       for (const asked of [read, unread, failed, thrown]) expect(order(asked)).toBe("<request.end><citation><citation><request.end>");
     });
-  });
-});
-
-describe("budget-chat-rows, question 2: the recorded follow-up with no tool call", { timeout: 120_000 }, () => {
-  const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
-  const replayed = async (model: string) => {
-    const library = await evalLibrary();
-    const evalCase = evalCases(library.facts).find((one) => one.id === "budget-chat-rows")!;
-    const results: AskResult[] = [];
-    const events = new Map<number, AskEvent[]>();
-    // The strict replay: every request is the recorded one, byte for byte.
-    const run = await runCase({ mode: "replay", evalCase, model, library, cassettes: CASSETTES, onQuestion: (_turn, outcome) => outcome.result && results.push(outcome.result), onEvent: (turn, event) => events.set(turn, [...(events.get(turn) ?? []), event]) });
-    expect(run.replayProblems ?? []).toEqual([]);
-    expect(results).toHaveLength(2);
-    return { run, second: results[1]!, events: events.get(2) ?? [], row: library.facts.budget.lookup.row };
-  };
-
-  it("Flash names the right row in words, and lineTalk calls no row wrong", async () => {
-    const { run, second, row } = await replayed("gemini-3.8-flash");
-    // No tool call: the answer is from the first question's stored rounds.
-    expect(run.questions[1]!.tools).toEqual([]);
-    expect(second.text).toContain(`Row ${row}`);
-    expect(second.text).toContain(`שורה ${row}`);
-    expect(second.lineTalk).toMatchObject({ verdict: "harmless", left: { mentions: 2, harmfulMentions: 0, harmless: { excelRow: 2 }, harmful: { wrongWorkbookRow: 0 } } });
-  });
-
-  it("Flash-Lite cites the row, and its chip is that row of the sheet", async () => {
-    const { run, second, events, row } = await replayed("gemini-3.5-flash-lite");
-    expect(run.questions[1]!.tools).toEqual([]);
-    expect(second.anchors).toMatchObject([{ status: "resolved", kind: "removed" }]);
-    expect(second.sources).toHaveLength(1);
-    expect(second.sources![0]).toMatchObject({ documentId: "budget-1", form: "row", from: row, to: row, basis: "text", seen: "shown", reason: "row_in_written_sheet", locators: [{ kind: "row", sheetIndex: 1, sheet: "תקציב", row }] });
-    const told = events.filter((event): event is Extract<AskEvent, { type: "citation" }> => event.type === "citation");
-    expect(told.map((event) => [event.anchor.status, event.sources.map((source) => source.reason)])).toEqual([["resolved", ["row_in_written_sheet"]]]);
-    expect(second.lineTalk).toMatchObject({ verdict: "harmless", left: { mentions: 1, harmfulMentions: 0, harmless: { excelRow: 1 }, harmful: { wrongWorkbookRow: 0 } } });
   });
 });

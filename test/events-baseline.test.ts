@@ -94,9 +94,9 @@ describe("events carry no document text with eventResults off", () => {
     expect(headings(on).length).toBeGreaterThan(0);
   });
 
-  it("the citations the hider removed are in no SSE message; modelText keeps them in onEvent's run.finish only (0.99.13)", async () => {
+  it("the citation marks taken out of the answer are in no SSE message; modelText keeps them in onEvent's run.finish only (0.99.13)", async () => {
     const run = await runQuestion({ hookFor: () => "none" });
-    for (const removed of ["(roster.txt L33)", "(policy.md L45)", "(small.txt L3)"]) {
+    for (const removed of ["[[roster.txt:L33]]", "[[policy.md:L45]]", "[[small.txt:L3]]"]) {
       for (const body of Object.values(run.sse)) expect(body).not.toContain(removed);
       expect(run.result!.modelText).toContain(removed);
       const holders = run.events.filter((e) => JSON.stringify(e).includes(removed)).map((e) => e.type);

@@ -1,0 +1,94 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7d41eb6b2cd4890f",
+  "bytes": 22704,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"regex\",\"query\": \"תקלה|חריג|אירוע|אזעקה|התראה|נזיל|הפסקת|עשן|שריפה|הצפה|חירום\",\"document_id\": \"diary-1\"},\"id\": \"call_5499670055375280198\"},\"thoughtSignature\": \"EvUICvIIAVjVB3vr5BWCILhvreX3Cx7r6YgkxnDTNoeqQ4g8PjpCYBIKwQkyXQWUCFp0eg0fsliyp7nIyyYJ81pn94m1O3OEQr5W0QGVqsA++kqSRjfD5ACVK8Uumf7YwxM+BDrisiRnOryqBam2oTHSCwd0JLkyMxnKGEXVAKz0XaI2lkdAx1R0DSU6GS/lVu+VUkLiJy0mWgFP9e9dwXbyLRZMo4KvgrD9jkVfOYPjUHOC0IYpQGE3GwO7KThJDKJ+uCwwUn22K/ibWRlC27lWtKIqYYupRtO6XxjVz5pXRCVjoKZwXyRaj7CMdzwbnzXopXAL0kGWCNVLcU0t73QNQoMnP2Y9HxUbMvnHWClbKNlonVgwVRWb6a/MqYzL/5SrdeipWeJbCXmqBs5dPKF139PghF5k+rfxD7eUDZjgtyQEWGUyvoCa1qnu6T+FItWs2S2a77WENLPSPf53MoJquW+EPn9EgfNxjtvnGsYLMC9aWbhFlvI0yXqUg7/ODjxkl2wWvGKSbKJUO6MwI7qOXqmPNovxEcrFBPpCTbxGkq7t3msRmzuYAgH1SSdP8ZfF+Gu8I5igGNis4ufzmE7xU2nKMpfCNdBbBNy4h7VYH1Mgyfgg+zsBbeCz6R5pg72YGwWXAAzue",
+   "Gd4OdLrTBFUp3Bjf5j+bQ4GaJGDXhkhWfRMDo68wXxujjFyyvGqWIKDC1EWXfOBVTwRAlmr5Vj9osUbv6uAxjcRVK5CzQKMrxv6EsIgb+AH/J18/cuzhGDDjxzitGpso+5cHNvVoTHj7+oGPCuAoIkupAurS7suDBa35KVmPRRApJLAltLQUmZrtAh7J4Dyy2MBKyN0JIB2OEdnrfOY8XDCA0GpFOj3IVXljohF+S43KiaI7JwI+5uVL7V8AVvuEyzN3o2gx4PljTNNknk5NyrE65QuboM+TT/8t9HTw0XMZssMFeiyx38mTch9y/HO+xP/+j6h1+pID5k7R/xhvj37ATtMZuaL6c8ZR1q8yHvg2p4Ww+zN0Hj1ObUZoWqVAP2pIgUxccnFXjx4/YD3kJmiUG3h1Mho2TmCu/1wlzBizTnq3NeDFCQlyyYbvW3gerL79szHBNwt9D2FiwKTWPa/hwrY0NYWdz4poCUrrAOs0MNgSDekHQsHYzWs/EdyMQ0q/ymrJH28ZA3iaK2hBCHs7s8nu/CRUcgzHBVfDmwpoPSQki/x+Vmn6cm0GIMEsM0wDBAjoFXGTpcUPYhuApgfext019uvk1dfTzRUoQjmLtXcsCqfpWXb0/YgDjDPpl63mw5G5ghw2Q8MdfRraDjy8AeayBhzZ7XjSPo7R0F0feagNL7Ya45mOAp3gUsqCK48weIcxty0rcdfnr5Bo4MOw1YUzqeVSLPjCMZTc0g/mQkxSuPc1C0Nzhv3M8T/fjbwmQ/++97wg1jtZOnyiupzwnZC6csdPdd9DDJOUL7zfLElwDiNJsd1EgiUSxbWtRLki5eskyOuljHorbIU0r5pTGNpGcX1RyTqq+K09Q==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7973,\"candidatesTokenCount\": 75,\"totalTokenCount\": 8288,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7973}],\"thoughtsTokenCount\": 240,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Y74Pa6anEfbsxs0Ps9bauAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7973,\"candidatesTokenCount\": 75,\"totalTokenCount\": 8288,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7973}],\"thoughtsTokenCount\": 240,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Y74Pa6anEfbsxs0Ps9bauAc\"}\r\n\r\n"
+  ]
+ }
+}

@@ -1,0 +1,150 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "871396352074ca3a",
+  "bytes": 17824,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3110 chars #4c86549e"
+      },
+      {
+       "text": "98 chars #8b5e1db9"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{2 keys} #cb387c0b",
+        "id": "25 chars #db3de667"
+       },
+       "thoughtSignature": "224 chars #647c285e"
+      },
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #9f820a3a",
+        "id": "25 chars #f861b025"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #db3de667",
+        "response": "{11 keys} #c65d008c"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "25 chars #f861b025",
+        "response": "{11 keys} #2b71aa1f"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2062 chars #3411e732"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 2,\"totalTokenCount\": 4804,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"כום הכולל של כל הזמנות העבודה בקובץ הוא **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 19,\"totalTokenCount\": 4821,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"751,250.75 ₪** [[הזמנות עבודה.xlsx:ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 43,\"totalTokenCount\": 4845,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זמנות:Row 2, Row 3, Row 4, Row 5, Row 6]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 67,\"totalTokenCount\": 4869,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\nהסכום של הזמנה מספר 1004 (עיריית חיפה) הוא **2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 92,\"totalTokenCount\": 4894,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"50,000.25 ₪** [[הזמנות עבודה.xlsx:הז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 116,\"totalTokenCount\": 4918,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מנות:Row 5]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 123,\"totalTokenCount\": 4925,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqMBCqABAVjVB3vzD+GjYELFi46bjUJTrIQjqogthj+EEgTrEqD1+0fOzeQs9Qup7yuee0ET/xdv6SmAhStB7j+mbAtJ0Jxq0hQBLJhZjJqtwbDO8mbhZ3Qb/wyggsWD+apGqyYQkNJ4xttn7iursTLaMuQ0x5Hs8GHk1RKpiVQh9+DegX5UtJT6/Ken3sps8VVaaK24TWl5m8161IDbZm/2Eh2Dqg==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4802,\"candidatesTokenCount\": 123,\"totalTokenCount\": 4925,\"cachedContentTokenCount\": 2016,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4802}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2016}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"YL8Pa8LpMozpnsEP37S6-Qg\"}\r\n\r\n"
+  ]
+ }
+}

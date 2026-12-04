@@ -126,7 +126,7 @@ describe("files sent whole whose tables the tools count (inlineTables)", () => {
     const log = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(2_000)) });
     const searched = await files.prepare([csv.id, log.id], base, { inlineTables: "tools", numberInline: true });
     expect(searched.plan.searchable.map((document) => document.id)).toEqual([log.id]);
-    expect(searched.instruction).toContain("Cite line numbers like (app.log L1203).");
+    expect(searched.instruction).toContain("Cite line numbers like [[app.log:L1203]].");
     expect(inlineInstruction(searched, true)).toBe(INLINE_TABLES_LINE);
   });
 

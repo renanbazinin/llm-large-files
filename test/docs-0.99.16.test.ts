@@ -84,7 +84,7 @@ describe("F61: numberInline docs and a workbook sent whole", () => {
     expect(block[0]).toMatch(/"sales\.xlsx" \(xlsx, 3 sheets; it ends only/);
     expect(block.slice(1, 4)).toEqual(["## Sheet 1: Sales", "Columns: | A | B | C |", "Row 1: | Region | Amount | Notes |"]);
     const rowsLine = inlineInstruction({ plan: { ...prepared.plan, searchable: [] } }, true);
-    expect(rowsLine).toBe("Cite the Row number shown, like (sales.xlsx, Sales, Row 8).");
+    expect(rowsLine).toBe("Cite the Row number shown, like [[sales.xlsx:Sales:Row 8]].");
 
     const library = read("docs/reference/library.md");
     const row = library.split("\n").find((line) => line.startsWith("| `numberInline` |"))!;
@@ -170,7 +170,7 @@ describe("F63: tools.md result tables against default results", () => {
     const groupKeys = Object.keys((result.groups as Record<string, unknown>[])[0]!).filter((key) => !key.includes(":") && key !== "count");
     expect(Object.keys(result).filter((key) => !documented.has(key))).toEqual([]);
     expect(groupKeys.filter((key) => !groups.includes(`\`${key}\``))).toEqual([]);
-    expect(String(result.cite)).toMatch(/^Cite the rows in your answer by sheet and Row number, like \(items\.xlsx, Data, Row 2/);
+    expect(String(result.cite)).toMatch(/^Cite the rows in your answer by sheet and Row number, like \[\[items\.xlsx:Data:Row 2/);
     const citeRow = tools.split("\n").find((line) => line.startsWith("| `cite` |"))!;
     expect(citeRow).toContain("Cite the rows in your answer by sheet and Row number");
     expect(citeRow).toContain("searched");
@@ -252,18 +252,18 @@ describe("F64: the TS error codes of the 0.99.16 upgrade", () => {
   }, 300_000);
 });
 
-describe("F65: ask.md's API list, CitationHider and describeLocator", () => {
+describe("F65: ask.md's API list and describeLocator", () => {
   it("lists CardContext in the import block and the contents", () => {
     expect(read("src/index.ts")).toMatch(/\bCardContext\b/);
     const imports = ask.slice(0, ask.indexOf("```", ask.indexOf("```ts") + 5));
     expect(imports).toContain("CardContext");
     expect(between(ask, "Contents:", "The rest of the main entry")).toContain("(#cardcontext)");
   });
-  it("says sheets is a new option of CitationHider, whose constructor takes options", () => {
-    const hider = between(ask, "### `CitationCheck`", "### Sources and chips");
-    expect(hider).toContain("constructor(names?: Record<string, string>, content?: readonly string[], options?: CitationHiderOptions);");
-    expect(hider).toContain("Since 0.99.17 `CitationHiderOptions` has `sheets`");
-    expect(hider).not.toContain("takes a third argument");
+  it("says the hider is removed, and does not document it", () => {
+    const section = between(ask, "### `CitationCheck`", "### Sources and chips");
+    expect(section).toContain("**Removed in 0.99.17:** `hideCitations`, `CitationHider`");
+    expect(section).not.toContain("declare class CitationHider");
+    expect(read("src/index.ts") + read("src/citations.ts")).not.toMatch(/export (?:declare )?(?:class|function) (?:CitationHider|hideCitations)\b/);
   });
   it("gives describeLocator's page-label form", () => {
     expect(describeLocator({ kind: "page", page: 4, pageLabel: "iv" } as never, "en")).toBe("page iv (PDF page 4)");

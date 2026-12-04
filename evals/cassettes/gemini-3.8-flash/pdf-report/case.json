@@ -62,24 +62,32 @@
     }
    },
    "requests": 1,
-   "inputTokens": 2568,
+   "inputTokens": 2569,
    "cachedInputTokens": 0,
-   "outputTokens": 354,
-   "thoughtTokens": 265,
-   "ms": 4378,
+   "outputTokens": 469,
+   "thoughtTokens": 372,
+   "ms": 4799,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
      {
       "document": "דוח הכנסות.pdf",
       "documentId": "report-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "דוח הכנסות.pdf",
+      "documentId": "report-1",
       "from": 5,
       "to": 5,
-      "form": "row",
+      "form": "line",
       "status": "supported"
      },
      {
@@ -87,7 +95,7 @@
       "documentId": "report-1",
       "from": 6,
       "to": 6,
-      "form": "row",
+      "form": "line",
       "status": "supported"
      }
     ]
@@ -102,22 +110,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4380,
-     "ms": 4371,
+     "estimatedInputTokens": 4381,
+     "ms": 4734,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2568,
+      "inputTokens": 2569,
       "cachedInputTokens": 0,
-      "outputTokens": 354,
-      "thoughtTokens": 265
+      "outputTokens": 469,
+      "thoughtTokens": 372
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח.\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2**.",
-   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135** מיליון ש\"ח (\"דוח הכנסות.pdf\" שורה 5).\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2** (\"דוח הכנסות.pdf\" שורה 6).",
+   "answer": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135 מיליון ש\"ח**.\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2**.",
+   "modelText": "על פי דוח ההכנסות:\n\n* **הכנסות אזור צפון ברבעון 2:** **135 מיליון ש\"ח** [[דוח הכנסות.pdf:L3], [דוח הכנסות.pdf:L5]].\n* **הרבעון שבו חסר נתון לאזור מרכז:** **רבעון 2** [[דוח הכנסות.pdf:L6]].",
    "calls": [],
    "anchors": [
     {
@@ -125,6 +133,7 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
+      "report-1:3-3",
       "report-1:5-5"
      ]
     },
@@ -139,11 +148,11 @@
    ],
    "sources": [
     {
-     "key": "report-1:5-5",
+     "key": "report-1:3-3",
      "documentId": "report-1",
-     "from": 5,
-     "to": 5,
-     "form": "row",
+     "from": 3,
+     "to": 3,
+     "form": "line",
      "locators": [
       {
        "kind": "page",
@@ -151,14 +160,29 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_form_read_as_line+page_marker"
+     "reason": "page_marker"
+    },
+    {
+     "key": "report-1:5-5",
+     "documentId": "report-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "page",
+       "page": 1
+      }
+     ],
+     "seen": "shown",
+     "reason": "page_marker"
     },
     {
      "key": "report-1:6-6",
      "documentId": "report-1",
      "from": 6,
      "to": 6,
-     "form": "row",
+     "form": "line",
      "locators": [
       {
        "kind": "page",
@@ -166,7 +190,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_form_read_as_line+page_marker"
+     "reason": "page_marker"
     }
    ],
    "lineTalk": {
@@ -194,8 +218,8 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 4
+     "characters": 42,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

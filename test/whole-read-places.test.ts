@@ -19,7 +19,7 @@ async function readInjected() {
     const part = /^Document: lease\.md, lines (\d+)-(\d+)/.exec(prompt);
     if (part) {
       if (Number(part[1]) === 1) throw new Error("boom"); // part 1, which starts at the heading
-      return `A fee (L${Number(part[1]) + 1}).`;
+      return `A fee [[L${Number(part[1]) + 1}]].`;
     }
     if (system.startsWith("You merge")) return "Merged notes.";
     return "The answer.";
@@ -66,7 +66,7 @@ describe("F26: a part's place in a headed file", () => {
         starts.sort((a, b) => a - b);
         if (starts.indexOf(part.from) === 2) throw new Error("boom");
         // Cite the part's own whole range, so the converter puts it into words.
-        return `Fees here (L${part.from}-${part.to}).`;
+        return `Fees here [[L${part.from}-L${part.to}]].`;
       }
       if (system.startsWith("You merge")) return "Merged notes.";
       return "The answer.";
@@ -91,7 +91,7 @@ describe("F26: a part's place in a headed file", () => {
     const generate: GenerateText = async ({ system, prompt }) => {
       sent.push({ system, prompt });
       const part = partOf(prompt);
-      if (part) return `ימי חופשה (שורות ${part.from}–${part.to}).`;
+      if (part) return `ימי חופשה [[L${part.from}-L${part.to}]].`;
       if (system.startsWith("You merge")) return "מוזג.";
       return "התשובה.";
     };

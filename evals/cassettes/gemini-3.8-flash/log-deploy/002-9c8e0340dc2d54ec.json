@@ -1,0 +1,121 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "9c8e0340dc2d54ec",
+  "bytes": 15061,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3554 chars #5a475613"
+      },
+      {
+       "text": "83 chars #68595642"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #f41c2ce4",
+        "id": "25 chars #0aa258dc"
+       },
+       "thoughtSignature": "628 chars #e5705925"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #0aa258dc",
+        "response": "{4 keys} #d9389803"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1768 chars #471fc628"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"document_id\": \"log-1\",\"mode\": \"exact\",\"query\": \"deploy\"},\"id\": \"call_5458773447125056918\"},\"thoughtSignature\": \"EqcCCqQCAVjVB3tUwUJDHRYUbDuin2LM3KRgdMWjeAyLiFpcOkX+WffIvc1G82vdNDL8jHRFdGNJFp0zTnBqpvnyNxEe/kCq74A9/bTDpr9L1njiPbhWbjGXCLx2t/yuV9xNNiboA3PKS3qb5Rl+qarV2sElfH33mMzLKFDct4gASyRYRogWhZl6ou8g4LbXp8yUqJvbMaVloF3MtE2SkXeAiPufQDda4TCv2sCnzZ3SVl4DfIetzRsedqROTVcR5wf0uwd4eO+lgwKFVKclFe3PVwpxnB9G/7NpD4Gc5f0LQfol20dEq05b+R0+1YsQeQKPXY4VaK3b1ovneO3qZUEITLRQFf1XluT2Xbda5KvmSKse7UT7T88OC6ghJUUh2Phc0xIffxxvJQ==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6040,\"candidatesTokenCount\": 32,\"totalTokenCount\": 6094,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6040}],\"thoughtsTokenCount\": 22,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"pL8Pa7bdEveN28oPz8is6AI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6097,\"candidatesTokenCount\": 32,\"totalTokenCount\": 6151,\"cachedContentTokenCount\": 3786,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6097}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3786}],\"thoughtsTokenCount\": 22,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"pL8Pa7bdEveN28oPz8is6AI\"}\r\n\r\n"
+  ]
+ }
+}

@@ -665,7 +665,7 @@ See [PDFs and other formats](./guides/pdfs.md#docx-and-pptx).
 
 ### With `showCitations: false`, the answer reads only "lines 2 and 3" or "שורה 8"
 
-**Cause.** The model answered with citations and nothing else, such as `(app.log L2, L3)`. Hidden,
+**Cause.** The model answered with citations and nothing else, such as `[[app.log:L2, L3]]`. Hidden,
 they would leave the answer shown empty while `answered` is true. Since 0.99.13 the lines they cite
 are shown in words instead, in Hebrew when the answer or the question is Hebrew (for a
 workbook, "שורה 7 בטקסט": line 7 of the text, which may be Row 400 of the sheet), and a

@@ -43,7 +43,7 @@ describe("askWithFiles", () => {
     const [request] = model.requests;
     expect(request!.tools).toBeUndefined();
     // Since 0.10.0 the lines of a file sent whole are numbered, and the system text asks to cite them.
-    expect(request!.system).toBe("Be brief.\n\nCite line numbers like (report.docx L12).");
+    expect(request!.system).toBe("Be brief.\n\nCite line numbers like [[report.docx:L12]].");
     // The document first, the question last, in the one user turn.
     expect(request!.messages).toHaveLength(1);
     expect(textOf(request!.messages[0])).toMatch(/^--- Attached file \[mark [0-9a-f]{8}\]: "notes\.md"[\s\S]*\n3\| The code word is heron\.[\s\S]*What is the code word\?$/);
@@ -57,7 +57,7 @@ describe("askWithFiles", () => {
   it("runs the tool loop, hands a model its own turn back, and answers", async () => {
     const { files, meta } = await largeLog();
     const search = { id: "c1", name: "search_document", args: { document_id: meta.id, query: "ERROR", mode: "exact", max_results: 3 } };
-    const model = fakeModel([calls([search], { text: "Checking." }), says("51 errors (app.log L97).")]);
+    const model = fakeModel([calls([search], { text: "Checking." }), says("51 errors [[app.log:L97]].")]);
     const steps: string[] = [];
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question("How many errors?"), onStep: (step) => steps.push(step) });
     const [first, second] = model.requests;
@@ -148,7 +148,8 @@ describe("a model request that fails", () => {
     await expect(askWithFiles({ files, model: broken, documentIds: [meta.id], messages: question("?"), retry: quickRetry().retry, onText: (delta) => shown.push(delta), onEvent: () => undefined })).rejects.toMatchObject({ status: 0 });
     // Cut after its text began: not sent again, with the events listened to or not.
     expect(broken.requests).toHaveLength(1);
-    expect(shown).toEqual(["The answer is "]);
+    // The space at its end could have stood before a citation mark: it is shown when the request ends.
+    expect(shown).toEqual(["The answer is", " "]);
     const alone = fakeModel([(_request, _call, hooks) => {
       hooks.onText?.("The answer is ");
       return httpError(0, "The model could not be reached (terminated).");
@@ -178,7 +179,7 @@ describe("usage of a question", () => {
     const partReader: GenerateText = async ({ system, onUsage }) => {
       parts++;
       onUsage?.({ inputTokens: 40_000, cachedInputTokens: 0, outputTokens: 200, thoughtTokens: 50 });
-      return system.includes("complete answer") ? "Errors on every 97th line." : "ERROR at (L97).";
+      return system.includes("complete answer") ? "Errors on every 97th line." : "ERROR at [[L97]].";
     };
     const explorer = fakeModel([
       calls([{ name: "analyze_whole_document", args: { document_id: meta.id, task: "List the errors." } }], { usage: { inputTokens: 1_000, outputTokens: 20 } }),
@@ -264,7 +265,7 @@ describe("the tool calls of one turn", () => {
     let parts = 0;
     const generateText: GenerateText = async () => {
       parts++;
-      return "Errors at (L97).";
+      return "Errors at [[L97]].";
     };
     const whole = (task: string) => ({ name: "analyze_whole_document", args: { document_id: meta.id, task } });
     const script = () => fakeModel([calls([whole("List every ERROR"), whole("Build a timeline")]), calls([whole("Count the errors")]), says("Done.")], { generateText });
@@ -273,7 +274,8 @@ describe("the tool calls of one turn", () => {
     const perRead = parts;
     expect(perRead).toBeGreaterThan(2);
     const answers = roundsOf(once.requests[2]!.messages).flatMap((round) => round.answers.map((answer) => answer.result));
-    expect(answers[0]).toMatchObject({ document: "app.log", answer: "Errors at (L97)." });
+    // The answer of the read, with the file in its mark.
+    expect(answers[0]).toMatchObject({ document: "app.log", answer: "Errors at [[app.log:L97]]." });
     for (const refused of answers.slice(1)) {
       expect(refused.error).toBe("app.log was already read whole for this question, and is not read whole again. Use the answer of that read, or search_document and read_document for the details.");
     }
@@ -676,7 +678,7 @@ describe("the ceilings of a question, for the calls of one turn together", () =>
     const generateText: GenerateText = async ({ onUsage }) => {
       parts++;
       onUsage?.({ inputTokens: 1_000, outputTokens: 10 });
-      return "Errors at (L97).";
+      return "Errors at [[L97]].";
     };
     const model = fakeModel([calls([whole(first.id), whole(second.id)], { usage: { inputTokens: 100 } }), says("Done.")], { generateText });
     // Room for one read of the two, by the reckoning of a read's cost: its parts, a merge, its answer, and the answer of the question.
@@ -690,7 +692,7 @@ describe("the ceilings of a question, for the calls of one turn together", () =>
     // The same for input tokens: each part reports what the estimate says of its prompt.
     const counted: GenerateText = async ({ prompt, onUsage }) => {
       onUsage?.({ inputTokens: estimateTokens(prompt) });
-      return "Errors at (L97).";
+      return "Errors at [[L97]].";
     };
     const tokens = fakeModel([calls([whole(first.id), whole(second.id)], { usage: { inputTokens: 100 } }), says("Done.")], { generateText: counted });
     const inputTokens = Math.ceil(first.estimatedTokens * 1.5) + 100;
@@ -705,7 +707,7 @@ describe("the ceilings of a question, for the calls of one turn together", () =>
     let parts = 0;
     const generateText: GenerateText = async () => {
       parts++;
-      return "Errors at (L97).";
+      return "Errors at [[L97]].";
     };
     const model = fakeModel([calls([whole(first.id)]), says("Done.")], { generateText });
     const result = await askWithFiles({ files, model, documentIds: [first.id], messages: question("Errors?") });
@@ -743,8 +745,8 @@ describe("the answer of a whole-file read in a turn with other calls", () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const big = await files.ingest({ name: "app.log", bytes: utf8(serviceLog(20_000)) });
     const small = await files.ingest({ name: "jobs.log", bytes: utf8(serviceLog(3_000)) });
-    const answer = `The jobs failed at (L97), (L194) and (L291).${" Each failure followed a timeout of the worker.".repeat(160)}`;
-    const generateText: GenerateText = async ({ system }) => (system.startsWith("You write a complete answer") ? answer : "A failure (L97).");
+    const answer = `The jobs failed at [[L97]], [[L194]] and [[L291]].${" Each failure followed a timeout of the worker.".repeat(160)}`;
+    const generateText: GenerateText = async ({ system }) => (system.startsWith("You write a complete answer") ? answer : "A failure [[L97]].");
     const read = (from: number) => ({ name: "read_document", args: { document_id: big.id, start_line: from, end_line: from + 599 } });
     const search = (query: string) => ({ name: "search_document", args: { document_id: big.id, query, mode: "exact", max_results: 2 } });
     let turn = 0;
@@ -761,7 +763,8 @@ describe("the answer of a whole-file read in a turn with other calls", () => {
     const [whole, ...searches] = roundsOf(model.requests.at(-1)!.messages).at(-1)!.answers.map((each) => each.result);
     expect(searches.map((each) => each.error)).toEqual([undefined, undefined, undefined]);
     // Four calls in about 12,000 characters of room: an even share would have cut the answer to a quarter of it.
-    expect(whole).toMatchObject({ document: "jobs.log", answer });
+    // The result names the file in each mark of the answer.
+    expect(whole).toMatchObject({ document: "jobs.log", answer: answer.replaceAll("[[L", "[[jobs.log:L") });
     expect(whole!.answer_shortened).toBeUndefined();
     expect(result).toMatchObject({ text: "Answered.", answered: true });
   });
@@ -774,7 +777,7 @@ describe("a second whole-file read of a document in one turn", () => {
     const second = await files.ingest({ name: "second.log", bytes: utf8(serviceLog(3_000)) });
     const generateText: GenerateText = async ({ onUsage }) => {
       onUsage?.({ inputTokens: 1_000, outputTokens: 10 });
-      return "Errors at (L97).";
+      return "Errors at [[L97]].";
     };
     const whole = (id: string, task: string) => ({ name: "analyze_whole_document", args: { document_id: id, task } });
     const model = fakeModel([calls([whole(first.id, "List every error."), whole(first.id, "Count the errors."), whole(second.id, "List every error.")]), says("Done.")], { generateText });

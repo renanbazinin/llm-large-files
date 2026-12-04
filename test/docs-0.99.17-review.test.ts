@@ -17,21 +17,22 @@ const entry = changelog.slice(changelog.indexOf("## 0.99.17"), changelog.indexOf
 const upgrading = entry.slice(entry.indexOf("### Upgrading"), entry.indexOf("### New"));
 
 describe("G26: a record with no sources", () => {
-  it("a default-settings (keep) record has no sources and goes as stored; the reference and JSDoc say keep mode is one", async () => {
+  it("a default-settings (keep) record has no sources: its marks go back as written, and an older answer as stored", async () => {
     const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
     const rows: Array<[number, Array<string | number>]> = [[1, ["Budget 2026 (thousands)"]], [2, ["Dept", "Q1", "Q2"]], ...Array.from({ length: 10 }, (_, i): [number, Array<string | number>] => [i + 3, [`Dept ${i + 1}`, 100 + i, 200 + i]])];
     const meta = await files.ingest({ id: "budget-1", name: "budget.xlsx", bytes: await book([{ name: "Budget", rows }, { name: "Notes", rows: [[1, ["n"]], [2, ["x"]]] }]) });
-    const keep = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 (budget.xlsx L8).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }] });
+    const keep = await askWithFiles({ files, model: fakeModel([says("Dept 4 spent 103 [[budget.xlsx:Budget:Row 6]].")]), documentIds: [meta.id], messages: [{ role: "user", text: "Dept 4 Q1?" }] });
     expect(keep.sources).toBeUndefined();
-    expect(assistantTurnOf(keep, [meta.id])!.text).toBe("Dept 4 spent 103 (budget.xlsx L8).");
+    // Shown in brackets, and sent back as the model wrote it: the mark of a file still there stays.
+    expect(keep.text).toBe("Dept 4 spent 103 (budget.xlsx, Budget, Row 6).");
+    expect(assistantTurnOf(keep, [meta.id])!.text).toBe("Dept 4 spent 103 [[budget.xlsx:Budget:Row 6]].");
+    // An answer stored by 0.99.15 cites in brackets: it goes back as stored, with sources or without.
+    expect(assistantTurnOf({ modelText: "Dept 4 spent 103 (budget.xlsx L8)." }, [meta.id])!.text).toBe("Dept 4 spent 103 (budget.xlsx L8).");
 
-    const doc = flat("docs/reference/ask.md");
-    const at = doc.indexOf("A record with no `sources`");
-    expect(doc.slice(at, at + 140)).toMatch(/citationMarkers: "keep"/);
+    expect(flat("docs/reference/ask.md")).toContain("an answer stored before it cites in brackets, `(budget.xlsx L8)`, and goes back as stored");
     expect(read("src/history.ts").replace(/\n\s*\*\s*/g, " ")).toMatch(/citationMarkers "keep" \(the default\) has no sources/);
-    // The changelog's rewrite of a workbook citation holds for a record with sources only.
-    const fixed = entry.replace(/\s+/g, " ");
-    expect(fixed).toMatch(/`assistantTurnOf` rewrites it as the row \("\(budget\.xlsx, תקציב, Row 32\)"\) for an answer stored with its `sources`/);
+    // The changelog says the same of what 0.99.15 stored.
+    expect(entry.replace(/\s+/g, " ")).toContain("An answer stored by 0.99.15 cites in brackets, and goes back as stored");
   });
 });
 

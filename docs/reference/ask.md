@@ -11,7 +11,6 @@ import {
   askWithFiles, askStream, partialResultOf, DocumentsNotFoundError, UsageMeter, TOOL_TURN_VERSION,
   evidenceOf, mergeRanges, stubResult, compactToolTurns, boundHistory, pruneToolTurns, pruneSources,
   assistantTurnOf, DEFAULT_INPUT_TOKENS, answerInfoOf, checkCitations,
-  hideCitations, CitationHider,
   EXPLORER_INSTRUCTION, FINAL_ANSWER_REQUEST, FINAL_ANSWER_AFTER_PAGES, FINAL_ANSWER_WITHOUT_TOOLS,
   createQuestionRegistry, QUESTION_ID_PATTERN, QuestionConflictError,
 } from "llm-large-files";
@@ -314,8 +313,8 @@ The options of `askWithFiles`.
 | `wholeDocumentAnalysis` | `boolean` | `true` | Offer `analyze_whole_document`, which reads a whole file in many model requests. It is offered only when the model that explores has `generateText` and a document reached through tools is small enough to be read in about `budget.maxMapChunks` parts or fewer. `false` withholds it. The tool guide names it only when it is offered, and a card offers it only for a file that is small enough. With `false`, or a model that explores without `generateText`, a card says that its file can be searched and read by line ranges, not that it can be analyzed whole or is too large for that. |
 | `viewPages` | `boolean` | `true` | Offer `view_pages` for PDFs whose original file is kept (`keepOriginals`). It is offered only when no model of the question has `capabilities.toolFiles: "none"`, and all of them take one kind of file (`capabilities.toolFileTypes`: one small PDF, or, since 0.99.9, each page drawn as an image). It changes nothing for a library that keeps no originals. |
 | `nativeDocuments` | `boolean` | `true` | Send small visual files sent whole (a PDF with a picture or a scanned page, a deck) as the files themselves too, before their text, when every model of the question declares `capabilities.documents` and their original is kept. It changes nothing unless an adapter declares `documents`; `false` sends text only. Another value is a `TypeError` before any request ([The file itself](../guides/pdfs.md#the-file-itself-for-small-visual-files)). New in 0.99.9. |
-| `showCitations` | `boolean` | `true` | Whether the user sees the answer's line citations. Since 0.99.14 `false` is `citationMarkers: "remove"`, and `true` is `"keep"`; given both, they must agree. `false`: the model is asked for them all the same (the requests are those of `true`), and `result.citations` checks and lists them (`cited`), but the citations in parentheses, such as `(report.docx L188-L200)`, `(L12)` or `(חוזה.docx שורות 188-200)`, are taken out of `onText`, the `text` events and `result.text`, each with the space before it. Text from a `(` is held back until its `)`, the end of its line or 200 characters, so a citation never shows for a moment. A parenthesis with other words in it, code, a form written in the files the model read (`(L4-L5)` of a medical report), and a citation written into a sentence ("line 12 of the contract says") stay. Since 0.99.13 [`AskResult.modelText`](#askresult) keeps the answer as the model wrote it, citations included: send that back as the assistant turn. An answer made only of citations is not shown empty: the lines it cited are shown in words ("line 8", "שורה 8"), with a `citations_only` notice. Another value is a `TypeError` before any request ([Citations the user does not see](#citations-the-user-does-not-see)). New in 0.99.12. |
-| `citationMarkers` | `"keep" \| "remove" \| "token"` | `"keep"` | How the answer's citations are shown in `onText`, the `text` events and `result.text`. `"keep"`: as the model wrote them, as before 0.99.14: no `anchors`, no `sources`, no `citation` events. `"remove"`: taken out, as `showCitations: false` did, with more forms (lead-ins such as "(מקור: x L4)", square and full-width brackets, lists such as "שורות 12, 15 ו-18", a citation run at the end of a parenthesis); a citation the answer needs ("באיזו שורה?" answered "(שורה 8)", one right after ":" or a location word) is put into words where it stood, naming the place in the file ("שורה 8 בגיליון לקוחות"). Each one leaves a chip: [`result.anchors`](#askresult), [`result.sources`](#askresult) and a [`citation` event](./events.md#citation). `"token"`: as `"remove"`, with `⟦n⟧` (U+27E6, U+27E7) at each chip's place, for a page that renders Markdown ([`insertCitationTokens`](#insertcitationtokenstext-anchors)). The model is asked the same in every mode, and `result.modelText` is its own text. Another value is a `TypeError` before any request ([Sources and chips](#sources-and-chips)). New in 0.99.14. |
+| `showCitations` | `boolean` | `true` | Whether the user sees the answer's citations. Since 0.99.14 `false` is `citationMarkers: "remove"`, and `true` is `"keep"`; given both, they must agree. `true`: each is shown in brackets, `(report.docx L188-L200)`. `false`: the model is asked to cite all the same (the requests are those of `true`), and `result.citations` checks and lists the citations (`cited`), but they are taken out of `onText`, the `text` events and `result.text`, each with the spaces before it. Since 0.99.17 the model cites with marks, `[[report.docx:L188-L200]]`: text from a `[[` is held back until its `]]`, the end of its line or 300 characters, so a mark never shows for a moment. What is no whole mark stays as the model wrote it: brackets with other words in them, a file that is not in the question, a mark inside code, and a line told in a sentence ("line 12 of the contract says"). Since 0.99.13 [`AskResult.modelText`](#askresult) keeps the answer as the model wrote it, marks included: send that back as the assistant turn. An answer made only of citations is not shown empty: the lines it cited are shown in words ("line 8", "שורה 8"), with a `citations_only` notice. Another value is a `TypeError` before any request ([Citations the user does not see](#citations-the-user-does-not-see)). New in 0.99.12. |
+| `citationMarkers` | `"keep" \| "remove" \| "token"` | `"keep"` | How the answer's citations are shown in `onText`, the `text` events and `result.text`. The model writes each as a mark, `[[app.log:L1203]]` (since 0.99.17). `"keep"`: each mark in brackets with its file's name, `(app.log L1203)`, `(sales.xlsx, Sales, Row 8)`, as answers held them until 0.99.17: no `anchors`, no `sources`, no `citation` events. `"remove"`: each mark taken out, with the spaces before it. Each one leaves a chip: [`result.anchors`](#askresult), [`result.sources`](#askresult) and a [`citation` event](./events.md#citation). No citation is put into words where it stood any more ([what is left as it comes](#citations-the-user-does-not-see)). `"token"`: as `"remove"`, with `⟦n⟧` (U+27E6, U+27E7) in each mark's place, for a page that renders Markdown ([`insertCitationTokens`](#insertcitationtokenstext-anchors)). The model is asked the same in every mode, and `result.modelText` is its own text. Another value is a `TypeError` before any request ([Sources and chips](#sources-and-chips)). New in 0.99.14. |
 | `sources` | `"on" \| "off"` | `"on"` | `"off"` for a chat that shows no chips and no previews, such as a group chat with files as knowledge: the text is as with `citationMarkers: "remove"`, no `citation` event is sent, and `result.anchors` and `result.sources` are empty, so no event, `run.finish`, `run.error` or SSE message carries a file name, locator or quote of a source. `result.citations` keeps its meaning, and the model is asked as always. With `"off"`, `citationMarkers` defaults to `"remove"`; `"keep"`, `"token"` or `showCitations: true` is a `TypeError` before any request. New in 0.99.14. |
 | `onText` | `(delta: string) => void` | none | The answer's text as it arrives. With it, `streamText` defaults to `true`, and the adapter streams when it can; otherwise the text of each reply comes once the reply is in: in one piece, or from `gemini()`, one piece for each text part. A remark the model wrote before a tool call comes too, and the text of a later reply then starts with `"\n\n"`. With an explorer, only the answering model's text comes. It is never taken back: where text is (`remarks: "hide"`, `filteredAnswer: "drop"`), only a `notice` event with `discardText` says so ([Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext)). |
 | `streamText` | `boolean` | `true` with `onText`, and in [`askStream`](#askstreamoptions); `false` otherwise | Whether to ask the model for the answer as it is written: the loop then passes `onText` to the adapter's `send` ([`SendHooks`](#sendhooks)), and an adapter that can stream does. A reply that fails after its first piece of text is not sent again: that text was shown. With `false`, the text of each reply comes once the reply is in, to `onText` and as `text` events, and a reply that fails can be sent again. A listener of the events alone (`onEvent` without `onText`) does not change how the model is asked. New in 0.7.0. |
@@ -408,7 +407,7 @@ question that failed.
 | `finish` | `"complete" \| "cut" \| "filtered" \| "malformed_call" \| "other"`, optional | How the reply whose text is the answer ended (`ModelReply.finish`), or the last reply of the chat when none answered. Absent when the adapter does not say. `"filtered"` and `"cut"` come with an `answer_filtered` or `answer_cut` notice. New in 0.10.0. |
 | `citations` | [`CitationCheck`](#citationcheck), optional | The line citations of `text`, checked against the evidence of the question: a document sent whole, or read whole for an answer, counts as shown, every line it has; a read of items, the lines of its items. Set when the question had documents. With `showCitations: false`, read from the answer as the model wrote it, before its citations were taken out. New in 0.10.0. |
 | `questionId` | `string`, optional | `AskOptions.questionId`, when the question had one. Also in the result of `run.finish`, in the `partial` of `run.error`, and in what `partialResultOf` gives. New in 0.99.9. |
-| `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation `citationMarkers` `"remove"` or `"token"` took out or put in words. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
+| `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation mark `citationMarkers` `"remove"` or `"token"` took out. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
 | `sources` | [`CitedSource[]`](#citedsource), optional | What the chips open, one per distinct citation (a file and its lines), in the order first cited: the file, where the lines are in it ([`SourceLocator`](#sourcelocator)), its `version`, and a `quote` cut from what the model was sent. Empty with `sources: "off"`, absent with `"keep"`. In events without quotes unless `eventResults` is true; never with quotes in what `sseMessageOf` sends. New in 0.99.14. |
 | `remarks` | `Array<{ requestId: string; text: string }>`, optional | The remarks of the answer (see `AskOptions.remarks`): the request each was written in, and its text as it was shown, without the `"\n\n"` before it. Present when there is one, and always when `remarks` was given. In `run.finish` and in what `sseMessageOf` sends: model text the page was already sent in `text` events. New in 0.99.17. |
 | `usedDocumentIds` | `string[]`, optional (always set by `askWithFiles`) | The documents the answer used: those of `evidence` (files sent whole included) and of `sources`, in that order. Store it with the answer and pass it back as the assistant turn's [`usedDocumentIds`](#chatturn): when one of them is removed, the answer is not sent again (decision 3). IDs only, in `run.finish` and SSE. New in 0.99.17. |
@@ -707,59 +706,83 @@ type CitationCheck = { checked: number; supported: number; unchecked: number; un
 type LineCitation = { document?: string; documentId?: string; from: number; to: number; form: "line" | "row"; status: "supported" | "unsupported" | "unchecked" };
 
 declare function checkCitations(text: string, evidence: Evidence[], names: Record<string, string>, formats?: Record<string, DocumentFormat>): CitationCheck;
-declare function hideCitations(text: string, names?: Record<string, string>, content?: readonly string[]): string;
-declare class CitationHider {
-  constructor(names?: Record<string, string>, content?: readonly string[], options?: CitationHiderOptions);
-  addContent(text: string): void;
-  addToolResult(result: unknown): void;
-  push(delta: string): string;
-  flush(): string;
-}
 ```
 
-The line citations of an answer, checked against what the tools showed (`AskResult.citations`).
+The citations of an answer, checked against what the tools showed (`AskResult.citations`).
 New in 0.10.0.
 
-`checkCitations(text, evidence, names, formats?)` finds the citations of `text` and checks each
+#### The citation mark
+
+Since 0.99.17 the model is asked to cite with a mark that is no prose, and the library reads that
+form and no other. Before, it was asked for "(app.log L1203)", and the library read the many ways
+a model wrote that into a sentence.
+
+| Mark | What it names |
+|---|---|
+| `[[app.log:L1203]]` | Line 1203 of app.log. |
+| `[[app.log:L12-L15]]`, `[[app.log:L4, L9]]` | A range of lines; a list. |
+| `[[sales.xlsx:Sales:Row 8]]`, `[[sales.xlsx:Sales:Row 4, Row 5]]` | Rows of a sheet of a workbook. |
+| `[[L12]]` | A line, with no file. |
+
+- **The file** is a document of the question, by its name or by its document ID: models write
+  both. Case is not told apart. A mark is read from its end, so a `:` in a file's name is part of
+  the name.
+- **No file.** With one document in the question, a mark may name none. With several, a mark with
+  no file is of the file of the mark before it in the same answer. With none before it, it goes
+  with no file: its chip is `"unresolved"`, and `checkCitations` counts it unchecked.
+- **A sheet** is named by its name, by its number as the workbook's text heads it ("Sheet 2"), or
+  by both as that heading has them, `[[sales.xlsx:Sheet 1: Sales:Row 8]]`, when the name is that
+  sheet's.
+- **A list written three other ways** is read as the list: the file again before each place,
+  `[[policy-1:L17, policy-1:L28]]`; each place in brackets of its own,
+  `[[app.log:L6], [L19], [L21]]`; and lines with the "L" before the first number only,
+  `[[app.log:L28,81,153]]`. So a line number is written with no comma: `[[app.log:L1,200]]` is
+  lines 1 and 200.
+- The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
+
+Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
+
+| Stays as written | Example |
+|---|---|
+| A file that is not a document of the question | `[[other.txt:L3]]` |
+| Other words in the brackets | `[[see app.log:L3]]` |
+| A mark inside code | `` `[[app.log:L3]]` ``, a fenced block |
+| A line or a row told in a sentence, or in single brackets | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
+| Line numbers with no "L" | `[[app.log:141]]`, `[[app.log:7-158]]` |
+| A sheet with no row | `[[sales.xlsx:Sales]]` |
+| A range written with a word | `[[sales.xlsx:Sales:Row 5 עד Row 50]]` |
+| A tool's field in the brackets | `[[log-1:L7-L53, total_matching_lines: 28]]` |
+
+In a live pilot on 2026-12-01 (Gemini 3.5 Flash-Lite and 3.8 Flash, 126 runs of 19 cases), 1,658
+citations were written under this instruction: 1,647 are marks by the rules above, 8 were a line
+or a row in words in single brackets, and the last three rows of the table were written once each.
+The 118 recordings of the evals, made with it on 2026-12-02, hold 827 double brackets in their 158
+answers: 820 are marks, 16 of them by two rules these recordings added (the "L" before the first
+number only, and the sheet's heading); 5 are a mark alone in a code span, and 2 are line numbers
+with no "L".
+
+#### `checkCitations`
+
+`checkCitations(text, evidence, names, formats?)` finds the marks of `text` and checks each
 against `evidence`. `names` gives each document ID's file name; a document missing from it takes the
-`document` of its evidence. `formats` gives each one's format, to tell a workbook's rows.
+`document` of its evidence. `formats` gives each one's format, to tell a workbook's rows. `text` is
+what the model wrote (`AskResult.modelText`): the text shown to a user has no marks.
 
-What it reads:
-
-| Form | Example | Read as |
-|---|---|---|
-| `L` (or `l`, or `L` and a space) and a number or a range, with the file name next to it, in the same parentheses or on the same line | `(app.log L97)`, `(app.log L95-110, L118)`, `app.log L12–14`, `(L12 חוזה.docx)` | lines |
-| `line` or `lines` and a number or a range | `app.log line 12`, `lines 12 to 14 of app.log` | lines |
-| `Row` and a number | `sales.xlsx, Row 12` | a row: unchecked for a workbook (XLSX), a line for any other file |
-| `שורה` and a number, `שורות` and a range, with a prefix letter or `מס'` | `לפי חוזה.docx, שורה 12`, `בשורות 40-45 של חשבוניות.csv`, `בשורה 40 בקובץ חשבוניות.csv` | as `Row`: in Hebrew שורה is both a line and a row |
-
-A range is written with a hyphen, a dash, a maqaf (`12־14`), "to" or "עד". Hebrew points
-(`שׁוּרָה`) and the marks that set the direction of text (RLM, LRM and the like) are not read.
-
-A citation goes with the file name next to it: one in its parentheses, else one on its line within
-40 characters. A name after it that is introduced as its own ("line 40 of x", "בשורה 40 בקובץ x",
-"שורה 40 בx") is its name: in "בשורה 12 בקובץ חוזה.docx, והאיחור בשורה 40 בקובץ חשבוניות.csv", line
-40 goes with חשבוניות.csv. Else, of the name before it and the name after it, the nearer one, where
-a comma, a semicolon, the end of a sentence or "and" ("ו") between them counts as far, except a
-comma or a colon right after the name before: in "לפי חוזה.docx, שורה 12 סותרת את חשבוניות.csv",
-line 12 goes with חוזה.docx. The name may be
-written without its extension ("report" for report.docx) or with a Hebrew prefix letter
-("בחוזה.docx"). With one file, a citation needs no name. A bare `L12` with no name next to it counts
-only inside parentheses (`(L12)`): "the L2 cache" is no citation. A citation is supported when every
-line it names was shown, by the lines of an evidence entry of that document. An entry with
-`whole: true` (a file read whole, or sent whole) and no `lines` shows every line; one with `lines`
-(`[[1, 120]]`) shows those, so a line past the end of the file is not supported. Two documents of
-one name support it by either. `askWithFiles` counts each document sent whole, and each document
-read whole for an answer (`analyze_whole_document`), as shown from its first line to its last
-(`DocumentMeta.lines`): its `evidence` is not changed for that. A read with `output: "items"` shows
-the lines of its items only (its evidence has them as `lines`), so a citation of another line of
-that file is not supported.
+A list in one mark is one citation per place. A citation is supported when every line it names was
+shown, by the lines of an evidence entry of that document. An entry with `whole: true` (a file read
+whole, or sent whole) and no `lines` shows every line; one with `lines` (`[[1, 120]]`) shows those,
+so a line past the end of the file is not supported. Two documents of one name support it by
+either. A row of a workbook (XLSX) is unchecked: it is a row of a sheet, not a line. `askWithFiles`
+counts each document sent whole, and each document read whole for an answer
+(`analyze_whole_document`), as shown from its first line to its last (`DocumentMeta.lines`): its
+`evidence` is not changed for that. A read with `output: "items"` shows the lines of its items only
+(its evidence has them as `lines`), so a citation of another line of that file is not supported.
 
 | Field | Type | What it holds |
 |---|---|---|
 | `checked` | `number` | Citations matched to a file and a line. |
 | `supported` | `number` | Of those, the ones inside what the tools showed. A file sent whole counts as shown. |
-| `unchecked` | `number` | Citations recognized but not matched: no file name when there are several files, or the row of a workbook. |
+| `unchecked` | `number` | Citations read but not checked: a mark with no file to go with, or the row of a workbook. |
 | `unsupported` | `Array<{ document: string; line: number }>` | The citations of lines the tools did not show. |
 | `cited` | `LineCitation[]`, optional | Every citation read, in the order of the answer, the unchecked ones too. `checkCitations` always gives it; it is optional so that a `CitationCheck` made by hand still compiles. New in 0.99.12. |
 
@@ -767,33 +790,47 @@ A `LineCitation` (new in 0.99.12):
 
 | Field | Type | What it holds |
 |---|---|---|
-| `document` | `string`, optional | The file name it goes with. None when no name was found and the question has several files. |
+| `document` | `string`, optional | The name of the file it is of. None when its mark names no file and the question has several. |
 | `documentId` | `string`, optional | The ID of that file. Of two files of one name, the one that shows the lines, else the first. |
-| `from`, `to` | `number` | The first and last line it names: `L12-14` is 12 and 14, `L12` is 12 and 12. |
-| `form` | `"line" \| "row"` | `"line"` for `L12` and `line 12`; `"row"` for `Row 12` and the Hebrew `שורה 12`, which is both. |
-| `status` | `"supported" \| "unsupported" \| "unchecked"` | Whether the tools showed every line it names (a file sent whole shows all of its lines), did not, or it could not be checked: no file found for it, or a row of a workbook. |
+| `from`, `to` | `number` | The first and last line, or row, it names: `L12-L14` is 12 and 14, `L12` is 12 and 12. |
+| `form` | `"line" \| "row"` | `"line"` for `L12`; `"row"` for `Row 12`. |
+| `status` | `"supported" \| "unsupported" \| "unchecked"` | Whether the tools showed every line it names (a file sent whole shows all of its lines), did not, or it could not be checked: no file to go with, or a row of a workbook. |
 
 #### Citations the user does not see
 
-With `showCitations: false` (since 0.99.14 `citationMarkers: "remove"`) the model cites as it
-always does, and the library takes the citations out of what it shows. `result.sources` says
-where each one points to in the file, as a person finds it there, for a list of sources beside the
-answer ([Sources and chips](#sources-and-chips)); `result.citations.cited` keeps the citations as
-written, for checking them:
+`citationMarkers` decides (`showCitations: false` is `"remove"`):
+
+| `citationMarkers` | `x [[contract-1:L2]].` is shown as | |
+|---|---|---|
+| `"keep"` (the default) | `x (contract.txt L2).` | Each mark in brackets with its file's name, also when the model wrote the document ID: what answers held until 0.99.17. Rows read `(sales.xlsx, Sales, Row 8)`; a mark with no file, `(L2)`. |
+| `"remove"` | `x.` | The mark goes, with the spaces before it. A lone `,`, `;` or `،` between two marks goes with them: `x [[a.txt:L1]], [[a.txt:L2]].` is shown as `x.` |
+| `"token"` | `x⟦1⟧.` | Its chip's token in its place. |
+
+**Parentheses that hold marks and nothing else go**, whatever `citationMarkers` is, so that no
+`()` is left and no mark is shown in two pairs: `x ([[a.txt:L1]]).` is shown as `x (a.txt L1).`,
+`x.` or `x⟦1⟧.`, and `x ([[a.txt:L1]], [[a.txt:L2]]).` as `x.` with `"remove"`. Parentheses that
+hold other words too are the sentence's, and stay: `x (see [[a.txt:L1]]).` is shown as `x (see).`
+New on the recordings of 2026-12-02, where one model wrote marks so 5 times.
+
+Text from a `[[` is held back until its `]]`, the end of its line or 300 characters, and marks in
+parentheses of their own until the parentheses close (300 characters at most), so that a
+mark never shows for a moment. With `"remove"` and `"token"`, `result.sources` says where each mark
+points to in the file, as a person finds it there, for a list of sources beside the answer
+([Sources and chips](#sources-and-chips)), and `result.citations.cited` lists the citations for
+checking them:
 
 ```ts
 import { askWithFiles, describeLocator } from "llm-large-files";
 
 // files, model, documentIds and messages as in any question.
 const result = await askWithFiles({ files, model, documentIds, messages, citationMarkers: "remove" });
-// "Payment is due in 30 days (contract.docx L188-L200)." was shown as "Payment is due in 30 days."
+// "Payment is due in 30 days [[contract.docx:L188-L200]]." was shown as "Payment is due in 30 days."
 const sources = (result.sources ?? []).map((source) => [source.name ?? "a file", ...source.locators.map((locator) => describeLocator(locator, "en"))].filter(Boolean).join(", "));
 // ["contract.docx, clause 12.1"]: the place, never the library's line numbers.
 ```
 
-Keep `result.modelText` for the history (since 0.99.13): it has the citations the user did not
-see. Sent back as the assistant turn, it makes the requests of later questions those they would be
-with citations shown: 16 of 16 recorded follow-ups, against 7 of 16 with the shown `text`:
+Keep `result.modelText` for the history (since 0.99.13): it has the marks the user did not see.
+Sent back as the assistant turn, it keeps the form the model is asked for in front of it:
 
 ```ts
 import { askWithFiles, type ChatMessage } from "llm-large-files";
@@ -811,35 +848,22 @@ const next: ChatMessage[] = [
 ];
 ```
 
-What goes is a parenthesis that holds citations alone: line and row citations in any of the forms
-above, file names (the question's, or any name with a known extension such as `.docx` or `.pdf`,
-also in backticks or quotes), document IDs (the tool guide shows them, and a model may cite
-`(contract-1 L3)`), separators, "and", "see", the words for a line or a row (`(שורות L1–L306)`) and
-pages (`p. 3`). With it go:
+**Nothing but the mark, and parentheses of its own, is taken out, and no mark is put into words.** Until 0.99.17 a citation
+that a sentence leaned on ("see (L4)") was put into words where it stood. A mark is not part of a
+sentence, so that is gone, and with `"remove"` three things are left as they come:
 
-- the space before it, or, at the start of a line, the space after it (the indentation stays):
-  `## Payment terms (L188-L200)` becomes `## Payment terms`, `30 days (L12).` becomes `30 days.`;
-- emphasis around it alone: `**(L12)**` goes whole, `**Title (L5)**` becomes `**Title**`;
-- a list item or a line left with nothing else: `- (L12)` goes, with its end of line.
-
-A parenthesis that holds only document IDs of the question goes the same way, as the IDs say
-nothing to the user: `לפי המדיניות (policy-1):` becomes `לפי המדיניות:`. An ID goes only when it has
-3 characters or more with a letter, is not its file's name (with or without the extension), and is
-not written in the files the model read.
-
-What stays as written:
-
-| Stays | Example | Why |
+| Left as it comes | Example, shown with `"remove"` | In the pilot's 1,675 marks |
 |---|---|---|
-| A parenthesis with other words in it | `(see the table, L12)`, `(tier L2)`, `(1312ms, L22776)` | It says more than where. |
-| Code | `` `fn(L12)` ``, a fenced block | Code is shown as written. A backtick inside a parenthesis that is not a citation opens no code past its `)`. |
-| A form written in the files, with no file name | `(L4-L5)` of a medical report, `(L2)` of a support plan, `(line 12)` of a tax form | The form is a word of the file the model read (a file sent whole, or what a tool showed), found as `checkCitations` finds citations: whole words, any dash, `L` or `l`. `XL2` or `L20` in a file does not keep `(L2)`. `(mri.pdf L4-L5)`, with a name, goes. |
-| A document ID that is a word of the files, or the file's name | `(form-7)` of a file that says "use form-7", `(report.docx)` | It means something to the user. |
-| A citation outside parentheses, or in brackets | `line 12 of the contract says`, `[L12]` | Rare in answers (none and 3 in 160), and brackets may be a link. |
-| A parenthesis that does not close on its line within 200 characters | | The longest citation in 160 answers was 144 characters. |
+| A mark used as the place itself in a sentence | `from line [[app.log:L17280]] to line [[app.log:L25680]]` is shown as `from line to line` | 15, in answers about a log |
+| A mark after "e.g." in brackets | `(22 rows, e.g., [[sales.xlsx:Sales:Row 53]])` is shown as `(22 rows, e.g.,)` | 10 |
+| A table cell or a list item that holds a mark alone | `\| 295 \| [[sales.xlsx:Sales:Row 3]] \|` is shown as `\| 295 \| \|` | 49 |
+
+With `"token"` each of them shows its chip's token there, so a page with chips loses nothing.
+Every other mark of the pilot stood after the words it supports, at the end of a sentence, a line,
+a cell or a clause.
 
 **An answer made only of citations** (new in 0.99.13). When what a request shows has nothing left
-but spaces and punctuation once its citations are taken out (no letter, digit or symbol), the lines
+but spaces and punctuation once its marks are taken out (no letter, digit or symbol), the lines
 it cited are shown in words after it, without the file names: "line 8", "lines 2 and 3",
 "lines 4–6", "row 12" when every citation is a row; "שורה 8", "שורות 3 ו-8" in Hebrew. In Hebrew
 "שורה" is also a row, so a line citation of a workbook, whose line 7 may be its Row 400, reads
@@ -847,37 +871,22 @@ it cited are shown in words after it, without the file names: "line 8", "lines 2
 are used when the answer or the question has Hebrew letters, English when either has words in
 Latin letters, and otherwise by the names of the files. A `citations_only` notice (display
 `"none"`) says so, once a question. The words reach `onText`, the `text` events and `result.text`;
-`modelText`, `citations` and `answered` (still true) do not change. Before 0.99.13, such an answer
-was shown empty and reported answered and complete: 4 of 4 in the tests, 0 of 4 now.
-`hideCitations` and `CitationHider` do not add the words.
+`modelText`, `citations` and `answered` (still true) do not change.
 
-`hideCitations(text, names?, content?)` does the same over a whole text, and `CitationHider` a
-piece at a time, for a loop of your own: `push(delta)` gives what can be shown now, and `flush()`
-what it still holds when the reply ends; the pieces together are always `hideCitations` of the
-whole. `names` gives each document ID's file name, as for `checkCitations`. `content`,
-`addContent(text)` and `addToolResult(result)` give it what the model read of the files: a tool
-result is read but its outline, its hint on how to cite, its notes and its errors. `askWithFiles`
-gives it the files sent whole and every tool result, but a whole-file read's own notes (only the
-quotes of its items). Both are new in 0.99.12.
-
-Since 0.99.17 `CitationHiderOptions` has `sheets`, read with the rules of 0.99.14 (the default) and
-not with `rules: "0.99.12"`: the sheet names of each workbook, in order, by document ID. A sheet written in a citation of that workbook ("(sales.xlsx, Sales, Row
-8)", "(sales.xlsx Sheet 2 Row 8)", "גיליון 2") then goes with it, and the
-number it reads (`HiderNumber.sheet`) names it, so the chip opens the row in that sheet. A sheet
-counts only inside brackets that name the file and hold its citation, and only when it is one of
-the workbook's sheets; with no file named, only "Sheet N" or "גיליון N" counts, when the question has
-one workbook. `askWithFiles` passes it. A markdown link around a citation whose target is the file
-("[(report.xlsx Row 8)](report.xlsx)") goes whole. `checkCitations` reads a list ("שורות 96, 106,
-116", "lines 96, 106", "(x L96, 106)") as one citation per number.
+**Removed in 0.99.17:** `hideCitations`, `CitationHider` and their types (`CitationHiderOptions`,
+`HiderEntry`, `HiderPlace`, `HiderNumber`), and `attributedCitations` with `AttributedCitation`.
+They read citations written in prose, which answers no longer hold. A loop of your own that shows
+answers without their citations sets `citationMarkers` on `askWithFiles`; one that does not go
+through `askWithFiles` takes each `[[…]]` that names a file it sent out of its text.
 
 ### Sources and chips
 
-New in 0.99.14. With `citationMarkers: "remove"` (or `"token"`), every citation the model writes
-and the library takes out leaves a chip: the place in `result.text` where it goes, and the source
+New in 0.99.14. With `citationMarkers: "remove"` (or `"token"`), every citation mark the model
+writes leaves a chip: the place in `result.text` where it goes, and the source
 it opens, with where the cited lines are in the original file as a person finds them there: a
 workbook's sheet and Excel row, a CSV row as a spreadsheet shows it, a PDF page, a slide, a clause
-and its headings, or a log line. Nothing sent to the model changes: the sources come from the
-citations it already writes.
+and its headings, or a log line. The sources come from the marks the model writes: nothing more
+is asked of it.
 
 ```ts
 import { askWithFiles, describeLocator, type AskOptions } from "llm-large-files";
@@ -892,13 +901,13 @@ for (const anchor of result.anchors ?? []) {
 ```
 
 - **A locator says only what is certain.** When the row, page or clause is not certain, it is
-  coarser: the sheet for a total computed over the sheet, or a Hebrew "שורה N" that may be read as
-  the text line or as Excel's row; the file for a document line with no clause number of its own.
+  coarser: the sheet for a total computed over the sheet; the file for a document line with no
+  clause number of its own.
   It never names a guessed row. `reason` says why, for your logs.
 - **`result.citations` keeps its meaning:** `cited[].from` and `to` stay text lines. Rows are in
   `sources` only.
 - **A chip is told when its line is complete**, in a `citation` event after the text that holds its
-  place: the file of a citation may be named after it on its line. Chips whose file was not read
+  place: the claim a mark supports is read from its line. Chips whose file was not read
   during the question are resolved within a second before `run.finish`; past that, a chip keeps a
   coarse locator, `unresolved`.
 - **Documents uploaded before 0.99.14** get the same locators from their stored text, except where
@@ -941,21 +950,22 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Never inside code or at the start of a line; with `"token"`, where its token starts. |
+| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Where its mark stood: never inside code, where no mark is read. With `"token"`, where its token starts. |
 | `requestId` | `string` | The request whose text holds it. |
 | `sources` | `string[]` | The `key` of each source it opens, in the order cited. |
 | `status` | `"resolved" \| "ambiguous" \| "unresolved"` | `ambiguous`: see `candidates`; `unresolved`: past the end of the file, or not read in time. (`"pending"` is reserved.) |
 | `label` | `number` | Its number in the answer, from 1: the label of `"token"`. |
-| `kind` | `"removed" \| "converted"` | Taken out of the text, or put into words there. |
+| `kind` | `"removed" \| "converted"` | `"removed"`: taken out of the text. Always so since 0.99.17: no citation is put into words any more. |
 
 #### `LineTalk`
 
 Counts for your logs, never text: `verdict` (`"none"`, `"harmless"`, `"harmful"`); `left`, the line
 and row numbers still in the shown text (`mentions`, `numbers`, `harmfulMentions`, harmless ones
 by kind: true log lines, Excel rows whose cells the sentence names, CSV rows; harmful ones by
-kind; a 16-hex-digit hash of each); `kept`, citations put into words; `held`, the most characters
-the hider held back at once and how many times it held; `ambiguous`, chips that could not be told
-apart.
+kind; a 16-hex-digit hash of each); `kept`, citations put into words (always 0 since 0.99.17);
+`held`, the most characters held back at once while they could still be a mark, or marks in
+parentheses of their own, and how many times a `[[` was held; `ambiguous`, chips that could not be
+told apart.
 
 #### insertCitationTokens(text, anchors)
 
@@ -1910,19 +1920,15 @@ when it has none. New in 0.99.17.
   turn is `[This answer is not shown: it used a file that was removed ("salary.txt").]`. Otherwise
   it carries `usedDocumentIds`, so `askWithFiles` withholds it too if it finds one of them missing.
 - `"keep"`: the answer is sent, without the citations of removed files.
-- The citations in the text: one whose numbers a stored source resolves on a live file stays as
-  written (one that names a sheet, by the source of that sheet); a workbook's line citation goes back in the current form, `(budget.xlsx, Budget, Row 32)`.
-  A citation that names two files, `(budget.xlsx L8; memo.txt L3)`, stays as written when every one
-  of its numbers has a resolved stored source on a live file it names, and no part of it is written
-  again: which file each number is of is not worked out. Any other (removed file, ambiguous, unresolved) is deleted with the space before it, or put in
-  the words the user saw when the sentence needed the place. Never guessed. A record with no
-  `sources` (an answer of `citationMarkers: "keep"`, the default, which gives none, or one stored
-  before 0.99.14) goes as stored, less the citations that name removed files whose name is known
-  (not one that names no file, or a name a file still there shares): its workbook line citations
-  are not rewritten.
+- The citation marks in the text: a mark of a file still there stays as the model wrote it,
+  `[[budget.xlsx:Budget:Row 32]]`; a mark of a file that was removed is taken out, with the spaces
+  before it. A mark that names no file is of the file of the mark before it, or of the one document
+  in `usedDocumentIds`; with neither, it stays. Never guessed. Since 0.99.17 only marks are read:
+  an answer stored before it cites in brackets, `(budget.xlsx L8)`, and goes back as stored, and
+  the record's `sources` and `anchors` are read for file and sheet names only.
 - `names`: file names by document ID for files the record does not name, removed files above all:
-  keep a removed file's name with the chat. `sheets`: a workbook's sheet names, for citations that
-  name a sheet.
+  keep a removed file's name with the chat. `sheets`: a workbook's sheet names, for a mark that
+  names a sheet and no file.
 
 ```ts
 import { assistantTurnOf, pruneToolTurns, type ChatMessage, type ChatTurn } from "llm-large-files";

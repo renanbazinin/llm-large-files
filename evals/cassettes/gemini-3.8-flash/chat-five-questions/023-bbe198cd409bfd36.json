@@ -1,0 +1,419 @@
+{
+ "n": 23,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "bbe198cd409bfd36",
+  "bytes": 88137,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #f2ff6eaa",
+        "id": "call_5499670055375280198"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_5499670055375280198",
+        "response": "{4 keys} #34ceb916"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #9e6d4ad5",
+        "id": "25 chars #5bba6d1b"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #5bba6d1b",
+        "response": "{7 keys} #8bf3227b"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #8d681778",
+        "id": "call_8691890251868799214"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_8691890251868799214",
+        "response": "{4 keys} #3ed9c628"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "1070 chars #b1175dc8"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "get_document_overview",
+        "args": "{1 keys} #98779ea4",
+        "id": "call_7447650079997763899"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "get_document_overview",
+        "id": "call_7447650079997763899",
+        "response": "{10 keys} #d87bf540"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #19725b8c",
+        "id": "25 chars #bc35887f"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #bc35887f",
+        "response": "{6 keys} #356df258"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #f17f84a9",
+        "id": "call_4279366235979370568"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_4279366235979370568",
+        "response": "{4 keys} #200ba1a3"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "5147 chars #e17e78a3"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #b65e4537",
+        "id": "call_7132179576012579618"
+       },
+       "thoughtSignature": "1116 chars #90c377dd"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_7132179576012579618",
+        "response": "{7 keys} #22ed13d1"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #ad5912c8",
+        "id": "25 chars #bbf13600"
+       },
+       "thoughtSignature": "604 chars #35390f2d"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #bbf13600",
+        "response": "{8 keys} #c8f443ea"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #e33e77fe",
+        "id": "call_7050803456317850491"
+       },
+       "thoughtSignature": "4244 chars #e281bbf9"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_7050803456317850491",
+        "response": "{5 keys} #f85106de"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לאחר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2,\"totalTokenCount\": 28026,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" קריאה ובדיקה מלאה של כל סעיפי הסכם ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 18,\"totalTokenCount\": 28042,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ירותי הניקיון, להלן התשובה המדויקת לשאלתך:\\n\\n###\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 42,\"totalTokenCount\": 28066,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 1. כמות הסעיפים\\nבהסכם יש בדיוק **37 סעיפים** שבהם מו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 68,\"totalTokenCount\": 28092,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"טל על הספק תשלום כספי, קנס, פיצוי מוסכם או שמנוכה/מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 94,\"totalTokenCount\": 28118,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קוזז ממנו כסף בעקבות הפרה, מחדל או איחור [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 120,\"totalTokenCount\": 28144,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L7–L158]].\\n\\n---\\n\\n### 2. רשימת כל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 146,\"totalTokenCount\": 28170,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 37 הסעיפים:\\n1. **סעיף 3:** קיזוז **810 ש\\\"ח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 173,\"totalTokenCount\": 28197,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** בגין השארת דלת חדר השרתים פתוחה [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 197,\"totalTokenCount\": 28221,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L7]].\\n2. **סעיף 7:** קיזוז **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 221,\"totalTokenCount\": 28245,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1,490 ש\\\"ח** בגין החלפת עובד ניקיון ללא הוד\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 245,\"totalTokenCount\": 28269,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עה [[הסכם שירותי ניקיון.md:L11]].\\n3. **סעי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 269,\"totalTokenCount\": 28293,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ף 11:** קיזוז **2,170 ש\\\"ח** בגין אי ניק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 293,\"totalTokenCount\": 28317,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 317,\"totalTokenCount\": 28341,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L15]].\\n4. **סעיף 16:** קנס בסך **3,02\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 341,\"totalTokenCount\": 28365,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"0 ש\\\"ח** בגין אי פינוי פסולת בסוף היום [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 365,\"totalTokenCount\": 28389,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L20]].\\n5. **סעיף 20:** קנס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 389,\"totalTokenCount\": 28413,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בסך **3,700 ש\\\"ח** בגין איחור של יותר משעה בתחיל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 413,\"totalTokenCount\": 28437,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ת משמרת הניקיון [[הסכם שירותי ניקיון.md:L24\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 437,\"totalTokenCount\": 28461,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"]].\\n6. **סעיף 24:** קנס בסך **4,380 ש\\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 461,\"totalTokenCount\": 28485,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ח** בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 485,\"totalTokenCount\": 28509,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".md:L28]].\\n7. **סעיף 28:** קנס בסך **3\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 509,\"totalTokenCount\": 28533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"60 ש\\\"ח** בגין נזק לרהוט במהלך הניקיון [[הסכם\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 533,\"totalTokenCount\": 28557,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שירותי ניקיון.md:L32]].\\n8. **סעיף 32:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 557,\"totalTokenCount\": 28581,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" קנס בסך **1,040 ש\\\"ח** בגין שימוש בחומרי ניק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 581,\"totalTokenCount\": 28605,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וי שלא אושרו [[הסכם שירותי ניקיון.md:L36]].\\n9\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 605,\"totalTokenCount\": 28629,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". **סעיף 37:** פיצוי מוסכם בסך **1,890 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 629,\"totalTokenCount\": 28653,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח** בגין החלפת עובד ניקיון ללא הודעה [[הסכם ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 653,\"totalTokenCount\": 28677,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ירותי ניקיון.md:L41]].\\n10. **סעיף 41:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 677,\"totalTokenCount\": 28701,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פיצוי מוסכם בסך **2,570 ש\\\"ח** בגין אי ניק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 701,\"totalTokenCount\": 28725,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 725,\"totalTokenCount\": 28749,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L45]].\\n11. **סעיף 45:** פיצוי מוסכם בסך\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 749,\"totalTokenCount\": 28773,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **3,250 ש\\\"ח** בגין אי מילוי סבונים ומגבות נייר [[\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 775,\"totalTokenCount\": 28799,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הסכם שירותי ניקיון.md:L49]].\\n12. **סעיף\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 799,\"totalTokenCount\": 28823,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 49:** פיצוי מוסכם בסך **3,930 ש\\\"ח** בגי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 823,\"totalTokenCount\": 28847,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ן אי ביצוע ניקוי חלונות רבעוני [[הסכם שירותי ניקיון.md\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 848,\"totalTokenCount\": 28872,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":L53]].\\n13. **סעיף 53:** פיצוי מוסכם בס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 872,\"totalTokenCount\": 28896,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ך **4,610 ש\\\"ח** בגין השארת דלת חדר השרת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 896,\"totalTokenCount\": 28920,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ים פתוחה [[הסכם שירותי ניקיון.md:L57]].\\n14\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 920,\"totalTokenCount\": 28944,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". **סעיף 58:** הפחתה של **760 ש\\\"ח** מהתמ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 944,\"totalTokenCount\": 28968,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ורה החודשית בגין נזק לרהוט במהלך הניקיון [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 968,\"totalTokenCount\": 28992,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L62]].\\n15. **סעיף 62:** הפ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 992,\"totalTokenCount\": 29016,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"חתה של **1,440 ש\\\"ח** מהתמורה החודשית בגין שי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1016,\"totalTokenCount\": 29040,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מוש בחומרי ניקוי שלא אושרו [[הסכם שירותי ניקיון.md:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1040,\"totalTokenCount\": 29064,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L66]].\\n16. **סעיף 66:** הפחתה של **2,1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1064,\"totalTokenCount\": 29088,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"20 ש\\\"ח** מהתמורה החודשית בגין אי פינוי פסולת בס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1088,\"totalTokenCount\": 29112,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וף היום [[הסכם שירותי ניקיון.md:L70]].\\n17. **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1112,\"totalTokenCount\": 29136,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"סעיף 70:** הפחתה של **2,800 ש\\\"ח** מהתמ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1136,\"totalTokenCount\": 29160,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1160,\"totalTokenCount\": 29184,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" [[הסכם שירותי ניקיון.md:L74]].\\n18. **סעי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1184,\"totalTokenCount\": 29208,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ף 74:** הפחתה של **3,480 ש\\\"ח** מהתמורה הח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1208,\"totalTokenCount\": 29232,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ודשית בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1232,\"totalTokenCount\": 29256,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".md:L78]].\\n19. **סעיף 79:** קיזוז **4\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1256,\"totalTokenCount\": 29280,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \",330 ש\\\"ח** מכל תשלום בגין אי ביצוע ניקוי חל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1280,\"totalTokenCount\": 29304,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ונות רבעוני [[הסכם שירותי ניקיון.md:L83]].\\n20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1304,\"totalTokenCount\": 29328,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". **סעיף 83:** קיזוז **310 ש\\\"ח** מכל תשל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1328,\"totalTokenCount\": 29352,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ום בגין השארת דלת חדר השרתים פתוחה [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1352,\"totalTokenCount\": 29376,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L87]].\\n21. **סעיף 87:** קי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1376,\"totalTokenCount\": 29400,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זוז **990 ש\\\"ח** מכל תשלום בגין החלפת עובד\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1400,\"totalTokenCount\": 29424,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L91]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1424,\"totalTokenCount\": 29448,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n22. **סעיף 91:** קיזוז **1,670 ש\\\"ח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1448,\"totalTokenCount\": 29472,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"** מכל תשלום בגין אי ניקוי השירותים בקומה לפי הלוח [[\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1472,\"totalTokenCount\": 29496,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הסכם שירותי ניקיון.md:L95]].\\n23. **סעיף\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1496,\"totalTokenCount\": 29520,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 95:** קיזוז **2,350 ש\\\"ח** מכל תשלום בגין אי מילוי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1525,\"totalTokenCount\": 29549,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סבונים ומגבות נייר [[הסכם שירותי ניקיון.md:L99\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1549,\"totalTokenCount\": 29573,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"]].\\n24. **סעיף 100:** קנס בסך **3,200\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1573,\"totalTokenCount\": 29597,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ש\\\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1597,\"totalTokenCount\": 29621,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" [[הסכם שירותי ניקיון.md:L104]].\\n25. **ס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1621,\"totalTokenCount\": 29645,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עיף 104:** קנס בסך **3,880 ש\\\"ח** בגין\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1645,\"totalTokenCount\": 29669,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" עבודה ללא תג עובד [[הסכם שירותי ניקיון.md:L1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1669,\"totalTokenCount\": 29693,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"08]].\\n26. **סעיף 108:** קנס בסך **4,5\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1693,\"totalTokenCount\": 29717,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"60 ש\\\"ח** בגין נזק לרהוט במהלך הניקיון [[הסכם\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1717,\"totalTokenCount\": 29741,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שירותי ניקיון.md:L112]].\\n27. **סעיף 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1741,\"totalTokenCount\": 29765,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"12:** קנס בסך **540 ש\\\"ח** בגין שימוש בחומרי ני\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1765,\"totalTokenCount\": 29789,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קוי שלא אושרו [[הסכם שירותי ניקיון.md:L116]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1789,\"totalTokenCount\": 29813,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n28. **סעיף 116:** קנס בסך **1,220 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1813,\"totalTokenCount\": 29837,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח** בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ני\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1837,\"totalTokenCount\": 29861,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קיון.md:L120]].\\n29. **סעיף 121:** פי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1861,\"totalTokenCount\": 29885,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"צוי מוסכם בסך **2,070 ש\\\"ח** בגין אי ניקוי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1885,\"totalTokenCount\": 29909,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1909,\"totalTokenCount\": 29933,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"125]].\\n30. **סעיף 125:** פיצוי מוסכם בס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1933,\"totalTokenCount\": 29957,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ך **2,750 ש\\\"ח** בגין אי מילוי סבונים ומגבות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1957,\"totalTokenCount\": 29981,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" נייר [[הסכם שירותי ניקיון.md:L129]].\\n31.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 1981,\"totalTokenCount\": 30005,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **סעיף 129:** פיצוי מוסכם בסך **3,430 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2005,\"totalTokenCount\": 30029,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח** בגין אי ביצוע ניקוי חלונות רבעוני [[הסכם שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2029,\"totalTokenCount\": 30053,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י ניקיון.md:L133]].\\n32. **סעיף 133\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2053,\"totalTokenCount\": 30077,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** פיצוי מוסכם בסך **4,110 ש\\\"ח** בגין השאר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2077,\"totalTokenCount\": 30101,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ת דלת חדר השרתים פתוחה [[הסכם שירותי ניקיון.md\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2101,\"totalTokenCount\": 30125,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":L137]].\\n33. **סעיף 137:** פיצוי מוס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2125,\"totalTokenCount\": 30149,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"כם בסך **4,790 ש\\\"ח** בגין החלפת עובד ניקי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2149,\"totalTokenCount\": 30173,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ון ללא הודעה [[הסכם שירותי ניקיון.md:L141]].\\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2173,\"totalTokenCount\": 30197,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"34. **סעיף 142:** הפחתה של **940 ש\\\"ח**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2197,\"totalTokenCount\": 30221,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו [[ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2221,\"totalTokenCount\": 30245,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"סכם שירותי ניקיון.md:L146]].\\n35. **סעיף\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2245,\"totalTokenCount\": 30269,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 146:** הפחתה של **1,620 ש\\\"ח** מהתמורה הח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2269,\"totalTokenCount\": 30293,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ודשית בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2294,\"totalTokenCount\": 30318,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".md:L150]].\\n36. **סעיף 150:** הפחתה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2318,\"totalTokenCount\": 30342,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" של **2,300 ש\\\"ח** מהתמורה החודשית בגין איחור\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2342,\"totalTokenCount\": 30366,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" של יותר משעה בתחילת משמרת הניקיון [[הסכם שירותי ניקיון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2366,\"totalTokenCount\": 30390,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".md:L154]].\\n37. **סעיף 154:** הפחתה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2390,\"totalTokenCount\": 30414,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" של **2,980 ש\\\"ח** מהתמורה החודשית בגין עבודה ל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2414,\"totalTokenCount\": 30438,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לא תג עובד [[הסכם שירותי ניקיון.md:L158]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2438,\"totalTokenCount\": 30462,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\n---\\n\\n### 3. הסכום הגבוה ביותר\\nהסכום הגבוה ביותר מביניהם הוא\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2464,\"totalTokenCount\": 30488,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **4,790 ש\\\"ח**, המופיע ב**סעיף 137** כפיצוי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2491,\"totalTokenCount\": 30515,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מוסכם בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ני\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2518,\"totalTokenCount\": 30542,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קיון.md:L141]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28024,\"candidatesTokenCount\": 2528,\"totalTokenCount\": 30552,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28024}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Eq0BCqoBAVjVB3s9KbSNgrko9WVbx4rAS6RkWWYfSlrEIhQ0ZPd1tqOsZA9NLcBnZtgvnPuhnPF74wzJYzEUFhDmgJTVwvj5QWCu6tFSTap/gBltFwMN1E9IcD+ZiirLisvo8yrs/BDt9pP7TGLv01110FIAzRQE7A43Q6As0xMBXcVtVM4S92gMpXqQ6eBaaiI2TiMGush6DSCtNyXb/eIHkpUSsWU+MoP/Bx2A294=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 28977,\"candidatesTokenCount\": 2528,\"totalTokenCount\": 31505,\"cachedContentTokenCount\": 524,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 28977}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 524}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"f78Pa8uaKr2CkdUP47Kg-QQ\"}\r\n\r\n"
+  ]
+ }
+}

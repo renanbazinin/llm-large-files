@@ -1,7 +1,7 @@
 // The answer stream's take-back (0.99.17): a remark, text a model wrote in a request that went on
 // to call tools (LOOP-2, E16). Under `remarks: "hide"` the text shown before that request stays
 // (`keepChars`) and the rest is taken back. Nothing here changes what is sent to the model.
-import { CitationHider } from "./citations.js";
+import type { ScannerMemory } from "./citation-marks.js";
 import type { ModelReply } from "./model.js";
 import type { RemarksMode } from "./types.js";
 
@@ -42,26 +42,6 @@ export type TextMark = {
   shown: number;
   /** The chips numbered so far ("token"). */
   labels: number;
-  /** The requests whose text the hider had been given and flushed. */
-  said: number;
+  /** Where the scanner of citation marks stood (since 0.99.17): how much it had read, and the file of its last mark. */
+  marks?: ScannerMemory;
 };
-
-/**
- * A fresh hider in the state the old one had at a mark: made as the first one was, fed again what
- * it was fed of the files (`fed`: every round read so far, with the files sent whole, so that a
- * citation form written in a file read in this question stays a word of the file), then given the
- * text of each request before the mark and flushed after each, as the old one was. What it shows
- * and the chips it places are dropped: they were shown already. `shown` is how much it showed.
- */
-export function refedHider(make: () => CitationHider, fed: readonly unknown[], said: readonly string[]): { hider: CitationHider; shown: number } {
-  const hider = make();
-  for (const value of fed) hider.addToolResult(value);
-  let shown = 0;
-  for (const text of said) {
-    shown += hider.push(text).length;
-    hider.drainEntries();
-    shown += hider.flush().length;
-    hider.drainEntries();
-  }
-  return { hider, shown };
-}

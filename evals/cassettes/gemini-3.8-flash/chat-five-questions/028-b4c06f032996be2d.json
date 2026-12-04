@@ -1,0 +1,460 @@
+{
+ "n": 28,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "b4c06f032996be2d",
+  "bytes": 99650,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #f2ff6eaa",
+        "id": "call_5499670055375280198"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_5499670055375280198",
+        "response": "{4 keys} #34ceb916"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #9e6d4ad5",
+        "id": "25 chars #5bba6d1b"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #5bba6d1b",
+        "response": "{7 keys} #8bf3227b"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #8d681778",
+        "id": "call_8691890251868799214"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_8691890251868799214",
+        "response": "{4 keys} #3ed9c628"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "1070 chars #b1175dc8"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "get_document_overview",
+        "args": "{1 keys} #98779ea4",
+        "id": "call_7447650079997763899"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "get_document_overview",
+        "id": "call_7447650079997763899",
+        "response": "{10 keys} #d87bf540"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #19725b8c",
+        "id": "25 chars #bc35887f"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #bc35887f",
+        "response": "{6 keys} #356df258"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #f17f84a9",
+        "id": "call_4279366235979370568"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_4279366235979370568",
+        "response": "{4 keys} #200ba1a3"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "5147 chars #e17e78a3"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #b65e4537",
+        "id": "call_7132179576012579618"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_7132179576012579618",
+        "response": "{6 keys} #a7243d94"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #ad5912c8",
+        "id": "25 chars #bbf13600"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #bbf13600",
+        "response": "{7 keys} #73a5f6eb"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #e33e77fe",
+        "id": "call_7050803456317850491"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_7050803456317850491",
+        "response": "{4 keys} #de79b88f"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "4563 chars #e0706df0"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "64 chars #d0a97f48"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #3b9b382c",
+        "id": "call_4495917814319285498"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_4495917814319285498",
+        "response": "{4 keys} #8aa2b542"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #795e915b",
+        "id": "call_4783904654201745685"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_4783904654201745685",
+        "response": "{5 keys} #5db679a9"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "137 chars #6d4393c6"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "98 chars #c64f81ef"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #16c3afae",
+        "id": "25 chars #77ff6f2c"
+       },
+       "thoughtSignature": "236 chars #f7177ba6"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #77ff6f2c",
+        "response": "{7 keys} #7849297e"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 1,\"totalTokenCount\": 33852,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"אירוע החריג האחרון של החודש היה **כשל בה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 18,\"totalTokenCount\": 33869,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שלמת גיבוי הלילה עקב התמלאות מערך האחסון** [[יומן משמרות אוקטו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 47,\"totalTokenCount\": 33898,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בר 2026.md:L1188]]:\\n\\n* **תאריך:** יום\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 71,\"totalTokenCount\": 33922,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" רביעי, **28 באוקטובר 2026** [[יומן משמרות אוק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 95,\"totalTokenCount\": 33946,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"טובר 2026.md:L1176]].\\n* **שעת התחלה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 119,\"totalTokenCount\": 33970,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** **06:00** (משמרת לילה: *\\\"גיבוי הלילה לא הושלם: מער\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 147,\"totalTokenCount\": 33998,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ך האחסון התמלא, ואין מקום לעותק חדש\\\"*) [[יומן משמר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 171,\"totalTokenCount\": 34022,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות אוקטובר 2026.md:L1188]].\\n* **שעת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 195,\"totalTokenCount\": 34046,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סיום:** **13:30** (משמרת בוקר: *\\\"נוסף מדף די\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 219,\"totalTokenCount\": 34070,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"סקים למערך האחסון, והגיבוי הושלם\\\"*) [[יומן משמרות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 243,\"totalTokenCount\": 34094,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" אוקטובר 2026.md:L1202]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 261,\"totalTokenCount\": 34112,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqwBCqkBAVjVB3ua+caJUUHsPOQEJOLf+cVCAZBFfO3e0Yf5PW5CS3CEQn2yV8dfbZNZzJN6K2zavSSfN77c/qpqs9RNOxGvEdHfpbJVffX1kH/qXEOEYilxoC1EVQul7zqSl5oqTHE3/tYopnBQdkf5wEkx9ZN5DcueVcSsgrU6N74rQukpC1ibPt2W1pUSY8pltxlSJjF8ky1avbLRQIpyTCRszvQBK6jYE8BH1Q==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 33851,\"candidatesTokenCount\": 261,\"totalTokenCount\": 34112,\"cachedContentTokenCount\": 30817,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 33851}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 30817}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ob8Pa8iCMemekdUPlsiuoQg\"}\r\n\r\n"
+  ]
+ }
+}

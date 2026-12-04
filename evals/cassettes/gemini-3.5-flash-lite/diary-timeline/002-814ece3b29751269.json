@@ -1,0 +1,74 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "814ece3b29751269",
+  "bytes": 32341,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19949 chars #0457c2d6"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **שבוע 1 (1–8 באוקטובר 2026):**\n  - שגרת תחזוקה ובדיקות יומיות (בדיקות טמפרטורה בחדר השרתים ב-20 מעלות, מערכת כיבוי אש, גנרטור, גיבויים, שרתי דואר, מזגנים, מצלמות אבטחה, לוחות חשמל וכבילה).\n  - **אירוע חריג / תקלה (יום ראשון, 4 באוקטובר 2026):**\n    - **מתי התחיל:** 02:17 [[L138]].\n    - **מה קרה:** התראת לחות בחדר השרתים בקומה 3 עקב צינור שהתפוצץ בקומה שמעל ומים שטיפטפו מהתקרה מעל ארונות 4 עד 6 [[L138]]. בשעה 02:40 הוחלט לכבות את ארונות 4–6 כדי להגן על הציוד והשירותים הועברו לאתר המשני [[L140]].\n    - **מתי הסתיים:** 07:40, לאחר ייבוש ובדיקה, ארונות 4 עד 6 הודלקו מחדש והשירותים חזרו לאתר הראשי [[L149]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3t++NSFRnKVJxVABy7DeBfuUKV2RItU8k/KGoNC1rk2H87bnFWR1WYZFLVhECGE1PalF08OmpuEjl0DLqfH312A65a03SK6c8/to1NVT6G9pnYpTt0m8SwykgCxtNddLT8A7/DDubuJsRmQ98F7BG7z5q2xmZAONJLDaPAIPcOUxs0oriCdU8gHaRmOIBzKtlnnN9+xD4c9Q045WnU="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12170,
+    "candidatesTokenCount": 324,
+    "totalTokenCount": 12494,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12170
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4b4Pa_KSEbX8nsEPpMe1oAU"
+  }
+ }
+}

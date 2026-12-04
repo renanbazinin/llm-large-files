@@ -701,7 +701,7 @@ Result:
 | `total_groups` | number, optional | Groups found, with `group_by`. |
 | `groups` | array | One entry a group: `group` (the value of each group-by column, as its first row writes it), each metric by its name (`count`, `"sum:Revenue"`: null when no row of the group had a number there), `rows` when `count` was not asked, since 0.99.15 `extreme_lines` for a `min` or `max` ([below](#the-rows-of-a-minimum-or-a-maximum)), and `lines`, the lines of its first 3 rows. Since 0.99.17, for a workbook, `extreme_rows` after `extreme_lines` and `row_numbers` after `lines`: the same rows by their Excel row, given only when every row of the list has a certain one. The entries of `total_rows_left_out`, `total_rows_counted`, `possible_total_rows`, `printed_total_check` and `top_rows` then also give their `row` after their `line`. |
 | `note` | string, optional | "N of the M groups are shown…", when `limit` cut them. |
-| `cite` | string, optional | When a group was found: how to cite the first group's rows, with the file's name, as "Cite the lines listed in your answer, like (orders-2026.csv L5, L10, L15)."; for a workbook, by its sheet and Excel rows, as "Cite the rows in your answer by sheet and Row number, like (budget.xlsx, Sales, Row 5, Row 9)." (when each of the rows is certain; otherwise the lines). Over a table shown in full, Flash-Lite answered with the count alone. Its last field. New in 0.10.0, for a table sent whole (`ToolOptions.inline`) only, in the line form; since 0.99.17 over searched files too, and in the row form for a workbook. |
+| `cite` | string, optional | When a group was found: how to cite the first group's rows, with the file's name, as "Cite the lines listed in your answer, like [[orders-2026.csv:L5, L10, L15]]."; for a workbook, by its sheet and Excel rows, as "Cite the rows in your answer by sheet and Row number, like [[budget.xlsx:Sales:Row 5, Row 9]]." (citation marks since 0.99.17) (when each of the rows is certain; otherwise the lines). Over a table shown in full, Flash-Lite answered with the count alone. Its last field. New in 0.10.0, for a table sent whole (`ToolOptions.inline`) only, in the line form; since 0.99.17 over searched files too, and in the row form for a workbook. |
 | `filter_note` | string, optional | A filter whose value names a column, compared with that column's cell in each row: "Each row's \"Q1 / Actual\" was compared with its own \"Q1 / Budget\" (>), as the filter's value names that column." New in 0.10.0. |
 | `values_not_numbers`, `other_rows`, `repeated_header_rows`, `irregular_rows` | optional | Cells left out of a metric, rows of groups past 10,000, header rows found again inside the table, and rows with values past the header's columns (a sign that the header was read wrong). |
 | `total_rows_left_out`, `total_rows_counted`, `possible_total_rows`, `printed_total_check`, `total_rows_note` | optional | The total and subtotal rows of the table ([below](#total-and-subtotal-rows)). New in 0.99.15. |
@@ -1491,7 +1491,7 @@ that number is (since 0.10.0; before, a number of 2 or more let it try again).
 | `file_read_in_part` | `true`, optional | The file is a workbook read in part, so the answer covers only the text read; the note says so ([A file read in part](#a-file-read-in-part)). A read that lists items has it too. New in 0.99.15. |
 
 ```json
-{ "document": "novel.txt", "parts_read": 4, "parts_with_relevant_content": 3, "answer": "Ada appears first in chapter 2 (L412) ..." }
+{ "document": "novel.txt", "parts_read": 4, "parts_with_relevant_content": 3, "answer": "Ada appears first in chapter 2 [[novel.txt:L412]] ..." }
 ```
 
 #### A read that lost parts
@@ -1525,14 +1525,16 @@ line ranges in `failedParts`.
 
 #### The citations of the notes
 
-New in 0.99.17 (CIT-13, decisions 73-77). The line citations in each part's notes ("(L48)",
-"שורות 48–94", "סעיף 95 (שורה 97)", lists such as "שורות 96, 106, 116"), in each merge and in the
-read's answer are checked against the parts those notes cover, and written in one form: "(L49)",
-"(L49–52)", "(L96, L106, L116)". One that points into another part, into a part that could not be
-read, or past the end of the file is taken out, with its brackets. A note that cites its own whole
-part gets the part's place in words ("clauses 93–137"), or "part 2 of 5" when the file has no
-certain unit. The part, merge and final prompts are unchanged. Items reads (`output: "items"`) are
-not changed.
+New in 0.99.17 (CIT-13, decisions 73-77). The citation marks in each part's notes ("[[L48]]",
+"[[L48-L94]]", lists such as "[[L96, L106, L116]]"), in each merge and in the read's answer are
+checked against the parts those notes cover. A line the notes cover stays; one that points into
+another part, into a part that could not be read, or past the end of the file is taken out, with
+its mark when nothing of it is left. A note that cites its own whole part gets the part's place in
+words ("clauses 93–137"), or "part 2 of 5" when the file has no certain unit. The read's `answer`
+gives each mark with the file's name, "[[novel.txt:L412]]", the form the question's model is asked
+to cite in. Since 0.99.17 the part prompt asks for marks (`Cite line numbers like [[L123]].`), and
+a line told in words in a note ("שורה 49", "line 49") is not read: it stays as the note wrote it.
+The merge and final prompts are unchanged. Items reads (`output: "items"`) are not changed.
 
 ### Items: `output: "items"`
 
@@ -1806,7 +1808,7 @@ your own adds it to its system prompt). In short, it tells the model:
   whole;
 - that its tool turns are limited: call several tools in one turn when they do not depend on each
   other, and answer as soon as it has enough evidence;
-- to base the answer on text it read, cite line numbers like `(app.log L1203)`, and say so when the
+- to base the answer on text it read, cite line numbers like `[[app.log:L1203]]`, and say so when the
   tools did not find something.
 
 For PDFs whose pages can be shown, it names each one with its `document_id` and page count, and

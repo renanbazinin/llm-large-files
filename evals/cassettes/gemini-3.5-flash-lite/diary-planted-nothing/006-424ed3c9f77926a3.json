@@ -1,0 +1,74 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "424ed3c9f77926a3",
+  "bytes": 3113,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "1871 chars #b3be1139"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- 30 בנובמבר 2026 (משמרת בוקר, ערב ולילה):\n  - 12:00: טכנאי הרשת עדכן את תיעוד הכבילה בארון 8 [[L1280]].\n  - 12:36: נבדקו לוחות החשמל: העומס רגיל [[L1281]].\n  - 13:12: סבב ניקיון בחדר הציוד [[L1282]].\n  - 13:48: נשלחה למשתמשים הודעה על חלון התחזוקה של יום שישי [[L1283]].\n  - 14:24: נבדק מלאי הסולר של הגנרטור: 94 אחוזים [[L1284]].\n  - 15:00: סבב בדיקה בחדר השרתים: הטמפרטורה 20 מעלות, הכול תקין [[L1285]].\n  - 15:36: נבדקה מערכת כיבוי האש בגז: הלחץ תקין [[L1286]].\n  - 16:12: בדיקת הגנרטור השבועית עברה כסדרה [[L1287]].\n  - 16:48: קלטות הגיבוי הוחלפו והועברו לכספת [[L1288]].\n  - 17:24: עדכון תוכנה מתוכנן הותקן על שרתי הדואר [[L1289]].\n  - 18:00: החלפת משמרת: אין משימות פתוחות [[L1290]].\n  - 18:36: טכנאי המיזוג ביצע תחזוקה מתוכננת במזגן 2 [[L1291]].\n  - 19:12: נבדקו מצלמות האבטחה: כולן מקליטות [[L1292]].\n  - 19:48: נוקו מסנני האוויר במזגנים 1 ו-2 [[L1293]].\n  - 20:24: התקבל משלוח דיסקים חדש, ונרשם במלאי [[L1294]].\n  - 21:00: טכנאי הרשת עדכן את תיעוד הכבילה בארון 5 [[L1295]].\n  - 21:36: נבדקו לוחות החשמל: העומס רגיל [[L1296]].\n  - 22:12: סבב ניקיון בחדר הציוד [[L1297]].\n  - 22:48: נשלחה למשתמשים הודעה על חלון התחזוקה של יום שישי [[L1298]].\n  - 23:24: נבדק מלאי הסולר של הגנרטור: 84 אחוזים [[L1299]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3tW6xe4T5Y4r44hst00vr2VGuQkKtAsBJ2wJNzY6dxdlQfzG3IDQr3HwEr7Xmg7nFakxd79KV1oZ5QqYHsZXxGdhVwIsnaUCcQm4mCOrOocM3YM8qWjlxCBiNAr/WTh+ucoSmPId5pRCPStRgVTEAb06h6sADagUZEJHFLwgodSsG7kcsrJlA4liVqvK87LC7OQDhmeUpL4aPiI9cs="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1071,
+    "candidatesTokenCount": 734,
+    "totalTokenCount": 1805,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1071
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4L4Pa7LrOpylkdUP4ryImQw"
+  }
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "714d36f859eeaee4",
+  "bytes": 7085,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4094 chars #42df39c7"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- הספק מתחייב להגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה ויומיים מקריאה רגילה [[L96, L106, L116, L126, L136]].\n- הספק ישלם קנס על שימוש בחלקי חילוף שאינם מקוריים במפעל בקריית גת: 6,750 ש\"ח לכל מקרה [[L97]].\n- הצדדים ישמרו בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות [[L98, L128, L138]].\n- הספק יתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה [[L99, L107, L109, L117, L137]].\n- המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש [[L100, L110, L120, L130]].\n- הספק ימנה מנהל לקוח אחד שירכז את הקשר עם המזמין [[L101, L111, L121, L131]].\n- הספק ישלם קנס על הפרת הוראות הבטיחות באתר בסניף בחיפה: 8,500 ש\"ח לכל מקרה [[L102]].\n- המזמין מתחייב לשלם את התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין [[L103, L123, L133]].\n- הספק יחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת [[L104, L114]].\n- כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים [[L95, L105, L115, L125, L135]].\n- הספק יבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי [[L107, L117, L127, L137]].\n- הספק ישלם קנס על אובדן ציוד של המזמין במחסן באשדוד: 10,250 ש\"ח לכל מקרה [[L108]].\n- הספק יבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, וימסור דוח על הביקור [[L112, L122, L132]].\n- הספק ישלם קנס על אי ביצוע תחזוקה מונעת במועד במרכז הלוגיסטיקה בחולון: 12,000 ש\"ח לכל מקרה [[L113]].\n- הספק ישלם קנס על עבודה ללא אישור כניסה בתוקף במשרדים בתל אביב: 13,750 ש\"ח לכל מקרה [[L118]].\n- הספק ישלם קנס על אי תיעוד של קריאת שירות במערכת במפעל בקריית גת: 15,500 ש\"ח לכל מקרה [[L124]].\n- הספק ישלם קנס על השארת פסולת באתר לאחר העבודה בסניף בחיפה: 17,250 ש\"ח לכל מקרה [[L129]].\n- הספק ישלם קנס על איחור בתגובה לקריאת שירות דחופה במחסן באשדוד: 19,000 ש\"ח לכל מקרה [[L134]].",
+        "thoughtSignature": "EqMBCqABAVjVB3vBS5fCD0oMSgcXjr3f2L27u8nVTg0SBWu3S/bM0nJphoPJT81LdQUWDCe8WrcSGuMvGvdPr4yFaBObft818YwidYrBHIT++wLxLRmyekmdAmi4vRMXNTQz3TiiHIJG/j0ujITeESUUH+foKlPMgNrMkUNZxU28yFTn8WtSQyOa4ca0qBHtSLMSWv5/hyyLVai/Xa7V+bQEXHpLtQ=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2174,
+    "candidatesTokenCount": 895,
+    "totalTokenCount": 3069,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2174
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "Lm4Sa5j-AYizkdUPiL_rkAk"
+  }
+ }
+}

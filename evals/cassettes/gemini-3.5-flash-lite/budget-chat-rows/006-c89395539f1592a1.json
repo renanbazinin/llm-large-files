@@ -1,0 +1,222 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c89395539f1592a1",
+  "bytes": 25151,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2244 chars #8e26913d"
+      },
+      {
+       "text": "78 chars #1d542709"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #c10c085f",
+        "id": "25 chars #e8e79af1"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #e8e79af1",
+        "response": "{4 keys} #9c94800d"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #80e153e6",
+        "id": "call_4684246219217570561"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_4684246219217570561",
+        "response": "{7 keys} #d22a1190"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #f67514dd",
+        "id": "call_8277741727058648571"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_8277741727058648571",
+        "response": "{7 keys} #ae6e17a0"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "284 chars #b09302b8"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "59 chars #35c947ad"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #8071c73a",
+        "id": "call_1647424878927330495"
+       },
+       "thoughtSignature": "224 chars #af20148d"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_1647424878927330495",
+        "response": "{5 keys} #7271448f"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2062 chars #20fe7429"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"המחל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 2,\"totalTokenCount\": 9499,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קה **\\\"כספים - צפון\\\"** מופיעה ב**שורה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 20,\"totalTokenCount\": 9517,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 7** בגיליון [[budget-1:Sheet 1: תקציב:Row 7]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 44,\"totalTokenCount\": 9541,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 68,\"totalTokenCount\": 9565,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ח) [[budget-1:Sheet 1: תקציב:Row 7]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 87,\"totalTokenCount\": 9584,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3uCM+ksmgfoP4rfeWi0lQb/oTAqGtCYYNeEUVC7ujnKRGYql7QhUoVEAxbZvN3wFMwydSHhbjPdB1KxIc50GyTyAnXCX876jc/GAmM9dvsrmvgtbdRxlbR/+NJxYHaGDVjpqdKOQHYpIjdsG5Xi63SEQpLBmhU2bIvDzw45ueNuEck62RilTctijd2A+DcerEIfKz1+jfL94FyymjI=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9497,\"candidatesTokenCount\": 87,\"totalTokenCount\": 9584,\"cachedContentTokenCount\": 6084,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9497}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6084}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"br8Pa8SjIK6N7M8Pte_FoAs\"}\r\n\r\n"
+  ]
+ }
+}

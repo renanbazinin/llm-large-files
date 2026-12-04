@@ -36,63 +36,38 @@
     }
    ],
    "score": {
-    "written": 1,
+    "written": 0,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 0,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": true,
+    "validChip": false,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 1
+     "withChip": 0
     }
    },
    "requests": 2,
-   "inputTokens": 140823,
+   "inputTokens": 140826,
    "cachedInputTokens": 67527,
-   "outputTokens": 96,
+   "outputTokens": 81,
    "thoughtTokens": 0,
-   "ms": 2612,
+   "ms": 2609,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "orders.csv",
-      "documentId": "orders-1",
-      "from": 7,
-      "to": 7,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "orders.csv",
-      "documentId": "orders-1",
-      "from": 13,
-      "to": 13,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "orders.csv",
-      "documentId": "orders-1",
-      "from": 19,
-      "to": 19,
-      "form": "line",
-      "status": "supported"
-     }
-    ]
+    "cited": []
    },
    "tools": [
     "aggregate_table"
@@ -106,11 +81,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 80420,
-     "ms": 1508,
+     "estimatedInputTokens": 80421,
+     "ms": 1647,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70302,
+      "inputTokens": 70303,
       "cachedInputTokens": 0,
       "outputTokens": 54,
       "thoughtTokens": 0
@@ -125,13 +100,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80615,
-     "ms": 962,
+     "estimatedInputTokens": 80617,
+     "ms": 765,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70521,
+      "inputTokens": 70523,
       "cachedInputTokens": 67527,
-      "outputTokens": 42,
+      "outputTokens": 27,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -139,87 +114,29 @@
      "toolCalls": 0
     }
    ],
-   "answer": "There are **500** refunded orders, and their total amount is **$127,550.00**.",
-   "modelText": "There are **500** refunded orders (orders.csv L7, L13, L19), and their total amount is **$127,550.00**.",
+   "answer": "There are **500** refunded orders, and their total amount is **127,550.00**.",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "orders-1",
       "filters": [
        {
-        "value": "refunded",
         "op": "=",
-        "column": "Status"
+        "column": "Status",
+        "value": "refunded"
        }
       ],
       "metrics": [
        "count",
        "sum:Amount"
-      ]
+      ],
+      "document_id": "orders-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [
-    {
-     "at": 33,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "orders-1:7-7",
-      "orders-1:13-13",
-      "orders-1:19-19"
-     ]
-    }
-   ],
-   "sources": [
-    {
-     "key": "orders-1:7-7",
-     "documentId": "orders-1",
-     "from": 7,
-     "to": 7,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 7
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record"
-    },
-    {
-     "key": "orders-1:13-13",
-     "documentId": "orders-1",
-     "from": 13,
-     "to": 13,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 13
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record"
-    },
-    {
-     "key": "orders-1:19-19",
-     "documentId": "orders-1",
-     "from": 19,
-     "to": 19,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 19
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record"
-    }
-   ],
+   "anchors": [],
+   "sources": [],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -245,8 +162,8 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 1
+     "characters": 1,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

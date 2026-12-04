@@ -22,7 +22,7 @@ const search = (id: string, documentId: string, query = "ERROR") => ({ id, name:
 async function probe(more: Partial<AskOptions> = {}, script?: (logId: string) => Scripted[], shared?: Awaited<ReturnType<typeof library>>) {
   const { files, log } = shared ?? await library();
   const events: AskEvent[] = [];
-  const model = fakeModel(script ? script(log.id) : [calls([search("c1", log.id)], { text: "יש 51 שגיאות בקובץ (app.log L97). אבדוק שוב." }), says("נמצאו 51 שגיאות (app.log L97).")]);
+  const model = fakeModel(script ? script(log.id) : [calls([search("c1", log.id)], { text: "יש 51 שגיאות בקובץ [[app.log:L97]]. אבדוק שוב." }), says("נמצאו 51 שגיאות [[app.log:L97]].")]);
   const result = await askWithFiles({ files, model, documentIds: [log.id], messages: [{ role: "user", text: "כמה שגיאות?" }], citationMarkers: "remove", onEvent: (event) => events.push(event), ...more });
   return { result, events, model, log };
 }
@@ -33,7 +33,7 @@ describe("remarks: show (the default)", () => {
   it("keeps 0.99.16's text and stream, and says which request wrote a remark", async () => {
     const { result, events } = await probe();
     expect(result.text).toBe("יש 51 שגיאות בקובץ. אבדוק שוב.\n\nנמצאו 51 שגיאות.");
-    expect(result.modelText).toBe("יש 51 שגיאות בקובץ (app.log L97). אבדוק שוב.\n\nנמצאו 51 שגיאות (app.log L97).");
+    expect(result.modelText).toBe("יש 51 שגיאות בקובץ [[app.log:L97]]. אבדוק שוב.\n\nנמצאו 51 שגיאות [[app.log:L97]].");
     expect(result.anchors?.map((anchor) => [anchor.at, anchor.requestId])).toEqual([[18, "req_1"], [47, "req_2"]]);
     expect(result.remarks).toEqual([{ requestId: "req_1", text: "יש 51 שגיאות בקובץ. אבדוק שוב." }]);
     const [remark] = notices(events, "remark");
@@ -64,13 +64,13 @@ describe("remarks: show (the default)", () => {
     const texts = events.filter((event): event is Extract<AskEvent, { type: "text" }> => event.type === "text");
     expect(texts.length).toBeGreaterThan(0);
     expect(texts.every((event) => event.purpose === "turn")).toBe(true);
-    const plain = await probe({ remarks: "show" }, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות (app.log L97).")]);
+    const plain = await probe({ remarks: "show" }, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות [[app.log:L97]].")]);
     expect(plain.result.remarks).toEqual([]);
     expect(notices(plain.events, "remark")).toEqual([]);
   });
 
   it("leaves `remarks` out of an unset question's result when there are none (0.99.16's shape)", async () => {
-    const { result, events } = await probe({}, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות (app.log L97).")]);
+    const { result, events } = await probe({}, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות [[app.log:L97]].")]);
     expect(result).not.toHaveProperty("remarks");
     expect(notices(events, "remark")).toEqual([]);
     const finish = events.at(-1) as Extract<AskEvent, { type: "run.finish" }>;
@@ -78,7 +78,7 @@ describe("remarks: show (the default)", () => {
   });
 
   it("does not take a turn that called tools without writing anything for a remark", async () => {
-    const { result, events } = await probe({ remarks: "hide" }, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות (app.log L97).")]);
+    const { result, events } = await probe({ remarks: "hide" }, (logId) => [calls([search("c1", logId)]), says("נמצאו 51 שגיאות [[app.log:L97]].")]);
     expect(result.text).toBe("נמצאו 51 שגיאות.");
     expect(notices(events, "remark")).toEqual([]);
   });
@@ -130,7 +130,7 @@ describe("remarks: hide", () => {
   it("takes the remark and its line break out of text and modelText, and rebases the answer's chips (47 → 15)", async () => {
     const { result, events } = await probe({ remarks: "hide" });
     expect(result.text).toBe("נמצאו 51 שגיאות.");
-    expect(result.modelText).toBe("נמצאו 51 שגיאות (app.log L97).");
+    expect(result.modelText).toBe("נמצאו 51 שגיאות [[app.log:L97]].");
     expect(result.anchors?.map((anchor) => [anchor.at, anchor.requestId])).toEqual([[15, "req_2"]]);
     expect(result.anchors!.every((anchor) => anchor.at <= result.text.length)).toBe(true);
     expect(result.remarks).toEqual([{ requestId: "req_1", text: "יש 51 שגיאות בקובץ. אבדוק שוב." }]);
@@ -152,7 +152,7 @@ describe("remarks: hide", () => {
       calls([search("c1", logId)]),
       // A draft that ends in a tool call that could not be read: asked again for the answer.
       says("Let me look at the warnings too.", { finish: "malformed_call" }),
-      says("There are 51 errors (app.log L97)."),
+      says("There are 51 errors [[app.log:L97]]."),
     ];
     const hidden = await probe({ remarks: "hide", limits: { toolTurns: 2 } }, script);
     expect(hidden.model.requests.map((request) => request.toolChoice)).toEqual(["auto", "none", "none"]);
@@ -172,7 +172,7 @@ describe("remarks: hide", () => {
     const script = (logId: string): Scripted[] => [
       says("Let me search the log.", { finish: "malformed_call" }),
       calls([search("c1", logId)]),
-      says("There are 51 errors (app.log L97)."),
+      says("There are 51 errors [[app.log:L97]]."),
     ];
     const { result, events } = await probe({ remarks: "hide" }, script);
     expect(events.filter((event) => event.type === "request.start").map((event) => (event as { purpose: string }).purpose)).toEqual(["turn", "nudge", "turn"]);
@@ -190,10 +190,10 @@ describe("remarks: hide", () => {
     expect(page.text).toBe(result.text);
   });
 
-  it("works without a hider (citations kept): text and modelText lose the remark", async () => {
+  it("works with citations kept: text and modelText lose the remark", async () => {
     const { result, events } = await probe({ remarks: "hide", citationMarkers: "keep" });
     expect(result.text).toBe("נמצאו 51 שגיאות (app.log L97).");
-    expect(result.modelText).toBe(result.text);
+    expect(result.modelText).toBe("נמצאו 51 שגיאות [[app.log:L97]].");
     expect(pageView(events).text).toBe(result.text);
   });
 
@@ -201,7 +201,7 @@ describe("remarks: hide", () => {
     const script = (logId: string): Scripted[] => [
       calls([search("c1", logId)], { text: "Looking at the errors." }),
       calls([search("c2", logId, "WARN")], { text: "Now the warnings." }),
-      says("There are 51 errors (app.log L97)."),
+      says("There are 51 errors [[app.log:L97]]."),
     ];
     const { result, events } = await probe({ remarks: "hide" }, script);
     expect(result.text).toBe("There are 51 errors.");

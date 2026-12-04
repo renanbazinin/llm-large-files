@@ -1,0 +1,115 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "70c1ee025b4330b5",
+  "bytes": 9636,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "708 chars #4880cb3c"
+      },
+      {
+       "text": "45 chars #bb299897"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #b1f6506e",
+        "id": "call_6232813999861472217"
+       },
+       "thoughtSignature": "224 chars #18ee5e77"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_6232813999861472217",
+        "response": "{4 keys} #69f219ac"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"א\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2739,\"candidatesTokenCount\": 1,\"totalTokenCount\": 2740,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2739}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"IcAPa5TYD73PnsEP4b7VoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"חוז העמידה ביעד באזור הדרום ברבעון 3 היה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2739,\"candidatesTokenCount\": 17,\"totalTokenCount\": 2756,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2739}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"IcAPa5TYD73PnsEP4b7VoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **87%** (עם יעד של 900 אלפי ש\\\"ח וביצוע של 7\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2739,\"candidatesTokenCount\": 42,\"totalTokenCount\": 2781,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2739}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"IcAPa5TYD73PnsEP4b7VoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"83 אלפי ש\\\"ח) [[סקירה רבעונית.pptx:L11]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2739,\"candidatesTokenCount\": 65,\"totalTokenCount\": 2804,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2739}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"IcAPa5TYD73PnsEP4b7VoQg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3syQdHIaagDdmdCI1LNqu/i/fj26rk2MrJNznlZC47R6Oy9mUZC05veVpZpKIHQu9SVcuJqQEJmpW/mypcCSx4k2qSCoyp2pO5E+8aq044FdewSJDePGBad7oZZ6BoIFQWdXw8CcGvp+fFq2RvqHQRNg7zXcyPeo0W+f+npXKIm7fiUGzIVIyqq5tWfoZ69QWrtIuCFARpKyhJg1Jo=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2739,\"candidatesTokenCount\": 65,\"totalTokenCount\": 2804,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2739}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"IcAPa5TYD73PnsEP4b7VoQg\"}\r\n\r\n"
+  ]
+ }
+}

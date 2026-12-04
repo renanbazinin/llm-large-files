@@ -64,11 +64,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 8287,
+   "inputTokens": 8290,
    "cachedInputTokens": 0,
-   "outputTokens": 126,
+   "outputTokens": 130,
    "thoughtTokens": 0,
-   "ms": 1679,
+   "ms": 1710,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -114,11 +114,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5969,
-     "ms": 626,
+     "estimatedInputTokens": 5970,
+     "ms": 730,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4028,
+      "inputTokens": 4029,
       "cachedInputTokens": 0,
       "outputTokens": 61,
       "thoughtTokens": 0
@@ -133,13 +133,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6172,
-     "ms": 870,
+     "estimatedInputTokens": 6174,
+     "ms": 570,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4259,
+      "inputTokens": 4261,
       "cachedInputTokens": 0,
-      "outputTokens": 65,
+      "outputTokens": 69,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -147,8 +147,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "מספר החשבוניות בסטטוס 'באיחור' הוא **750**, והסכום הכולל שלהן הוא **18,714,659.5** ש\"ח.",
-   "modelText": "מספר החשבוניות בסטטוס 'באיחור' הוא **750**, והסכום הכולל שלהן הוא **18,714,659.5** ש\"ח (חשבוניות.csv L4, L8, L12).",
+   "answer": "ישנן **750** חשבוניות בסטטוס 'באיחור', והסכום הכולל שלהן הוא **18,714,659.5** ₪ (לדוגמה:).",
+   "modelText": "ישנן **750** חשבוניות בסטטוס 'באיחור', והסכום הכולל שלהן הוא **18,714,659.5** ₪ (לדוגמה: [[חשבוניות.csv:L4, L8, L12]]).",
    "calls": [
     {
      "tool": "aggregate_table",
@@ -157,8 +157,8 @@
       "filters": [
        {
         "column": "סטטוס",
-        "value": "באיחור",
-        "op": "="
+        "op": "=",
+        "value": "באיחור"
        }
       ],
       "metrics": [
@@ -171,7 +171,7 @@
    ],
    "anchors": [
     {
-     "at": 86,
+     "at": 88,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -253,8 +253,8 @@
      "count": 0
     },
     "held": {
-     "characters": 25,
-     "times": 2
+     "characters": 28,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

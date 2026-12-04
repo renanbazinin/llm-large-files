@@ -239,7 +239,7 @@ async function library(withIds = true): Promise<{ files: LargeFiles; ids: string
 function geminiReplies(documentId: string) {
   return fakeFetch([
     Response.json({ candidates: [{ content: { role: "model", parts: [{ functionCall: { name: "search_document", args: { document_id: documentId, query: "ERROR", mode: "exact" } }, thoughtSignature: "c2lnbmF0dXJl" }] }, finishReason: "STOP" }] }),
-    Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "20 errors (app.log L97)." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 9, totalTokenCount: 909 } }),
+    Response.json({ candidates: [{ content: { role: "model", parts: [{ text: "20 errors [[app.log:L97]]." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 9, totalTokenCount: 909 } }),
   ]);
 }
 
@@ -522,21 +522,20 @@ describe("the facts of the eval cases", () => {
     const names = { "policy-1": "מדיניות משאבי אנוש 2026.docx", "log-1": "app.log" };
     const context = { evidence: [], names, formats: {}, linesWith: () => [17], documentIds: ["policy-1", "log-1"] };
     const status = (answer: string, given: Partial<typeof context> = {}) => checkFact({ mustCite: { document: "policy-1", text: "18 ימי חופשה" } }, answer, { ...context, ...given }).status;
-    // The forms of the recorded answers: the name without its extension, a range, the Hebrew "שורה".
-    expect(status("18 ימי חופשה (מדיניות משאבי אנוש 2026 L17).")).toBe("pass");
-    expect(status("18 ימי חופשה (מדיניות משאבי אנוש 2026.docx L15–L19).")).toBe("pass");
-    expect(status("18 ימי חופשה (מדיניות משאבי אנוש 2026.docx, שורות 16 עד 18).")).toBe("pass");
-    // The right line of another file, a line of this file that does not hold it, a bare L17 with no
-    // file next to it, or a line named in passing: no citation of the fact.
-    expect(status("18 ימי חופשה (app.log L17).")).toBe("fail");
-    expect(status("18 ימי חופשה (מדיניות משאבי אנוש 2026.docx L19).")).toBe("fail");
+    // A mark of the line, and of a range that holds it.
+    expect(status("18 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L17]].")).toBe("pass");
+    expect(status("18 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L15–L19]].")).toBe("pass");
+    // The right line of another file, a line of this file that does not hold it, or a line named
+    // in passing, which is no mark: no citation of the fact.
+    expect(status("18 ימי חופשה [[app.log:L17]].")).toBe("fail");
+    expect(status("18 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L19]].")).toBe("fail");
     expect(status("18 ימי חופשה. The L17 cache.")).toBe("fail");
-    // A citation with no file name goes with the question's one file, as AskResult.citations reads it.
-    expect(status("18 ימי חופשה (שורה 17).")).toBe("fail");
-    expect(status("18 ימי חופשה (שורה 17).", { documentIds: ["policy-1"] })).toBe("pass");
-    expect(status("18 ימי חופשה (policy-1 L17).", { documentIds: ["policy-1"] })).toBe("pass");
+    // A mark with no file goes with the question's one file, as AskResult.citations reads it.
+    expect(status("18 ימי חופשה [[L17]].")).toBe("fail");
+    expect(status("18 ימי חופשה [[L17]].", { documentIds: ["policy-1"] })).toBe("pass");
+    expect(status("18 ימי חופשה [[policy-1:L17]].", { documentIds: ["policy-1"] })).toBe("pass");
     // The report says what was cited, and where the fact is.
-    expect(checkFact({ mustCite: { document: "policy-1", text: "18 ימי חופשה" } }, "18 (מדיניות משאבי אנוש 2026.docx L19, L23-25)", context)).toMatchObject({
+    expect(checkFact({ mustCite: { document: "policy-1", text: "18 ימי חופשה" } }, "18 [[מדיניות משאבי אנוש 2026.docx:L19, L23-25]]", context)).toMatchObject({
       status: "fail", detail: "cited L19, L23 of מדיניות משאבי אנוש 2026.docx; the fact is at L17",
     });
   });
@@ -549,7 +548,7 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     return { files, facts: {} as EvalLibrary["facts"], names: { "notes-1": "notes.md", "log-1": "app.log" }, formats: { "notes-1": "markdown", "log-1": "log" }, linesWith: () => [], budgetRowLine: 0 };
   }
   const tiny: EvalCase = { id: "tiny", language: "en", kinds: ["lookup"], turns: [{ question: "What is the code word?", documentIds: ["notes-1", "log-1"], facts: [{ says: "heron" }] }] };
-  const answer = () => fakeFetch([sse([{ candidates: [{ content: { role: "model", parts: [{ text: "The code word is heron (notes.md L3)." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 700, cachedContentTokenCount: 100, candidatesTokenCount: 9, totalTokenCount: 709 } }])]);
+  const answer = () => fakeFetch([sse([{ candidates: [{ content: { role: "model", parts: [{ text: "The code word is heron [[notes.md:L3]]." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 700, cachedContentTokenCount: 100, candidatesTokenCount: 9, totalTokenCount: 709 } }])]);
 
   it("fails a deliberate change to what is sent with \"prompt changed: re-record\", and passes once recorded again", async () => {
     const cassettes = folder();
@@ -583,7 +582,7 @@ describe("the eval runner over a cassette (evals/lib/runner.ts)", () => {
     expect(kept.questions[0]!.facts).toEqual([{ fact: "says heron", status: "pass" }, { fact: "says code word", status: "pass" }]);
     // The text shown, its citation taken out (0.99.16), and what the model wrote.
     expect(kept.questions[0]!.answer).toBe("The code word is heron.");
-    expect(kept.questions[0]!.modelText).toBe("The code word is heron (notes.md L3).");
+    expect(kept.questions[0]!.modelText).toBe("The code word is heron [[notes.md:L3]].");
     expect(await runCase({ ...shared, mode: "replay", evalCase: stricter })).toMatchObject({ replayProblems: [] });
   });
 

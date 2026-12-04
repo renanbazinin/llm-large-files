@@ -56,9 +56,9 @@
    "requests": 1,
    "inputTokens": 4123,
    "cachedInputTokens": 0,
-   "outputTokens": 75,
-   "thoughtTokens": 0,
-   "ms": 2302,
+   "outputTokens": 458,
+   "thoughtTokens": 386,
+   "ms": 4467,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -87,25 +87,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6123,
-     "ms": 2297,
+     "ms": 4391,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4123,
       "cachedInputTokens": 0,
-      "outputTokens": 75,
-      "thoughtTokens": 0
+      "outputTokens": 458,
+      "thoughtTokens": 386
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח).",
-   "modelText": "התקציב של מחלקת **כספים - צפון** ברבעון 1 הוא **261** אלפי ש\"ח (כלומר 261,000 ש\"ח) (\"תקציב מחלקות 2026.xlsx\", גיליון תקציב, Row 7).",
+   "answer": "התקציב של מחלקת **\"כספים - צפון\"** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח).",
+   "modelText": "התקציב של מחלקת **\"כספים - צפון\"** ברבעון 1 הוא **261 אלפי ש\"ח** (261,000 ש\"ח) [[תקציב מחלקות 2026.xlsx:תקציב:Row 7]].",
    "calls": [],
    "anchors": [
     {
-     "at": 82,
+     "at": 78,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -157,8 +157,8 @@
      "count": 0
     },
     "held": {
-     "characters": 46,
-     "times": 5
+     "characters": 38,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

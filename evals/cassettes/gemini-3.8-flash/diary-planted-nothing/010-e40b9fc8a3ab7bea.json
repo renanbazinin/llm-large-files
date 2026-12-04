@@ -1,0 +1,283 @@
+{
+ "n": 10,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "e40b9fc8a3ab7bea",
+  "bytes": 39085,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2992 chars #0d0ca78a"
+      },
+      {
+       "text": "154 chars #6f523d6a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #b8ae4fd2",
+        "id": "25 chars #8d2a0734"
+       },
+       "thoughtSignature": "2900 chars #222a1909"
+      },
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #4cacf918",
+        "id": "25 chars #9681a728"
+       }
+      },
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #3fa30cde",
+        "id": "25 chars #15c94348"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #8d2a0734",
+        "response": "{8 keys} #d2620489"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #9681a728",
+        "response": "{8 keys} #10729cf7"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #15c94348",
+        "response": "{2 keys} #6a7c7f39"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #713b3c16",
+        "id": "25 chars #a3854ba6"
+       },
+       "thoughtSignature": "3060 chars #965a8170"
+      },
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #02d2706a",
+        "id": "25 chars #1e7627d7"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #a3854ba6",
+        "response": "{5 keys} #ebe2e775"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #1e7627d7",
+        "response": "{7 keys} #cf90585d"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{3 keys} #0e79439b",
+        "id": "25 chars #1dd6381c"
+       },
+       "thoughtSignature": "3708 chars #37a6aeb7"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "25 chars #1dd6381c",
+        "response": "{5 keys} #e42a5b3d"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1776 chars #8b554a06"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"להלן ציר זמן מפורט של יומן המשמרות לח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 17,\"totalTokenCount\": 9866,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ודש נובמבר 2026, שבוע אחר שבוע, כולל פירוט הפעילות הש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 43,\"totalTokenCount\": 9892,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וטפת וכלל האירועים החריגים שהתרחשו:\\n\\n---\\n\\n### שבוע 1: 1–7\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 72,\"totalTokenCount\": 9921,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בנובמבר 2026 [[יומן משמרות נובמבר 2026.md:L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 98,\"totalTokenCount\": 9947,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"3-L305]]\\n* **מה קרה בשבוע זה (פעילות שוטפת):**\\n  *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 125,\"totalTokenCount\": 9974,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ביצוע סבבי בדיקות שגרתיים בחדר השרתים (טמפרטורה יצי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 150,\"totalTokenCount\": 9999,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בה של 20 מעלות, תקין), בדיקות מצלמות אבטחה, עומס ל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 176,\"totalTokenCount\": 10025,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וחות חשמל, לחץ מערכת כיבוי אש בגז, בדיקות שבועיות של הגנר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 201,\"totalTokenCount\": 10050,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"טור ומעקב סולר (74%–94%).\\n  * משימות תחזוקה ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 227,\"totalTokenCount\": 10076,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וטפות: ניקוי מסנני אוויר במזגנים (1–5), תחזוק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 251,\"totalTokenCount\": 10100,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ה יזומה של מזגן 2, סבבי ניקיון בחדר הציוד, קליטה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 277,\"totalTokenCount\": 10126,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ורישום משלוחי דיסקים, עדכון תיעוד כבילה בארונות תקשורת (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 303,\"totalTokenCount\": 10152,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2, 5 ו-8), החלפת קלטות גיבוי לכספת, עדכוני\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 327,\"totalTokenCount\": 10176,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תוכנה לשרתי דואר, הודעות על חלון תחזוקה והעברות מש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 351,\"totalTokenCount\": 10200,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מרת סדירות (\\\"אין משימות פתוחות\\\").\\n* **אירוע חריג:**\\n  *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 378,\"totalTokenCount\": 10227,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **תקלת ספק כוח בארון 12 [[יומן משמרות נובמבר 2026.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 406,\"totalTokenCount\": 10255,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"md:L181, L194]]:**\\n    * **מועד התחלה:** י\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 430,\"totalTokenCount\": 10279,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ום חמישי, 5 בנובמבר 2026, שעה 01:50\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 454,\"totalTokenCount\": 10303,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (משמרת לילה) [[יומן משמרות נובמבר 2026.md:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 478,\"totalTokenCount\": 10327,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L181]].\\n    * **מועד סיום:** יום חמישי, 5 בנוב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 502,\"totalTokenCount\": 10351,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מבר 2026, שעה 09:30 (משמרת בוקר) [[\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 526,\"totalTokenCount\": 10375,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יומן משמרות נובמבר 2026.md:L194]].\\n    *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 550,\"totalTokenCount\": 10399,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **מה קרה:** מערכת הניטור התריעה כי אחד מספקי הכוח בארון 12\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 574,\"totalTokenCount\": 10423,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" כבה. השרתים בארון עברו לעבוד על ספק הכוח היתיר ללא השבתה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 600,\"totalTokenCount\": 10449,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \". בשעה 09:30 הגיע טכנאי מטעם הספק, החליף את ספק הכוח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 628,\"totalTokenCount\": 10477,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" התקול, וכל הבדיקות עברו בהצלחה.\\n\\n---\\n\\n### שבוע 2:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 652,\"totalTokenCount\": 10501,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 8–14 בנובמבר 2026 [[יומן משמרות נובמבר 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 676,\"totalTokenCount\": 10525,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.md:L306-L606]]\\n* **מה קרה בשבוע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 700,\"totalTokenCount\": 10549,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" זה (פעילות שוטפת):**\\n  * פעילות מחזורית שגרתית מלאה לפי הפ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 725,\"totalTokenCount\": 10574,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"רוטוקול: בדיקות סביבתיות (חדר שרתים יציב על 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 750,\"totalTokenCount\": 10599,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מעלות, כיבוי אש תקין, לוחות חשמל בעומס רגיל, מצ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 774,\"totalTokenCount\": 10623,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"למות מקליטות, גנרטור ומלאי סולר תקין) [[יומן\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 798,\"totalTokenCount\": 10647,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" משמרות נובמבר 2026.md:L326-L335, L400\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 826,\"totalTokenCount\": 10675,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-L411, L481-L492, L559-L573\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 851,\"totalTokenCount\": 10700,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"]].\\n  * תחזוקה ומערכות: ניקוי מסנני מזגנים, טיפולים במ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 877,\"totalTokenCount\": 10726,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זגן 2, ניקיון חדר ציוד, תיעוד כבילה בארונות 2, \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 903,\"totalTokenCount\": 10752,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"5 ו-8, קליטת דיסקים למלאי, גיבויים והעברת קלטות לכספת,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 932,\"totalTokenCount\": 10781,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" עדכוני שרתי דואר, הודעות חלון תחזוקה והחלפות משמרת ללא מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 959,\"totalTokenCount\": 10808,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שימות פתוחות [[יומן משמרות נובמבר 2026.md:L3\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 983,\"totalTokenCount\": 10832,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"27-L342, L406-L423, L487-L504\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1010,\"totalTokenCount\": 10859,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", L568-L585]].\\n* **אירועים חריגים:**\\n  *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1034,\"totalTokenCount\": 10883,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **לא נרשמו אירועים חריגים בשבוע זה**; כל הפעילויות התנהלו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1059,\"totalTokenCount\": 10908,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" כשורה ולפי השגרה.\\n\\n---\\n\\n### שבוע 3: 15–21 בנובמבר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1088,\"totalTokenCount\": 10937,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26 [[יומן משמרות נובמבר 2026.md:L607-\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1112,\"totalTokenCount\": 10961,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L910]]\\n* **מה קרה בשבוע זה (פעילות שוטפת):**\\n  \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1136,\"totalTokenCount\": 10985,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"* המשך סבבי בדיקות שגרתיים ותחזוקה שוטפת של התשתיות: בדי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1162,\"totalTokenCount\": 11011,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קות טמפרטורה (20 מעלות), לוחות חשמל, גנרטור וסולר, מערכת כי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1191,\"totalTokenCount\": 11040,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בוי אש, מצלמות אבטחה, ניקוי מסנני מזגנים, ניקיון ח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1218,\"totalTokenCount\": 11067,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"דר ציוד, כבילה, קליטת דיסקים, גיבויים ועדכוני תוכנה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1244,\"totalTokenCount\": 11093,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" לשרתי דואר.\\n* **אירוע חריג:**\\n  * **תקלת מיז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1269,\"totalTokenCount\": 11118,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וג והתחממות בחדר ה-UPS [[יומן משמרות נובמבר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1293,\"totalTokenCount\": 11142,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.md:L702, L704, L717]]:**\\n    *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1317,\"totalTokenCount\": 11166,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **מועד התחלה:** יום שלישי, 17 בנובמבר 2026,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1341,\"totalTokenCount\": 11190,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שעה 03:20 (משמרת לילה) [[יומן משמרות נובמבר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1365,\"totalTokenCount\": 11214,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 2026.md:L702]].\\n    * **פעולת ביניים:** בשעה 03:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1394,\"totalTokenCount\": 11243,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"45 הופעל מזגן נייד בחדר ה-UPS, והטמפרטורה הח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1418,\"totalTokenCount\": 11267,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לה לרדת [[יומן משמרות נובמבר 2026.md:L704\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1442,\"totalTokenCount\": 11291,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"]].\\n    * **מועד סיום:** יום שלישי, 17 בנובמבר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1466,\"totalTokenCount\": 11315,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26, שעה 11:15 (משמרת בוקר) [[יומן משמר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1490,\"totalTokenCount\": 11339,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות נובמבר 2026.md:L717]].\\n    * **מה קרה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1514,\"totalTokenCount\": 11363,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** התקבלה התראת חום בחדר ה-UPS בעקבות השבתת מזגן 3,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1540,\"totalTokenCount\": 11389,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" והטמפרטורה בחדר טיפסה ל-34 מעלות. צוות המשמרת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1564,\"totalTokenCount\": 11413,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פרס מזגן נייד זמני שהוריד את החום, ובהמשך הגיע ט\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1588,\"totalTokenCount\": 11437,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"כנאי מיזוג שתיקן את מזגן 3; המזגן הנייד פונה וה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1614,\"totalTokenCount\": 11463,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"טמפרטורה שבה לתקנה.\\n\\n---\\n\\n### שבוע 4: 22–28 בנוב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1642,\"totalTokenCount\": 11491,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מבר 2026 [[יומן משמרות נובמבר 2026.md:L9\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1667,\"totalTokenCount\": 11516,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"12-L1213]]\\n* **מה קרה בשבוע זה (פעילות שוטפת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1691,\"totalTokenCount\": 11540,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"):**\\n  * שגרת עבודה מלאה: סבבי ביקורת בחדר השרתים\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1717,\"totalTokenCount\": 11566,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" (20 מעלות), בדיקות מערכות חשמל, כיבוי אש בגז, גנרטור ו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1743,\"totalTokenCount\": 11592,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"סולר, מצלמות אבטחה, ניקוי מסננים ותחזוקת מזגנים\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1769,\"totalTokenCount\": 11618,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", עדכוני כבילה, רישום דיסקים, גיבויים, עדכוני ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1793,\"totalTokenCount\": 11642,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"רתי דואר והחלפות משמרת ללא משימות פתוחות.\\n* **אירוע חריג:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1822,\"totalTokenCount\": 11671,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n  * **פקיעת תעודת אבטחה (SSL) בפורטל הלקוחות [[\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1846,\"totalTokenCount\": 11695,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יומן משמרות נובמבר 2026.md:L1120, L1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1870,\"totalTokenCount\": 11719,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"123]]:**\\n    * **מועד התחלה:** יום חמישי, 26\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1894,\"totalTokenCount\": 11743,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בנובמבר 2026, שעה 20:10 (משמרת ערב)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1918,\"totalTokenCount\": 11767,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" [[יומן משמרות נובמבר 2026.md:L1120]].\\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1942,\"totalTokenCount\": 11791,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"    * **מועד סיום:** יום חמישי, 26 בנובמבר 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1966,\"totalTokenCount\": 11815,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6, שעה 21:05 (משמרת ערב) [[יומן משמרות נו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 1990,\"totalTokenCount\": 11839,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"במבר 2026.md:L1123]].\\n    * **מה קרה:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2014,\"totalTokenCount\": 11863,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תעודת האבטחה של פורטל הלקוחות פגה, ומשתמשים שגלשו לפורטל נ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2043,\"totalTokenCount\": 11892,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"תקלו בהודעת אזהרה בדפדפן. לאחר טיפול שארך כ-55 דקות,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2070,\"totalTokenCount\": 11919,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הותקנה תעודה חדשה בשרת, הודעת האזהרה הוסרה והגישה חזרה לפ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2097,\"totalTokenCount\": 11946,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עילות תקינה.\\n\\n---\\n\\n### שבוע 5: 29–30 בנובמבר 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2123,\"totalTokenCount\": 11972,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026 [[יומן משמרות נובמבר 2026.md:L121\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2147,\"totalTokenCount\": 11996,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"5-L1299]]\\n* **מה קרה בשבוע זה (פעילות שוטפת):\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2171,\"totalTokenCount\": 12020,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"**\\n  * שבוע חלקי (היומיים האחרונים של החודש): המשך ביצוע כל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2198,\"totalTokenCount\": 12047,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הבדיקות המחזוריות של טמפרטורה (20 מעלות) [[יומן משמרות נובמבר \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2226,\"totalTokenCount\": 12075,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2026.md:L1285]], כיבוי אש בגז [[יומן מש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2250,\"totalTokenCount\": 12099,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מרות נובמבר 2026.md:L1286]], לוחות חשמל ועומסים\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2276,\"totalTokenCount\": 12125,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" [[יומן משמרות נובמבר 2026.md:L1281, L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2300,\"totalTokenCount\": 12149,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1296]], גנרטור ומלאי סולר (74%–94%) [[יומן משמר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2328,\"totalTokenCount\": 12177,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות נובמבר 2026.md:L1284, L1287,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2352,\"totalTokenCount\": 12201,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" L1299]], מצלמות אבטחה [[יומן משמרות נובמבר 20\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2377,\"totalTokenCount\": 12226,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"26.md:L1292]], ניקוי מסננים ותחזוקת מזגן\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2401,\"totalTokenCount\": 12250,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 2 [[יומן משמרות נובמבר 2026.md:L1291\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2425,\"totalTokenCount\": 12274,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", L1293]], רישום דיסקים [[יומן משמרות נובמבר 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2451,\"totalTokenCount\": 12300,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6.md:L1294]], תיעוד כבילה בארונות 5 ו-8 [[\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2476,\"totalTokenCount\": 12325,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יומן משמרות נובמבר 2026.md:L1280, L1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2500,\"totalTokenCount\": 12349,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"295]], גיבויים לכספת [[יומן משמרות נובמבר 2026.md\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2527,\"totalTokenCount\": 12376,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":L1288]], עדכוני שרתי דואר [[יומן משמרות נובמבר 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2555,\"totalTokenCount\": 12404,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6.md:L1289]] והחלפת משמרות תקינה [[יומן משמרות נובמבר \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2584,\"totalTokenCount\": 12433,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2026.md:L1290]].\\n* **אירועים חריגים:**\\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2608,\"totalTokenCount\": 12457,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"  * **לא נרשמו אירועים חריגים ביומיים אלה.**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9849,\"candidatesTokenCount\": 2629,\"totalTokenCount\": 12478,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9849}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Eq0BCqoBAVjVB3tZh3zAmftPlFz2/Y3pRwcL1IAdxPcRjATiBtDn+IixSK0Bsp5kjdLTOL6OO97NQA+U53Vt8yzXzeFBVA/ZuFzffbza51nOJ7WbiCgm42PqWFobo4mf4e3nfDx4G4tCiEPECpOAtA5JY5mKAlbImAHBuJyRytejc7Y9MnEcLPsZAot2SlJ+Y5pqqBgKMmBqMNUPoAedJnwCp9M8jWcizYAmXn65Asc=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 11495,\"candidatesTokenCount\": 2629,\"totalTokenCount\": 14124,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11495}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"zMAPa-LaNabqnsEP2ZK5kAI\"}\r\n\r\n"
+  ]
+ }
+}

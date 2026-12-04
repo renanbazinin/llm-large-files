@@ -259,7 +259,7 @@ for `onText`.
 #### `citation`
 
 New in 0.99.14. Sent with `citationMarkers: "remove"` or `"token"`, unless `sources: "off"`: one for
-each citation the hider took out or put in words.
+each citation mark taken out of the text.
 
 | Field | Type | What it holds |
 |---|---|---|
@@ -268,7 +268,7 @@ each citation the hider took out or put in words.
 | `sources` | [`CitedSource[]`](./ask.md#citedsource) | What it opens, inline: the file, where the cited lines are in it, the document's `version`. No `quote` unless `eventResults` is true. |
 
 It comes after the `text` event that holds `anchor.at`, once the line of the citation is complete:
-the file of a citation may be named after it on its line ("(L12) according to report.docx").
+the claim a mark supports is read from its line.
 Chips whose file was not read during the question come before `run.finish`, within a second. A
 caller that joins a running question misses the chips sent before it joined: `run.finish` has them
 all in `result.anchors` and `result.sources`.
@@ -471,7 +471,7 @@ to `onStep` and `AskResult.steps`, `"none"` to neither. The `"none"` notices are
 | `"answer_cut"` | none | The answer stopped at the output limit (`AskResult.finish` `"cut"`). Right before `run.finish`. The answer is kept. New in 0.10.0. | "The answer stopped at the model's output limit, so it is incomplete.", or "… before any text came." |
 | `"read_incomplete"` | none | A whole-file read could not read some of its parts, even after their retries, so its answer misses what they hold. The model was told so in the call's result, and the call's step ends with `, incomplete`. Once for each such read, before its `tool.end`. `documentIds` names the document, and `counts` gives `{ failed, parts }`. Read from the result the tool returned, whatever `onToolResult` made of it. New in 0.99.13. | "2 of the 29 parts of app.log could not be read, so the answer may miss what they hold." |
 | `"remark"` | none | A request whose reply went on to call tools (or ended in a tool call that could not be read, or was a draft answer asked for again) wrote text: a remark, not the answer. `requestId` names the request; `AskResult.remarks` lists it. Under `AskOptions.remarks: "hide"` it has `discardText` and `keepChars`, and the remark is not in `AskResult.text` or `modelText`. New in 0.99.17. | "The model wrote this before it called a tool: it is a remark, not the answer.", or under `"hide"` "…, and is taken out of it." |
-| `"citations_only"` | none | With `showCitations: false`, the answer was nothing but line citations, which would have left it shown empty: the lines it cited are shown in words instead ("line 8", "שורה 8"; see [citations the user does not see](./ask.md#citations-the-user-does-not-see)). `answered` stays true. Once a question. New in 0.99.13. | "The answer was only line citations, which are not shown: the lines it cited are shown in words." |
+| `"citations_only"` | none | With `showCitations: false`, the answer was nothing but citations, which would have left it shown empty: the lines it cited are shown in words instead ("line 8", "שורה 8"; see [citations the user does not see](./ask.md#citations-the-user-does-not-see)). `answered` stays true. Once a question. New in 0.99.13. | "The answer was only line citations, which are not shown: the lines it cited are shown in words." |
 
 The messages are written for people and may change between versions. Test `code`, not `message`.
 

@@ -1,0 +1,121 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "fa3dbb7fb4e40d0f",
+  "bytes": 14337,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2217 chars #8e988ba3"
+      },
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #a339c7a8",
+        "id": "25 chars #d9cf0ced"
+       },
+       "thoughtSignature": "224 chars #85b43498"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #d9cf0ced",
+        "response": "{5 keys} #e9121e9e"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1774 chars #a7619122"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"output\": \"items\",\"labels\": [\"סעיף_קיזוז_או_קנס\"],\"document_id\": \"cleaning-1\",\"task\": \"מנה את כל הסעיפים שבהם הספק משלם כסף, או שמנכים ממנו כסף, בגלל הפרה או איחור, בכל ניסוח שהוא.\"},\"id\": \"call_1986785076973003977\"},\"thoughtSignature\": \"EqMBCqABAVjVB3sILgCdmwz5VfNR7afSAeNLC2y3eOLX3NdKFVo52wnW/UrzrzH3k899CctgMvmjYoyDySAgMQrB/8IIK/RO9h2/4bTCHbi7dMA8S0cVd0WoI9lIkYnTeeUa9BR3DX03bMlTI042VOy3s4jZb4/b4kywvllDVSkX3LKF/vFER31wiBo00xVXNnM6W4fa4um03kJnuxg3wTMZh9c6Wg==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4047,\"candidatesTokenCount\": 93,\"totalTokenCount\": 4140,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4047}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"7sAPa4TZL7e8vdIP67T0qQo\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4047,\"candidatesTokenCount\": 93,\"totalTokenCount\": 4140,\"cachedContentTokenCount\": 2016,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4047}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2016}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"7sAPa4TZL7e8vdIP67T0qQo\"}\r\n\r\n"
+  ]
+ }
+}

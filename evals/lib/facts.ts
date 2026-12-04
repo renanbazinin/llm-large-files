@@ -160,13 +160,19 @@ const ROW_NUMBERS = new RegExp(
   "gu",
 );
 
+/** A citation mark as the model writes it (`modelText`): two brackets, on one line. Read here as text: what is in it is no answer. */
+const MARK = /\[\[([^[\]\n]{1,300})\]\]/gu;
+
 /**
  * The text without the numbers of its citations, whose numbers are no answer (0.99.16, CIT-16):
- * "L12", "line 12", "[6]", "⟦6⟧", and the rows it names ("Row 6", "שורה 6", "שורות 5, 7 ו-9"),
- * unless `rows` is true: for a fact of kind "row", whose answer is a row.
+ * a citation mark whole (0.99.17), "L12", "line 12", "[6]", "⟦6⟧", and the rows it names ("Row 6",
+ * "שורה 6", "שורות 5, 7 ו-9"), unless `rows` is true: for a fact of kind "row", whose answer is a row.
  */
 export function withoutCitations(text: string, rows = false): string {
-  const plain = text.replace(CITATION_NUMBERS, " ");
+  // A citation mark (0.99.17), "[[budget-1:Sheet 1:Row 32]]": the numbers of its file and its sheet
+  // are no answer, and neither are its places, but the row of a fact of kind "row".
+  const unmarked = text.replace(MARK, (_whole, inside: string) => (rows ? ` ${inside.slice(inside.lastIndexOf(":") + 1)} ` : " "));
+  const plain = unmarked.replace(CITATION_NUMBERS, " ");
   return rows ? plain : plain.replace(ROW_NUMBERS, " ");
 }
 

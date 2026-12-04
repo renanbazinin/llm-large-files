@@ -1,0 +1,94 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "23ef3701e9011ba4",
+  "bytes": 11784,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3097 chars #68de32ac"
+      },
+      {
+       "text": "144 chars #97e5e7a9"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1777 chars #1e0b1d05"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"output\": \"answer\",\"task\": \"כתוב ציר זמן של החודש, שבוע אחר שבוע: סיכום של מה שקרה בכל שבוע, ולכל אירוע חריג או תקלה ציין מתי התחיל, מתי הסתיים ומה קרה.\",\"labels\": [\"אירוע חריג\",\"תקלה\",\"אירוע מיוחד\"],\"document_id\": \"diary-1\"},\"id\": \"call_14275289375358051330\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3vLFCcBMbT77+iT9QM2GMA+0Q+v74Dh8l4TEatXfEt6LE3+hyMzVQY3k6F27qq1NB6FC1OrnYOMbDV2zlrIP4S0szbLJy4ba08E/PoeEneqGAV41Ka1ZQQIBQygEV/GrEVM8RqOEAQekXkwZG8aMuGK3r6ozZ7h1WIW9zICw2R/BvW91t3fwWLlmfAHFnFyxEx2sgkHCAOgOtm/P/0=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3599,\"candidatesTokenCount\": 113,\"totalTokenCount\": 3712,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3599}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gem",
+   "ini-3.5-flash-lite\",\"responseId\": \"4L4Pa8_cEKfjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3599,\"candidatesTokenCount\": 113,\"totalTokenCount\": 3712,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3599}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"4L4Pa8_cEKfjkdUP9Lfr0As\"}\r\n\r\n"
+  ]
+ }
+}

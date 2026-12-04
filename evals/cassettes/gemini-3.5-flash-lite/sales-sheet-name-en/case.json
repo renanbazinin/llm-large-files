@@ -57,9 +57,9 @@
    "requests": 2,
    "inputTokens": 4968,
    "cachedInputTokens": 0,
-   "outputTokens": 74,
+   "outputTokens": 68,
    "thoughtTokens": 0,
-   "ms": 1547,
+   "ms": 1542,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -90,7 +90,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4298,
-     "ms": 461,
+     "ms": 873,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2387,
@@ -109,12 +109,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 4475,
-     "ms": 1072,
+     "ms": 547,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2581,
       "cachedInputTokens": 0,
-      "outputTokens": 36,
+      "outputTokens": 30,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -122,8 +122,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "In the sales report, the total amount on the Sales sheet is **100**.",
-   "modelText": "In the sales report, the total amount on the Sales sheet is **100** (sales-report-2026.xlsx, Sales, Row 2).",
+   "answer": "The total amount on the Sales sheet is 100.",
+   "modelText": "The total amount on the Sales sheet is 100 [[sales-report-2026.xlsx:Sales:Row 2]].",
    "calls": [
     {
      "tool": "aggregate_table",
@@ -139,7 +139,7 @@
    ],
    "anchors": [
     {
-     "at": 67,
+     "at": 42,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -191,7 +191,7 @@
      "count": 0
     },
     "held": {
-     "characters": 37,
+     "characters": 38,
      "times": 1
     },
     "ambiguous": {

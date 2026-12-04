@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "cb15bac50305bc43",
+  "bytes": 32812,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20415 chars #12bb5973"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 138, \"value\": \"02:17\", \"quote\": \"02:17, משמרת לילה: התראת לחות בחדר השרתים בקומה 3\"}\n{\"line\": 140, \"value\": \"02:40\", \"quote\": \"02:40, משמרת לילה: הוחלט לכבות את ארונות 4 עד 6\"}\n{\"line\": 149, \"value\": \"07:40\", \"quote\": \"07:40, משמרת בוקר: אחרי ייבוש ובדיקה, ארונות 4 עד 6\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3ui3ZuBGFjhxt8yij0ojzr9pGYbmFBoJUNqwbxi0zOu3sXEinWr0+kWe6//O3cHT44FdPJXoYIlU00zsxM1qDZJT+yEhtjC4BVcjHXK15NFrGsyGwkuyniJshblyqVoxSxgTYA/FCyOzwDYWB18dbgoukNpk1dnHtx2q6ybor6XYuhoQ7fst2tZhWsfKdDkxJB1V6+PybEpHy9WMLA="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12311,
+    "candidatesTokenCount": 155,
+    "totalTokenCount": 12466,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12311
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "jL4Pa-TSLrvzxs0PkejckAQ"
+  }
+ }
+}

@@ -62,11 +62,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 5063,
+   "inputTokens": 5068,
    "cachedInputTokens": 0,
-   "outputTokens": 104,
+   "outputTokens": 126,
    "thoughtTokens": 0,
-   "ms": 1062,
+   "ms": 1590,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -77,8 +77,8 @@
      {
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
-      "from": 6,
-      "to": 6,
+      "from": 5,
+      "to": 12,
       "form": "line",
       "status": "supported"
      },
@@ -104,13 +104,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4145,
-     "ms": 415,
+     "estimatedInputTokens": 4146,
+     "ms": 779,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2315,
+      "inputTokens": 2316,
       "cachedInputTokens": 0,
-      "outputTokens": 33,
+      "outputTokens": 36,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -123,13 +123,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4581,
-     "ms": 635,
+     "estimatedInputTokens": 4586,
+     "ms": 645,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2748,
+      "inputTokens": 2752,
       "cachedInputTokens": 0,
-      "outputTokens": 71,
+      "outputTokens": 90,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -137,14 +137,14 @@
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2**. \n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח**.",
-   "modelText": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2** (סקירה רבעונית.pptx L6). \n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (סקירה רבעונית.pptx L9).",
+   "answer": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2**.\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1,200,000 ש\"ח).",
+   "modelText": "טבלת העמידה ביעדי מכירות מופיעה ב**שקף 2** [[סקירה רבעונית.pptx:L5-L12]].\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1,200,000 ש\"ח) [[סקירה רבעונית.pptx:L9]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "deck-1",
-      "query": "עמידה ביעדי מכירות"
+      "query": "עמידה ביעדי מכירות לפי אזור"
      },
      "outcome": "ok"
     }
@@ -155,11 +155,11 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "deck-1:6-6"
+      "deck-1:5-12"
      ]
     },
     {
-     "at": 87,
+     "at": 102,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -169,10 +169,10 @@
    ],
    "sources": [
     {
-     "key": "deck-1:6-6",
+     "key": "deck-1:5-12",
      "documentId": "deck-1",
-     "from": 6,
-     "to": 6,
+     "from": 5,
+     "to": 12,
      "form": "line",
      "locators": [
       {
@@ -224,8 +224,8 @@
      "count": 0
     },
     "held": {
-     "characters": 22,
-     "times": 3
+     "characters": 29,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

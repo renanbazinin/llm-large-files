@@ -1,0 +1,74 @@
+{
+ "n": 7,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "058728cad0af6bae",
+  "bytes": 3652,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2075 chars #8a6a42b5"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **התחייבויות הספק:**\n  - החזקת מלאי חלקי חילוף זמין לשירות המפעל בקריית גת [[L184, L194]].\n  - כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים [[L185, L195]].\n  - הגעת טכנאי למחסן באשדוד תוך 4 שעות מקריאה דחופה, ותוך יומיים מקריאה רגילה [[L186, L196]].\n  - שמירת סודיות על כל מידע שהגיע במסגרת ההתקשרות [[L188]].\n  - תיאום מראש עם מנהל האתר לכל עבודה במפעל בקריית גת המחייבת השבתה [[L189, L199]].\n  - מינוי מנהל לקוח אחד שירכז את הקשר עם המזמין [[L191, L201]].\n  - ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור [[L192, L202]].\n  - ביטוח עובדים בביטוח חבות מעבידים ובביטוח צד שלישי [[L197]].\n\n- **התחייבויות המזמין:**\n  - (אין התחייבויות בולטות של המזמין בחלק זה, מלבד זכויות כגון ביצוע ביקורת בתיאום מראש [[L190, L200]]).\n\n- **קנסות שעל הספק לשלם:**\n  - בגין אי תיעוד קריאת שירות במערכת במחסן באשדוד: 12,500 ש\"ח לכל מקרה [[L187]].\n  - בגין השארת פסולת באתר לאחר העבודה במרכז הלוגיסטיקה בחולון: 14,250 ש\"ח לכל מקרה [[L193]].\n  - בגין איחור בתגובה לקריאת שירות דחופה במשרדים בתל אביב: 16,000 ש\"ח לכל מקרה [[L198]].",
+        "thoughtSignature": "EqMBCqABAVjVB3sw/bR3GIUMv18seBeRMHE9iysymnoHpEZKXc6XFRgbrEMukrT5hIdB1SjGonHOJe8AuVKk86qzp/FzkL+PI5T8Th6zbvkRJ1NAewjgp9QJXzGhGBlGIvpmwLsF443JxhdE2dUZ1TWjqKr+qe+V8TA7id0jGr+MyywEf4YUdtspJlTjQRFNL1cf/FQ/XKJp2z6F8u2fsT6AFVVhrw=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 1077,
+    "candidatesTokenCount": 539,
+    "totalTokenCount": 1616,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 1077
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "Lm4Sa4qbAaTnvdIPo93U8Ak"
+  }
+ }
+}

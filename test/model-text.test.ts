@@ -1,6 +1,7 @@
 // AskResult.modelText (0.99.13): what the model wrote, as it wrote it. It is the internal `text` of
 // askWithFiles (every text delta of the answering model, the "\n\n" between requests included),
-// whatever `showCitations` says, and equals `text` when nothing is hidden. It is in run.finish's
+// whatever `showCitations` says: it holds the citation marks ("[[contract.txt:L2]]") that `text`
+// shows in brackets, or leaves out. It is in run.finish's
 // result (and run.error's partial, and partialResultOf), and never in sseMessageOf. A chat sends
 // it back as the assistant turn (specs/05-quick-fixes §2). The recordings are replayed leniently
 // (`lenientFetch`): every case is asked the plain way here, without the history policy or the
@@ -107,8 +108,8 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
     }
   });
 
-  it("shows the hidden text: 136 of the 158 shown answers differ from modelText (103 of 124 on the 0.99.15 recordings, 94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
-    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(136);
+  it("shows the hidden text: 146 of the 158 shown answers differ from modelText (136 on the recordings before the citation marks, 103 of 124 on those of 0.99.15), and none is longer", () => {
+    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(146);
     for (const t of turns) expect((t.text ?? "").length, t.id).toBeLessThanOrEqual(t.recorded.length);
   });
 
@@ -127,30 +128,30 @@ describe("modelText, unit", () => {
   const files = createLargeFiles({ requireOwner: false, store: new MemoryDocumentStore() });
   const doc = files.ingest({ id: "contract-1", name: "contract.txt", bytes: utf8("Clause 1.\nClause 2: late fee 5%.\nClause 3.") });
 
-  it("equals text when citations are shown", async () => {
+  it("keeps the marks when citations are shown: the text shows each in brackets", async () => {
     const meta = await doc;
-    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is 5% (contract.txt L2).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }] });
-    expect(result.modelText).toBe(result.text);
-    expect(result.modelText).toBe("The late fee is 5% (contract.txt L2).");
+    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is 5% [[contract.txt:L2]].")]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }] });
+    expect(result.text).toBe("The late fee is 5% (contract.txt L2).");
+    expect(result.modelText).toBe("The late fee is 5% [[contract.txt:L2]].");
   });
 
   it("keeps the citations the shown text leaves out", async () => {
     const meta = await doc;
-    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is 5% (contract.txt L2).")]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }], showCitations: false });
+    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is 5% [[contract.txt:L2]].")]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }], showCitations: false });
     expect(result.text).toBe("The late fee is 5%.");
-    expect(result.modelText).toBe("The late fee is 5% (contract.txt L2).");
+    expect(result.modelText).toBe("The late fee is 5% [[contract.txt:L2]].");
   });
 
   it("is empty, as text is, for a filtered answer that is dropped", async () => {
     const meta = await doc;
-    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is (contract.txt L2", { finish: "filtered" })]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }], showCitations: false, filteredAnswer: "drop" });
+    const result = await askWithFiles({ files, model: fakeModel([says("The late fee is [[contract.txt:L2", { finish: "filtered" })]), documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }], showCitations: false, filteredAnswer: "drop" });
     expect(result.text).toBe("");
     expect(result.modelText).toBe("");
   });
 
   it("is in the partial result of a question that failed", async () => {
     const meta = await doc;
-    const failing = fakeModel([says("Partly (contract.txt L2)"), new Error("boom")]);
+    const failing = fakeModel([says("Partly [[contract.txt:L2]]"), new Error("boom")]);
     let partial: unknown;
     try {
       await askWithFiles({ files, model: { ...failing, send: async (request, hooks) => { await failing.send(request, hooks); throw Object.assign(new Error("HTTP 400"), { status: 400 }); } }, documentIds: [meta.id], messages: [{ role: "user", text: "Late fee?" }], showCitations: false, streamText: true, onText: () => undefined });

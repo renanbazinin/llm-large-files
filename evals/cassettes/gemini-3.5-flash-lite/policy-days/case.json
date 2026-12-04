@@ -81,15 +81,15 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7546,
+   "inputTokens": 7547,
    "cachedInputTokens": 0,
-   "outputTokens": 140,
+   "outputTokens": 157,
    "thoughtTokens": 0,
-   "ms": 1637,
+   "ms": 1309,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -98,6 +98,14 @@
       "documentId": "policy-1",
       "from": 17,
       "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 28,
+      "to": 28,
       "form": "line",
       "status": "supported"
      },
@@ -121,13 +129,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10037,
-     "ms": 1575,
+     "estimatedInputTokens": 10038,
+     "ms": 1245,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7546,
+      "inputTokens": 7547,
       "cachedInputTokens": 0,
-      "outputTokens": 140,
+      "outputTokens": 157,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -135,20 +143,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית.\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (policy-1 L17).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** בקשה לחופשה של יותר משלושה ימי עבודה יש להגיש במערכת לפחות **21 ימים** לפני תחילת החופשה (policy-1 L19).",
+   "answer": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (בשנים הראשונות לוותק, 1–4 שנים).\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** יש להגיש את הבקשה במערכת לפחות **21 ימים** לפני תחילת החופשה.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026:\n\n1. **ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (בשנים הראשונות לוותק, 1–4 שנים) [[policy-1:L17, policy-1:L28]].\n2. **הגשת בקשה לחופשה של שבוע (יותר משלושה ימי עבודה):** יש להגיש את הבקשה במערכת לפחות **21 ימים** לפני תחילת החופשה [[policy-1:L19]].",
    "calls": [],
    "anchors": [
     {
-     "at": 125,
+     "at": 162,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:17-17"
+      "policy-1:17-17",
+      "policy-1:28-28"
      ]
     },
     {
-     "at": 272,
+     "at": 281,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -171,6 +180,20 @@
      ],
      "seen": "shown",
      "reason": "clause_prefix"
+    },
+    {
+     "key": "policy-1:28-28",
+     "documentId": "policy-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
     },
     {
      "key": "policy-1:19-19",
@@ -213,8 +236,8 @@
      "count": 0
     },
     "held": {
-     "characters": 13,
-     "times": 5
+     "characters": 30,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -275,11 +298,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7706,
+   "inputTokens": 7724,
    "cachedInputTokens": 4065,
-   "outputTokens": 43,
+   "outputTokens": 45,
    "thoughtTokens": 0,
-   "ms": 853,
+   "ms": 779,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -307,13 +330,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10212,
-     "ms": 846,
+     "estimatedInputTokens": 10229,
+     "ms": 773,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7706,
+      "inputTokens": 7724,
       "cachedInputTokens": 4065,
-      "outputTokens": 43,
+      "outputTokens": 45,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -321,12 +344,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק.",
-   "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, נועה ברק ((policy-1 L21)).",
+   "answer": "אם המנהל הישיר אינו נמצא, הבקשה מאושרת על ידי **מנהלת משאבי האנוש, נועה ברק**.",
+   "modelText": "אם המנהל הישיר אינו נמצא, הבקשה מאושרת על ידי **מנהלת משאבי האנוש, נועה ברק** [[policy-1:L21]].",
    "calls": [],
    "anchors": [
     {
-     "at": 71,
+     "at": 77,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -376,7 +399,7 @@
      "count": 0
     },
     "held": {
-     "characters": 15,
+     "characters": 16,
      "times": 1
     },
     "ambiguous": {

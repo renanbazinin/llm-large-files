@@ -57,7 +57,7 @@ describe("a chat stored on 0.99.15, asked on this version", () => {
   it("sends no request with a workbook both with and without \"N|\"", async () => {
     const { files, ids, large, first } = await storedOn0_99_15();
     const messages: ChatMessage[] = [{ role: "user", text: "Region 40, and the total?" }, ...first.toolTurns, { role: "assistant", text: first.modelText }, { role: "user", text: "And the row after it?" }];
-    const model = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: large.id, sheet: "Sales", start_row: 41, end_row: 42 } }]), says("Region 41 (sales.xlsx, Sales, Row 42).")]);
+    const model = fakeModel([calls([{ id: "d1", name: "read_document", args: { document_id: large.id, sheet: "Sales", start_row: 41, end_row: 42 } }]), says("Region 41 [[sales.xlsx:Sales:Row 42]].")]);
     await askWithFiles({ files, model, documentIds: ids, messages });
     expect(model.requests.length).toBe(2);
     for (const request of model.requests) {
@@ -159,9 +159,9 @@ describe("what is sent again as it was stored", () => {
     }
     // The aggregate of the workbook sent whole says how to cite its rows, and names its sheet.
     const aggregate = await tools.execute("aggregate_table", { document_id: small.id, metrics: ["sum:B"], header_rows: 0 });
-    expect(aggregate).toMatchObject({ table: "Sheet 1: East", sheet: "East", cite: "Cite the rows in your answer by sheet and Row number, like (budget.xlsx, East, Row 1, Row 2)." });
+    expect(aggregate).toMatchObject({ table: "Sheet 1: East", sheet: "East", cite: "Cite the rows in your answer by sheet and Row number, like [[budget.xlsx:East:Row 1, Row 2]]." });
     // With a cite that names lines, its `sheet` still says this version wrote it.
-    expect(needsStandIn({ ...aggregate, cite: "Cite the lines listed in your answer, like (budget.xlsx L3, L4)." }, { name: "aggregate_table" })).toBe(false);
+    expect(needsStandIn({ ...aggregate, cite: "Cite the lines listed in your answer, like [[budget.xlsx:L3, L4]]." }, { name: "aggregate_table" })).toBe(false);
     // A small one is kept by compactToolTurns as it is.
     const round = roundOf("aggregate_table", aggregate);
     expect(compactToolTurns([round])).toEqual([round]);
@@ -177,7 +177,7 @@ describe("what is sent again as it was stored", () => {
     const lines = await tools.execute("read_document", { document_id: log.id, start_line: 1 });
     expect(String(lines.text)).toMatch(/^1\| 2026-01-01 10:00:00 INFO start\n2\| /);
     const aggregate = await tools.execute("aggregate_table", { document_id: csv.id, metrics: ["sum:amount"] });
-    expect(aggregate).toMatchObject({ table: "the CSV file", cite: "Cite the lines listed in your answer, like (data.csv L2, L3)." });
+    expect(aggregate).toMatchObject({ table: "the CSV file", cite: "Cite the lines listed in your answer, like [[data.csv:L2, L3]]." });
     for (const [name, result] of [["read_document", read], ["read_document", lines], ["aggregate_table", aggregate]] as const) {
       expect(needsStandIn(result, { name })).toBe(false);
       expect(laterResult(result, { name, args: {} })).toBe(result);

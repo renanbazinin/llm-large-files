@@ -1,0 +1,92 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "ff0c9485b63b9483",
+  "bytes": 8739,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "833 chars #a2c452e8"
+      },
+      {
+       "text": "52 chars #d05453a7"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "327 chars #41997272"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"להלן נתוני המכירות לפי אז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 11,\"totalTokenCount\": 3013,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ורים:\\n\\n* **אזור צפון:** 175 [[מכירות לפי סניפים.xlsx\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 35,\"totalTokenCount\": 3037,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":מכירות:Row 5]]\\n* **אזור דרום:** 100 [[מכ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 59,\"totalTokenCount\": 3061,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ירות לפי סניפים.xlsx:מכירות:Row 8]]\\n\\n*(סה\\\"כ כללי: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 84,\"totalTokenCount\": 3086,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"275 [[מכירות לפי סניפים.xlsx:מכירות:Row 9]])*\\n\\nסניף **\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 112,\"totalTokenCount\": 3114,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נהריה** שייך לאזור **צפון** (עם מכירות של 25) [[מכירות לפי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 138,\"totalTokenCount\": 3140,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סניפים.xlsx:מכירות:Row 4]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 152,\"totalTokenCount\": 3154,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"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\"",
+   "}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2486,\"candidatesTokenCount\": 152,\"totalTokenCount\": 3154,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2486}],\"thoughtsTokenCount\": 516,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QsAPa57EA-mH28oPkPmFsAY\"}\r\n\r\n"
+  ]
+ }
+}

@@ -26,7 +26,7 @@ async function recorded() {
   const library: EvalLibrary = { files, facts: {} as EvalLibrary["facts"], names: { "notes-1": "notes.md" }, formats: { "notes-1": "markdown" }, linesWith: () => [], budgetRowLine: 0 };
   const reply = (parts: unknown[]) => sse([{ candidates: [{ content: { role: "model", parts }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 700, candidatesTokenCount: 6, totalTokenCount: 706 } }]);
   const evalCase: EvalCase = { id: "tiny", language: "en", kinds: ["lookup"], budget: { inlineTokens: 10 }, turns: [{ question: "What is the code word?", documentIds: ["notes-1"], facts: [{ says: "heron" }] }] };
-  const answers = fakeFetch([reply([{ functionCall: { name: "search_document", args: { document_id: "notes-1", query: "code word" } } }]), reply([{ text: "It is heron (notes.md L3)." }])]);
+  const answers = fakeFetch([reply([{ functionCall: { name: "search_document", args: { document_id: "notes-1", query: "code word" } } }]), reply([{ text: "It is heron [[notes.md:L3]]." }])]);
   await runCase({ mode: "record", evalCase, model: "gemini-test", library, cassettes, apiKey: "test-key", fetch: answers.fetch });
   return { cassettes, library, evalCase, folder: path.join(cassettes, "gemini-test", "tiny") };
 }

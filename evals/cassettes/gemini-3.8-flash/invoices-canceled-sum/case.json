@@ -54,11 +54,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 245283,
-   "cachedInputTokens": 120427,
-   "outputTokens": 275,
-   "thoughtTokens": 148,
-   "ms": 6663,
+   "inputTokens": 245275,
+   "cachedInputTokens": 120428,
+   "outputTokens": 325,
+   "thoughtTokens": 196,
+   "ms": 11144,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -104,14 +104,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134478,
-     "ms": 3663,
+     "estimatedInputTokens": 134479,
+     "ms": 7087,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
-      "outputTokens": 131,
-      "thoughtTokens": 72
+      "outputTokens": 120,
+      "thoughtTokens": 61
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -123,37 +123,37 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 134680,
-     "ms": 2875,
+     "estimatedInputTokens": 134682,
+     "ms": 3535,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122792,
-      "cachedInputTokens": 120427,
-      "outputTokens": 144,
-      "thoughtTokens": 76
+      "inputTokens": 122783,
+      "cachedInputTokens": 120428,
+      "outputTokens": 205,
+      "thoughtTokens": 135
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "הסכום הכולל של החשבוניות בסטטוס **\"בוטל\"** הוא **18,775,396.6** (מתוך 750 חשבוניות מבוטלות).",
-   "modelText": "הסכום הכולל של החשבוניות בסטטוס **\"בוטל\"** הוא **18,775,396.6** (מתוך 750 חשבוניות מבוטלות) (חשבוניות.csv L3, L7, L11).",
+   "answer": "הסכום הכולל של החשבוניות בסטטוס **\"בוטל\"** הוא **18,775,396.6** (מתוך 750 חשבוניות בסטטוס זה).",
+   "modelText": "הסכום הכולל של החשבוניות בסטטוס **\"בוטל\"** הוא **18,775,396.6** (מתוך 750 חשבוניות בסטטוס זה) [[חשבוניות.csv:L3, L7, L11]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "filters": [
+       {
+        "value": "בוטל",
+        "column": "סטטוס",
+        "op": "="
+       }
+      ],
       "document_id": "invoices-1",
       "metrics": [
        "sum:סכום",
        "count"
-      ],
-      "filters": [
-       {
-        "column": "סטטוס",
-        "value": "בוטל",
-        "op": "="
-       }
       ]
      },
      "outcome": "ok"
@@ -161,7 +161,7 @@
    ],
    "anchors": [
     {
-     "at": 91,
+     "at": 93,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -243,8 +243,8 @@
      "count": 0
     },
     "held": {
-     "characters": 25,
-     "times": 4
+     "characters": 28,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

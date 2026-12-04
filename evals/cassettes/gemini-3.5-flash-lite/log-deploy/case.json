@@ -52,11 +52,11 @@
     }
    },
    "requests": 3,
-   "inputTokens": 16642,
-   "cachedInputTokens": 4052,
-   "outputTokens": 135,
+   "inputTokens": 16663,
+   "cachedInputTokens": 6078,
+   "outputTokens": 139,
    "thoughtTokens": 0,
-   "ms": 1864,
+   "ms": 2091,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -87,13 +87,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5904,
-     "ms": 499,
+     "estimatedInputTokens": 5905,
+     "ms": 661,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3772,
+      "inputTokens": 3773,
       "cachedInputTokens": 0,
-      "outputTokens": 26,
+      "outputTokens": 33,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -106,12 +106,12 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 8367,
-     "ms": 492,
+     "estimatedInputTokens": 8375,
+     "ms": 613,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6039,
-      "cachedInputTokens": 0,
+      "inputTokens": 6049,
+      "cachedInputTokens": 2026,
       "outputTokens": 40,
       "thoughtTokens": 0
      },
@@ -125,13 +125,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 9223,
-     "ms": 859,
+     "estimatedInputTokens": 9231,
+     "ms": 660,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6831,
+      "inputTokens": 6841,
       "cachedInputTokens": 4052,
-      "outputTokens": 69,
+      "outputTokens": 66,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -139,13 +139,14 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the `payments-service.log` file, version **4.18.2** of the payments service started its deployment on **2026-11-12 at 10:05:00.000Z**.",
-   "modelText": "Based on the `payments-service.log` file, version **4.18.2** of the payments service started its deployment on **2026-11-12 at 10:05:00.000Z** (payments-service.log L30000).",
+   "answer": "Based on the logs, version **4.18.2** of the payments service was deployed, and the deploy started at **2026-11-12T10:05:00.000Z**.",
+   "modelText": "Based on the logs, version **4.18.2** of the payments service was deployed, and the deploy started at **2026-11-12T10:05:00.000Z** [[payments-service.log:L30000]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "deploy",
+      "query": "deploy version",
+      "mode": "keywords",
       "document_id": "log-1"
      },
      "outcome": "ok"
@@ -153,8 +154,8 @@
     {
      "tool": "read_document",
      "args": {
-      "document_id": "log-1",
       "end_line": 30005,
+      "document_id": "log-1",
       "start_line": 29995
      },
      "outcome": "ok"
@@ -162,7 +163,7 @@
    ],
    "anchors": [
     {
-     "at": 142,
+     "at": 130,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -213,7 +214,7 @@
      "count": 0
     },
     "held": {
-     "characters": 28,
+     "characters": 31,
      "times": 1
     },
     "ambiguous": {

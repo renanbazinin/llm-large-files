@@ -1,0 +1,75 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c0b401e673c5014c",
+  "bytes": 32440,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20059 chars #bc22b4e0"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "**אירוע חריג שנמצא בחלק זה:**\n\n* **תאריך:** יום שני, 19 באוקטובר 2026 [[L783]]\n* **שעת התחלה:** 09:30 [[L801]]\n* **שעת סיום/פתרון:** 11:00 [[L806]]\n* **משך זמן:** שעה וחצי (90 דקות)\n* **פירוט האירוע:** \n  * 09:30 – צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים. החשבון ננעל והסיסמה אופסה [[L801]].\n  * 10:15 – נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון [[L804]].\n  * 11:00 – הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש עם אימות דו-שלבי [[L806]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12257,
+    "candidatesTokenCount": 264,
+    "totalTokenCount": 13478,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12257
+     }
+    ],
+    "thoughtsTokenCount": 957,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "e74Pa8rgHYqH28oPp76F-QQ"
+  }
+ }
+}

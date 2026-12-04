@@ -63,9 +63,9 @@
    "requests": 1,
    "inputTokens": 4130,
    "cachedInputTokens": 0,
-   "outputTokens": 222,
-   "thoughtTokens": 158,
-   "ms": 3172,
+   "outputTokens": 294,
+   "thoughtTokens": 230,
+   "ms": 3465,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -94,25 +94,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6133,
-     "ms": 3157,
+     "ms": 3403,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4130,
       "cachedInputTokens": 0,
-      "outputTokens": 222,
-      "thoughtTokens": 158
+      "outputTokens": 294,
+      "thoughtTokens": 230
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח**.",
-   "modelText": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים **באלפי ש\"ח** (תקציב מחלקות 2026.xlsx, תקציב, Row 1).",
+   "answer": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים מוצגים ב**אלפי ש\"ח**.",
+   "modelText": "כותרת הגיליון היא **\"תקציב מחלקות 2026\"**, והסכומים מוצגים ב**אלפי ש\"ח** [[תקציב מחלקות 2026.xlsx:תקציב:Row 1]].",
    "calls": [],
    "anchors": [
     {
-     "at": 75,
+     "at": 72,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -164,7 +164,7 @@
      "count": 0
     },
     "held": {
-     "characters": 37,
+     "characters": 38,
      "times": 1
     },
     "ambiguous": {

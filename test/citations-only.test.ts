@@ -34,21 +34,22 @@ async function asked(documentId: string, answer: string, options: { showCitation
 }
 
 describe("an answer made only of citations, shown without them", () => {
-  const CASES: Array<{ label: string; documentId: string; answer: string; words: string }> = [
-    { label: "one citation", documentId: "contract-1", answer: "(contract.txt L2)", words: "line 2" },
-    { label: "one citation of a Hebrew file", documentId: "customers-1", answer: "(לקוחות.txt L8)", words: "שורה 8" },
-    { label: "two citations of a Hebrew file", documentId: "customers-1", answer: "(לקוחות.txt L3, L8)", words: "שורות 3 ו-8" },
+  const CASES: Array<{ label: string; documentId: string; answer: string; kept: string; words: string }> = [
+    { label: "one citation", documentId: "contract-1", answer: "[[contract.txt:L2]]", kept: "(contract.txt L2)", words: "line 2" },
+    { label: "one citation of a Hebrew file", documentId: "customers-1", answer: "[[לקוחות.txt:L8]]", kept: "(לקוחות.txt L8)", words: "שורה 8" },
+    { label: "two citations of a Hebrew file", documentId: "customers-1", answer: "[[לקוחות.txt:L3, L8]]", kept: "(לקוחות.txt L3, L8)", words: "שורות 3 ו-8" },
   ];
 
-  it("puts a list of citations into words item by item, in place (0.99.14: each item is a place the answer needs), with a chip each", async () => {
-    const hidden = await asked("contract-1", "- (contract.txt L2)\n- (L3)", { showCitations: false });
-    expect(hidden.result.text).toBe("- line 2\n- line 3");
-    expect(hidden.shown).toBe("- line 2\n- line 3");
-    expect(hidden.notices).toHaveLength(0);
-    expect(hidden.result.anchors?.map((anchor) => anchor.kind)).toEqual(["converted", "converted"]);
+  it("shows a list made only of citations as its lines in words, after the list markers its marks left, with a chip each", async () => {
+    const hidden = await asked("contract-1", "- [[contract.txt:L2]]\n- [[L3]]", { showCitations: false });
+    // No citation is put into words where it stood: the words come once, after what was shown.
+    expect(hidden.result.text).toBe("-\n- lines 2 and 3");
+    expect(hidden.shown).toBe("-\n- lines 2 and 3");
+    expect(hidden.notices).toHaveLength(1);
+    expect(hidden.result.anchors?.map((anchor) => anchor.kind)).toEqual(["removed", "removed"]);
   });
 
-  for (const { label, documentId, answer, words } of CASES) {
+  for (const { label, documentId, answer, kept, words } of CASES) {
     it(`is shown as the lines it cited, in words: ${label}`, async () => {
       const hidden = await asked(documentId, answer, { showCitations: false });
       const plain = await asked(documentId, answer);
@@ -63,21 +64,21 @@ describe("an answer made only of citations, shown without them", () => {
       // The citations are read from what the model wrote, as with them shown.
       expect(hidden.result.citations?.cited).toEqual(plain.result.citations?.cited);
       expect(hidden.result.citations?.cited?.length).toBeGreaterThan(0);
-      // Shown with its citations, the answer is as the model wrote it, with no notice.
-      expect(plain.result.text).toBe(answer);
+      // Shown with its citations, the answer has each mark in brackets, with no notice.
+      expect(plain.result.text).toBe(kept);
       expect(plain.notices).toHaveLength(0);
     });
   }
 
   it("takes the words of the chat's language when the citation has no file name", async () => {
-    expect((await asked("contract-1", "(L3)", { showCitations: false, question: "באיזו שורה?" })).result.text).toBe("שורה 3");
-    expect((await asked("customers-1", "(L3)", { showCitations: false, question: "Which line?" })).result.text).toBe("line 3");
+    expect((await asked("contract-1", "[[L3]]", { showCitations: false, question: "באיזו שורה?" })).result.text).toBe("שורה 3");
+    expect((await asked("customers-1", "[[L3]]", { showCitations: false, question: "Which line?" })).result.text).toBe("line 3");
     // Nothing to go by in the answer or the question: the name of a Hebrew file.
-    expect((await asked("customers-1", "(L3-L4)", { showCitations: false, question: "?" })).result.text).toBe("שורות 3–4");
-    expect((await asked("contract-1", "(L3-L4)", { showCitations: false, question: "?" })).result.text).toBe("lines 3–4");
+    expect((await asked("customers-1", "[[L3-L4]]", { showCitations: false, question: "?" })).result.text).toBe("שורות 3–4");
+    expect((await asked("contract-1", "[[L3-L4]]", { showCitations: false, question: "?" })).result.text).toBe("lines 3–4");
     // A Hebrew chat about a file with a Latin name is still a Hebrew chat.
-    expect((await asked("contract-1", "(contract.txt L2)", { showCitations: false, question: "איפה כתוב על הקנס?" })).result.text).toBe("שורה 2");
-    expect((await asked("contract-1", "- (contract.txt L2)\n- (L3)", { showCitations: false, question: "איפה?" })).result.text).toBe("- שורה 2\n- שורה 3");
+    expect((await asked("contract-1", "[[contract.txt:L2]]", { showCitations: false, question: "איפה כתוב על הקנס?" })).result.text).toBe("שורה 2");
+    expect((await asked("contract-1", "- [[contract.txt:L2]]\n- [[L3]]", { showCitations: false, question: "איפה?" })).result.text).toBe("-\n- שורות 2 ו-3");
   });
 
   it("says of a workbook's line, in Hebrew, that it is a line of the text, not a row of the sheet", async () => {
@@ -87,36 +88,36 @@ describe("an answer made only of citations, shown without them", () => {
     const say = async (answer: string, question: string) =>
       (await askWithFiles({ files, model: fakeModel([says(answer)]), documentIds: ["stock-1"], messages: [{ role: "user", text: question }], showCitations: false })).text;
     // Line 7 of the text may be Row 400: "שורה 7" alone reads as row 7 of the sheet.
-    expect(await say("(מלאי.xlsx L7)", "איפה המסמרים?")).toBe("שורה 7 בטקסט");
-    expect(await say("(מלאי.xlsx L5, L7)", "איפה?")).toBe("שורות 5 ו-7 בטקסט");
-    expect(await say("(L7)", "איפה המסמרים?")).toBe("שורה 7 בטקסט");
+    expect(await say("[[מלאי.xlsx:L7]]", "איפה המסמרים?")).toBe("שורה 7 בטקסט");
+    expect(await say("[[מלאי.xlsx:L5, L7]]", "איפה?")).toBe("שורות 5 ו-7 בטקסט");
+    expect(await say("[[L7]]", "איפה המסמרים?")).toBe("שורה 7 בטקסט");
     // A row is a row; English "line" is not a row.
-    expect(await say("(מלאי.xlsx Row 400)", "איפה המסמרים?")).toBe("שורה 400");
-    expect(await say("(L7)", "Where are the nails?")).toBe("line 7");
-    // A row cited with a line: no "בטקסט", which would call Row 400 a line of the text.
-    expect(await say("(מלאי.xlsx Row 400, L7)", "איפה?")).toBe("שורות 400 ו-7");
+    expect(await say("[[מלאי.xlsx:Row 400]]", "איפה המסמרים?")).toBe("שורה 400");
+    expect(await say("[[L7]]", "Where are the nails?")).toBe("line 7");
+    // A row cited with a line, each in a mark of its own: no "בטקסט", which would call Row 400 a line of the text.
+    expect(await say("[[מלאי.xlsx:Row 400]], [[מלאי.xlsx:L7]]", "איפה?")).toBe("שורות 400 ו-7");
   });
 
   it("says rows for rows", async () => {
-    expect((await asked("contract-1", "(contract.txt Row 2)", { showCitations: false })).result.text).toBe("row 2");
+    expect((await asked("contract-1", "[[contract.txt:Row 2]]", { showCitations: false })).result.text).toBe("row 2");
   });
 
   it("puts a space between the words and the punctuation the citations left", async () => {
-    const english = await asked("contract-1", "(contract.txt L2).", { showCitations: false });
+    const english = await asked("contract-1", "[[contract.txt:L2]].", { showCitations: false });
     expect(english.result.text).toBe(". line 2");
     expect(english.shown).toBe(". line 2");
     expect(english.streamed).toBe(". line 2");
-    expect(english.result.modelText).toBe("(contract.txt L2).");
-    expect((await asked("contract-1", "(contract.txt L2).", { showCitations: false, question: "איפה?" })).result.text).toBe(". שורה 2");
+    expect(english.result.modelText).toBe("[[contract.txt:L2]].");
+    expect((await asked("contract-1", "[[contract.txt:L2]].", { showCitations: false, question: "איפה?" })).result.text).toBe(". שורה 2");
   });
 
   it("changes nothing in an answer with words, or with a symbol, left", async () => {
-    for (const answer of ["The fee is 5% (contract.txt L2).", "5% (L2)", "👍 (contract.txt L2)"]) {
+    for (const answer of ["The fee is 5% [[contract.txt:L2]].", "5% [[L2]]", "👍 [[contract.txt:L2]]"]) {
       const hidden = await asked("contract-1", answer, { showCitations: false });
       expect(hidden.notices).toHaveLength(0);
       expect(hidden.result.text).not.toMatch(/line/);
     }
-    expect((await asked("contract-1", "👍 (contract.txt L2)", { showCitations: false })).result.text).toBe("👍");
+    expect((await asked("contract-1", "👍 [[contract.txt:L2]]", { showCitations: false })).result.text).toBe("👍");
   });
 
   it("leaves an answer of parentheses that are not citations as it is", async () => {
@@ -132,16 +133,16 @@ describe("an answer made only of citations, shown without them", () => {
     const result = await askWithFiles({
       files,
       model: fakeModel([
-        calls([{ name: "read_document", args: { document_id: log.id, start_line: 1, end_line: 3 } }], { text: "(app.log L1)" }),
-        says("(app.log L2-L3)"),
+        calls([{ name: "read_document", args: { document_id: log.id, start_line: 1, end_line: 3 } }], { text: "[[app.log:L1]]" }),
+        says("[[app.log:L2-L3]]"),
       ]),
       documentIds: [log.id],
       messages: [{ role: "user", text: "Where?" }],
       showCitations: false,
       onEvent: (event) => events.push(event),
     });
-    // The line break between the two requests goes with the line the hider found empty, as before.
-    expect(result.text).toBe("line 1\nlines 2–3");
+    // The blank line put between the two requests stays: only the marks are taken out.
+    expect(result.text).toBe("line 1\n\nlines 2–3");
     expect(events.filter((event) => event.type === "notice" && event.code === "citations_only")).toHaveLength(1);
   });
 });

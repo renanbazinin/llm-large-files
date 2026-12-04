@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "a9d659d4a281d3c3",
+  "bytes": 7149,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4441 chars #12e1a939"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #177c6733"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 104, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,200 ש\\\"ח\", \"quote\": \"בגין איחור של יותר משעה בתחילת משמרת הניקיון ישלם הספק למזמין קנס בסך 3,200 ש\\\"ח.\"}\n{\"line\": 108, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,880 ש\\\"ח\", \"quote\": \"בגין עבודה ללא תג עובד ישלם הספק למזמין קנס בסך 3,880 ש\\\"ח.\"}\n{\"line\": 112, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"4,560 ש\\\"ח\", \"quote\": \"בגין נזק לרהוט במהלך הניקיון ישלם הספק למזמין קנס בסך 4,560 ש\\\"ח.\"}\n{\"line\": 116, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"540 ש\\\"ח\", \"quote\": \"בגין שימוש בחומרי ניקוי שלא אושרו ישלם הספק למזמין קנס בסך 540 ש\\\"ח.\"}\n{\"line\": 120, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"1,220 ש\\\"ח\", \"quote\": \"בגין אי פינוי פסולת בסוף היום ישלם הספק למזמין קנס בסך 1,220 ש\\\"ח.\"}\n{\"line\": 125, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,070 ש\\\"ח\", \"quote\": \"בגין אי ניקוי השירותים בקומה לפי הלוח ישלם הספק למזמין פיצוי מוסכם בסך 2,070 ש\\\"ח\"}\n{\"line\": 129, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,750 ש\\\"ח\", \"quote\": \"בגין אי מילוי סבונים ומגבות נייר ישלם הספק למזמין פיצוי מוסכם בסך 2,750 ש\\\"ח\"}\n{\"line\": 133, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,430 ש\\\"ח\", \"quote\": \"בגין אי ביצוע ניקוי חלונות רבעוני ישלם הספק למזמין פיצוי מוסכם בסך 3,430 ש\\\"ח\"}",
+        "thoughtSignature": "EqMBCqABAVjVB3sAYv2ljjsfEvlibtuiFqLdDMTDcjgVHoyeporgs4waNLSEu+cPCJQjvpoXgKAoYptF3KvhOpU0Te2f7MN1Z9JbH9eqtkzipTbLvSbGZsAVEoc7VFIjjpByKOrHmuCckAQVHjVneBpuOu1OXGljHk8cMBicWUzeCur7gmkkh6aVb3Cpcvu4TD8MJw2ERMgBPIJsMYBYUD7ZokFBgQ=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2334,
+    "candidatesTokenCount": 653,
+    "totalTokenCount": 2987,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2334
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "8cAPa4fEC-K7kdUPzP28mAg"
+  }
+ }
+}

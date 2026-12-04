@@ -1,0 +1,98 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "416999007d162f66",
+  "bytes": 9288,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "515 chars #1bfdb283"
+      },
+      {
+       "text": "49 chars #dcbef1aa"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1076 chars #28a1c9d8"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "view_pages",
+       "description": "284 chars #fc39aebc",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #80d11510",
+        "required": "[2 items] #bfa97534"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 1,\"totalTokenCount\": 2872,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פי דף החשבון:\\n\\n* **יתרת הסגירה:** 4,167.9\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 26,\"totalTokenCount\": 2897,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"0 ש\\\"ח [[דף חשבון ינואר.pdf:L8]].\\n* **הסכום ששולם\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 55,\"totalTokenCount\": 2926,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" לחברת החשמל:** 118.00 ש\\\"ח (בהוראת קבע מתאריך 05/\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 84,\"totalTokenCount\": 2955,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"01) [[דף חשבון ינואר.pdf:L6]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 102,\"totalTokenCount\": 2973,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpIICo8IAVjVB3vpT5cr3zJJCIfGj7sWXQrHNQWaFzTBEBcDAf/iC2yV3dDTBX0wWJoCbTNYvM2493x6imDIvX91roclva8yJ00GGGFuz5H2x0fFHA2M7+rTv6TFFidu6MtKpAT/CaC7Nxbbu+CCvlEvA4hUdccjPQEHuzWNICKxFX1PxwJZpqgA30zx5K3u7mzYCyLqx8M/i4XqtQYZA870lXulGYuMQnxsStxEu7mq482jkjqPUpqhvuOZgzPW8uyh2f3vOk8+Av3taflgG8l1uAzgneeDt2jzo3l99FgfqPos8Vz5XryYaqSFZQrx/sjBdIEPekQQ5jw5w/4bMshHwVs5kp0GGMvZa57WeZMETKkvUWYkRWUbCZPOKzhI0sNbhzHE7W63LCbLbnQF8EeAgw2i7FqbeXAptWn8F99MqLJ7yurFxEVZPS/Yj/p+3hMkeJTUp6m2hEVGn9UcLrtURDRKQ0q9+GxGTv1vV3fdse7xZ/6JozBnUabJ6IPXZCaUqTq3VEVonzrhSztlK2tZCIXNQHLiCQHMMIB9WaPwU41xmiEPRLOUhFlnudDsEjkwfI4Tu/nAQ2wSW+feHKeNToDdSBTlxxYZ8nEBzYn6w0p+EOYVdfhij1c6gKv5OG+5EEbblJgf/K64MGPkl7YoQDn3Y4kd5p6qZdIXqun3y8rUYpaJu+G3YD+ZZI4y9MkLQ/1KPVWqE5yG4G021Mr7FvkXc8NsEyBfFPxOvL0te+P0gehVlfmLO8jJM5u5/jQvPr4XgJXAb3kne171oPEKHjq7RR5DXKB7EHZiSOFQZU6Z2gOfZQ3qF5leLwjlcAjyE4oJB0zg6oKwWla5nQ3C53xpXO+ObQpIKljlTznq2/pnstT/bQAoTZ4XX5GHDkEy7QBer4qo9tvO93cvSxkq4GH4GQxEyXXR+W2CFC8ctZYmcIrwcP0TtRnwx/BXTJxXyornonp4YmDglyT0wtGI72wRu9wxYd3x0bhOjWGLVRrG/4XaI+17VgqjlsU8+aNUSHXvfSXtLH+Yl7qwdOwzvwSqIn/yXgaICkOXR3fp5RRNab9eJqX1tWUxmLj8GcNS07U0CEvrNM7GyX/dWT4gt1k+2Kj5C5QxbKtBfdouqVq++wK321V3BsdhCL3KbrgQUfY+RO+K+VJ1jqv8EBN0H3QDP0AiHX840WWifCksTswIAYNznYSEHwTfwdI7u/pcAuCjsqZOcgx7if6zLrghfzLZ2DacPRyS/T7wpgAckzq1wFmgKDWqtw4oqgrn+AhmASc36pVxZr1",
+   "GvFS6abbkPewCHR63y8GL3BFjpiUL3aObapgiSiLQubcDTLe2RJVQtbK7DMUYlkDN9wcdwHVvSIyjapq5OnoSVkr76PYCW55UVQ==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2602,\"candidatesTokenCount\": 102,\"totalTokenCount\": 2973,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2602}],\"thoughtsTokenCount\": 269,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"NsAPa_m_ELrmnsEPl8eTwQk\"}\r\n\r\n"
+  ]
+ }
+}

@@ -54,11 +54,11 @@
     }
    },
    "requests": 3,
-   "inputTokens": 12995,
-   "cachedInputTokens": 4036,
-   "outputTokens": 169,
+   "inputTokens": 13032,
+   "cachedInputTokens": 4037,
+   "outputTokens": 158,
    "thoughtTokens": 0,
-   "ms": 1666,
+   "ms": 1954,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -81,12 +81,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6127,
-     "ms": 510,
+     "ms": 745,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4124,
       "cachedInputTokens": 0,
-      "outputTokens": 57,
+      "outputTokens": 54,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -99,13 +99,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6240,
-     "ms": 538,
+     "estimatedInputTokens": 6259,
+     "ms": 561,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4250,
-      "cachedInputTokens": 2019,
-      "outputTokens": 68,
+      "inputTokens": 4271,
+      "cachedInputTokens": 2020,
+      "outputTokens": 62,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -118,13 +118,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 6560,
-     "ms": 568,
+     "estimatedInputTokens": 6575,
+     "ms": 551,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4621,
+      "inputTokens": 4637,
       "cachedInputTokens": 2017,
-      "outputTokens": 44,
+      "outputTokens": 42,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -132,42 +132,36 @@
      "toolCalls": 0
     }
    ],
-   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23** מחלקות (תקציב מחלקות 2026.xlsx, תקציב).",
+   "answer": "הביצוע ברבעון 1 היה גבוה מהתקציב ב-**23** מחלקות (מתוך 48 מחלקות/שלוחות בסך הכל).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "metrics": [
-       "count"
-      ],
       "filters": [
        {
+        "value": "תקציב1",
         "op": ">",
-        "value": "תקציב",
-        "column": "ביצוע"
+        "column": "בצעה1"
        }
       ],
-      "document_id": "budget-1",
-      "header_rows": 2
+      "header_rows": 2,
+      "document_id": "budget-1"
      },
      "outcome": "error",
-     "error": "\"ביצוע\" names 3 columns of this table: \"רבעון 1 / ביצוע\", \"רבעון 2 / ביצוע\", \"סה\\\"כ / ביצוע\". Name one of them in full."
+     "error": "No column \"בצעה1\" in this table. Its columns are: \"מחלקה\", \"רבעון 1 / תקציב\", \"רבעון 1 / ביצוע\", \"רבעון 2 / תקציב\", \"רבעון 2 / ביצוע\", \"סה\\\"כ / ביצוע\"."
     },
     {
      "tool": "aggregate_table",
      "args": {
+      "header_rows": 2,
+      "document_id": "budget-1",
       "filters": [
        {
         "value": "רבעון 1 / תקציב",
-        "op": ">",
-        "column": "רבעון 1 / ביצוע"
+        "column": "רבעון 1 / ביצוע",
+        "op": ">"
        }
-      ],
-      "header_rows": 2,
-      "metrics": [
-       "count"
-      ],
-      "document_id": "budget-1"
+      ]
      },
      "outcome": "ok"
     }
@@ -199,8 +193,8 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
-     "times": 3
+     "characters": 1,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

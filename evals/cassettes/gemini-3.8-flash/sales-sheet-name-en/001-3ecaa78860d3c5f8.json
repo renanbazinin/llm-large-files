@@ -1,0 +1,86 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "3ecaa78860d3c5f8",
+  "bytes": 8490,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "704 chars #2ad8ddbe"
+      },
+      {
+       "text": "65 chars #b7379ab9"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "327 chars #41997272"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The total amount on the **Sales** sheet is **100** [[sales-report-2026\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2387,\"candidatesTokenCount\": 24,\"totalTokenCount\": 2564,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2387}],\"thoughtsTokenCount\": 153,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"RMAPa7WQN4CYkdUPpoa60AQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".xlsx:Sales:Row 2]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2387,\"candidatesTokenCount\": 33,\"totalTokenCount\": 2573,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2387}],\"thoughtsTokenCount\": 153,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"RMAPa7WQN4CYkdUPpoa60AQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsUFCsIFAVjVB3ujPR2Ys1wElUpml0e0yICxdqWmhcB5KlMZ0o4eSmT3lY4BcgvQ2jWz56lQvEuFC5Wa/WSx2Out2sMl8MxAbcHZ+gDnRuIfwJOYgrYnVXdKzzea42cYtjQ3xPHULxhjICClfH6B3PcP4jQAqHVdd/tvRrz3SXEkvd5YY3c5t4sdDxFtLT8Ks3vPQ7qb5bUn4c++nzs2HPIgVVS1DYx/pG6SCn9EOvVY4Mbv3Ls+WP2vpfPm+YUgTTw17fxzCzd72k7pStx4pDc10cDDTW6MMWFCLpHlqY7ERL0XeRosZzIaF4UKcvj7Ci4zPcXH3u1mwaoQguPM6oke6wpPE1mp+dFyEC+H0d1kwZRheD3jzUd/AHYvv/DdW3a4sSA0s7UKU8i4Qmu95rembd5Aay4mga0HI9VwOjNWG1zoXlX5LNfF0NA3fcL/ZAj34RDw/TRMR4+9iLAU0gK2mWztqE8sbo00wMgC0JL+sPXGEd0JcCmumVk90fpec+n7PnDeIJTQoqJkOjd/+eUgkEMsP6r/QhM1mu7LY4oqJGbniwQzD4c9LHjAnH8ariRxu+fmZLVLFXu7XERe/2piIBOf5jsC4faekRE/pQ2P+m35+/cPY2F8INxhRrOFsCzkChw94l5eWuEiasJZWvmWaeYTCwH2lNcxGPr67SKiVyyckvZgJptjnquLEGBuisINjFV235Jb+tIz4ZpXu1ONv9h9nEIrmCRdHB/0Qe4p83/rXU1slpj3gcfV+RxllPPVoK56cqOKWCrIHxyvJwZk5AUpAqr+4ifxECbtIZE3wQjbSAuiD4WDNnYLIN2h/fnNlNoa1XFY5wCrclGhOnY0tWA46zj6kcdrpOb4d165p6OdID2VlZb1sNZ5NcbVMHcbOhcr2G8DwxClMZngUzSi8fHDZLKjEadBybZoJ1YFHkqiL3/vcA==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2387,\"candidatesTokenCount\": 33,\"totalTokenCount\": 2573,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2387}],\"thoughtsTokenCount\": 153,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"RMAPa7WQN4CYkdUPpoa60AQ\"",
+   "}\r\n\r\n"
+  ]
+ }
+}

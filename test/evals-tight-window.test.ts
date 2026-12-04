@@ -20,9 +20,10 @@ const take = (id: string, n: number) => readdirSync(path.join(ROOT, id)).filter(
 async function drive() {
   const library = await evalLibrary();
   const evalCase = evalCases(library.facts).find((one) => one.id === "log-tight-window")!;
-  // The requests of each case's first question in the recordings of 0.99.17: log-failover's takes 4
-  // (it took 3 in the recording of 0.99.15), and the two after them are its second question's.
-  const script = [...take("log-failover", 4), ...take("log-deploy", 3), ...take("log-disk", 3), ...take("log-pay5031", 4)];
+  // The requests of each case's first question in the recordings of 0.99.17, made again with
+  // citation marks: log-failover's takes 4 (the one after them is its second question's),
+  // log-deploy's 4, log-disk's 3 and log-pay5031's 3.
+  const script = [...take("log-failover", 4), ...take("log-deploy", 4), ...take("log-disk", 3), ...take("log-pay5031", 3)];
   const sent: Array<{ body: string; tokens: number }> = [];
   const fetch = (async (_url: unknown, init?: RequestInit) => {
     const body = String(init?.body ?? "");

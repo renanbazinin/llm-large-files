@@ -1,0 +1,263 @@
+{
+ "n": 15,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "f36dd1bfc90ffeae",
+  "bytes": 26914,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2338 chars #1fdba0c2"
+      },
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "get_document_overview",
+        "args": "{1 keys} #98779ea4",
+        "id": "call_2431706169233077846"
+       },
+       "thoughtSignature": "224 chars #ff706b5e"
+      },
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #53c22e4e",
+        "id": "call_2431706169233079151"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "get_document_overview",
+        "id": "call_2431706169233077846",
+        "response": "{11 keys} #ba594d65"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2431706169233079151",
+        "response": "{5 keys} #56a2912c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{4 keys} #d5ff9b53",
+        "id": "25 chars #0efd8076"
+       },
+       "thoughtSignature": "224 chars #4556c70e"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "25 chars #0efd8076",
+        "response": "{5 keys} #11212f44"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1776 chars #9d6cd76f"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1,\"totalTokenCount\": 8236,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לן סיכום מלא של **חוזה שירותי תחזוקה (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 19,\"totalTokenCount\": 8254,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מס' 2026/114)** [[חוזה שירותי תחזוקה.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 44,\"totalTokenCount\": 8279,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L1]], המבוסס על תוכן החוזה מתחילתו ועד סופו:\\n\\n###\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 68,\"totalTokenCount\": 8303,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הצדדים לחוזה\\n* **המזמין:** חברת אורן מערכות בע\\\"מ [[חוזה שירותי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 96,\"totalTokenCount\": 8331,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחזוקה.docx:L2]].\\n* **הספק:** חברת קור-טק שירותים בע\\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 125,\"totalTokenCount\": 8360,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מ [[חוזה שירותי תחזוקה.docx:L2]].\\n\\n---\\n\\n### התחיי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 149,\"totalTokenCount\": 8384,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בויות המזמין\\n* **תשלום:** לשלם את התמורה בתוך 45 ימים מיום\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 177,\"totalTokenCount\": 8412,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" קבלת חשבונית מס כדין [[חוזה שירותי תחזוקה.docx:L3]].\\n* **בי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 206,\"totalTokenCount\": 8441,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קורת:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 234,\"totalTokenCount\": 8469,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ראש [[חוזה שירותי תחזוקה.docx:L10]].\\n\\n---\\n\\n### התח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 258,\"totalTokenCount\": 8493,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ייבויות הספק\\n* **חלקי חילוף:** להחזיק מלאי חלקי ח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 282,\"totalTokenCount\": 8517,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ילוף זמין לשירות המפעל בקריית גת [[חוזה שירותי תחזוקה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 306,\"totalTokenCount\": 8541,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".docx:L4]].\\n* **זמני הגעה באשדוד:** טכנאי הספק י\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 332,\"totalTokenCount\": 8567,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"גיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 356,\"totalTokenCount\": 8591,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"מיים מקריאה רגילה [[חוזה שירותי תחזוקה.docx:L6]].\\n* **סודי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 385,\"totalTokenCount\": 8620,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות:** הצדדים ישמרו בסוד כל מידע שהגיע אליהם במסגרת ההתקשר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 410,\"totalTokenCount\": 8645,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ות [[חוזה שירותי תחזוקה.docx:L8]].\\n* **תיאום הש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 434,\"totalTokenCount\": 8669,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בתות:** לתאם מראש עם מנהל האתר כל עבודה במפעל בקריית גת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 458,\"totalTokenCount\": 8693,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שמחייבת השבתה [[חוזה שירותי תחזוקה.docx:L9]].\\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 482,\"totalTokenCount\": 8717,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"* **מנהל לקוח:** למנות מנהל לקוח אחד שירכז את הקשר עם המזמין [[חוזה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 511,\"totalTokenCount\": 8746,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שירותי תחזוקה.docx:L11]].\\n* **ביטוחים:** לבטח את ע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 537,\"totalTokenCount\": 8772,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ובדיו בביטוח חבות מעבידים ובביטוח צד שלישי [[חוזה שירותי תחז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 564,\"totalTokenCount\": 8799,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וקה.docx:L17]].\\n* **תחזוקה חודשית:** לבצע בי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 588,\"totalTokenCount\": 8823,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ולמסור דוח על הבי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 614,\"totalTokenCount\": 8849,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"קור [[חוזה שירותי תחזוקה.docx:L22]].\\n* **שינוי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 638,\"totalTokenCount\": 8873,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" היקף שירות:** כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 666,\"totalTokenCount\": 8901,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"דדים [[חוזה שירותי תחזוקה.docx:L5]].\\n\\n---\\n\\n### מקרים ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 692,\"totalTokenCount\": 8927,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בהם הספק משלם קנס, ופירוט הסכומים\\nהחוזה מגדיר סוג\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 718,\"totalTokenCount\": 8953,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י הפרות שונים, כאשר ברוב ההפרות גובה הקנס משתנה בהתאם לאתר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 742,\"totalTokenCount\": 8977,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" שבו אירעה ההפרה:\\n\\n1. **איחור בתגובה לקריאת שירות ד\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 767,\"totalTokenCount\": 9002,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"חופה:**\\n   * מרכז הלוגיסטיקה בחולון: 1,000 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 791,\"totalTokenCount\": 9026,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח [[חוזה שירותי תחזוקה.docx:L5]].\\n   * משרדים\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 815,\"totalTokenCount\": 9050,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בתל אביב: 16,000 ש\\\"ח [[חוזה שירותי תחזוקה.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 843,\"totalTokenCount\": 9078,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L198]].\\n   * מחסן באשדוד: 19,000 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 867,\"totalTokenCount\": 9102,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח [[חוזה שירותי תחזוקה.docx:L134]].\\n   * מפ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 891,\"totalTokenCount\": 9126,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על בקריית גת: 22,000 ש\\\"ח [[חוזה שירותי תח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 915,\"totalTokenCount\": 9150,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זוקה.docx:L71]].\\n\\n2. **אי עמידה בזמני התיק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 939,\"totalTokenCount\": 9174,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ון שנקבעו בנספח השירות:**\\n   * משרדים בתל אביב: 2,7\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 966,\"totalTokenCount\": 9201,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"50 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L12]].\\n   \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 990,\"totalTokenCount\": 9225,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"* סניף בחיפה: 23,750 ש\\\"ח [[חוזה שירותי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1014,\"totalTokenCount\": 9249,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחזוקה.docx:L76]].\\n   * מרכז הלוגיסטיקה בחולון\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1038,\"totalTokenCount\": 9273,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \": 20,750 ש\\\"ח [[חוזה שירותי תחזוקה.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1062,\"totalTokenCount\": 9297,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L140]].\\n\\n3. **השבתת מערכת הקירור מעבר לארבע ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1086,\"totalTokenCount\": 9321,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עות:**\\n   * מפעל בקריית גת: 4,500 ש\\\"ח [[חו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1110,\"totalTokenCount\": 9345,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זה שירותי תחזוקה.docx:L18]].\\n   * מחסן באשד\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1134,\"totalTokenCount\": 9369,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וד: 1,500 ש\\\"ח [[חוזה שירותי תחזוקה.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1158,\"totalTokenCount\": 9393,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L81]].\\n   * משרדים בתל אביב: 22,500 ש\\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1182,\"totalTokenCount\": 9417,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ח [[חוזה שירותי תחזוקה.docx:L145]].\\n\\n4. **ה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1206,\"totalTokenCount\": 9441,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"חלפת טכנאי ללא הודעה מוקדמת:**\\n   * מחסן באשדוד:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1232,\"totalTokenCount\": 9467,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 8,000 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1256,\"totalTokenCount\": 9491,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"8]].\\n   * משרדים בתל אביב: 5,000 ש\\\"ח [[חו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1280,\"totalTokenCount\": 9515,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זה שירותי תחזוקה.docx:L92]].\\n   * סניף בחיפה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1304,\"totalTokenCount\": 9539,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \": 2,000 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1328,\"totalTokenCount\": 9563,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"155]].\\n\\n5. **אי הגשת דוח תחזוקה חודשי במועד:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1352,\"totalTokenCount\": 9587,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n   * סניף בחיפה: 6,250 ש\\\"ח [[חוזה שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1376,\"totalTokenCount\": 9611,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י תחזוקה.docx:L23]].\\n   * מרכז הלוגיסטיקה בחול\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1400,\"totalTokenCount\": 9635,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ון: 3,250 ש\\\"ח [[חוזה שירותי תחזוקה.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1424,\"totalTokenCount\": 9659,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L87]].\\n\\n6. **שימוש בחלקי חילוף שאינם מקוריים:**\\n   *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1450,\"totalTokenCount\": 9685,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מרכז הלוגיסטיקה בחולון: 9,750 ש\\\"ח [[חוזה ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1474,\"totalTokenCount\": 9709,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ירותי תחזוקה.docx:L34]].\\n   * מפעל בקריית גת:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1498,\"totalTokenCount\": 9733,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 6,750 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L9\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1522,\"totalTokenCount\": 9757,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"7]].\\n   * מחסן באשדוד: 3,750 ש\\\"ח [[חו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1546,\"totalTokenCount\": 9781,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זה שירותי תחזוקה.docx:L161]].\\n\\n7. **הפרת הור\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1570,\"totalTokenCount\": 9805,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"אות הבטיחות באתר:**\\n   * משרדים בתל אביב: 11,500\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1594,\"totalTokenCount\": 9829,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" ש\\\"ח [[חוזה שירותי תחזוקה.docx:L39]].\\n   * ס\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1618,\"totalTokenCount\": 9853,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ניף בחיפה: 8,500 ש\\\"ח [[חוזה שירותי תחזוק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1642,\"totalTokenCount\": 9877,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ה.docx:L102]].\\n   * מרכז הלוגיסטיקה בחולון: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1666,\"totalTokenCount\": 9901,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"5,500 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L16\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1690,\"totalTokenCount\": 9925,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6]].\\n\\n8. **אובדן ציוד של המזמין:**\\n   * מפעל בקר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1714,\"totalTokenCount\": 9949,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"יית גת: 13,250 ש\\\"ח [[חוזה שירותי תחזוקה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1738,\"totalTokenCount\": 9973,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".docx:L44]].\\n   * מחסן באשדוד: 10,25\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1762,\"totalTokenCount\": 9997,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"0 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L108]].\\n   \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1786,\"totalTokenCount\": 10021,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"* משרדים בתל אביב: 7,250 ש\\\"ח [[חוזה שירותי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1810,\"totalTokenCount\": 10045,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחזוקה.docx:L171]].\\n\\n9. **אי ביצוע תחזוקה מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1834,\"totalTokenCount\": 10069,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ונעת במועד:**\\n   * סניף בחיפה: 15,000 ש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1858,\"totalTokenCount\": 10093,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\\"ח [[חוזה שירותי תחזוקה.docx:L49]].\\n   * מרכז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1882,\"totalTokenCount\": 10117,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הלוגיסטיקה בחולון: 12,000 ש\\\"ח [[חוזה שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1906,\"totalTokenCount\": 10141,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י תחזוקה.docx:L113]].\\n   * מפעל בקריית גת:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1930,\"totalTokenCount\": 10165,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 9,000 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1954,\"totalTokenCount\": 10189,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"77]].\\n\\n10. **עבודה ללא אישור כניסה בתוקף:**\\n    *\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 1978,\"totalTokenCount\": 10213,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מחסן באשדוד: 16,750 ש\\\"ח [[חוזה שירותי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2002,\"totalTokenCount\": 10237,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחזוקה.docx:L55]].\\n    * משרדים בתל אביב: 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2026,\"totalTokenCount\": 10261,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"3,750 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L11\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2050,\"totalTokenCount\": 10285,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"8]].\\n    * סניף בחיפה: 10,750 ש\\\"ח [[חו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2074,\"totalTokenCount\": 10309,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זה שירותי תחזוקה.docx:L182]].\\n\\n11. **אי תיע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2098,\"totalTokenCount\": 10333,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וד של קריאת שירות במערכת:**\\n    * מרכז הלוגיסטיקה בחולון: \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2124,\"totalTokenCount\": 10359,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"18,500 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L6\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2148,\"totalTokenCount\": 10383,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"0]].\\n    * מפעל בקריית גת: 15,500 ש\\\"ח [[חוזה שירות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2176,\"totalTokenCount\": 10411,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"י תחזוקה.docx:L124]].\\n    * מחסן באשדוד:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2200,\"totalTokenCount\": 10435,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 12,500 ש\\\"ח [[חוזה שירותי תחזוקה.docx:L\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2224,\"totalTokenCount\": 10459,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"187]].\\n\\n12. **השארת פסולת באתר לאחר סיום העבודה:**\\n    \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2249,\"totalTokenCount\": 10484,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"* סניף בחיפה: 17,250 ש\\\"ח [[חוזה שירותי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2273,\"totalTokenCount\": 10508,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" תחזוקה.docx:L129]].\\n    * מרכז הלוגיסטיקה בחול\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2297,\"totalTokenCount\": 10532,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ון: 14,250 ש\\\"ח [[חוזה שירותי תחזוקה.docx\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2321,\"totalTokenCount\": 10556,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":L193]].\\n\\n13. **סעיפים נוספים:**\\n    * איחור באספק\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2347,\"totalTokenCount\": 10582,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ת חלקי חילוף: קנס בסך **5% מערך ההזמנה** לכל שבוע איח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2375,\"totalTokenCount\": 10610,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ור [[חוזה שירותי תחזוקה.docx:L65]].\\n    * דליפת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2399,\"totalTokenCount\": 10634,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מידע של לקוחות המזמין באחריות הספק: קנס בסך **48,0\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2423,\"totalTokenCount\": 10658,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"00 ש\\\"ח** (בנוסף לכל סעד אחר) [[חוזה שירותי תחז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2447,\"totalTokenCount\": 10682,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"וקה.docx:L150]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2457,\"totalTokenCount\": 10692,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3tpdyQ40C39Hx1CU3KJ/7ZEA5JQEZ8e7dDzbdxe1Oga91LCK5A5s2feIp41kco1sP969kXB+bBGt0nczcm+XO9zEPvcQ8a5V1wud69PkkbF8l+w0F/Yn9NQngZtUd985f4XWoyvfPRo3JJLx9uK2A4iGry1rfE42+F5UWxORvnUZHa06xo66eRZvaIrXBQQ3XRMYa2aZlVMV2hAmwM=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8235,\"candidatesTokenCount\": 2457,\"totalTokenCount\": 10692,\"cachedContentTokenCount\": 4056,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8235}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4056}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"RG4Sa8DkAuHPvdIPj6Oa0Qk\"}\r\n\r\n"
+  ]
+ }
+}

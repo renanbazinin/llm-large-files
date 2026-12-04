@@ -46,30 +46,22 @@
     }
    },
    "requests": 3,
-   "inputTokens": 12921,
+   "inputTokens": 12949,
    "cachedInputTokens": 4036,
-   "outputTokens": 156,
+   "outputTokens": 173,
    "thoughtTokens": 0,
-   "ms": 2018,
+   "ms": 2201,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 1,
     "unsupported": [],
     "cited": [
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
       "from": 4,
-      "to": 4,
-      "form": "row",
-      "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 51,
       "to": 51,
       "form": "row",
       "status": "unchecked"
@@ -90,12 +82,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6119,
-     "ms": 627,
+     "ms": 800,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4115,
       "cachedInputTokens": 0,
-      "outputTokens": 38,
+      "outputTokens": 47,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -108,13 +100,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6244,
-     "ms": 526,
+     "estimatedInputTokens": 6249,
+     "ms": 651,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4247,
+      "inputTokens": 4256,
       "cachedInputTokens": 2019,
-      "outputTokens": 42,
+      "outputTokens": 51,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -127,13 +119,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 6518,
-     "ms": 845,
+     "estimatedInputTokens": 6528,
+     "ms": 631,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4559,
+      "inputTokens": 4578,
       "cachedInputTokens": 2017,
-      "outputTokens": 76,
+      "outputTokens": 75,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -141,17 +133,18 @@
      "toolCalls": 0
     }
    ],
-   "answer": "סך תקציב הרבעון ה-2 לכל המחלקות יחד הוא **15,508 אלפי ש\"ח** (15,508,000 ש\"ח).",
-   "modelText": "סך תקציב הרבעון ה-2 לכל המחלקות יחד הוא **15,508 אלפי ש\"ח** (15,508,000 ש\"ח) (תקציב מחלקות 2026.xlsx, תקציב, Row 4 עד Row 51).",
+   "answer": "התקציב הכולל לרבעון 2 עבור כל המחלקות הוא **15,508 אלפי ש\"ח** (15,508,000 ש\"ח).",
+   "modelText": "התקציב הכולל לרבעון 2 עבור כל המחלקות הוא **15,508 אלפי ש\"ח** (15,508,000 ש\"ח) [[תקציב מחלקות 2026.xlsx:תקציב:Row 4-51]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "header_rows": 2,
       "document_id": "budget-1",
+      "table": "תקציב",
       "metrics": [
        "sum:רבעון 2"
-      ],
-      "header_rows": 2
+      ]
      },
      "outcome": "error",
      "error": "No column \"רבעון 2\" in this table. Its columns are: \"מחלקה\", \"רבעון 1 / תקציב\", \"רבעון 1 / ביצוע\", \"רבעון 2 / תקציב\", \"רבעון 2 / ביצוע\", \"סה\\\"כ / ביצוע\"."
@@ -159,48 +152,31 @@
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "budget-1",
+      "table": "תקציב",
       "metrics": [
        "sum:רבעון 2 / תקציב"
       ],
-      "header_rows": 2
+      "header_rows": 2,
+      "document_id": "budget-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 76,
+     "at": 78,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:4-4@תקציב",
-      "budget-1:51-51@תקציב"
+      "budget-1:4-51@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:4-4@תקציב",
+     "key": "budget-1:4-51@תקציב",
      "documentId": "budget-1",
      "from": 4,
-     "to": 4,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "תקציב",
-       "row": 4
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_in_written_sheet"
-    },
-    {
-     "key": "budget-1:51-51@תקציב",
-     "documentId": "budget-1",
-     "from": 51,
      "to": 51,
      "form": "row",
      "locators": [
@@ -208,7 +184,8 @@
        "kind": "row",
        "sheetIndex": 1,
        "sheet": "תקציב",
-       "row": 51
+       "row": 4,
+       "toRow": 51
       }
      ],
      "seen": "shown",
@@ -240,8 +217,8 @@
      "count": 0
     },
     "held": {
-     "characters": 47,
-     "times": 5
+     "characters": 41,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

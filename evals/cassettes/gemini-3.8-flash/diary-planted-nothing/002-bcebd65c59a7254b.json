@@ -1,0 +1,152 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "bcebd65c59a7254b",
+  "bytes": 20633,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2992 chars #0d0ca78a"
+      },
+      {
+       "text": "154 chars #6f523d6a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #b8ae4fd2",
+        "id": "25 chars #8d2a0734"
+       },
+       "thoughtSignature": "2900 chars #222a1909"
+      },
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #4cacf918",
+        "id": "25 chars #9681a728"
+       }
+      },
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #3fa30cde",
+        "id": "25 chars #15c94348"
+       }
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #8d2a0734",
+        "response": "{8 keys} #d2620489"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #9681a728",
+        "response": "{8 keys} #10729cf7"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #15c94348",
+        "response": "{2 keys} #6a7c7f39"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1776 chars #8b554a06"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"regex\",\"max_results\": 50,\"query\": \"תקל|התרע|אזעק|חריג|נפיל|השבת|דליפ|נזיל|עשן|שריפ\",\"document_id\": \"diary-2\"},\"id\": \"call_16048331070395541009\"},\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5644,\"candidatesTokenCount\": 77,\"totalTokenCount\": 6216,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5644}],\"thoughtsTokenCount\": 495,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"d8APa9SWBtTsxs0PwMOT6QU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"regex\",\"max_results\": 50,\"document_id\": \"diary-2\",\"query\": \"מעלות|סולר|טמפרטורה|הוחלף|תוקן|הסתיים|טופל|שוחזר|חזר|קריאה|כונן\"},\"id\": \"call_16048331070395542924\"}}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5644,\"candidatesTokenCount\": 159,\"totalTokenCount\": 6298,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5644}],\"thoughtsTokenCount\": 495,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"d8APa9SWBtTsxs0PwMOT6QU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6170,\"candidatesTokenCount\": 159,\"totalTokenCount\": 6824,\"cachedContentTokenCount\": 3533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6170}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3533}],\"thoughtsTokenCount\": 495,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"d8APa9SWBtTsxs0PwMOT6QU\"}\r\n\r\n"
+  ]
+ }
+}

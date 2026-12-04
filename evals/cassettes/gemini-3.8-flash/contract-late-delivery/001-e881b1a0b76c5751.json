@@ -1,0 +1,49 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "e881b1a0b76c5751",
+  "bytes": 27440,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "15901 chars #7e5898cc"
+      },
+      {
+       "text": "61 chars #abfa082e"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "148 chars #31969257"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הקנס על איחור באספקה של חלקי חילוף הוא\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8603,\"candidatesTokenCount\": 19,\"totalTokenCount\": 8857,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8603}],\"thoughtsTokenCount\": 235,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"1L8Pa8KWAq37vdIPycGMKQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **5% מערך ההזמנה לכל שבוע איחור**, והוא מופיע ב**סעיף 6\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8603,\"candidatesTokenCount\": 48,\"totalTokenCount\": 8886,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8603}],\"thoughtsTokenCount\": 235,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"1L8Pa8KWAq37vdIPycGMKQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"3** של החוזה [[חוזה שירותי תחזוקה.docx:L65]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8603,\"candidatesTokenCount\": 71,\"totalTokenCount\": 8909,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8603}],\"thoughtsTokenCount\": 235,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"1L8Pa8KWAq37vdIPycGMKQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EtIICs8IAVjVB3vwmyTSXUtzi9TGho5+hyNnnhChoKznmCobDuVNMrgMWMd2/KaW7/gSpU90sCVX1fA64q8w3eD7mZkSonlQgApveKim5Gq3vBBi1Et/Ig/MTMbf5dKAWDqLYGrvrIYFZRegbU9GnwXE8XSWC1YWcrI4os2AeI/n9dOCD0r0/mj/GsvoD41k6NcFuPM0r2a6eWyXJLdB9iMyqiksGNvGRtdGg+CgLX3fwM+LRdNjgz+GMxIf/+xO2qfDxtanKnOETcrmxWKa9TWdj74pvxSLZCHEXKKxzDJZK4neAKmx0tFIzUmR/9p3cRKZKdLfIginD2OeSE496r8+Ov49wFzC/+uXq5nMS1dMPbVYqN24qKHLqaSJW3DB54h78DNFEbyui/Wn52rygPho/RoB1xD5zd58ytxy9ZMlbh7r2DAkVpffpwTaUgd1G32HfITI/YSe4RKJEEfaHm7xeMaZhVRB/UEMk3qYqQXRsYILStUwwSMaLGgVPuCyIqOYuGIm2f69FjCCkd3k1HQs7xXTkWAX3mxJ9lFPG8yIOkoZqFGCKFMbGK2FDH/z57RMW7FJi5ngeIAc/MQwC4X+ig+e/t3zycuVrslrnmFz2RWtaJXebW4AZ/a9rCHN+Q6PaIPE/T2Q6goqCyfhGx3H6kjH++sUkONhJHmEhMMV37ElyqhPQ0QgiGoDBZoaSU/sG6HK1IUjgh+ufQ/2UrXvpwvrJyHJGqDjoXZl1FVHB/4Eet0SwvAwc/LQRt5+6WrZ4F/LBfzAPcjaHW2kHRysheIZuCSj23ZsZIezAeAh0q03Wt4BT/9Pu9ZEC3qa9FJ0sTpeT/bi+v4vUvS4mhmHc4Jk8m2dPLTwvM9NihHNiSmF0D5IQH2erXm0r51s6tzNX/ndCQVlAiU2BUBX7Mb6MMx5VTH0Drs1g4w39TTqRSNCcZTMKO1anXrrGHTaLcCX0glAEtAGvYcma1MdVJAF8fZL5LOcA42RFOCnYXg9uqFSTALj3qRk5hTmxkgSnrWY6yFNgTuD2DjmXj/kO7KNEYt9MQ5Ua+xn3MTU2Tn2NW285vSgY0QR48S71//fNsz/iczH8B9LdsuYkfdhd4e7eKJtOc9q2wuqM8LVz8W0XSSCuLCNmP32n0fM2TtcNmWJon0T3Nk1u2ZMtQ4z2g3f8QHIVP6Qozq/0dCznjFxMFH39izZNm6nSLCQfPoXUM/oJWXRInuqIXllPDkZeL6cy07iqfqBU7R806rxUPdcrvh5RCj/GWb9OlVDWeORkWiLSHIcFIakWvb",
+   "a/BAc10jJda+tqcAWTj98GpVtuLzCu7SxOunwImJ9PfL/NNZ3KSjwrK2ho9HXB+SKQcjg8ECKiRcGOxp33nRn6RI/+04eDiy63vVuOMBoG0MF8S5PGE41uVTI3xVrPZED3D/viAQtHR2RGTPikSMCdrIMtACiAgmH2EHlaS4kz6VcdzqDNS2VvPA=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8603,\"candidatesTokenCount\": 71,\"totalTokenCount\": 8909,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8603}],\"thoughtsTokenCount\": 235,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"1L8Pa8KWAq37vdIPycGMKQ\"}\r\n\r\n"
+  ]
+ }
+}

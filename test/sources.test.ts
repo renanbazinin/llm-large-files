@@ -24,7 +24,9 @@ function streaming(text: string, size: number): ModelAdapter & { requests: Model
 }
 
 const NOTE = "# Notes\n\nThe code word is heron.\nThe nightly import runs at 02:00 UTC.\n";
-const ANSWER = "The code word is heron (notes.md L3), and the import runs at 02:00 (L4).\nThat is all.";
+const ANSWER = "The code word is heron [[notes.md:L3]], and the import runs at 02:00 [[L4]].\nThat is all.";
+/** As "keep" shows it: each mark in brackets. */
+const KEPT = "The code word is heron (notes.md L3), and the import runs at 02:00 (L4).\nThat is all.";
 const SHOWN = "The code word is heron, and the import runs at 02:00.\nThat is all.";
 
 let shared: Promise<{ files: ReturnType<typeof createLargeFiles>; meta: Awaited<ReturnType<ReturnType<typeof createLargeFiles>["ingest"]>> }> | undefined;
@@ -77,7 +79,7 @@ describe("keep (the default): as 0.99.13", () => {
   it("has no anchors, sources or lineTalk, and sends no citation event", async () => {
     for (const options of [{}, { citationMarkers: "keep" }, { showCitations: true }]) {
       const { result, events } = await run(options);
-      expect(result.text).toBe(ANSWER);
+      expect(result.text).toBe(KEPT);
       expect(result).not.toHaveProperty("anchors");
       expect(result).not.toHaveProperty("sources");
       expect(result).not.toHaveProperty("lineTalk");
@@ -158,10 +160,11 @@ describe("token: ⟦n⟧ at each chip", () => {
     }
   });
 
-  it("puts the token of a citation at the start of a line at the end of the line before it", async () => {
-    const answer = "First point.\n(notes.md L3) Second point.";
+  it("leaves the token of a citation at the start of a line there, where its mark stood", async () => {
+    const answer = "First point.\n[[notes.md:L3]] Second point.";
     const { result } = await run({ citationMarkers: "token" }, 2, answer);
     const removed = await run({ citationMarkers: "remove" }, 2, answer);
+    expect(result.text).toBe("First point.\n⟦1⟧ Second point.");
     expect(result.text).toBe(insertCitationTokens(removed.result.text, removed.result.anchors!));
   });
 });

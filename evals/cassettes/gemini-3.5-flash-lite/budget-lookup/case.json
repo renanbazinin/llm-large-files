@@ -56,9 +56,9 @@
    "requests": 2,
    "inputTokens": 8568,
    "cachedInputTokens": 2021,
-   "outputTokens": 119,
+   "outputTokens": 94,
    "thoughtTokens": 0,
-   "ms": 1433,
+   "ms": 2156,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -89,7 +89,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6123,
-     "ms": 581,
+     "ms": 684,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4123,
@@ -108,12 +108,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 6433,
-     "ms": 839,
+     "ms": 1359,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4445,
       "cachedInputTokens": 2021,
-      "outputTokens": 86,
+      "outputTokens": 61,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -121,15 +121,15 @@
      "toolCalls": 0
     }
    ],
-   "answer": "התקציב של מחלקת **\"כספים - צפון\"** ברבעון 1 הוא **261** אלפי ש\"ח. \n\n(הערה: נתוני הביצוע לאותו רבעון עומדים על 284 אלפי ש\"ח).",
-   "modelText": "התקציב של מחלקת **\"כספים - צפון\"** ברבעון 1 הוא **261** אלפי ש\"ח (תקציב מחלקות 2026.xlsx, Row 7). \n\n(הערה: נתוני הביצוע לאותו רבעון עומדים על 284 אלפי ש\"ח).",
+   "answer": "התקציב של \"כספים - צפון\" ברבעון 1 הוא **261** אלפי ש\"ח (עמודה B,).",
+   "modelText": "התקציב של \"כספים - צפון\" ברבעון 1 הוא **261** אלפי ש\"ח (עמודה B, [[תקציב מחלקות 2026.xlsx:תקציב:Row 7]]).",
    "calls": [
     {
      "tool": "read_document",
      "args": {
       "start_line": 5,
-      "end_line": 10,
-      "document_id": "budget-1"
+      "document_id": "budget-1",
+      "end_line": 10
      },
      "outcome": "ok"
     }
@@ -140,13 +140,13 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:7-7"
+      "budget-1:7-7@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:7-7",
+     "key": "budget-1:7-7@תקציב",
      "documentId": "budget-1",
      "from": 7,
      "to": 7,
@@ -160,7 +160,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "english_row_is_excel_row"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -188,8 +188,8 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
-     "times": 6
+     "characters": 38,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

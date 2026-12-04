@@ -1,7 +1,8 @@
 // `checkCitations` (0.10.0) held to the clock: it runs at the end of every question, on the event
 // loop, so its time grows with the length of the answer, not with its square. Before this, 120,000
-// characters of bare "L1" took about a minute, and a list of 2,000 cited lines about 0.4 s. The
-// other tests of the citations are in test/citations.test.ts.
+// characters of bare "L1" took about a minute, and a list of 2,000 cited lines about 0.4 s. Since
+// 0.99.17 it reads citation marks ("[[app.log:L97]]"). The other tests of the citations are in
+// test/citations.test.ts.
 import { describe, expect, it } from "vitest";
 import { checkCitations, type Evidence } from "llm-large-files";
 
@@ -26,9 +27,9 @@ describe("checkCitations on long answers", () => {
   });
 
   it("reads thousands of citations, on one line or on many, in time that grows with their number", () => {
-    const paragraph = Array.from({ length: 4_000 }, (_, index) => `the request failed again (app.log L${97 * (index + 1)}) and then the database (db.log L${index + 1}) followed`).join(", ");
-    const bullets = Array.from({ length: 2_000 }, (_, index) => `- שגיאת זמן קצוב בבקשה מספר ${index} בשורה ${index + 1} של app.log`).join("\n");
-    const listed = "app.log L1, ".repeat(5_000);
+    const paragraph = Array.from({ length: 4_000 }, (_, index) => `the request failed again [[app.log:L${97 * (index + 1)}]] and then the database [[db.log:L${index + 1}]] followed`).join(", ");
+    const bullets = Array.from({ length: 2_000 }, (_, index) => `- שגיאת זמן קצוב בבקשה מספר ${index} [[app.log:L${index + 1}]]`).join("\n");
+    const listed = "[[app.log:L1]], ".repeat(5_000);
     expect(timed(paragraph).found.checked).toBe(8_000);
     expect(timed(bullets).found.checked).toBe(2_000);
     expect(timed(listed).found.checked).toBe(5_000);

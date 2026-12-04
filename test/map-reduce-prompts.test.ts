@@ -25,7 +25,7 @@ async function readWith(task: string, notes: string, extra: Record<string, unkno
   const sent: Sent[] = [];
   const generate: GenerateText = async (request) => {
     sent.push({ system: request.system, prompt: request.prompt, maxOutputTokens: request.maxOutputTokens });
-    return request.prompt.includes("<part") ? notes : "The answer (L1).";
+    return request.prompt.includes("<part") ? notes : "The answer [[L1]].";
   };
   const result = await files.tools([meta], { generate }).execute("analyze_whole_document", { document_id: meta.id, task, ...extra });
   const parts = sent.filter((request) => request.prompt.includes("<part")).sort((left, right) => left.prompt.localeCompare(right.prompt));
@@ -40,7 +40,7 @@ const PART_SYSTEM = `You read one part of a larger document, for a task about th
 
 describe("a part read", () => {
   it("sends the part first, then where it is, the task and the rules, with the system line about file content", async () => {
-    const { parts, result } = await readWith("List every slow request.", "A slow request (L12).");
+    const { parts, result } = await readWith("List every slow request.", "A slow request [[L12]].");
     expect(parts.length).toBeGreaterThan(1);
     expect(result.parts_read).toBe(parts.length);
     for (const part of parts) {
@@ -54,7 +54,7 @@ describe("a part read", () => {
       const after = part.prompt.slice(end + PART_END.length).split("\n");
       expect(after[0]).toMatch(new RegExp(`^This is part \\d+ of ${parts.length}\\.$`));
       expect(after[1]).toBe("Task: List every slow request.");
-      expect(after[2]).toBe("Write concise notes on everything in this part that is relevant to the task, for a later step that combines the notes of every part. Keep exact names, numbers, and quotes that matter. Cite line numbers like (L123). If nothing in this part is relevant, reply exactly: NOTHING RELEVANT");
+      expect(after[2]).toBe("Write concise notes on everything in this part that is relevant to the task, for a later step that combines the notes of every part. Keep exact names, numbers, and quotes that matter. Cite line numbers like [[L123]]. If nothing in this part is relevant, reply exactly: NOTHING RELEVANT");
       expect(after).toHaveLength(3);
       // The task is the last thing before the rules: nowhere before the part.
       expect(part.prompt.indexOf("Task:")).toBeGreaterThan(end);
@@ -103,13 +103,13 @@ describe("a part read", () => {
       expect(under).toBeGreaterThan(0);
     }
     // A log has no outline: its parts are sent as before.
-    const { parts } = await readWith("List every slow request.", "A slow request (L12).");
+    const { parts } = await readWith("List every slow request.", "A slow request [[L12]].");
     for (const part of parts) expect(part.prompt.split("\n")[0]).toMatch(/^Document: app\.log, lines \d+-\d+\.$/);
   });
 
   it("shares its start with a read of another task, through the end of the part", async () => {
-    const one = await readWith("List every slow request.", "A slow request (L12).");
-    const two = await readWith("Which worker served the most requests?", "worker-3 (L4).");
+    const one = await readWith("List every slow request.", "A slow request [[L12]].");
+    const two = await readWith("Which worker served the most requests?", "worker-3 [[L4]].");
     expect(two.parts.length).toBe(one.parts.length);
     const throughPart = (prompt: string) => prompt.slice(0, prompt.indexOf(PART_END) + PART_END.length);
     for (const [index, part] of one.parts.entries()) {
@@ -121,7 +121,7 @@ describe("a part read", () => {
   });
 
   it("shares that start with a read that lists items, too", async () => {
-    const notes = await readWith("List every slow request.", "A slow request (L12).");
+    const notes = await readWith("List every slow request.", "A slow request [[L12]].");
     const items = await readWith("List every slow request.", "NOTHING RELEVANT", { output: "items", labels: ["slow"] });
     const throughPart = (prompt: string) => prompt.slice(0, prompt.indexOf(PART_END) + PART_END.length);
     expect(items.parts.map((part) => part.system)).toEqual(notes.parts.map((part) => part.system));
@@ -143,7 +143,7 @@ describe("a part read", () => {
 describe("a merge and the answer of a read", () => {
   it("send their notes first and the task last", async () => {
     // Long notes, so that parts of about 3,000 tokens need a merge.
-    const { sent } = await readWith("Summarize the log.", `Notes (L1). ${"The worker served the request in time. ".repeat(260)}`);
+    const { sent } = await readWith("Summarize the log.", `Notes [[L1]]. ${"The worker served the request in time. ".repeat(260)}`);
     const merges = sent.filter((request) => request.system.startsWith("You merge"));
     const final = sent.filter((request) => request.system.startsWith("You write a complete answer"));
     expect(merges.length).toBeGreaterThan(0);

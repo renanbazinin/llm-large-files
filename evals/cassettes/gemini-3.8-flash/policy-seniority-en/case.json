@@ -55,11 +55,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 9545,
-   "cachedInputTokens": 1355,
-   "outputTokens": 593,
-   "thoughtTokens": 493,
-   "ms": 9219,
+   "inputTokens": 9897,
+   "cachedInputTokens": 1358,
+   "outputTokens": 496,
+   "thoughtTokens": 366,
+   "ms": 7138,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -89,14 +89,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6183,
-     "ms": 2702,
+     "estimatedInputTokens": 6184,
+     "ms": 2720,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4124,
+      "inputTokens": 4125,
       "cachedInputTokens": 0,
-      "outputTokens": 126,
-      "thoughtTokens": 92
+      "outputTokens": 124,
+      "thoughtTokens": 90
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -108,36 +108,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 7512,
-     "ms": 6511,
+     "estimatedInputTokens": 7887,
+     "ms": 4304,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5421,
-      "cachedInputTokens": 1355,
-      "outputTokens": 467,
-      "thoughtTokens": 401
+      "inputTokens": 5772,
+      "cachedInputTokens": 1358,
+      "outputTokens": 372,
+      "thoughtTokens": 276
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "According to the HR policy document (section 3.5), an employee with 8 years of seniority (under the category \"8 ומעלה\" / 8 and above) is entitled to **24 vacation days** per year (which includes one optional choice day / יום בחירה).",
-   "modelText": "According to the HR policy document (section 3.5, line 31), an employee with 8 years of seniority (under the category \"8 ומעלה\" / 8 and above) is entitled to **24 vacation days** per year (which includes one optional choice day / יום בחירה).",
+   "answer": "לפי טבלת ימי החופשה המופיעה בסעיף 3.5 למסמך המדיניות, עובד בעל ותק של 8 שנים (קטגוריית \"8 ומעלה\") זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד).",
+   "modelText": "לפי טבלת ימי החופשה המופיעה בסעיף 3.5 למסמך המדיניות [[מדיניות משאבי אנוש 2026.docx:L31]], עובד בעל ותק של 8 שנים (קטגוריית \"8 ומעלה\") זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד).",
    "calls": [
     {
      "tool": "read_document",
      "args": {
-      "start_line": 25,
+      "end_line": 60,
       "document_id": "policy-1",
-      "end_line": 50
+      "start_line": 24
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 48,
+     "at": 52,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -186,8 +186,8 @@
      "count": 0
     },
     "held": {
-     "characters": 9,
-     "times": 6
+     "characters": 36,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

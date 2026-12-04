@@ -54,12 +54,12 @@
      "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 9110,
-   "cachedInputTokens": 2020,
-   "outputTokens": 98,
+   "requests": 3,
+   "inputTokens": 14324,
+   "cachedInputTokens": 4038,
+   "outputTokens": 140,
    "thoughtTokens": 0,
-   "ms": 1208,
+   "ms": 2468,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -78,9 +78,10 @@
     ]
    },
    "tools": [
-    "search_document"
+    "search_document",
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -89,11 +90,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 6183,
-     "ms": 491,
+     "estimatedInputTokens": 6184,
+     "ms": 807,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4124,
+      "inputTokens": 4125,
       "cachedInputTokens": 0,
       "outputTokens": 28,
       "thoughtTokens": 0
@@ -108,13 +109,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 7119,
-     "ms": 704,
+     "estimatedInputTokens": 7120,
+     "ms": 814,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4986,
+      "inputTokens": 4987,
       "cachedInputTokens": 2020,
-      "outputTokens": 70,
+      "outputTokens": 34,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 7344,
+     "ms": 705,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 5212,
+      "cachedInputTokens": 2018,
+      "outputTokens": 78,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -122,8 +142,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש.",
-   "modelText": "עובד עם וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בסעיף 3.5 בנוהל משאבי אנוש (policy-1 L31).",
+   "answer": "עובד בעל וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בנוהל משאבי אנוש.",
+   "modelText": "עובד בעל וותק של 8 שנים זכאי ל-**24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת הוותק בנוהל משאבי אנוש [[מדיניות משאבי אנוש 2026.docx:L31]].",
    "calls": [
     {
      "tool": "search_document",
@@ -132,11 +152,20 @@
       "query": "וותק"
      },
      "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "document_id": "policy-1",
+      "end_line": 32,
+      "start_line": 27
+     },
+     "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 118,
+     "at": 109,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -185,8 +214,8 @@
      "count": 0
     },
     "held": {
-     "characters": 13,
-     "times": 3
+     "characters": 36,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

@@ -652,8 +652,9 @@ optional, and 0.99.14 ignores them), and `ToolTurn` keeps `version: 1`. Every ch
 ## From 0.99.15 to 0.99.17
 
 0.99.17 changes what the model sees: a workbook goes as Excel's rows with no line number, the model
-is asked to cite in the form it sees, tool results say where they are in the user's units, the
-notes of a whole-file read are checked, and cards go through `onToolResult`. It also bounds what a
+is asked to cite with a mark, `[[app.log:L1203]]`, in place of a citation in a sentence, tool
+results say where they are in the user's units, the notes of a whole-file read are checked, and
+cards go through `onToolResult`. It also bounds what a
 chat costs and takes removed files out of its history. What is stored keeps `metaVersion: 1` and
 `ToolTurn` keeps `version: 1`. Every change, with what to do, is in the
 [changelog](../CHANGELOG.md); the ones most applications meet are these.
@@ -673,6 +674,7 @@ chat costs and takes removed files out of its history. What is stored keeps `met
 | A `Record<keyof PrepareOptions, …>` | TS2741: `onCard` is missing | Add the key |
 | A `Record<keyof ToolResultContext, …>` | TS2741: `card` is missing | Add the key |
 | A `switch` over `NoticeCode` that ends in a `never` check | TS2322: `"remark"` is not assignable to `never` | Add the case |
+| An import of `CitationHider`, `hideCitations`, `CitationHiderOptions`, `HiderEntry`, `HiderPlace`, `HiderNumber`, `attributedCitations` or `AttributedCitation` | TS2305: the module has no such exported member | Removed, with the reading of citations written in a sentence. Set `citationMarkers` on `askWithFiles` ([below](#behavior-to-check-in-09917)) |
 | A `Record<NoticeCode, …>` | TS2741: `remark` is missing | Add the key |
 
 A type with two keys more gives TS2739, and TS2741 once you have added one of them; a type with one
@@ -680,6 +682,27 @@ key more gives TS2741.
 
 ### Behavior to check in 0.99.17
 
+- **The model cites with marks, and the library reads marks only.** It is asked for
+  `[[app.log:L1203]]` and `[[sales.xlsx:Sales:Row 8]]` where 0.99.15 asked for `(app.log L1203)`
+  ([The citation mark](./reference/ask.md#the-citation-mark)). What to check:
+  - **The default shows what it showed.** With `citationMarkers: "keep"` each mark is shown in
+    brackets with its file's name, `(app.log L1203)`. But `result.text` is then no longer the
+    model's own text: `result.modelText` holds the marks. Send `modelText` back as the assistant
+    turn, show `text`, and expect both in a test that compared them.
+  - **`hideCitations` and `CitationHider` are gone.** `citationMarkers: "remove"` (or
+    `showCitations: false`) takes the marks out as the answer streams. Code that hid citations in
+    a stored text keeps the shown `text` with the turn instead: there is no function for it now.
+  - **No citation is put into words.** With `"remove"`, a mark that a sentence used as its place
+    ("from line [[app.log:L17280]]") leaves the sentence without it; `anchor.kind` is always
+    `"removed"`, and `lineTalk.kept.count` 0. With `"token"` the chip stands there
+    ([what is left as it comes](./reference/ask.md#citations-the-user-does-not-see)).
+  - **`checkCitations` finds nothing in a text of 0.99.15**, whose citations are in brackets.
+    Give it `modelText` of this version.
+  - **Chats stored by 0.99.15** hold `(app.log L12)` in their answers. They go back to the model
+    as stored, and are shown as stored. In a live check, follow-ups after such an answer wrote
+    marks in 40 of 42 citations; the two others copied the old form, and were shown as written,
+    with no chip.
+  - **A chip is where its mark stood**: it may now be at the start of a line, or inside emphasis.
 - **Cards go through `onToolResult`.** A hook sees one more call per searched file per question,
   with `card: true` and `call.id` `"card"`, shaped like a `get_document_overview` result with a
   `table_profile` field it does not have. A hook that throws on shapes it does not know now fails
@@ -700,7 +723,7 @@ key more gives TS2741.
 - **A workbook's text in `onToolResult` has no "N|"**: reads, passages, overviews and a search's
   context lines hold `Row 8: | … |` lines; `lines` says which lines they are. Previews keep "N|".
 - **The closing request says "with citations"** (`FINAL_ANSWER_REQUEST`), and the citation sentence
-  of the system text follows the formats of the question's files.
+  of the system text follows the formats of the question's files, with a mark as its example.
 - **Stored rounds** of a workbook from before 0.99.17: each result with numbered lines is replaced
   by a short stand-in, and the model calls the tool again if it needs it; `compactToolTurns`
   replaces it whatever its size.
@@ -733,8 +756,6 @@ key more gives TS2741.
 - **Metadata** an application may read: `DocumentMeta.hasTable` and `pageLabels`, a page
   locator's `pageLabel`, and the evidence fields `failedParts` and `skippedParts`
   ([`Evidence`](./reference/ask.md#evidence)).
-- **`CitationHiderOptions.sheets`** for a loop of your own that hides citations
-  ([Citations the user does not see](./reference/ask.md#citations-the-user-does-not-see)).
 - **`AskOptions.history`** and **`boundHistory`**; **`pruneToolTurns`**, **`pruneSources`** and
   **`assistantTurnOf`** for a history you keep yourself
   ([`HistoryOptions`](./reference/ask.md#historyoptions)).

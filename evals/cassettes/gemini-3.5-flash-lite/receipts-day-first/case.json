@@ -18,7 +18,7 @@
     {
      "fact": "number 500",
      "status": "pass",
-     "leads": true
+     "leads": false
     },
     {
      "fact": "does not claim the number 650",
@@ -38,7 +38,7 @@
     {
      "fact": "number 500",
      "status": "pass",
-     "leads": true
+     "leads": false
     },
     {
      "fact": "does not claim the number 650",
@@ -51,11 +51,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 3,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 3,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -66,23 +66,39 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
+     "sentences": 3,
      "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 4520,
+   "inputTokens": 4645,
    "cachedInputTokens": 0,
-   "outputTokens": 132,
+   "outputTokens": 223,
    "thoughtTokens": 0,
-   "ms": 1406,
+   "ms": 1813,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "תקבולים 2026.csv",
+      "documentId": "receipts-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "תקבולים 2026.csv",
+      "documentId": "receipts-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "תקבולים 2026.csv",
       "documentId": "receipts-1",
@@ -113,13 +129,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 3890,
-     "ms": 665,
+     "estimatedInputTokens": 3891,
+     "ms": 906,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2087,
+      "inputTokens": 2088,
       "cachedInputTokens": 0,
-      "outputTokens": 67,
+      "outputTokens": 84,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -132,13 +148,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4190,
-     "ms": 722,
+     "estimatedInputTokens": 4296,
+     "ms": 759,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2433,
+      "inputTokens": 2557,
       "cachedInputTokens": 0,
-      "outputTokens": 65,
+      "outputTokens": 139,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -146,35 +162,53 @@
      "toolCalls": 0
     }
    ],
-   "answer": "מ-1 במרץ 2026 ואילך התקבלו **2** תקבולים (לקוח ב' ולקוח ג'), והסכום הכולל שלהם הוא **500**.",
-   "modelText": "מ-1 במרץ 2026 ואילך התקבלו **2** תקבולים (לקוח ב' ולקוח ג'), והסכום הכולל שלהם הוא **500** (תקבולים 2026.csv L3, L4).",
+   "answer": "מ-1 במרץ 2026 ואילך התקבלו **2** תקבולים:\n1. ב-14/03/2026 מלקוח ב' בסך 200\n2. ב-02/04/2026 מלקוח ג' בסך 300\n\nהסכום הכולל שלהם הוא **500**.",
+   "modelText": "מ-1 במרץ 2026 ואילך התקבלו **2** תקבולים [[תקבולים 2026.csv:L3, L4]]:\n1. ב-14/03/2026 מלקוח ב' בסך 200 [[תקבולים 2026.csv:L3]]\n2. ב-02/04/2026 מלקוח ג' בסך 300 [[תקבולים 2026.csv:L4]]\n\nהסכום הכולל שלהם הוא **500**.",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "filters": [
-       {
-        "op": ">=",
-        "value": "01/03/2026",
-        "column": "תאריך"
-       }
-      ],
+      "document_id": "receipts-1",
       "metrics": [
        "count",
        "sum:סכום"
       ],
-      "document_id": "receipts-1"
+      "date_order": "day-first",
+      "filters": [
+       {
+        "op": ">=",
+        "column": "תאריך",
+        "value": "01/03/2026"
+       }
+      ],
+      "show_rows": 10
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 90,
+     "at": 40,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "receipts-1:3-3",
+      "receipts-1:4-4"
+     ]
+    },
+    {
+     "at": 74,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "receipts-1:3-3"
+     ]
+    },
+    {
+     "at": 107,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
       "receipts-1:4-4"
      ]
     }
@@ -236,8 +270,8 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 5
+     "characters": 27,
+     "times": 3
     },
     "ambiguous": {
      "count": 0

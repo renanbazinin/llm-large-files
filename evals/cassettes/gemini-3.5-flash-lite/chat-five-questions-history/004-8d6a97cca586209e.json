@@ -1,0 +1,141 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "8d6a97cca586209e",
+  "bytes": 20114,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #1414729c",
+        "id": "25 chars #e0ad807a"
+       },
+       "thoughtSignature": "224 chars #b638ddcb"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #e0ad807a",
+        "response": "{5 keys} #bf1ea4f8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #f6bf9c4a",
+        "id": "call_8977906365535107146"
+       },
+       "thoughtSignature": "224 chars #cb39fded"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_8977906365535107146",
+        "response": "{5 keys} #c488ed1c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #837ebc19",
+        "id": "call_7281825384393438724"
+       },
+       "thoughtSignature": "224 chars #ac99b4fe"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_7281825384393438724",
+        "response": "{5 keys} #c427ac7f"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לא נמצא\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7003,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7005,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7003}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jb4Pa4OTJ_O7kdUPq6HmoAg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ו ביומן המשמרות אירועים חריגים או אזכורים המעי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7003,\"candidatesTokenCount\": 21,\"totalTokenCount\": 7024,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7003}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jb4Pa4OTJ_O7kdUPq6HmoAg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"דים על חריגה מהשגרה או על משך זמן של אירועים (חיפושים אחר מילות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7003,\"candidatesTokenCount\": 46,\"totalTokenCount\": 7049,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7003}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jb4Pa4OTJ_O7kdUPq6HmoAg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מפתח כמו \\\"חריג\\\", \\\"תקלה\\\" ו-\\\"דקות\\\" לא העלו תוצאות).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7003,\"candidatesTokenCount\": 71,\"totalTokenCount\": 7074,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7003}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jb4Pa4OTJ_O7kdUPq6HmoAg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3tZD2PUy6kTZhHvJF7UvT0YrPnkT/ovC2hmgvztx2J1Sq+7j/sVrTxUbGrKUNMlwAPB7ml2bW1P/UxZeo161Nz7wnAxWMAD3yv3+rvgKp5X1ztM1eDrLnM0g+ueeyu/e6wsfVU7rVPiO2+KUM4RHXEvsrR8jvZQth36vOZncaC0YGSlHrrRXteRXZfkhmEr9e6RdBO/mGuOrm7AUAo=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7003,\"candidatesTokenCount\": 71,\"totalTokenCount\": 7074,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7003}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"jb4Pa4OTJ_O7kdUPq6HmoAg\"}\r\n\r\n"
+  ]
+ }
+}

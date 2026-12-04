@@ -523,11 +523,13 @@ const READ_LINE = "- read_document reads a line range. Read around search hits b
 const READ_ROWS_LINE = "- read_document reads a line range, or the rows of a workbook's sheet (sheet, start_row). Read around search hits before you rely on them.";
 const OVERVIEW_LINE = "- get_document_overview returns the outline, log profile, and the start and end of a file.";
 const ANALYZE_LINE = "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.";
-const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
+// Since 0.99.17 the examples of the citation lines are marks, "[[app.log:L1203]]": each sentence is
+// the one of 0.99.17 with its example changed, and no sentence is added (src/citation-marks.ts).
+const EVIDENCE_LINE = "Base your answer on text you actually read. Cite line numbers like [[app.log:L1203]]. If the tools did not find something, say so rather than guessing.";
 // Since 0.99.17 (decisions 66-67): the same line for a question whose files are all workbooks, and for
 // one with workbooks and other files. A question with no workbook keeps EVIDENCE_LINE.
-const EVIDENCE_LINE_ROWS = "Base your answer on text you actually read. Cite the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
-const EVIDENCE_LINE_MIXED = "Base your answer on text you actually read. Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+const EVIDENCE_LINE_ROWS = "Base your answer on text you actually read. Cite the Row number shown, like [[sales.xlsx:Sales:Row 8]]. If the tools did not find something, say so rather than guessing.";
+const EVIDENCE_LINE_MIXED = "Base your answer on text you actually read. Cite line numbers like [[app.log:L1203]], and a spreadsheet row by the Row number shown, like [[sales.xlsx:Sales:Row 8]]. If the tools did not find something, say so rather than guessing.";
 
 /**
  * How a question's files are cited (since 0.99.17): "lines" when none is a workbook, "rows" when
@@ -629,13 +631,13 @@ export const CITATION_EXAMPLE_NAME = "report.docx";
  * with or without tools. Its file name is always `CITATION_EXAMPLE_NAME`, so that the line is the
  * same in every question. New in 0.10.0.
  */
-export const INLINE_CITATION_LINE = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12).`;
+export const INLINE_CITATION_LINE = `Cite line numbers like [[${CITATION_EXAMPLE_NAME}:L12]].`;
 
 // Since 0.99.17 (decisions 66-67): the citation line of a question whose files are all workbooks, and
 // of one with workbooks and other files; and INLINE_TABLES_LINE without its row sentence, once one
 // of those lines asks for the Row number (D11). The workbook example is always the same invented one.
-const INLINE_CITATION_LINE_ROWS = "Cite the Row number shown, like (sales.xlsx, Sales, Row 8).";
-const INLINE_CITATION_LINE_MIXED = `Cite line numbers like (${CITATION_EXAMPLE_NAME} L12), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).`;
+const INLINE_CITATION_LINE_ROWS = "Cite the Row number shown, like [[sales.xlsx:Sales:Row 8]].";
+const INLINE_CITATION_LINE_MIXED = `Cite line numbers like [[${CITATION_EXAMPLE_NAME}:L12]], and a spreadsheet row by the Row number shown, like [[sales.xlsx:Sales:Row 8]].`;
 const INLINE_TABLES_LINE_WITHOUT_ROWS = "Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines.";
 
 /**

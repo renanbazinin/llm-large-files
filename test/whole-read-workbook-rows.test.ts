@@ -1,7 +1,7 @@
 // Review round 1 of 0.99.16 (F27): the whole-read converter (u4) writes a workbook part's place as
 // Hebrew row words ("שורות 44–88 בגיליון מכירות"); the next stage (a merge reply, the answer) must not
 // read those row words again as file lines and turn them into "L44–88", which are lines of the file,
-// not rows of the sheet.
+// not rows of the sheet. Since 0.99.17 a note cites with a mark ("[[L53-L101]]"), and words are not read.
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { createLargeFiles, MemoryDocumentStore, type GenerateText } from "../src/index.js";
@@ -38,8 +38,8 @@ describe("F27: the converter's own Hebrew row words, read again as file lines", 
     const generate: GenerateText = async ({ system, prompt }) => {
       sent.push({ system, prompt });
       const part = partOf(prompt);
-      // A part's notes cite the whole part in Hebrew line words, as a model does.
-      if (part) return `לקוחות גדולים (שורות ${part.from}–${part.to}).`;
+      // A part's notes cite the whole part, with a mark.
+      if (part) return `לקוחות גדולים [[L${part.from}-L${part.to}]].`;
       // A merge, and the answer, copy the notes they were sent: place words included.
       return notesIn(prompt).split("\n").filter((line) => !line.startsWith("###")).join("\n");
     };
@@ -65,11 +65,9 @@ describe("F27 (unit): converting the converter's own output again changes nothin
       lineCount: 403,
       words: (from, to) => (from === 53 && to === 101 ? "שורות 51–99 בגיליון מכירות" : "שורות 1–50 בגיליון מכירות"),
     };
-    const once = await convertNoteCitations("לקוחות גדולים (שורות 53–101).", { ...scope, parts: [{ from: 53, to: 101 }] });
+    const once = await convertNoteCitations("לקוחות גדולים [[L53-L101]].", { ...scope, parts: [{ from: 53, to: 101 }] });
     expect(once.text).toBe("לקוחות גדולים (שורות 51–99 בגיליון מכירות).");
     const twice = await convertNoteCitations(once.text, scope);
     expect(twice.text).toBe(once.text);
-    // Also with the scope saying the file's rows are a sheet's (as a whole read of a workbook does).
-    expect((await convertNoteCitations(once.text, { ...scope, sheetRows: true })).text).toBe(once.text);
   });
 });

@@ -217,13 +217,13 @@ describe("the aggregate_table tool", () => {
     // Flash-Lite answered counts over a table shown in full with no line cited.
     const whole = await files.tools([meta], { inline: [meta.id] }).execute("aggregate_table", east);
     expect((whole.groups as Array<{ lines: number[] }>)[0]!.lines).toEqual([2, 5, 8]);
-    expect(whole.cite).toBe("Cite the lines listed in your answer, like (sales.csv L2, L5, L8).");
+    expect(whole.cite).toBe("Cite the lines listed in your answer, like [[sales.csv:L2, L5, L8]].");
     expect(Object.keys(whole).at(-1)).toBe("cite");
     // A grouped result: the first group's lines.
     const grouped = await files.tools([meta], { inline: [meta.id] }).execute("aggregate_table", { document_id: meta.id, group_by: ["Region"] });
-    expect(grouped.cite).toBe(`Cite the lines listed in your answer, like (sales.csv ${(grouped.groups as Array<{ lines: number[] }>)[0]!.lines.map((line) => `L${line}`).join(", ")}).`);
+    expect(grouped.cite).toBe(`Cite the lines listed in your answer, like [[sales.csv:${(grouped.groups as Array<{ lines: number[] }>)[0]!.lines.map((line) => `L${line}`).join(", ")}]].`);
     // Searched: the same line (0.99.16, D14).
-    expect((await files.tools([meta]).execute("aggregate_table", east)).cite).toBe("Cite the lines listed in your answer, like (sales.csv L2, L5, L8).");
+    expect((await files.tools([meta]).execute("aggregate_table", east)).cite).toBe("Cite the lines listed in your answer, like [[sales.csv:L2, L5, L8]].");
     // No row matched: there is no line to cite.
     expect((await files.tools([meta], { inline: [meta.id] }).execute("aggregate_table", { document_id: meta.id, filters: [{ column: "Region", op: "=", value: "South" }] })).cite).toBeUndefined();
   });

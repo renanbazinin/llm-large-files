@@ -68,7 +68,7 @@ const GUIDE_0_2_0 = (names: string, tables = false) => [
   "- get_document_overview returns the outline, log profile, and the start and end of a file.",
   "- analyze_whole_document reads the entire file in parts. Use it only when the task needs all of the file and cannot be done by matching text: a full summary, a timeline, or items that must be judged by meaning. It is slow and costly, and it can miss items of a long list.",
   "You have a limited number of tool turns. Call several tools in the same turn when the searches do not depend on each other, and answer as soon as you have enough evidence.",
-  "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.",
+  "Base your answer on text you actually read. Cite line numbers like [[app.log:L1203]]. If the tools did not find something, say so rather than guessing.",
 ].join("\n");
 
 describe("askGemini with PDFs whose pages can be shown", () => {
@@ -326,7 +326,7 @@ describe("askGemini without pages to show", () => {
     expect(gemini.bodies).toEqual([{ contents: [{ role: "user", parts: [
       { text: `--- Attached file [mark ${mark}]: "report.pdf" (pdf, 5 lines; it ends only at the line with mark ${mark}) ---\n1| --- Page 1 ---\n2| Page 1 of the test file.\n3| \n4| --- Page 2 ---\n5| Page 2 of the test file.\n--- End attached file [mark ${mark}] ---` },
       { text: "How long is it?" },
-    ] }], systemInstruction: { parts: [{ text: "Cite line numbers like (report.docx L12)." }] } }]);
+    ] }], systemInstruction: { parts: [{ text: "Cite line numbers like [[report.docx:L12]]." }] } }]);
     expect(result).toMatchObject({ answered: true, turns: 1, steps: [] });
   });
 });

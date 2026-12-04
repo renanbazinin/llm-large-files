@@ -1,8 +1,9 @@
 // The citation request (0.99.16, decisions 66-70): per format, fixed strings chosen in code. A
-// question with no workbook keeps the sentences of 0.99.15 byte for byte; a question whose files are
-// all workbooks is asked for the Row number; a mixed question gets one sentence with both forms. The
-// row sentence of INLINE_TABLES_LINE is folded into the citation line (D11), the closing asks "with
-// citations" (D12), and aggregate_table's description and its `cite` field follow (D14).
+// question with no workbook keeps the sentences of 0.99.15; a question whose files are all workbooks
+// is asked for the Row number; a mixed question gets one sentence with both forms. The row sentence
+// of INLINE_TABLES_LINE is folded into the citation line (D11), the closing asks "with citations"
+// (D12), and aggregate_table's description and its `cite` field follow (D14). Since 0.99.17 the
+// example of each citation sentence is a mark ("[[app.log:L1203]]"), and nothing else of it changed.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskOptions, type LargeFiles, type ModelRequest, type ToolOptions } from "llm-large-files";
 import { calls, fakeModel, says, serviceLog, utf8 } from "llm-large-files/testing";
@@ -12,14 +13,14 @@ import { workbook } from "./xlsx-fixtures.js";
 
 const base = { tokens: 0, bytes: 0 };
 
-const OLD_EVIDENCE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203). If the tools did not find something, say so rather than guessing.";
-const ROWS_EVIDENCE = "Base your answer on text you actually read. Cite the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
-const MIXED_EVIDENCE = "Base your answer on text you actually read. Cite line numbers like (app.log L1203), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8). If the tools did not find something, say so rather than guessing.";
+const OLD_EVIDENCE = "Base your answer on text you actually read. Cite line numbers like [[app.log:L1203]]. If the tools did not find something, say so rather than guessing.";
+const ROWS_EVIDENCE = "Base your answer on text you actually read. Cite the Row number shown, like [[sales.xlsx:Sales:Row 8]]. If the tools did not find something, say so rather than guessing.";
+const MIXED_EVIDENCE = "Base your answer on text you actually read. Cite line numbers like [[app.log:L1203]], and a spreadsheet row by the Row number shown, like [[sales.xlsx:Sales:Row 8]]. If the tools did not find something, say so rather than guessing.";
 const OLD_TABLES = "Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines. In a spreadsheet, give the Row number when asked which row.";
 const TABLES_WITHOUT_ROWS = "Files shown in full can still be counted exactly: use aggregate_table for counts, sums and groups over their tables, and search_document exact for matching lines.";
-const OLD_CITATION = "Cite line numbers like (report.docx L12).";
-const ROWS_CITATION = "Cite the Row number shown, like (sales.xlsx, Sales, Row 8).";
-const MIXED_CITATION = "Cite line numbers like (report.docx L12), and a spreadsheet row by the Row number shown, like (sales.xlsx, Sales, Row 8).";
+const OLD_CITATION = "Cite line numbers like [[report.docx:L12]].";
+const ROWS_CITATION = "Cite the Row number shown, like [[sales.xlsx:Sales:Row 8]].";
+const MIXED_CITATION = "Cite line numbers like [[report.docx:L12]], and a spreadsheet row by the Row number shown, like [[sales.xlsx:Sales:Row 8]].";
 const OLD_REQUEST = "Stop using tools now. Answer my question using only what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
 const OLD_WITH_FILES = "Stop using tools now. Answer my question using only the files shown in full and what the tools returned above, with line citations. Say plainly what you could not find. Answer in the language of my question.";
 const OLD_AGGREGATE_END = "Each group lists the lines of its first rows, to cite.";
@@ -154,16 +155,16 @@ describe("aggregate_table, its description and its cite field (D14)", () => {
   it("a workbook's cite names its sheet and Excel rows, sent whole or searched", async () => {
     const { files, small, big } = await library();
     const inline = await tools(files, [small], { inline: [small.id] }).execute("aggregate_table", { document_id: small.id, metrics: ["sum:Amount"] });
-    expect(inline.cite).toBe("Cite the rows in your answer by sheet and Row number, like (budget.xlsx, Data, Row 2, Row 3, Row 4).");
+    expect(inline.cite).toBe("Cite the rows in your answer by sheet and Row number, like [[budget.xlsx:Data:Row 2, Row 3, Row 4]].");
     const searched = await tools(files, [big]).execute("aggregate_table", { document_id: big.id, metrics: ["count"] });
-    expect(searched.cite).toBe("Cite the rows in your answer by sheet and Row number, like (items.xlsx, Data, Row 2, Row 3, Row 4).");
+    expect(searched.cite).toBe("Cite the rows in your answer by sheet and Row number, like [[items.xlsx:Data:Row 2, Row 3, Row 4]].");
   });
 
   it("another table's cite keeps the line form, and a searched one gets it too", async () => {
     const { files, csv, bigCsv } = await library();
     const inline = await tools(files, [csv], { inline: [csv.id] }).execute("aggregate_table", { document_id: csv.id, metrics: ["count"] });
-    expect(inline.cite).toBe("Cite the lines listed in your answer, like (orders.csv L2, L3, L4).");
+    expect(inline.cite).toBe("Cite the lines listed in your answer, like [[orders.csv:L2, L3, L4]].");
     const searched = await tools(files, [bigCsv]).execute("aggregate_table", { document_id: bigCsv.id, metrics: ["count"] });
-    expect(searched.cite).toBe("Cite the lines listed in your answer, like (ledger.csv L2, L3, L4).");
+    expect(searched.cite).toBe("Cite the lines listed in your answer, like [[ledger.csv:L2, L3, L4]].");
   });
 });
