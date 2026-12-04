@@ -54,11 +54,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7522,
+   "inputTokens": 7523,
    "cachedInputTokens": 0,
-   "outputTokens": 260,
-   "thoughtTokens": 221,
-   "ms": 3992,
+   "outputTokens": 289,
+   "thoughtTokens": 240,
+   "ms": 3572,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -86,26 +86,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10013,
-     "ms": 3969,
+     "estimatedInputTokens": 10014,
+     "ms": 3489,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7522,
+      "inputTokens": 7523,
       "cachedInputTokens": 0,
-      "outputTokens": 260,
-      "thoughtTokens": 221
+      "outputTokens": 289,
+      "thoughtTokens": 240
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "The travel reimbursement rate for a private vehicle is **2.35 NIS per kilometer**.",
-   "modelText": "The travel reimbursement rate for a private vehicle is **2.35 NIS per kilometer** (מדיניות משאבי אנוש 2026.docx L47).",
+   "answer": "The travel reimbursement rate for a private car is **2.35 NIS per kilometer**, based on a monthly report submitted in the system.",
+   "modelText": "The travel reimbursement rate for a private car is **2.35 NIS per kilometer**, based on a monthly report submitted in the system [[מדיניות משאבי אנוש 2026.docx:L47]].",
    "calls": [],
    "anchors": [
     {
-     "at": 81,
+     "at": 128,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -155,7 +155,7 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
+     "characters": 36,
      "times": 1
     },
     "ambiguous": {

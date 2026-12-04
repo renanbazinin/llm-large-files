@@ -42,14 +42,14 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 4,
+    "written": 8,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 4,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 0,
+     "leftInText": 4,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -62,11 +62,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7525,
+   "inputTokens": 7526,
    "cachedInputTokens": 0,
-   "outputTokens": 175,
+   "outputTokens": 163,
    "thoughtTokens": 0,
-   "ms": 1253,
+   "ms": 1301,
    "ceilingReached": false,
    "citations": {
     "checked": 4,
@@ -118,13 +118,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10012,
-     "ms": 1242,
+     "estimatedInputTokens": 10013,
+     "ms": 1215,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7525,
+      "inputTokens": 7526,
       "cachedInputTokens": 0,
-      "outputTokens": 175,
+      "outputTokens": 163,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -132,12 +132,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026:\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים.\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי.\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה.",
-   "modelText": "להלן סיכצר של פרק ימי המחלה (סעיף 4) בנוהל משאבי אנוש 2026 (`מדיניות משאבי אנוש 2026.docx` L32-40):\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה לכל חודש עבודה מלא, עד לתקרה מקסימלית של 90 ימים (L33).\n* **אישור רפואי:** החל מהיום השלישי להיעדרות, חובה להמציא אישור רפואי (L35).\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה (L39).",
+   "answer": "להלן סיכום קצר של פרק **4. ימי מחלה** בנוהל משאבי אנוש ():\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים ().\n* **אישור רפואי:** יש להמציא אישור רפואי החל מהיום השלישי להיעדרות ().\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה ().",
+   "modelText": "להלן סיכום קצר של פרק **4. ימי מחלה** בנוהל משאבי אנוש ([[policy-1:L32-L40]]):\n\n* **צבירה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה מלא, עד לתקרה של 90 ימים ([[policy-1:L33]]).\n* **אישור רפואי:** יש להמציא אישור רפואי החל מהיום השלישי להיעדרות ([[policy-1:L35]]).\n* **פדיון:** ימי מחלה אינם נפדים בכסף בסיום ההעסקה ([[policy-1:L39]]).",
    "calls": [],
    "anchors": [
     {
-     "at": 58,
+     "at": 56,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -145,7 +145,7 @@
      ]
     },
     {
-     "at": 145,
+     "at": 141,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -153,7 +153,7 @@
      ]
     },
     {
-     "at": 216,
+     "at": 212,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -161,7 +161,7 @@
      ]
     },
     {
-     "at": 268,
+     "at": 267,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -256,8 +256,8 @@
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 5
+     "characters": 19,
+     "times": 4
     },
     "ambiguous": {
      "count": 0

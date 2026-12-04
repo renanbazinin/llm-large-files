@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "200c96685656204f",
+  "bytes": 7263,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4476 chars #1009dd45"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #177c6733"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 49, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,250 ש\\\"ח\", \"quote\": \"בגין אי מילוי סבונים ומגבות נייר ישלם הספק למזמין פיצוי מוסכם בסך 3,250 ש\\\"ח\"}\n{\"line\": 53, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,930 ש\\\"ח\", \"quote\": \"בגין אי ביצוע ניקוי חלונות רבעוני ישלם הספק למזמין פיצוי מוסכם בסך 3,930 ש\\\"ח\"}\n{\"line\": 57, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"4,610 ש\\\"ח\", \"quote\": \"בגין השארת דלת חדר השרתים פתוחה ישלם הספק למזמין פיצוי מוסכם בסך 4,610 ש\\\"ח\"}\n{\"line\": 62, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"760 ש\\\"ח\", \"quote\": \"במקרה של נזק לרהוט במהלך הניקיון יופחתו 760 ש\\\"ח מהתמורה החודשית של הספק.\"}\n{\"line\": 66, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"1,440 ש\\\"ח\", \"quote\": \"במקרה של שימוש בחומרי ניקוי שלא אושרו יופחתו 1,440 ש\\\"ח מהתמורה החודשית של הספק.\"}\n{\"line\": 70, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,120 ש\\\"ח\", \"quote\": \"במקרה של אי פינוי פסולת בסוף היום יופחתו 2,120 ש\\\"ח מהתמורה החודשית של הספק.\"}\n{\"line\": 74, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"2,800 ש\\\"ח\", \"quote\": \"במקרה של איחור של יותר משעה בתחילת משמרת הניקיון יופחתו 2,800 ש\\\"ח מהתמורה החודשית של הספק.\"}\n{\"line\": 78, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"3,480 ש\\\"ח\", \"quote\": \"במקרה של עבודה ללא תג עובד יופחתו 3,480 ש\\\"ח מהתמורה החודשית של הספק.\"}\n{\"line\": 83, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"4,330 ש\\\"ח\", \"quote\": \"המזמין רשאי לקזז 4,330 ש\\\"ח מכל תשלום לספק בגין אי ביצוע ניקוי חלונות רבעוני.\"}\n{\"line\": 87, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"310 ש\\\"ח\", \"quote\": \"המזמין רשאי לקזז 310 ש\\\"ח מכל תשלום לספק בגין השארת דלת חדר השרתים פתוחה.\"}\n{\"line\": 91, \"label\": \"סעיף_קיזוז_או_קנס\", \"value\": \"990 ש\\\"ח\", \"quote\": \"המזמין רשאי לקזז 990 ש\\\"ח מכל תשלום לספק בגין החלפת עובד ניקיון ללא הודעה.\"}",
+        "thoughtSignature": "EqMBCqABAVjVB3sX4vYheq+8ZGwVnqAwUfrOxSNA9u6HGcQ3dp7V/qHwKw+7mchlOIzV7xltAVC5eIMol6QuSJlZDNRGc5sJaZYh4i3tD65zEaO3/mFpjdeT6Ar2LRKBdDJrERyP224jdzSsdwE188fWe90Dgk2rQvwJeZKmXcxcRaZr3y3CGdyCprW8vCI5iJvk68PfVzOTDyS509POJstOKJ3B2w=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2336,
+    "candidatesTokenCount": 907,
+    "totalTokenCount": 3243,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2336
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "8cAPa5msDJLZxs0P8eK3iA0"
+  }
+ }
+}

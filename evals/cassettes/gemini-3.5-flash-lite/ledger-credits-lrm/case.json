@@ -51,11 +51,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 3,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 3,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -67,19 +67,19 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 2
+     "withChip": 1
     }
    },
-   "requests": 5,
-   "inputTokens": 12291,
+   "requests": 4,
+   "inputTokens": 9782,
    "cachedInputTokens": 0,
-   "outputTokens": 305,
+   "outputTokens": 277,
    "thoughtTokens": 0,
-   "ms": 3965,
+   "ms": 2591,
    "ceilingReached": false,
    "citations": {
-    "checked": 5,
-    "supported": 5,
+    "checked": 4,
+    "supported": 4,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -114,24 +114,15 @@
       "to": 4,
       "form": "line",
       "status": "supported"
-     },
-     {
-      "document": "תנועות בחשבון ינואר.csv",
-      "documentId": "ledger-1",
-      "from": 2,
-      "to": 6,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
    "tools": [
     "search_document",
-    "read_document",
     "aggregate_table",
     "aggregate_table"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -140,13 +131,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 3928,
-     "ms": 805,
+     "estimatedInputTokens": 3929,
+     "ms": 775,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2120,
+      "inputTokens": 2121,
       "cachedInputTokens": 0,
-      "outputTokens": 32,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -159,13 +150,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4025,
-     "ms": 724,
+     "estimatedInputTokens": 4160,
+     "ms": 536,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2228,
+      "inputTokens": 2356,
       "cachedInputTokens": 0,
-      "outputTokens": 32,
+      "outputTokens": 30,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -178,13 +169,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 4248,
-     "ms": 512,
+     "estimatedInputTokens": 4331,
+     "ms": 399,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2452,
+      "inputTokens": 2545,
       "cachedInputTokens": 0,
-      "outputTokens": 20,
+      "outputTokens": 55,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -197,32 +188,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 4400,
-     "ms": 517,
+     "estimatedInputTokens": 4519,
+     "ms": 759,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2619,
+      "inputTokens": 2760,
       "cachedInputTokens": 0,
-      "outputTokens": 40,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_5",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 5,
-     "estimatedInputTokens": 4627,
-     "ms": 1270,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 2872,
-      "cachedInputTokens": 0,
-      "outputTokens": 181,
+      "outputTokens": 164,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -230,44 +202,41 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי הנתונים בקובץ:\n\n* **סך הזיכויים:** ‎-1,534.50 (או 1,534.50- בשכר/זיכויים).\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 (כאשר זיכויים מופחתים מחיובים, או סך החיובים 800 בניכוי הזיכויים 1,534.50-).",
-   "modelText": "על פי הנתונים בקובץ (תנועות בחשבון ינואר.csv L1-L6):\n\n* **סך הזיכויים:** ‎-1,534.50 (או 1,534.50- בשכר/זיכויים) (תנועות בחשבון ינואר.csv L2, L3, L4).\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 (כאשר זיכויים מופחתים מחיובים, או סך החיובים 800 בניכוי הזיכויים 1,534.50-) (תנועות בחשבון ינואר.csv L2-L6).",
+   "answer": "על פי הנתונים בקובץ:\n\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 ש\"ח (או 734.50- ש\"ח)\n* **סך הזיכויים:** ‎-1,534.50 ש\"ח (או 1,534.50- ש\"ח, המורכב מזיכויים בסך 100-, 200-, ו-1,234.50-)",
+   "modelText": "על פי הנתונים בקובץ [[תנועות בחשבון ינואר.csv:L1-6]]:\n\n* **סכום כל התנועות (היתרה נטו):** ‎-734.50 ש\"ח (או 734.50- ש\"ח)\n* **סך הזיכויים:** ‎-1,534.50 ש\"ח (או 1,534.50- ש\"ח, המורכב מזיכויים בסך 100-, 200-, ו-1,234.50- [[תנועות בחשבון ינואר.csv:L2, L3, L4]])",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "to_line": 6,
-      "query": "*",
-      "document_id": "ledger-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "end_line": 6,
       "document_id": "ledger-1",
-      "start_line": 1
+      "query": "זיכוי"
      },
      "outcome": "ok"
     },
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "ledger-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "aggregate_table",
-     "args": {
-      "document_id": "ledger-1",
-      "group_by": [
-       "תיאור"
-      ],
       "metrics": [
        "sum:סכום"
-      ]
+      ],
+      "document_id": "ledger-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "aggregate_table",
+     "args": {
+      "metrics": [
+       "sum:סכום"
+      ],
+      "filters": [
+       {
+        "op": "=",
+        "column": "תיאור",
+        "value": "זיכוי"
+       }
+      ],
+      "document_id": "ledger-1"
      },
      "outcome": "ok"
     }
@@ -282,21 +251,13 @@
      ]
     },
     {
-     "at": 79,
+     "at": 183,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "ledger-1:2-2",
       "ledger-1:3-3",
       "ledger-1:4-4"
-     ]
-    },
-    {
-     "at": 200,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "ledger-1:2-6"
      ]
     }
    ],
@@ -361,22 +322,6 @@
      ],
      "seen": "shown",
      "reason": "csv_record"
-    },
-    {
-     "key": "ledger-1:2-6",
-     "documentId": "ledger-1",
-     "from": 2,
-     "to": 6,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 2,
-       "toRow": 6
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record_range"
     }
    ],
    "lineTalk": {
@@ -404,8 +349,8 @@
      "count": 0
     },
     "held": {
-     "characters": 35,
-     "times": 15
+     "characters": 38,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

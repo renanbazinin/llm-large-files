@@ -1,0 +1,302 @@
+{
+ "n": 13,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "1d3c8589be19fe66",
+  "bytes": 65472,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #74907b8b",
+        "id": "call_3347981255240934079"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_3347981255240934079",
+        "response": "{4 keys} #fa47926a"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #628b7277",
+        "id": "call_2582956875873419618"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2582956875873419618",
+        "response": "{4 keys} #34ceb916"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #855e0bda",
+        "id": "25 chars #cf3a53e6"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #cf3a53e6",
+        "response": "{6 keys} #02bec100"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "838 chars #4a822e4f"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #19725b8c",
+        "id": "25 chars #02f3cfa6"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #02f3cfa6",
+        "response": "{6 keys} #356df258"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{2 keys} #bbfc4a44",
+        "id": "call_1159149271183448274"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_1159149271183448274",
+        "response": "{4 keys} #d54e5993"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "5781 chars #5328b843"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #41da6850",
+        "id": "25 chars #5551c941"
+       },
+       "thoughtSignature": "1132 chars #4794c0bd"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #5551c941",
+        "response": "{8 keys} #40bca7df"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{5 keys} #1922e4fd",
+        "id": "25 chars #20405c5c"
+       },
+       "thoughtSignature": "1292 chars #ba258f43"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #20405c5c",
+        "response": "{7 keys} #a1b3c66d"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"task\": \"מנה את כל הסעיפים שבהם הספק משלם כסף (קנס/פיצוי) או שמנכים/מקזזים ממנו כסף בגלל הפרה או איחור. עבור כל סעיף כזה ציין את מספר הסעיף, הציטוט/תיאור של ההפרה והסכום המדויק. בסוף סכם בדיוק כמה סעיפים כאלה ישנם בחוזה, ומהו הסכום הגבוה ביותר מביניהם.\",\"document_id\": \"cleaning-1\"},\"id\": \"call_9298017153588134113\"},\"thoughtSignature\": \"Eu4HCusHAVjVB3vQ37KaX87EZgk7oA/xEY2Mo6ZjtYkYzfh4FTziumCTS0Faj7B3euDKwAcTwHRJ8fE7R4fJqq217XANZP4zhNcqi0JOXqOMgfxCW++B1BIsIqWZTj5DNda3hMSCejkr2uGBFgJUU78NtPHSAuwPccMmwnsJc70Q8oQWMG5hy0ji8JIjkXC7NH4xDDdPYCx285ebFYHDJ1fLU7H5siZZHtuP/3MGL87oMdvc9BxipN5vKatpNS/YWpeDVEp4yuuv6sg9Ykv91AXN6FfHW/wGnlPrfivaVE6AGBm51nQFu7qnUulhzO4ltUjqNVWc7vChGT",
+   "DVprYD4jUvFnvtTeYp1DruBnuD88uZAlm+QXXznTH5XYtKQ0PaOwNIPu123/MDO8XlsFBdDmABEIm1LNBMpytak4GDhRTwmX2yoZM0Stb1hJSLxekdu1+K7Q2nzV2Crj3UIHL/J15dPwL0PGn4qaYs6a6Py/yWA4eWi2UuoWSIAaTeRR/ReiHDrSvDSlu5UMX5bVThgacg5nhWrrj97NAiw9zJ9cz4aYtMOI8JNkbnm0DZn3pMw0UEQPrbUPr06lETui2LxQPUAjj708hcCqCMzFyT6qVodfue9g1qSGHeRGEfCEW+1jjO2KCgdaKFl/vSae36oJP5VfEvWDF8LMUIbMM9C93xxgnPk2EjkgE0dxZA5X0qD8VgL60UXczge4Jm69vO98F0BmF3K2RFtzIPBQBhr2S+46JlDHIcITZae3o4E88Xog+Yeh2mR5meWO8w84P+RYOG4ROL0ivYffloTzVT1Q3dnbobaFtfDGthjxeKtgTKJ7WAdHOtEOGmTfETpM6J0mPU//mKbwlZgMkF7FxI8LyVoCtAJuyGmqhAiwQnsdNeqh/B5GUJpi+lLVG+lm3BnBkuuUcg67P/wTDWKqqS5cwAw81TSwOtz68R0kJeebe+Iv68xMp4n9NcYJu2v3kAM9fIcyiA2Nmfx1FHA9MxHDWFrKNsZIp1GLOHmfnOQCwTMrGHpWivvAi/xvN2cFZCcr1/9V6PTSx3Zxo2MuOwBGDBQwXPpdYAwpyjK1BGsT3R/lpwr9rCoc4HV6NkZ4Z+7tUzrkLwS1z0StXAPRczCVaR+ZVPaBdE/g71vm4oU9Wxb9wDiMS9DEYFDO1+31U30NQVKvBmSPgoo5lpHJVrDl9tu2Cnn5RWB0R61wGbUECcaDfBT8RAVKFdQ1xq/L16G8DT6OPivHFAPqvDjjfnl9Eb+NHmuhkid8ky9skJ6dQcUKqQHF/6LZNZOdLQdhLmPOciignrY70Oldv7/9PwLV39dseXe14v/YP3bl4a4ihKYw==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 21421,\"candidatesTokenCount\": 143,\"totalTokenCount\": 21757,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 21421}],\"thoughtsTokenCount\": 193,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-r4Pa7yWAqWYkdUPh86jiAs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 21768,\"candidatesTokenCount\": 143,\"totalTokenCount\": 22104,\"cachedContentTokenCount\": 19613,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 21768}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 19613}],\"thoughtsTokenCount\": 193,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"-r4Pa7yWAqWYkdUPh86jiAs\"}\r\n\r\n"
+  ]
+ }
+}

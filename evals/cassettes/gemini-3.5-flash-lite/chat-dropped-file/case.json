@@ -51,11 +51,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 5,
+    "written": 6,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 5,
+     "resolved": 6,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -71,11 +71,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7546,
+   "inputTokens": 7547,
    "cachedInputTokens": 0,
-   "outputTokens": 204,
+   "outputTokens": 210,
    "thoughtTokens": 0,
-   "ms": 1200,
+   "ms": 1281,
    "ceilingReached": false,
    "citations": {
     "checked": 6,
@@ -94,7 +94,7 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 27,
+      "from": 25,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -143,13 +143,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10036,
-     "ms": 1194,
+     "estimatedInputTokens": 10037,
+     "ms": 1230,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7546,
+      "inputTokens": 7547,
       "cachedInputTokens": 0,
-      "outputTokens": 204,
+      "outputTokens": 210,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -157,21 +157,28 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (בשנים הראשונות), כאשר מספר ימי החופשה עולה עם הוותק בהתאם לטבלה הבאה:\n\n* **ותק של 1-4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6-7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
-   "modelText": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (בשנים הראשונות), כאשר מספר ימי החופשה עולה עם הוותק בהתאם לטבלה הבאה ((policy-1 L17, L27-31)):\n\n* **ותק של 1-4 שנים:** 18 ימים ((policy-1 L28))\n* **ותק של 5 שנים:** 19 ימים ((policy-1 L29))\n* **ותק של 6-7 שנים:** 21 ימים (כולל יום בחירה אחד) ((policy-1 L30))\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד) ((policy-1 L31))",
+   "answer": "עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית, כאשר מספר ימי החופשה עולה בהתאם לוותק לפי הפירוט הבא:\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים (כוללים יום בחירה אחד החל מותק זה ואילך)\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית [[policy-1:L17]], כאשר מספר ימי החופשה עולה בהתאם לוותק לפי הפירוט הבא [[policy-1:L25-31]]:\n* **ותק של 1–4 שנים:** 18 ימים [[policy-1:L28]]\n* **ותק של 5 שנים:** 19 ימים (כוללים יום בחירה אחד החל מותק זה ואילך) [[policy-1:L29]]\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד) [[policy-1:L30]]\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד) [[policy-1:L31]]",
    "calls": [],
    "anchors": [
     {
-     "at": 157,
+     "at": 58,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:17-17",
-      "policy-1:27-31"
+      "policy-1:17-17"
      ]
     },
     {
-     "at": 190,
+     "at": 112,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:25-31"
+     ]
+    },
+    {
+     "at": 144,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -179,7 +186,7 @@
      ]
     },
     {
-     "at": 219,
+     "at": 214,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -187,7 +194,7 @@
      ]
     },
     {
-     "at": 271,
+     "at": 266,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -195,7 +202,7 @@
      ]
     },
     {
-     "at": 327,
+     "at": 322,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -220,18 +227,19 @@
      "reason": "clause_prefix"
     },
     {
-     "key": "policy-1:27-31",
+     "key": "policy-1:25-31",
      "documentId": "policy-1",
-     "from": 27,
+     "from": 25,
      "to": 31,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "numbering": "3.5"
       }
      ],
      "seen": "shown",
-     "reason": "no_common_heading_no_number"
+     "reason": "clause_prefix"
     },
     {
      "key": "policy-1:28-28",
@@ -315,8 +323,8 @@
      "count": 0
     },
     "held": {
-     "characters": 23,
-     "times": 11
+     "characters": 19,
+     "times": 6
     },
     "ambiguous": {
      "count": 0
@@ -379,11 +387,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7766,
+   "inputTokens": 7773,
    "cachedInputTokens": 4066,
-   "outputTokens": 62,
+   "outputTokens": 47,
    "thoughtTokens": 0,
-   "ms": 1250,
+   "ms": 776,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -411,13 +419,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10276,
-     "ms": 1244,
+     "estimatedInputTokens": 10279,
+     "ms": 769,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7766,
+      "inputTokens": 7773,
       "cachedInputTokens": 4066,
-      "outputTokens": 62,
+      "outputTokens": 47,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -425,12 +433,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי מדיניות משאבי אנוש 2026, ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
-   "modelText": "לפי מדיניות משאבי אנוש 2026, ניתן להעביר לשנה הבאה עד **6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים ((policy-1 L23)).",
+   "answer": "ניתן להעביר לשנה הבאה עד 6 ימי חופשה שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "ניתן להעביר לשנה הבאה עד 6 ימי חופשה שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים [[policy-1:L23]].",
    "calls": [],
    "anchors": [
     {
-     "at": 118,
+     "at": 85,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -480,7 +488,7 @@
      "count": 0
     },
     "held": {
-     "characters": 15,
+     "characters": 16,
      "times": 1
     },
     "ambiguous": {

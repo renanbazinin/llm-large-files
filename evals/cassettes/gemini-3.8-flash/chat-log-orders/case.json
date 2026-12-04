@@ -26,11 +26,11 @@
     }
    ],
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -46,15 +46,15 @@
     }
    },
    "requests": 3,
-   "inputTokens": 21668,
-   "cachedInputTokens": 9208,
-   "outputTokens": 615,
-   "thoughtTokens": 403,
-   "ms": 10535,
+   "inputTokens": 21558,
+   "cachedInputTokens": 9203,
+   "outputTokens": 460,
+   "thoughtTokens": 189,
+   "ms": 10668,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -73,14 +73,6 @@
       "to": 25680,
       "form": "line",
       "status": "supported"
-     },
-     {
-      "document": "payments-service.log",
-      "documentId": "log-1",
-      "from": 17280,
-      "to": 17280,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
@@ -97,14 +89,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 7668,
-     "ms": 2739,
+     "estimatedInputTokens": 7669,
+     "ms": 3544,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5569,
+      "inputTokens": 5570,
       "cachedInputTokens": 0,
-      "outputTokens": 88,
-      "thoughtTokens": 51
+      "outputTokens": 82,
+      "thoughtTokens": 45
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -116,14 +108,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 9332,
-     "ms": 3865,
+     "estimatedInputTokens": 9333,
+     "ms": 3039,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7183,
-      "cachedInputTokens": 3537,
-      "outputTokens": 208,
-      "thoughtTokens": 163
+      "inputTokens": 7178,
+      "cachedInputTokens": 3538,
+      "outputTokens": 107,
+      "thoughtTokens": 68
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -135,22 +127,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 11004,
-     "ms": 3884,
+     "estimatedInputTokens": 10999,
+     "ms": 3960,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8916,
-      "cachedInputTokens": 5671,
-      "outputTokens": 319,
-      "thoughtTokens": 189
+      "inputTokens": 8810,
+      "cachedInputTokens": 5665,
+      "outputTokens": 271,
+      "thoughtTokens": 76
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "There are **37** PAY-5031 errors in `payments-service.log` (occurring between lines 17280 and 25680). \n\nEach of these entries logs a card processor timeout from `worker-3`, for example:\n> `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960`",
-   "modelText": "There are **37** PAY-5031 errors in `payments-service.log` (occurring between lines 17280 and 25680). \n\nEach of these entries logs a card processor timeout from `worker-3`, for example:\n> `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` (payments-service.log L17280)",
+   "answer": "There are **37** `PAY-5031` error entries in `payments-service.log` (spanning from line 17280 to line 25680):\n\n* **First occurrence:** `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960`\n* **Last occurrence:** `2026-11-12T09:47:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=99760`",
+   "modelText": "There are **37** `PAY-5031` error entries in `payments-service.log` (spanning from line 17280 to line 25680):\n\n* **First occurrence:** `2026-11-12T09:12:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=40960` [[payments-service.log:L17280]]\n* **Last occurrence:** `2026-11-12T09:47:00.000Z ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=99760` [[payments-service.log:L25680]]",
    "calls": [
     {
      "tool": "search_document",
@@ -164,21 +156,28 @@
     {
      "tool": "search_document",
      "args": {
+      "query": "ERROR.*PAY-5031",
       "mode": "regex",
-      "document_id": "log-1",
-      "case_sensitive": false,
-      "query": "ERROR.*PAY-5031"
+      "document_id": "log-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 289,
+     "at": 236,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "log-1:17280-17280"
+     ]
+    },
+    {
+     "at": 361,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:25680-25680"
      ]
     }
    ],
@@ -198,16 +197,32 @@
      ],
      "seen": "shown",
      "reason": "line_and_time"
+    },
+    {
+     "key": "log-1:25680-25680",
+     "documentId": "log-1",
+     "from": 25680,
+     "to": 25680,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 25680,
+       "time": "2026-11-12T09:47:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
     }
    ],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 1,
+     "mentions": 2,
      "numbers": 2,
      "harmfulMentions": 0,
      "harmless": {
-      "logLine": 1,
+      "logLine": 2,
       "excelRow": 0,
       "csvRow": 0
      },
@@ -220,14 +235,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "098b3db942d0ce19"
+      "cc45c3180fadf470",
+      "e448e2e8eaebf706"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 28,
+     "characters": 31,
      "times": 2
     },
     "ambiguous": {
@@ -274,11 +290,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 17894,
-   "cachedInputTokens": 9595,
-   "outputTokens": 118,
-   "thoughtTokens": 37,
-   "ms": 5693,
+   "inputTokens": 17979,
+   "cachedInputTokens": 9618,
+   "outputTokens": 78,
+   "thoughtTokens": 0,
+   "ms": 4507,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -324,14 +340,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 11147,
-     "ms": 3623,
+     "estimatedInputTokens": 11214,
+     "ms": 2461,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8828,
-      "cachedInputTokens": 2767,
-      "outputTokens": 84,
-      "thoughtTokens": 37
+      "inputTokens": 8888,
+      "cachedInputTokens": 2769,
+      "outputTokens": 47,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -343,13 +359,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 11326,
-     "ms": 1964,
+     "estimatedInputTokens": 11394,
+     "ms": 1983,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9066,
-      "cachedInputTokens": 6828,
-      "outputTokens": 34,
+      "inputTokens": 9091,
+      "cachedInputTokens": 6849,
+      "outputTokens": 31,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -358,22 +374,22 @@
     }
    ],
    "answer": "There are **500** pending orders in `orders.csv`.",
-   "modelText": "There are **500** pending orders in `orders.csv` (e.g., orders.csv L8, L14, L20).",
+   "modelText": "There are **500** pending orders in `orders.csv` [[orders.csv:L8, L14, L20]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "filters": [
-       {
-        "column": "Status",
-        "value": "pending",
-        "op": "="
-       }
-      ],
+      "document_id": "orders-1",
       "metrics": [
        "count"
       ],
-      "document_id": "orders-1"
+      "filters": [
+       {
+        "op": "=",
+        "value": "pending",
+        "column": "Status"
+       }
+      ]
      },
      "outcome": "ok"
     }
@@ -462,7 +478,7 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
+     "characters": 27,
      "times": 1
     },
     "ambiguous": {

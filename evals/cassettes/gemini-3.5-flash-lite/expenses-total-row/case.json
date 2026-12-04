@@ -51,11 +51,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 9,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 9,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -66,27 +66,43 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
+     "sentences": 2,
      "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 5499,
+   "requests": 3,
+   "inputTokens": 9222,
    "cachedInputTokens": 0,
-   "outputTokens": 146,
+   "outputTokens": 556,
    "thoughtTokens": 0,
-   "ms": 1338,
+   "ms": 3257,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 3,
+    "unchecked": 15,
     "unsupported": [],
     "cited": [
      {
       "document": "הוצאות ינואר 2026.xlsx",
       "documentId": "expenses-1",
       "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 3,
+      "to": 3,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 4,
       "to": 4,
       "form": "row",
       "status": "unchecked"
@@ -95,6 +111,86 @@
       "document": "הוצאות ינואר 2026.xlsx",
       "documentId": "expenses-1",
       "from": 6,
+      "to": 6,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 8,
+      "to": 8,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 10,
+      "to": 10,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 12,
+      "to": 12,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 3,
+      "to": 3,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 6,
+      "to": 6,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הוצאות ינואר 2026.xlsx",
+      "documentId": "expenses-1",
+      "from": 8,
       "to": 8,
       "form": "row",
       "status": "unchecked"
@@ -110,6 +206,7 @@
     ]
    },
    "tools": [
+    "search_document",
     "aggregate_table"
    ],
    "reads": 0,
@@ -122,12 +219,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 4413,
-     "ms": 424,
+     "ms": 901,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2591,
       "cachedInputTokens": 0,
-      "outputTokens": 55,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -140,13 +237,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 4693,
-     "ms": 895,
+     "estimatedInputTokens": 4946,
+     "ms": 776,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2908,
+      "inputTokens": 3157,
       "cachedInputTokens": 0,
-      "outputTokens": 91,
+      "outputTokens": 55,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 5225,
+     "ms": 1424,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3474,
+      "cachedInputTokens": 0,
+      "outputTokens": 473,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -154,21 +270,29 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון ההוצאות, מדובר ב-**7 חשבוניות** (מס' חשבונית 1001 עד 1007), והסכום הכולל שלהן הוא **7,300**.",
-   "modelText": "על פי גיליון ההוצאות, מדובר ב-**7 חשבוניות** (מס' חשבונית 1001 עד 1007), והסכום הכולל שלהן הוא **7,300** (הוצאות ינואר 2026.xlsx, הוצאות, Rows 2-4, 6-8, 10).",
+   "answer": "בגיליון ההוצאות ישנן **7 חשבוניות** (בעלות מספר חשבונית), והסכום הכולל שלהן הוא **7,300**. \n\nלהלן פירוט החשבוניות:\n1. **מס' 1001** (Total Energies) - 350\n2. **מס' 1002** (Totally Spies) - 1,200\n3. **מס' 1003** (חברת חשמל) - 800\n4. **מס' 1004** (סה״כ הובלות בע\"מ) - 400\n5. **מס' 1005** (Grand Total Cleaning) - 250\n6. **מס' 1006** (סך הכל ציוד) - 650\n7. **מס' 1007** (Subtotal Software) - 3,650",
+   "modelText": "בגיליון ההוצאות ישנן **7 חשבוניות** (בעלות מספר חשבונית) [[הוצאות ינואר 2026.xlsx:הוצאות:Row 2, Row 3, Row 4, Row 6, Row 7, Row 8, Row 10]], והסכום הכולל שלהן הוא **7,300** [[הוצאות ינואר 2026.xlsx:הוצאות:Row 12]]. \n\nלהלן פירוט החשבוניות:\n1. **מס' 1001** (Total Energies) - 350 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 2]]\n2. **מס' 1002** (Totally Spies) - 1,200 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 3]]\n3. **מס' 1003** (חברת חשמל) - 800 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 4]]\n4. **מס' 1004** (סה״כ הובלות בע\"מ) - 400 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 6]]\n5. **מס' 1005** (Grand Total Cleaning) - 250 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 7]]\n6. **מס' 1006** (סך הכל ציוד) - 650 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 8]]\n7. **מס' 1007** (Subtotal Software) - 3,650 [[הוצאות ינואר 2026.xlsx:הוצאות:Row 10]]",
    "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "100",
+      "document_id": "expenses-1"
+     },
+     "outcome": "ok"
+    },
     {
      "tool": "aggregate_table",
      "args": {
+      "document_id": "expenses-1",
       "metrics": [
        "count",
        "sum:סכום"
       ],
-      "document_id": "expenses-1",
       "filters": [
        {
-        "op": "not_empty",
-        "column": "מס' חשבונית"
+        "column": "מס' חשבונית",
+        "op": "not_empty"
        }
       ]
      },
@@ -177,21 +301,123 @@
    ],
    "anchors": [
     {
-     "at": 104,
+     "at": 56,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "expenses-1:2-4@הוצאות",
-      "expenses-1:6-8@הוצאות",
+      "expenses-1:2-2@הוצאות",
+      "expenses-1:3-3@הוצאות",
+      "expenses-1:4-4@הוצאות",
+      "expenses-1:6-6@הוצאות",
+      "expenses-1:7-7@הוצאות",
+      "expenses-1:8-8@הוצאות",
+      "expenses-1:10-10@הוצאות"
+     ]
+    },
+    {
+     "at": 89,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:12-12@הוצאות"
+     ]
+    },
+    {
+     "at": 153,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:2-2@הוצאות"
+     ]
+    },
+    {
+     "at": 193,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:3-3@הוצאות"
+     ]
+    },
+    {
+     "at": 227,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:4-4@הוצאות"
+     ]
+    },
+    {
+     "at": 268,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:6-6@הוצאות"
+     ]
+    },
+    {
+     "at": 313,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:7-7@הוצאות"
+     ]
+    },
+    {
+     "at": 349,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "expenses-1:8-8@הוצאות"
+     ]
+    },
+    {
+     "at": 393,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
       "expenses-1:10-10@הוצאות"
      ]
     }
    ],
    "sources": [
     {
-     "key": "expenses-1:2-4@הוצאות",
+     "key": "expenses-1:2-2@הוצאות",
      "documentId": "expenses-1",
      "from": 2,
+     "to": 2,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 2
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:3-3@הוצאות",
+     "documentId": "expenses-1",
+     "from": 3,
+     "to": 3,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 3
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:4-4@הוצאות",
+     "documentId": "expenses-1",
+     "from": 4,
      "to": 4,
      "form": "row",
      "locators": [
@@ -199,17 +425,50 @@
        "kind": "row",
        "sheetIndex": 1,
        "sheet": "הוצאות",
-       "row": 2,
-       "toRow": 4
+       "row": 4
       }
      ],
      "seen": "shown",
      "reason": "row_in_written_sheet"
     },
     {
-     "key": "expenses-1:6-8@הוצאות",
+     "key": "expenses-1:6-6@הוצאות",
      "documentId": "expenses-1",
      "from": 6,
+     "to": 6,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 6
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:7-7@הוצאות",
+     "documentId": "expenses-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:8-8@הוצאות",
+     "documentId": "expenses-1",
+     "from": 8,
      "to": 8,
      "form": "row",
      "locators": [
@@ -217,8 +476,7 @@
        "kind": "row",
        "sheetIndex": 1,
        "sheet": "הוצאות",
-       "row": 6,
-       "toRow": 8
+       "row": 8
       }
      ],
      "seen": "shown",
@@ -236,6 +494,23 @@
        "sheetIndex": 1,
        "sheet": "הוצאות",
        "row": 10
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "expenses-1:12-12@הוצאות",
+     "documentId": "expenses-1",
+     "from": 12,
+     "to": 12,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הוצאות",
+       "row": 12
       }
      ],
      "seen": "shown",
@@ -267,8 +542,8 @@
      "count": 0
     },
     "held": {
-     "characters": 50,
-     "times": 2
+     "characters": 82,
+     "times": 9
     },
     "ambiguous": {
      "count": 0

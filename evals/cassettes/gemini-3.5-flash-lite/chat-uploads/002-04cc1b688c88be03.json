@@ -1,0 +1,103 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "04cc1b688c88be03",
+  "bytes": 30034,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12821 chars #b95380da"
+      },
+      {
+       "text": "38 chars #e43d8437"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "409 chars #2fb3f1b1"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "55 chars #5e101e58"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי סקירת רבעון 3 2026, אחוז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8157,\"candidatesTokenCount\": 18,\"totalTokenCount\": 8175,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8157}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"574Pa97lC6vokdUP4dfesQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" העמידה ביעד המכירות באזור הדרום היה **87%** (יעד של 9\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8157,\"candidatesTokenCount\": 42,\"totalTokenCount\": 8199,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8157}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"574Pa97lC6vokdUP4dfesQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"00 אלף ש\\\"ח מול ביצוע של 783 אלף ש\\\"ח) [[deck\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8157,\"candidatesTokenCount\": 66,\"totalTokenCount\": 8223,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8157}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"574Pa97lC6vokdUP4dfesQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-1:L11]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8157,\"candidatesTokenCount\": 73,\"totalTokenCount\": 8230,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8157}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"574Pa97lC6vokdUP4dfesQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqMBCqABAVjVB3stpRvtrv7AdBqriOLZRIJPr6q0Uui3wggpE0gBKsa+DGJDiyp+waCiHSK+Nai410iGhmwYLoBo4b4YwE96YlleWWn9C7uUzEfV5JTO57XJiO9qtWeExHO590HGNvr9TusasuK8BmDmjQr1o0fpN+1PYNqyQrVnk1byRbz8pBKwcHMRfzvhlE/YoK+z2xyK/3EPSABEBeimGYDAhw==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 8157,\"candidatesTokenCount\": 73,\"totalTokenCount\": 8230,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8157}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"574Pa97lC6vokdUP4dfesQs\"}\r\n\r\n"
+  ]
+ }
+}

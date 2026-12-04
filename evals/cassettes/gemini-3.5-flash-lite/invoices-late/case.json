@@ -54,15 +54,15 @@
     }
    },
    "requests": 2,
-   "inputTokens": 245189,
+   "inputTokens": 245192,
    "cachedInputTokens": 118726,
-   "outputTokens": 95,
+   "outputTokens": 85,
    "thoughtTokens": 0,
-   "ms": 3572,
+   "ms": 3713,
    "ceilingReached": false,
    "citations": {
-    "checked": 3,
-    "supported": 3,
+    "checked": 1,
+    "supported": 1,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -71,23 +71,7 @@
       "documentId": "invoices-1",
       "from": 4,
       "to": 4,
-      "form": "row",
-      "status": "supported"
-     },
-     {
-      "document": "חשבוניות.csv",
-      "documentId": "invoices-1",
-      "from": 8,
-      "to": 8,
-      "form": "row",
-      "status": "supported"
-     },
-     {
-      "document": "חשבוניות.csv",
-      "documentId": "invoices-1",
-      "from": 12,
-      "to": 12,
-      "form": "row",
+      "form": "line",
       "status": "supported"
      }
     ]
@@ -104,11 +88,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134477,
-     "ms": 2032,
+     "estimatedInputTokens": 134478,
+     "ms": 2507,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
       "outputTokens": 53,
       "thoughtTokens": 0
@@ -123,13 +107,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134658,
-     "ms": 1261,
+     "estimatedInputTokens": 134660,
+     "ms": 930,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122698,
+      "inputTokens": 122700,
       "cachedInputTokens": 118726,
-      "outputTokens": 42,
+      "outputTokens": 32,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -137,36 +121,34 @@
      "toolCalls": 0
     }
    ],
-   "answer": "יש בקובץ 750 חשבוניות בסטטוס 'באיחור'.",
-   "modelText": "יש בקובץ 750 חשבוניות בסטטוס 'באיחור' (לדוגמה, שורות 4, 8, 12 ועוד).",
+   "answer": "בקובץ יש **750** חשבוניות בסטטוס 'באיחור'.",
+   "modelText": "בקובץ יש **750** חשבוניות בסטטוס 'באיחור' [[חשבוניות.csv:L4]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "document_id": "invoices-1",
       "metrics": [
        "count"
       ],
       "filters": [
        {
-        "column": "סטטוס",
         "op": "=",
+        "column": "סטטוס",
         "value": "באיחור"
        }
-      ],
-      "document_id": "invoices-1"
+      ]
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 37,
+     "at": 41,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "invoices-1:4-4",
-      "invoices-1:8-8",
-      "invoices-1:12-12"
+      "invoices-1:4-4"
      ]
     }
    ],
@@ -176,7 +158,7 @@
      "documentId": "invoices-1",
      "from": 4,
      "to": 4,
-     "form": "row",
+     "form": "line",
      "locators": [
       {
        "kind": "row",
@@ -184,37 +166,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "csv_row_same_either_way"
-    },
-    {
-     "key": "invoices-1:8-8",
-     "documentId": "invoices-1",
-     "from": 8,
-     "to": 8,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 8
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_row_same_either_way"
-    },
-    {
-     "key": "invoices-1:12-12",
-     "documentId": "invoices-1",
-     "from": 12,
-     "to": 12,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 12
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_row_same_either_way"
+     "reason": "csv_record"
     }
    ],
    "lineTalk": {
@@ -242,7 +194,7 @@
      "count": 0
     },
     "held": {
-     "characters": 28,
+     "characters": 19,
      "times": 1
     },
     "ambiguous": {

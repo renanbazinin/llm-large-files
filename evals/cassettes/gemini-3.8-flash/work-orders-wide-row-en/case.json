@@ -66,22 +66,54 @@
     }
    },
    "requests": 2,
-   "inputTokens": 14592,
+   "inputTokens": 14596,
    "cachedInputTokens": 4365,
-   "outputTokens": 571,
-   "thoughtTokens": 354,
-   "ms": 8111,
+   "outputTokens": 506,
+   "thoughtTokens": 287,
+   "ms": 7380,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 6,
     "unsupported": [],
     "cited": [
      {
       "document": "הזמנות עבודה.xlsx",
       "documentId": "work-orders-1",
       "from": 2,
+      "to": 2,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הזמנות עבודה.xlsx",
+      "documentId": "work-orders-1",
+      "from": 3,
+      "to": 3,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הזמנות עבודה.xlsx",
+      "documentId": "work-orders-1",
+      "from": 4,
+      "to": 4,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הזמנות עבודה.xlsx",
+      "documentId": "work-orders-1",
+      "from": 5,
+      "to": 5,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "הזמנות עבודה.xlsx",
+      "documentId": "work-orders-1",
+      "from": 6,
       "to": 6,
       "form": "row",
       "status": "unchecked"
@@ -110,13 +142,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6220,
-     "ms": 3114,
+     "ms": 3285,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4340,
       "cachedInputTokens": 0,
-      "outputTokens": 166,
-      "thoughtTokens": 84
+      "outputTokens": 169,
+      "thoughtTokens": 81
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -128,56 +160,61 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 11907,
-     "ms": 4981,
+     "estimatedInputTokens": 11913,
+     "ms": 3990,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 10252,
+      "inputTokens": 10256,
       "cachedInputTokens": 4365,
-      "outputTokens": 405,
-      "thoughtTokens": 270
+      "outputTokens": 337,
+      "thoughtTokens": 206
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי הנתונים בקובץ (\"הזמנות עבודה.xlsx\", גיליון **הזמנות**):\n\n* **הסכום הכולל של כל הזמנות העבודה בקובץ:** **751,250.75**.\n* **סכום הזמנה 1004 (עיריית חיפה):** **250,000.25**.",
-   "modelText": "על פי הנתונים בקובץ (\"הזמנות עבודה.xlsx\", גיליון **הזמנות**):\n\n* **הסכום הכולל של כל הזמנות העבודה בקובץ:** **751,250.75** (הזמנות עבודה.xlsx, הזמנות, שורות 2–6).\n* **סכום הזמנה 1004 (עיריית חיפה):** **250,000.25** (הזמנות עבודה.xlsx, הזמנות, Row 5).",
+   "answer": "על פי הנתונים בקובץ:\n\n* **סך כל הסכומים של כל הזמנות העבודה בקובץ:** **751,250.75**\n* **הסכום של הזמנה 1004 (עיריית חיפה):** **250,000.25**",
+   "modelText": "על פי הנתונים בקובץ:\n\n* **סך כל הסכומים של כל הזמנות העבודה בקובץ:** **751,250.75** [[הזמנות עבודה.xlsx:הזמנות:Row 2, Row 3, Row 4, Row 5, Row 6]]\n* **הסכום של הזמנה 1004 (עיריית חיפה):** **250,000.25** [[הזמנות עבודה.xlsx:הזמנות:Row 5]]",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "work-orders-1",
       "metrics": [
        "sum:סכום",
        "count"
       ],
-      "table": "הזמנות"
+      "table": "הזמנות",
+      "document_id": "work-orders-1"
      },
      "outcome": "ok"
     },
     {
      "tool": "read_document",
      "args": {
-      "sheet": "הזמנות",
+      "document_id": "work-orders-1",
       "start_row": 1,
-      "document_id": "work-orders-1"
+      "end_row": 6,
+      "sheet": "הזמנות"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 122,
+     "at": 83,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "work-orders-1:2-6@הזמנות"
+      "work-orders-1:2-2@הזמנות",
+      "work-orders-1:3-3@הזמנות",
+      "work-orders-1:4-4@הזמנות",
+      "work-orders-1:5-5@הזמנות",
+      "work-orders-1:6-6@הזמנות"
      ]
     },
     {
-     "at": 175,
+     "at": 139,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -187,22 +224,55 @@
    ],
    "sources": [
     {
-     "key": "work-orders-1:2-6@הזמנות",
+     "key": "work-orders-1:2-2@הזמנות",
      "documentId": "work-orders-1",
      "from": 2,
-     "to": 6,
+     "to": 2,
      "form": "row",
      "locators": [
       {
        "kind": "row",
        "sheetIndex": 1,
        "sheet": "הזמנות",
-       "row": 2,
-       "toRow": 6
+       "row": 2
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "work-orders-1:3-3@הזמנות",
+     "documentId": "work-orders-1",
+     "from": 3,
+     "to": 3,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הזמנות",
+       "row": 3
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "work-orders-1:4-4@הזמנות",
+     "documentId": "work-orders-1",
+     "from": 4,
+     "to": 4,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הזמנות",
+       "row": 4
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
     },
     {
      "key": "work-orders-1:5-5@הזמנות",
@@ -216,6 +286,23 @@
        "sheetIndex": 1,
        "sheet": "הזמנות",
        "row": 5
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "work-orders-1:6-6@הזמנות",
+     "documentId": "work-orders-1",
+     "from": 6,
+     "to": 6,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "הזמנות",
+       "row": 6
       }
      ],
      "seen": "shown",
@@ -247,8 +334,8 @@
      "count": 0
     },
     "held": {
-     "characters": 39,
-     "times": 7
+     "characters": 62,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

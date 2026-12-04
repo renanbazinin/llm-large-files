@@ -63,12 +63,12 @@
      "withChip": 0
     }
    },
-   "requests": 4,
-   "inputTokens": 16594,
-   "cachedInputTokens": 2018,
-   "outputTokens": 295,
+   "requests": 8,
+   "inputTokens": 29076,
+   "cachedInputTokens": 6069,
+   "outputTokens": 3223,
    "thoughtTokens": 0,
-   "ms": 3284,
+   "ms": 7192,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -78,12 +78,12 @@
     "cited": []
    },
    "tools": [
-    "read_document",
     "search_document",
+    "analyze_whole_document",
     "search_document"
    ],
-   "reads": 1,
-   "wholeReads": 0,
+   "reads": 0,
+   "wholeReads": 1,
    "log": [
     {
      "requestId": "req_1",
@@ -91,13 +91,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4970,
-     "ms": 879,
+     "estimatedInputTokens": 4971,
+     "ms": 753,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2984,
+      "inputTokens": 2985,
       "cachedInputTokens": 0,
-      "outputTokens": 34,
+      "outputTokens": 47,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -110,13 +110,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 5890,
-     "ms": 481,
+     "estimatedInputTokens": 6005,
+     "ms": 761,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3921,
-      "cachedInputTokens": 0,
-      "outputTokens": 39,
+      "inputTokens": 4047,
+      "cachedInputTokens": 2016,
+      "outputTokens": 93,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -125,17 +125,81 @@
     },
     {
      "requestId": "req_3",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.5-flash-lite",
+     "detail": "part 1 of 4",
+     "callId": "call_2",
+     "ms": 1847,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2333,
+      "cachedInputTokens": 0,
+      "outputTokens": 781,
+      "thoughtTokens": 0
+     }
+    },
+    {
+     "requestId": "req_4",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.5-flash-lite",
+     "detail": "part 2 of 4",
+     "callId": "call_2",
+     "ms": 3946,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2336,
+      "cachedInputTokens": 0,
+      "outputTokens": 907,
+      "thoughtTokens": 0
+     }
+    },
+    {
+     "requestId": "req_5",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.5-flash-lite",
+     "detail": "part 3 of 4",
+     "callId": "call_2",
+     "ms": 3474,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2334,
+      "cachedInputTokens": 0,
+      "outputTokens": 653,
+      "thoughtTokens": 0
+     }
+    },
+    {
+     "requestId": "req_6",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.5-flash-lite",
+     "detail": "part 4 of 4",
+     "callId": "call_2",
+     "ms": 3166,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 1736,
+      "cachedInputTokens": 0,
+      "outputTokens": 479,
+      "thoughtTokens": 0
+     }
+    },
+    {
+     "requestId": "req_7",
      "role": "tools",
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 6917,
-     "ms": 705,
+     "estimatedInputTokens": 8494,
+     "ms": 492,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4976,
-      "cachedInputTokens": 2018,
-      "outputTokens": 49,
+      "inputTokens": 6938,
+      "cachedInputTokens": 4053,
+      "outputTokens": 59,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -143,18 +207,18 @@
      "toolCalls": 1
     },
     {
-     "requestId": "req_4",
+     "requestId": "req_8",
      "role": "answer",
      "purpose": "closing",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 7835,
-     "ms": 1082,
+     "estimatedInputTokens": 9150,
+     "ms": 1144,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4713,
+      "inputTokens": 6367,
       "cachedInputTokens": 0,
-      "outputTokens": 173,
+      "outputTokens": 204,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -162,15 +226,27 @@
      "toolCalls": 0
     }
    ],
-   "excerpt": "בהתאם לתוצאות החיפוש והמידע שהוחזר מהמסמך \"הסכם שירותי ניקיון 2026\", ישנם **28 סעיפים** בסך הכל שבהם הספק משלם כסף או שמנכים ממנו כסף עקב הפרה, איחור או מחדל (כולל סעיפי קיזוז, קנסות ופיצויים מוסכמים).\n\nהסכום הגבוה ביותר מבין הסעיפים הללו הוא **4,790 ש\"ח** (המופיע בסעיף 137 בגין החלפת עובד ניקיון ללא הודעה, כפי שצוין בתוצאות החיפוש).",
-   "answer": "בהתאם לתוצאות החיפוש והמידע שהוחזר מהמסמך \"הסכם שירותי ניקיון 2026\", ישנם **28 סעיפים** בסך הכל שבהם הספק משלם כסף או שמנכים ממנו כסף עקב הפרה, איחור או מחדל (כולל סעיפי קיזוז, קנסות ופיצויים מוסכמים).\n\nהסכום הגבוה ביותר מבין הסעיפים הללו הוא **4,790 ש\"ח** (המופיע בסעיף 137 בגין החלפת עובד ניקיון ללא הודעה, כפי שצוין בתוצאות החיפוש).",
+   "excerpt": "לאחר סקירת הסכם שירותי הניקיון מתחילתו ועד סופו בעזרת הכלים, נמצאו **35 סעיפים** שבהם הספק משלם כסף או שמנכים/מקוזזים ממנו סכומים בגין הפרה, איחור או מחדל (כגון קיזוז, קנס, פיצוי מוסכם או הפחתה מהתמורה) [[cleaning-1:7-158]].\n\nהסכום הגבוה ביותר מבין סעיפים אלו הוא **4,790 ש\"ח** (המופיע בסעיף 141: \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\"ח\") [[cleaning-1:141]].",
+   "answer": "לאחר סקירת הסכם שירותי הניקיון מתחילתו ועד סופו בעזרת הכלים, נמצאו **35 סעיפים** שבהם הספק משלם כסף או שמנכים/מקוזזים ממנו סכומים בגין הפרה, איחור או מחדל (כגון קיזוז, קנס, פיצוי מוסכם או הפחתה מהתמורה) [[cleaning-1:7-158]].\n\nהסכום הגבוה ביותר מבין סעיפים אלו הוא **4,790 ש\"ח** (המופיע בסעיף 141: \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\"ח\") [[cleaning-1:141]].",
    "calls": [
     {
-     "tool": "read_document",
+     "tool": "search_document",
      "args": {
+      "query": "קנס קיזוז תשלום הפרה איחור ש\"ח",
+      "mode": "keywords",
+      "document_id": "cleaning-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "output": "items",
+      "labels": [
+       "סעיף_קיזוז_או_קנס"
+      ],
       "document_id": "cleaning-1",
-      "start_line": 1,
-      "end_line": 164
+      "task": "מנה את כל הסעיפים שבהם הספק משלם כסף, או שמנכים ממנו כסף, בגלל הפרה או איחור, בכל ניסוח שהוא."
      },
      "outcome": "ok"
     },
@@ -178,18 +254,10 @@
      "tool": "search_document",
      "args": {
       "document_id": "cleaning-1",
-      "query": "לקזז קנס ישלם",
-      "mode": "keywords"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
+      "to_line": 164,
+      "query": "([0-9,]+)\\s*ש\"ח",
       "mode": "regex",
-      "max_results": 50,
-      "document_id": "cleaning-1",
-      "query": "(לקזז|ישלם הספק)"
+      "from_line": 150
      },
      "outcome": "ok"
     }
@@ -221,8 +289,8 @@
      "count": 0
     },
     "held": {
-     "characters": 10,
-     "times": 16
+     "characters": 20,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

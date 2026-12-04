@@ -1,0 +1,142 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "2c5f5bb34c0bc063",
+  "bytes": 18407,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3147 chars #d4b464a5"
+      },
+      {
+       "text": "46 chars #cd92bf53"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #a781feef",
+        "id": "call_5093335927533073203"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_5093335927533073203",
+        "response": "{5 keys} #61cd2c6c"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "text": "149 chars #902a5a05"
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "42 chars #2646aca4"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1996 chars #579707fe"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"keywords\",\"document_id\": \"policy-1\",\"query\": \"החזר הוצאות נסיעה קילומטר רכב פרטי\"},\"id\": \"call_9029267467266618524\"},\"thoughtSignature\": \"EqwBCqkBAVjVB3vsqp5tzymgt0EglPHJvDm4tWrAdVOAUA/ku0VxgsJJLUHYWw0o/dLZ3h/ecEFTAhwXSCknm/MqT+R0yCFDSOfXBHRzacVVLbTdVe+TewihFVBXxkDm6VrwialblGkxxhzR0P9IWV8sYdr6hWMXV9GurAOI7Oo18T6qngqpH6OCoytuq6+zGYZWtdFgdP8GndJFd1v+3Yg/h7Ww67p+Ogfv7s1S+g==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4800,\"candidatesTokenCount\": 48,\"totalTokenCount\": 4848,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4800}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ZL8Pa4O4Cc2E28oPnu22gAU\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4800,\"candidatesTokenCount\": 48,\"totalTokenCount\": 4848,\"cachedContentTokenCount\": 2101,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4800}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2101}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"ZL8Pa4O4Cc2E28oPnu22gAU\"}\r\n\r\n"
+  ]
+ }
+}

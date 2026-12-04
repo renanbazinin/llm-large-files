@@ -69,7 +69,7 @@
    "cachedInputTokens": 0,
    "outputTokens": 116,
    "thoughtTokens": 0,
-   "ms": 1388,
+   "ms": 1775,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -116,7 +116,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 5544,
-     "ms": 592,
+     "ms": 850,
      "outcome": "ok",
      "usage": {
       "inputTokens": 3638,
@@ -135,7 +135,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 5761,
-     "ms": 753,
+     "ms": 639,
      "outcome": "ok",
      "usage": {
       "inputTokens": 3878,
@@ -149,24 +149,24 @@
     }
    ],
    "answer": "The total revenue for the East region is **32,133**, and there are **22** rows for the East region.",
-   "modelText": "The total revenue for the East region is **32,133**, and there are **22** rows for the East region (sales-2026.xlsx, Sales, Row 53, Row 106, Row 159).",
+   "modelText": "The total revenue for the East region is **32,133**, and there are **22** rows for the East region [[sales-2026.xlsx:Sales:Row 53, Row 106, Row 159]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "sales-1",
       "filters": [
        {
-        "column": "Region",
         "value": "East",
+        "column": "Region",
         "op": "="
        }
       ],
-      "table": "Sales",
+      "document_id": "sales-1",
       "metrics": [
        "sum:Revenue",
        "count"
-      ]
+      ],
+      "table": "Sales"
      },
      "outcome": "ok"
     }
@@ -261,7 +261,7 @@
      "count": 0
     },
     "held": {
-     "characters": 49,
+     "characters": 50,
      "times": 1
     },
     "ambiguous": {

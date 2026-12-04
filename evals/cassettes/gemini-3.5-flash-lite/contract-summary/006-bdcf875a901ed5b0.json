@@ -1,0 +1,74 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "bdcf875a901ed5b0",
+  "bytes": 7019,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4064 chars #794cbc43"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "התחייבויות הספק:\n- מינוי מנהל לקוח אחד שירכז את הקשר עם המזמין [[L141, L151, L181]].\n- ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור [[L142, L152, L162, L172]].\n- החזקת מלאי חלקי חילוף זמין לשירות המפעל בקריית גת [[L144, L154, L164, L174]].\n- הגעת טכנאי למחסן באשדוד בתוך ארבע שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה [[L146, L156, L176]].\n- ביטוח עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי [[L147, L157, L167]].\n- שמירת סודיות על כל מידע שהגיע אליהם במסגרת ההתקשרות [[L148, L158, L168, L178]].\n- תיאום מראש עם מנהל האתר כל עבודה במפעל בקריית גת שמחייבת השבתה [[L149, L159, L169, L179]].\n- כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים [[L165, L173]].\n\nהתחייבויות המזמין:\n- תשלום התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין [[L143, L153, L163, L173, L183]].\n- המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש [[L160, L170, L180]].\n\nמקרים בהם הספק משלם קנסות והסכומים:\n- אי עמידה בזמני התיקון שנקבעו בנספח השירות במרכז הלוגיסטיקה בחולון: 20,750 ש\"ח לכל מקרה [[L140]].\n- השבתת מערכת הקירור מעבר לארבע שעות במשרדים בתל אביב: 22,500 ש\"ח לכל מקרה [[L145]].\n- דליפת מידע של לקוחות המזמין באחריות הספק: 48,000 ש\"ח, בנוסף לכל סעד אחר [[L150]].\n- החלפת טכנאי ללא הודעה מוקדמת בסניף בחיפה: 2,000 ש\"ח לכל מקרה [[L155]].\n- שימוש בחלקי חילוף שאינם מקוריים במחסן באשדוד: 3,750 ש\"ח לכל מקרה [[L161]].\n- הפרת הוראות הבטיחות באתר במרכז הלוגיסטיקה בחולון: 5,500 ש\"ח לכל מקרה [[L166]].\n- אובדן ציוד של המזמין במשרדים בתל אביב: 7,250 ש\"ח לכל מקרה [[L171]].\n- אי ביצוע תחזוקה מונעת במועד במפעל בקריית גת: 9,000 ש\"ח לכל מקרה [[L177]].\n- עבודה ללא אישור כניסה בתוקף בסניף בחיפה: 10,750 ש\"ח לכל מקרה [[L182]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3sBa9O88BcWpSDdZ4q9IpzD6aYRh301GUw5YwD1swOSUhFYx/0O6nBUEipXS1krWhWCObKdROgCZOPNGLmELZaqELGbZLrwe6TWab8f0nUeICIvO6TRU3PSdJhVvy3ib4j9+eJ1udTsFj5736ZDCFgTPE7I2/QdVwH7bhMpnR1aW/quqjUpRizYhUI9Xyl6O4+oGKvk+/RmCIaHuLw="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2172,
+    "candidatesTokenCount": 895,
+    "totalTokenCount": 3067,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2172
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "Db8Pa8mhFrvzxs0Ph_-k-Qk"
+  }
+ }
+}

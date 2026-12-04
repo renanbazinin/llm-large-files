@@ -61,9 +61,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
-     "right": 1,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -77,15 +77,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 2
     }
    },
    "requests": 2,
    "inputTokens": 10519,
-   "cachedInputTokens": 0,
-   "outputTokens": 101,
+   "cachedInputTokens": 4058,
+   "outputTokens": 108,
    "thoughtTokens": 0,
-   "ms": 1440,
+   "ms": 1627,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -124,7 +124,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6142,
-     "ms": 595,
+     "ms": 780,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4139,
@@ -143,12 +143,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 8327,
-     "ms": 814,
+     "ms": 694,
      "outcome": "ok",
      "usage": {
       "inputTokens": 6380,
-      "cachedInputTokens": 0,
-      "outputTokens": 68,
+      "cachedInputTokens": 4058,
+      "outputTokens": 75,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -157,7 +157,7 @@
     }
    ],
    "answer": "המחלקה \"בקרת איכות - מרכז\" מופיעה ב**שורה 32**.\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
-   "modelText": "המחלקה \"בקרת איכות - מרכז\" מופיעה ב**שורה 32** (תקציב מחלקות 2026.xlsx, Row 32).\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח).",
+   "modelText": "המחלקה \"בקרת איכות - מרכז\" מופיעה ב**שורה 32** [[budget-1:Sheet 1:Row 32]].\n\nהביצוע שלה ברבעון 2 הוא **250** (אלפי ש\"ח) [[budget-1:Sheet 1:Row 32]].",
    "calls": [
     {
      "tool": "search_document",
@@ -174,13 +174,21 @@
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:32-32"
+      "budget-1:32-32@תקציב"
+     ]
+    },
+    {
+     "at": 91,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:32-32",
+     "key": "budget-1:32-32@תקציב",
      "documentId": "budget-1",
      "from": 32,
      "to": 32,
@@ -194,7 +202,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "english_row_is_excel_row"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -224,8 +232,8 @@
      "count": 0
     },
     "held": {
-     "characters": 31,
-     "times": 5
+     "characters": 27,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

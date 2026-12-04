@@ -60,44 +60,31 @@
      "withChip": 3
     }
    },
-   "requests": 4,
-   "inputTokens": 41855,
-   "cachedInputTokens": 13741,
-   "outputTokens": 3922,
-   "thoughtTokens": 3160,
-   "ms": 37136,
+   "requests": 10,
+   "inputTokens": 90890,
+   "cachedInputTokens": 8747,
+   "outputTokens": 10789,
+   "thoughtTokens": 6761,
+   "ms": 76845,
    "ceilingReached": false,
    "citations": {
-    "checked": 6,
-    "supported": 1,
+    "checked": 11,
+    "supported": 11,
     "unchecked": 0,
-    "unsupported": [
-     {
-      "document": "יומן משמרות אוקטובר 2026.md",
-      "line": 463
-     },
-     {
-      "document": "יומן משמרות אוקטובר 2026.md",
-      "line": 802
-     },
-     {
-      "document": "יומן משמרות אוקטובר 2026.md",
-      "line": 999
-     },
-     {
-      "document": "יומן משמרות אוקטובר 2026.md",
-      "line": 1195
-     },
-     {
-      "document": "יומן משמרות אוקטובר 2026.md",
-      "line": 999
-     }
-    ],
+    "unsupported": [],
     "cited": [
      {
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
       "from": 138,
+      "to": 138,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 149,
       "to": 149,
       "form": "line",
       "status": "supported"
@@ -106,33 +93,65 @@
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
       "from": 462,
+      "to": 462,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 466,
       "to": 466,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      },
      {
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
       "from": 801,
-      "to": 804,
+      "to": 801,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 806,
+      "to": 806,
+      "form": "line",
+      "status": "supported"
      },
      {
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
       "from": 998,
-      "to": 1001,
+      "to": 998,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      },
      {
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
-      "from": 1194,
+      "from": 1001,
+      "to": 1001,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 1188,
+      "to": 1188,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 1202,
       "to": 1202,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      },
      {
       "document": "יומן משמרות אוקטובר 2026.md",
@@ -140,18 +159,17 @@
       "from": 998,
       "to": 1001,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      }
     ]
    },
    "tools": [
     "search_document",
     "read_document",
-    "read_document",
-    "search_document"
+    "analyze_whole_document"
    ],
-   "reads": 2,
-   "wholeReads": 0,
+   "reads": 1,
+   "wholeReads": 1,
    "log": [
     {
      "requestId": "req_1",
@@ -159,14 +177,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10155,
-     "ms": 11327,
+     "estimatedInputTokens": 10156,
+     "ms": 4352,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7972,
-      "cachedInputTokens": 1840,
-      "outputTokens": 1264,
-      "thoughtTokens": 1206
+      "inputTokens": 7973,
+      "cachedInputTokens": 0,
+      "outputTokens": 315,
+      "thoughtTokens": 240
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -178,18 +196,18 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 10478,
-     "ms": 5202,
+     "estimatedInputTokens": 10341,
+     "ms": 2358,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9541,
+      "inputTokens": 8421,
       "cachedInputTokens": 1840,
-      "outputTokens": 363,
-      "thoughtTokens": 291
+      "outputTokens": 105,
+      "thoughtTokens": 69
      },
      "finish": "complete",
      "finishReason": "STOP",
-     "toolCalls": 2
+     "toolCalls": 1
     },
     {
      "requestId": "req_3",
@@ -197,14 +215,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 12496,
-     "ms": 7449,
+     "estimatedInputTokens": 11324,
+     "ms": 6405,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11897,
-      "cachedInputTokens": 9539,
-      "outputTokens": 764,
-      "thoughtTokens": 702
+      "inputTokens": 9491,
+      "cachedInputTokens": 6384,
+      "outputTokens": 696,
+      "thoughtTokens": 544
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -212,108 +230,198 @@
     },
     {
      "requestId": "req_4",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 1 of 5",
+     "callId": "call_3",
+     "ms": 11477,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 12241,
+      "cachedInputTokens": 0,
+      "outputTokens": 1494,
+      "thoughtTokens": 1109
+     }
+    },
+    {
+     "requestId": "req_5",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 2 of 5",
+     "callId": "call_3",
+     "ms": 21261,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 12274,
+      "cachedInputTokens": 0,
+      "outputTokens": 1282,
+      "thoughtTokens": 989
+     }
+    },
+    {
+     "requestId": "req_6",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 3 of 5",
+     "callId": "call_3",
+     "ms": 20607,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 12257,
+      "cachedInputTokens": 0,
+      "outputTokens": 1221,
+      "thoughtTokens": 957
+     }
+    },
+    {
+     "requestId": "req_7",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 4 of 5",
+     "callId": "call_3",
+     "ms": 21798,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 12192,
+      "cachedInputTokens": 0,
+      "outputTokens": 1416,
+      "thoughtTokens": 926
+     }
+    },
+    {
+     "requestId": "req_8",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 5 of 5",
+     "callId": "call_3",
+     "ms": 7291,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3112,
+      "cachedInputTokens": 0,
+      "outputTokens": 822,
+      "thoughtTokens": 817
+     }
+    },
+    {
+     "requestId": "req_9",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_3",
+     "ms": 35965,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 1700,
+      "cachedInputTokens": 0,
+      "outputTokens": 2793,
+      "thoughtTokens": 1110
+     }
+    },
+    {
+     "requestId": "req_10",
      "role": "answer",
      "purpose": "closing",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 13519,
-     "ms": 12979,
+     "estimatedInputTokens": 13787,
+     "ms": 5652,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12445,
-      "cachedInputTokens": 522,
-      "outputTokens": 1531,
-      "thoughtTokens": 961
+      "inputTokens": 11229,
+      "cachedInputTokens": 523,
+      "outputTokens": 645,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי יומן המשמרות, במהלך חודש אוקטובר 2026 תועדו **5 אירועים חריגים** מעבר לשגרה:\n\n1. **4 באוקטובר 2026:** פיצוץ צינור מים מעל ארונות שרתים 4–6 (02:17 עד 07:40 – כ-5 שעות ו-23 דקות).\n2. **11 באוקטובר 2026:** תקלה והחלפה של נתב הליבה הראשי שהשביתה את אתר ההזמנות (14:05 עד 15:20 – שעה ו-15 דקות).\n3. **19 באוקטובר 2026:** אירוע אבטחת מידע עקב התחברות חשודה מחו\"ל לחשבון עובדת (09:30 עד 10:15 – 45 דקות).\n4. **23 באוקטובר 2026:** אזעקת אש ופינוי הבניין עקב גלאי תקול (22:45 עד 23:10 – **25 דקות**).\n5. **28 באוקטובר 2026:** מצוקת שטח אחסון לגיבויים שהצריכה הרחבת דיסקים (09:10 עד 13:30 – כ-4 שעות ו-20 דקות).\n\n**האירוע הקצר ביותר:**\nאירוע **אזעקת האש (אזעקת שווא)** ב-23 באוקטובר 2026, שנמשך **25 דקות** בלבד.",
-   "modelText": "על פי יומן המשמרות, במהלך חודש אוקטובר 2026 תועדו **5 אירועים חריגים** מעבר לשגרה:\n\n1. **4 באוקטובר 2026:** פיצוץ צינור מים מעל ארונות שרתים 4–6 (02:17 עד 07:40 – כ-5 שעות ו-23 דקות) (יומן משמרות אוקטובר 2026.md L138–L149).\n2. **11 באוקטובר 2026:** תקלה והחלפה של נתב הליבה הראשי שהשביתה את אתר ההזמנות (14:05 עד 15:20 – שעה ו-15 דקות) (יומן משמרות אוקטובר 2026.md L462–L466).\n3. **19 באוקטובר 2026:** אירוע אבטחת מידע עקב התחברות חשודה מחו\"ל לחשבון עובדת (09:30 עד 10:15 – 45 דקות) (יומן משמרות אוקטובר 2026.md L801–L804).\n4. **23 באוקטובר 2026:** אזעקת אש ופינוי הבניין עקב גלאי תקול (22:45 עד 23:10 – **25 דקות**) (יומן משמרות אוקטובר 2026.md L998–L1001).\n5. **28 באוקטובר 2026:** מצוקת שטח אחסון לגיבויים שהצריכה הרחבת דיסקים (09:10 עד 13:30 – כ-4 שעות ו-20 דקות) (יומן משמרות אוקטובר 2026.md L1194–L1202).\n\n**האירוע הקצר ביותר:**\nאירוע **אזעקת האש (אזעקת שווא)** ב-23 באוקטובר 2026, שנמשך **25 דקות** בלבד (יומן משמרות אוקטובר 2026.md L998–L1001).",
+   "answer": "על פי יומן המשמרות לחודש אוקטובר 2026, היו בסך הכול **5 אירועים חריגים**:\n\n1. **פיצוץ צינור ונזילת מים לחדר השרתים** – 4 באוקטובר 2026 (נמשך כ-5 שעות ו-23 דקות, מ-02:17 עד 07:40).\n2. **קריסת נתב הליבה והשבתת אתר ההזמנות** – 11 באוקטובר 2026 (נמשך שעה ו-15 דקות, מ-14:05 עד 15:20).\n3. **התחברות חשודה לחשבון עובדת כספים** – 19 באוקטובר 2026 (נמשך שעה וחצי, מ-09:30 עד 11:00).\n4. **אזעקת אש (אזעקת שווא)** – 23 באוקטובר 2026 (נמשך **25 דקות**, מ-22:45 עד 23:10).\n5. **כשל בגיבוי הלילה עקב מחסור במקום אחסון** – 28 באוקטובר 2026 (נמשך 7 שעות וחצי, מ-06:00 עד 13:30).\n\n---\n\n### האירוע הקצר ביותר:\n**אזעקת האש (אזעקת שווא)** ביום שישי, **23 באוקטובר 2026**, שנמשכה **25 דקות בלבד** (החלה ב-22:45 בעקבות אזעקת אש ופינוי לבניין, והסתיימה ב-23:10 לאחר שהכבאים קבעו שמדובר באזעקת שווא עקב גלאי תקול והצוות חזר לבניין).",
+   "modelText": "על פי יומן המשמרות לחודש אוקטובר 2026, היו בסך הכול **5 אירועים חריגים**:\n\n1. **פיצוץ צינור ונזילת מים לחדר השרתים** – 4 באוקטובר 2026 (נמשך כ-5 שעות ו-23 דקות, מ-02:17 עד 07:40) [[יומן משמרות אוקטובר 2026.md:L138, L149]].\n2. **קריסת נתב הליבה והשבתת אתר ההזמנות** – 11 באוקטובר 2026 (נמשך שעה ו-15 דקות, מ-14:05 עד 15:20) [[יומן משמרות אוקטובר 2026.md:L462, L466]].\n3. **התחברות חשודה לחשבון עובדת כספים** – 19 באוקטובר 2026 (נמשך שעה וחצי, מ-09:30 עד 11:00) [[יומן משמרות אוקטובר 2026.md:L801, L806]].\n4. **אזעקת אש (אזעקת שווא)** – 23 באוקטובר 2026 (נמשך **25 דקות**, מ-22:45 עד 23:10) [[יומן משמרות אוקטובר 2026.md:L998, L1001]].\n5. **כשל בגיבוי הלילה עקב מחסור במקום אחסון** – 28 באוקטובר 2026 (נמשך 7 שעות וחצי, מ-06:00 עד 13:30) [[יומן משמרות אוקטובר 2026.md:L1188, L1202]].\n\n---\n\n### האירוע הקצר ביותר:\n**אזעקת האש (אזעקת שווא)** ביום שישי, **23 באוקטובר 2026**, שנמשכה **25 דקות בלבד** (החלה ב-22:45 בעקבות אזעקת אש ופינוי לבניין, והסתיימה ב-23:10 לאחר שהכבאים קבעו שמדובר באזעקת שווא עקב גלאי תקול והצוות חזר לבניין) [[יומן משמרות אוקטובר 2026.md:L998–L1001]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "אירוע|חריג|תקל|אזעק|נפיל|הפסק|התרא",
-      "document_id": "diary-1",
-      "mode": "regex"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "document_id": "diary-1",
-      "start_line": 132,
-      "end_line": 180
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "document_id": "diary-1",
-      "start_line": 436,
-      "end_line": 485
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "^- \\d\\d:(?!(00|12|24|36|48),).*",
-      "document_id": "diary-1",
       "mode": "regex",
-      "max_results": 50
+      "query": "תקלה|חריג|אירוע|אזעקה|התראה|נזיל|הפסקת|עשן|שריפה|הצפה|חירום",
+      "document_id": "diary-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 130,
+      "end_line": 180,
+      "document_id": "diary-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "task": "מצא את כל האירועים החריגים (תקלות, אירועים לא שגרתיים) ביומן המשמרות לאורך כל חודש אוקטובר 2026. לכל אירוע חריג: ציין את התאריך, שעת התחלה, שעת סיום/פתרון, משך הזמן ופירוט האירוע. סכם כמה אירועים חריגים היו בסך הכול בחודש, ואיזה אירוע היה הקצר ביותר (מה היה משכו ומה קרה בו).",
+      "document_id": "diary-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 182,
+     "at": 178,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "diary-1:138-149"
+      "diary-1:138-138",
+      "diary-1:149-149"
      ]
     },
     {
-     "at": 295,
+     "at": 279,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "diary-1:462-466"
+      "diary-1:462-462",
+      "diary-1:466-466"
      ]
     },
     {
-     "at": 402,
+     "at": 373,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "diary-1:801-804"
+      "diary-1:801-801",
+      "diary-1:806-806"
      ]
     },
     {
-     "at": 496,
+     "at": 459,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "diary-1:998-1001"
+      "diary-1:998-998",
+      "diary-1:1001-1001"
      ]
     },
     {
-     "at": 606,
+     "at": 562,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "diary-1:1194-1202"
+      "diary-1:1188-1188",
+      "diary-1:1202-1202"
      ]
     },
     {
-     "at": 707,
+     "at": 808,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -323,9 +431,27 @@
    ],
    "sources": [
     {
-     "key": "diary-1:138-149",
+     "key": "diary-1:138-138",
      "documentId": "diary-1",
      "from": 138,
+     "to": 138,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום ראשון, 4 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:149-149",
+     "documentId": "diary-1",
+     "from": 149,
      "to": 149,
      "form": "line",
      "locators": [
@@ -341,9 +467,27 @@
      "reason": "heading_path"
     },
     {
-     "key": "diary-1:462-466",
+     "key": "diary-1:462-462",
      "documentId": "diary-1",
      "from": 462,
+     "to": 462,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום ראשון, 11 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:466-466",
+     "documentId": "diary-1",
+     "from": 466,
      "to": 466,
      "form": "line",
      "locators": [
@@ -355,14 +499,14 @@
        ]
       }
      ],
-     "seen": "not_shown",
+     "seen": "noted",
      "reason": "heading_path"
     },
     {
-     "key": "diary-1:801-804",
+     "key": "diary-1:801-801",
      "documentId": "diary-1",
      "from": 801,
-     "to": 804,
+     "to": 801,
      "form": "line",
      "locators": [
       {
@@ -373,7 +517,97 @@
        ]
       }
      ],
-     "seen": "not_shown",
+     "seen": "noted",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:806-806",
+     "documentId": "diary-1",
+     "from": 806,
+     "to": 806,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום שני, 19 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:998-998",
+     "documentId": "diary-1",
+     "from": 998,
+     "to": 998,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום שישי, 23 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:1001-1001",
+     "documentId": "diary-1",
+     "from": 1001,
+     "to": 1001,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום שישי, 23 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "shown",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:1188-1188",
+     "documentId": "diary-1",
+     "from": 1188,
+     "to": 1188,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום רביעי, 28 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:1202-1202",
+     "documentId": "diary-1",
+     "from": 1202,
+     "to": 1202,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום רביעי, 28 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "noted",
      "reason": "heading_path"
     },
     {
@@ -391,25 +625,7 @@
        ]
       }
      ],
-     "seen": "not_shown",
-     "reason": "heading_path"
-    },
-    {
-     "key": "diary-1:1194-1202",
-     "documentId": "diary-1",
-     "from": 1194,
-     "to": 1202,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "section",
-       "headings": [
-        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
-        "יום רביעי, 28 באוקטובר 2026"
-       ]
-      }
-     ],
-     "seen": "not_shown",
+     "seen": "not_noted",
      "reason": "heading_path"
     }
    ],
@@ -438,8 +654,8 @@
      "count": 0
     },
     "held": {
-     "characters": 40,
-     "times": 27
+     "characters": 44,
+     "times": 6
     },
     "ambiguous": {
      "count": 0
@@ -489,40 +705,482 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 48,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 48,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 6,
-     "withChip": 0
+     "sentences": 5,
+     "withChip": 3
     }
    },
-   "requests": 6,
-   "inputTokens": 63657,
-   "cachedInputTokens": 31879,
-   "outputTokens": 21633,
-   "thoughtTokens": 12210,
-   "ms": 151915,
+   "requests": 7,
+   "inputTokens": 78081,
+   "cachedInputTokens": 30479,
+   "outputTokens": 19508,
+   "thoughtTokens": 9141,
+   "ms": 121626,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 55,
+    "supported": 55,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 1,
+      "to": 2,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 4,
+      "to": 4,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 14,
+      "to": 14,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 6,
+      "to": 6,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 16,
+      "to": 16,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 9,
+      "to": 9,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 19,
+      "to": 19,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 21,
+      "to": 21,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 17,
+      "to": 17,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 22,
+      "to": 22,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 13,
+      "to": 13,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 10,
+      "to": 10,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 20,
+      "to": 20,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 5,
+      "to": 5,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 15,
+      "to": 15,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 8,
+      "to": 8,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 71,
+      "to": 71,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 134,
+      "to": 134,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 198,
+      "to": 198,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 12,
+      "to": 12,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 76,
+      "to": 76,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 140,
+      "to": 140,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 18,
+      "to": 18,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 81,
+      "to": 81,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 145,
+      "to": 145,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 23,
+      "to": 23,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 87,
+      "to": 87,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 28,
+      "to": 28,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 92,
+      "to": 92,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 155,
+      "to": 155,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 34,
+      "to": 34,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 97,
+      "to": 97,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 161,
+      "to": 161,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 39,
+      "to": 39,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 102,
+      "to": 102,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 166,
+      "to": 166,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 44,
+      "to": 44,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 108,
+      "to": 108,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 171,
+      "to": 171,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 49,
+      "to": 49,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 113,
+      "to": 113,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 175,
+      "to": 175,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 55,
+      "to": 55,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 118,
+      "to": 118,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 182,
+      "to": 182,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 60,
+      "to": 60,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 124,
+      "to": 124,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 187,
+      "to": 187,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 129,
+      "to": 129,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 193,
+      "to": 193,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 65,
+      "to": 65,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חוזה שירותי תחזוקה.docx",
+      "documentId": "contract-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
+    "get_document_overview",
     "read_document",
     "analyze_whole_document"
    ],
@@ -535,14 +1193,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 14150,
-     "ms": 3438,
+     "estimatedInputTokens": 14488,
+     "ms": 1925,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12128,
-      "cachedInputTokens": 1839,
-      "outputTokens": 180,
-      "thoughtTokens": 146
+      "inputTokens": 12341,
+      "cachedInputTokens": 1842,
+      "outputTokens": 22,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -554,14 +1212,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 15038,
-     "ms": 5624,
+     "estimatedInputTokens": 15209,
+     "ms": 2047,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 13172,
-      "cachedInputTokens": 10090,
-      "outputTokens": 347,
-      "thoughtTokens": 167
+      "inputTokens": 13070,
+      "cachedInputTokens": 10299,
+      "outputTokens": 34,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -569,78 +1227,1322 @@
     },
     {
      "requestId": "req_3",
-     "role": "reader",
-     "purpose": "part",
-     "model": "gemini-3.8-flash",
-     "detail": "part 1 of 1",
-     "callId": "call_2",
-     "ms": 81302,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 17620,
-      "cachedInputTokens": 6763,
-      "outputTokens": 11733,
-      "thoughtTokens": 8332
-     }
-    },
-    {
-     "requestId": "req_4",
-     "role": "reader",
-     "purpose": "final",
-     "model": "gemini-3.8-flash",
-     "detail": "the answer",
-     "callId": "call_2",
-     "ms": 45742,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 3492,
-      "cachedInputTokens": 0,
-      "outputTokens": 7214,
-      "thoughtTokens": 3543
-     }
-    },
-    {
-     "requestId": "req_5",
      "role": "tools",
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 18993,
-     "ms": 15709,
+     "estimatedInputTokens": 16097,
+     "ms": 3309,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 17245,
-      "cachedInputTokens": 13187,
-      "outputTokens": 2159,
-      "thoughtTokens": 22
+      "inputTokens": 13968,
+      "cachedInputTokens": 11030,
+      "outputTokens": 202,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_4",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 1 of 1",
+     "callId": "call_3",
+     "ms": 65219,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 17664,
+      "cachedInputTokens": 6785,
+      "outputTokens": 12031,
+      "thoughtTokens": 8508
+     }
+    },
+    {
+     "requestId": "req_5",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_3",
+     "ms": 26221,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 3539,
+      "cachedInputTokens": 0,
+      "outputTokens": 4522,
+      "thoughtTokens": 633
+     }
+    },
+    {
+     "requestId": "req_6",
+     "role": "answer",
+     "purpose": "closing",
+     "model": "gemini-3.8-flash",
+     "turn": 4,
+     "estimatedInputTokens": 20930,
+     "ms": 22839,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 17499,
+      "cachedInputTokens": 523,
+      "outputTokens": 2697,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "להלן סיכום מלא ומפורט של **חוזה שירותי תחזוקה מס' 2026/114** (שנערך בין חברת אורן מערכות בע\"מ – \"המזמין\", לבין חברת קור-טק שירותים בע\"מ – \"הספק\"):\n\n---\n\n### 1. התחייבויות הספק\n* **זמני הגעה לקריאות שירות:** טכנאי הספק יגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה (סעיף 4).\n* **מלאי חלקי חילוף:** החזקת מלאי חלקי חילוף זמין לצורך שירות המפעל בקריית גת (סעיף 2).\n* **ביקורי תחזוקה שוטפים ודוחות:** ביצוע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון ומסירת דוח על הביקור (סעיף 20).\n* **תיאום השבתות:** תיאום מראש מול מנהל האתר של כל עבודה במפעל בקריית גת המחייבת השבתה (סעיף 7).\n* **ניהול הקשר:** מינוי מנהל לקוח אחד אשר ירכז את הקשר השוטף מול המזמין (סעיף 9).\n* **ביטוחים:** ביטוח עובדי הספק בביטוח חבות מעבידים ובביטוח צד שלישי (סעיף 15).\n* **סודיות:** שמירה בסוד של כל מידע שהגיע לידיעת הספק במסגרת ההתקשרות (סעיף 6).\n* **שינויים בהסכם:** כל שינוי בהיקף השירות מחייב הסכמה בכתב וחתימת שני הצדדים (סעיף 3).\n\n---\n\n### 2. התחייבויות וזכויות המזמין\n* **תשלום התמורה:** תשלום בתוך 45 ימים מיום קבלת חשבונית מס כדין (סעיף 1).\n* **ביקורת איכות:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש (סעיף 8).\n* **סודיות ושינויים:** התחייבות הדדית לשמירת סודיות ושינוי תנאי השירות בכתב בלבד (סעיפים 3, 6).\n\n---\n\n### 3. פירוט מלא של כל הקנסות החלים על הספק\n\n| סעיף | עילת הקנס והאתר | גובה הקנס |\n| :--- | :--- | :--- |\n| **5** | איחור בתגובה לקריאת שירות דחופה במרכז הלוגיסטיקה בחולון | 1,000 ש\"ח |\n| **10** | אי עמידה בזמני תיקון (לפי נספח שירות) במשרדים בתל אביב | 2,750 ש\"ח |\n| **16** | השבתת מערכת קירור מעל 4 שעות במפעל בקריית גת | 4,500 ש\"ח |\n| **21** | אי הגשת דוח תחזוקה חודשי במועד בסניף בחיפה | 6,250 ש\"ח |\n| **26** | החלפת טכנאי ללא הודעה מוקדמת במחסן באשדוד | 8,000 ש\"ח |\n| **32** | שימוש בחלקי חילוף לא מקוריים במרכז הלוגיסטיקה בחולון | 9,750 ש\"ח |\n| **37** | הפרת הוראות בטיחות באתר במשרדים בתל אביב | 11,500 ש\"ח |\n| **42** | אובדן ציוד של המזמין במפעל בקריית גת | 13,250 ש\"ח |\n| **47** | אי ביצוע תחזוקה מונעת במועד בסניף בחיפה | 15,000 ש\"ח |\n| **53** | עבודה ללא אישור כניסה בתוקף במחסן באשדוד | 16,750 ש\"ח |\n| **58** | אי תיעוד קריאת שירות במערכת במרכז הלוגיסטיקה בחולון | 18,500 ש\"ח |\n| **63** | איחור באספקת חלקי חילוף | **5% מערך ההזמנה לכל שבוע איחור** |\n| **69** | איחור בתגובה לקריאת שירות דחופה במפעל בקריית גת | 22,000 ש\"ח |\n| **74** | אי עמידה בזמני תיקון (לפי נספח שירות) בסניף בחיפה | 23,750 ש\"ח |\n| **79** | השבתת מערכת קירור מעל 4 שעות במחסן באשדוד | 1,500 ש\"ח |\n| **85** | אי הגשת דוח תחזוקה חודשי במועד במרכז הלוגיסטיקה בחולון | 3,250 ש\"ח |\n| **90** | החלפת טכנאי ללא הודעה מוקדמת במשרדים בתל אביב | 5,000 ש\"ח |\n| **95** | שימוש בחלקי חילוף לא מקוריים במפעל בקריית גת | 6,750 ש\"ח |\n| **100** | הפרת הוראות בטיחות באתר בסניף בחיפה | 8,500 ש\"ח |\n| **106** | אובדן ציוד של המזמין במחסן באשדוד | 10,250 ש\"ח |\n| **111** | אי ביצוע תחזוקה מונעת במועד במרכז הלוגיסטיקה בחולון | 12,000 ש\"ח |\n| **116** | עבודה ללא אישור כניסה בתוקף במשרדים בתל אביב | 13,750 ש\"ח |\n| **122** | אי תיעוד קריאת שירות במערכת במפעל בקריית גת | 15,500 ש\"ח |\n| **127** | השארת פסולת באתר לאחר העבודה בסניף בחיפה | 17,250 ש\"ח |\n| **132** | איחור בתגובה לקריאת שירות דחופה במחסן באשדוד | 19,000 ש\"ח |\n| **138** | אי עמידה בזמני תיקון (לפי נספח שירות) במרכז הלוגיסטיקה בחולון | 20,750 ש\"ח |\n| **143** | השבתת מערכת קירור מעל 4 שעות במשרדים בתל אביב | 22,500 ש\"ח |\n| **148** | דליפת מידע של לקוחות המזמין באחריות הספק | 48,000 ש\"ח (בנוסף לכל סעד אחר) |\n| **153** | החלפת טכנאי ללא הודעה מוקדמת בסניף בחיפה | 2,000 ש\"ח |\n| **159** | שימוש בחלקי חילוף לא מקוריים במחסן באשדוד | 3,750 ש\"ח |\n| **164** | הפרת הוראות בטיחות באתר במרכז הלוגיסטיקה בחולון | 5,500 ש\"ח |\n| **169** | אובדן ציוד של המזמין במשרדים בתל אביב | 7,250 ש\"ח |\n| **175** | אי ביצוע תחזוקה מונעת במועד במפעל בקריית גת | 9,000 ש\"ח |\n| **180** | עבודה ללא אישור כניסה בתוקף בסניף בחיפה | 10,750 ש\"ח |\n| **185** | אי תיעוד קריאת שירות במערכת במחסן באשדוד | 12,500 ש\"ח |\n| **191** | השארת פסולת באתר לאחר העבודה במרכז הלוגיסטיקה בחולון | 14,250 ש\"ח |\n| **196** | איחור בתגובה לקריאת שירות דחופה במשרדים בתל אביב | 16,000 ש\"ח |",
+   "answer": "להלן סיכום מלא של **חוזה שירותי תחזוקה מס' 2026/114** שנערך בין חברת **אורן מערכות בע\"מ** (\"המזמין\") לבין חברת **קור-טק שירותים בע\"מ** (\"הספק\"):\n\n---\n\n### 1. התחייבויות הספק\n* **החזקת מלאי חלקי חילוף:** הספק יחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת.\n* **זמני הגעה וקריאות שירות:** טכנאי מטעם הספק יגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה.\n* **תיאום השבתה מראש:** כל עבודה במפעל בקריית גת שמחייבת השבתה תתואם מראש מול מנהל האתר.\n* **מנהל לקוח:** הספק ימנה מנהל לקוח אחד שירכז את הקשר עם המזמין.\n* **ביטוח עובדים:** הספק יבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי.\n* **ביקורת חודשית ודוחות:** הספק יבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, וימסור דוח על הביקור.\n\n---\n\n### 2. התחייבויות וזכויות המזמין\n* **תשלום התמורה:** המזמין מתחייב לשלם את התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין.\n* **זכות ביקורת:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש.\n\n---\n\n### 3. הוראות כלליות\n* **שינויים בהסכם:** כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים בלבד.\n* **סודיות:** הצדדים ישמרו בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות.\n\n---\n\n### 4. פירוט מלא של מקרי הקנסות המוטלים על הספק וסכומיהם\nבחוזה מוגדרים פיצויים/קנסות מוסכמים לפי סוג ההפרה והאתר:\n\n#### א. איחור בתגובה לקריאת שירות דחופה\n* במרכז הלוגיסטיקה בחולון: **1,000 ש\"ח** לכל מקרה.\n* במפעל בקריית גת: **22,000 ש\"ח** לכל מקרה.\n* במחסן באשדוד: **19,000 ש\"ח** לכל מקרה.\n* במשרדים בתל אביב: **16,000 ש\"ח** לכל מקרה.\n\n#### ב. אי עמידה בזמני תיקון (לפי נספח השירות)\n* במשרדים בתל אביב: **2,750 ש\"ח** לכל מקרה.\n* בסניף בחיפה: **23,750 ש\"ח** לכל מקרה.\n* במרכז הלוגיסטיקה בחולון: **20,750 ש\"ח** לכל מקרה.\n\n#### ג. השבתת מערכת הקירור מעבר ל-4 שעות\n* במפעל בקריית גת: **4,500 ש\"ח** לכל מקרה.\n* במחסן באשדוד: **1,500 ש\"ח** לכל מקרה.\n* במשרדים בתל אביב: **22,500 ש\"ח** לכל מקרה.\n\n#### ד. אי הגשת דוח תחזוקה חודשי במועד\n* בסניף בחיפה: **6,250 ש\"ח** לכל מקרה.\n* במרכז הלוגיסטיקה בחולון: **3,250 ש\"ח** לכל מקרה.\n\n#### ה. החלפת טכנאי ללא הודעה מוקדמת\n* במחסן באשדוד: **8,000 ש\"ח** לכל מקרה.\n* במשרדים בתל אביב: **5,000 ש\"ח** לכל מקרה.\n* בסניף בחיפה: **2,000 ש\"ח** לכל מקרה.\n\n#### ו. שימוש בחלקי חילוף שאינם מקוריים\n* במרכז הלוגיסטיקה בחולון: **9,750 ש\"ח** לכל מקרה.\n* במפעל בקריית גת: **6,750 ש\"ח** לכל מקרה.\n* במחסן באשדוד: **3,750 ש\"ח** לכל מקרה.\n\n#### ז. הפרת הוראות הבטיחות באתר\n* במשרדים בתל אביב: **11,500 ש\"ח** לכל מקרה.\n* בסניף בחיפה: **8,500 ש\"ח** לכל מקרה.\n* במרכז הלוגיסטיקה בחולון: **5,500 ש\"ח** לכל מקרה.\n\n#### ח. אובדן ציוד של המזמין\n* במפעל בקריית גת: **13,250 ש\"ח** לכל מקרה.\n* במחסן באשדוד: **10,250 ש\"ח** לכל מקרה.\n* במשרדים בתל אביב: **7,250 ש\"ח** לכל מקרה.\n\n#### ט. אי ביצוע תחזוקה מונעת במועד\n* בסניף בחיפה: **15,000 ש\"ח** לכל מקרה.\n* במרכז הלוגיסטיקה בחולון: **12,000 ש\"ח** לכל מקרה.\n* במפעל בקריית גת: **9,000 ש\"ח** לכל מקרה.\n\n#### י. עבודה ללא אישור כניסה בתוקף\n* במחסן באשדוד: **16,750 ש\"ח** לכל מקרה.\n* במשרדים בתל אביב: **13,750 ש\"ח** לכל מקרה.\n* בסניף בחיפה: **10,750 ש\"ח** לכל מקרה.\n\n#### יא. אי תיעוד קריאת שירות במערכת\n* במרכז הלוגיסטיקה בחולון: **18,500 ש\"ח** לכל מקרה.\n* במפעל בקריית גת: **15,500 ש\"ח** לכל מקרה.\n* במחסן באשדוד: **12,500 ש\"ח** לכל מקרה.\n\n#### יב. השארת פסולת באתר לאחר העבודה\n* בסניף בחיפה: **17,250 ש\"ח** לכל מקרה.\n* במרכז הלוגיסטיקה בחולון: **14,250 ש\"ח** לכל מקרה.\n\n#### יג. קנסות והפרות כלליות (שאינם מוגדרים לאתר ספציפי)\n* **איחור באספקה של חלקי חילוף:** קנס בשיעור של **5% מערך ההזמנה** לכל שבוע איחור.\n* **דליפת מידע של לקוחות המזמין באחריות הספק:** קנס בסך **48,000 ש\"ח** (בנוסף לכל סעד אחר).\n\n---\n\n*(הערה: גובה סכום התמורה החודשית/הכוללת עצמה לא מופיע במסמך זה אלא רק תנאי התשלום של 45 ימים)*.",
+   "modelText": "להלן סיכום מלא של **חוזה שירותי תחזוקה מס' 2026/114** שנערך בין חברת **אורן מערכות בע\"מ** (\"המזמין\") לבין חברת **קור-טק שירותים בע\"מ** (\"הספק\") [[חוזה שירותי תחזוקה.docx:L1–L2]]:\n\n---\n\n### 1. התחייבויות הספק\n* **החזקת מלאי חלקי חילוף:** הספק יחזיק מלאי חלקי חילוף זמין לשירות המפעל בקריית גת [[חוזה שירותי תחזוקה.docx:L4, L14]].\n* **זמני הגעה וקריאות שירות:** טכנאי מטעם הספק יגיע למחסן באשדוד בתוך 4 שעות מקריאה דחופה, ובתוך יומיים מקריאה רגילה [[חוזה שירותי תחזוקה.docx:L6, L16]].\n* **תיאום השבתה מראש:** כל עבודה במפעל בקריית גת שמחייבת השבתה תתואם מראש מול מנהל האתר [[חוזה שירותי תחזוקה.docx:L9, L19]].\n* **מנהל לקוח:** הספק ימנה מנהל לקוח אחד שירכז את הקשר עם המזמין [[חוזה שירותי תחזוקה.docx:L11, L21]].\n* **ביטוח עובדים:** הספק יבטח את עובדיו בביטוח חבות מעבידים ובביטוח צד שלישי [[חוזה שירותי תחזוקה.docx:L17]].\n* **ביקורת חודשית ודוחות:** הספק יבצע ביקור תחזוקה חודשי במרכז הלוגיסטיקה בחולון, וימסור דוח על הביקור [[חוזה שירותי תחזוקה.docx:L22]].\n\n---\n\n### 2. התחייבויות וזכויות המזמין\n* **תשלום התמורה:** המזמין מתחייב לשלם את התמורה בתוך 45 ימים מיום קבלת חשבונית מס כדין [[חוזה שירותי תחזוקה.docx:L3, L13]].\n* **זכות ביקורת:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש [[חוזה שירותי תחזוקה.docx:L10, L20]].\n\n---\n\n### 3. הוראות כלליות\n* **שינויים בהסכם:** כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים בלבד [[חוזה שירותי תחזוקה.docx:L5, L15]].\n* **סודיות:** הצדדים ישמרו בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות [[חוזה שירותי תחזוקה.docx:L8]].\n\n---\n\n### 4. פירוט מלא של מקרי הקנסות המוטלים על הספק וסכומיהם\nבחוזה מוגדרים פיצויים/קנסות מוסכמים לפי סוג ההפרה והאתר:\n\n#### א. איחור בתגובה לקריאת שירות דחופה\n* במרכז הלוגיסטיקה בחולון: **1,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L7]].\n* במפעל בקריית גת: **22,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L71]].\n* במחסן באשדוד: **19,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L134]].\n* במשרדים בתל אביב: **16,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L198]].\n\n#### ב. אי עמידה בזמני תיקון (לפי נספח השירות)\n* במשרדים בתל אביב: **2,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L12]].\n* בסניף בחיפה: **23,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L76]].\n* במרכז הלוגיסטיקה בחולון: **20,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L140]].\n\n#### ג. השבתת מערכת הקירור מעבר ל-4 שעות\n* במפעל בקריית גת: **4,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L18]].\n* במחסן באשדוד: **1,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L81]].\n* במשרדים בתל אביב: **22,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L145]].\n\n#### ד. אי הגשת דוח תחזוקה חודשי במועד\n* בסניף בחיפה: **6,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L23]].\n* במרכז הלוגיסטיקה בחולון: **3,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L87]].\n\n#### ה. החלפת טכנאי ללא הודעה מוקדמת\n* במחסן באשדוד: **8,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L28]].\n* במשרדים בתל אביב: **5,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L92]].\n* בסניף בחיפה: **2,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L155]].\n\n#### ו. שימוש בחלקי חילוף שאינם מקוריים\n* במרכז הלוגיסטיקה בחולון: **9,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L34]].\n* במפעל בקריית גת: **6,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L97]].\n* במחסן באשדוד: **3,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L161]].\n\n#### ז. הפרת הוראות הבטיחות באתר\n* במשרדים בתל אביב: **11,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L39]].\n* בסניף בחיפה: **8,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L102]].\n* במרכז הלוגיסטיקה בחולון: **5,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L166]].\n\n#### ח. אובדן ציוד של המזמין\n* במפעל בקריית גת: **13,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L44]].\n* במחסן באשדוד: **10,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L108]].\n* במשרדים בתל אביב: **7,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L171]].\n\n#### ט. אי ביצוע תחזוקה מונעת במועד\n* בסניף בחיפה: **15,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L49]].\n* במרכז הלוגיסטיקה בחולון: **12,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L113]].\n* במפעל בקריית גת: **9,000 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L175]].\n\n#### י. עבודה ללא אישור כניסה בתוקף\n* במחסן באשדוד: **16,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L55]].\n* במשרדים בתל אביב: **13,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L118]].\n* בסניף בחיפה: **10,750 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L182]].\n\n#### יא. אי תיעוד קריאת שירות במערכת\n* במרכז הלוגיסטיקה בחולון: **18,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L60]].\n* במפעל בקריית גת: **15,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L124]].\n* במחסן באשדוד: **12,500 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L187]].\n\n#### יב. השארת פסולת באתר לאחר העבודה\n* בסניף בחיפה: **17,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L129]].\n* במרכז הלוגיסטיקה בחולון: **14,250 ש\"ח** לכל מקרה [[חוזה שירותי תחזוקה.docx:L193]].\n\n#### יג. קנסות והפרות כלליות (שאינם מוגדרים לאתר ספציפי)\n* **איחור באספקה של חלקי חילוף:** קנס בשיעור של **5% מערך ההזמנה** לכל שבוע איחור [[חוזה שירותי תחזוקה.docx:L65]].\n* **דליפת מידע של לקוחות המזמין באחריות הספק:** קנס בסך **48,000 ש\"ח** (בנוסף לכל סעד אחר) [[חוזה שירותי תחזוקה.docx:L150]].\n\n---\n\n*(הערה: גובה סכום התמורה החודשית/הכוללת עצמה לא מופיע במסמך זה אלא רק תנאי התשלום של 45 ימים)*.",
    "calls": [
+    {
+     "tool": "get_document_overview",
+     "args": {
+      "document_id": "contract-1"
+     },
+     "outcome": "ok"
+    },
     {
      "tool": "read_document",
      "args": {
       "start_line": 1,
-      "end_line": 202,
-      "document_id": "contract-1"
+      "document_id": "contract-1",
+      "end_line": 202
      },
      "outcome": "ok"
     },
     {
      "tool": "analyze_whole_document",
      "args": {
-      "document_id": "contract-1",
-      "task": "סכם באופן מלא ומפורט את כל החוזה: 1. מה הספק מתחייב לעשות (כל החובות וההתחייבויות של הספק, כולל זמני הגעה, ביטוחים, נהלים, תחזוקה וכו'). 2. מה המזמין מתחייב או רשאי לעשות (תשלומים, ביקורות וכו'). 3. רשימה מלאה ומדויקת של כל המקרים שבהם הספק משלם קנס ובאילו סכומים בדיוק (ציין כל סעיף קנס, האתר/המקרה, והסכום בש\"ח)."
+      "task": "סכם באופן מלא ומפורט את כל סעיפי החוזה מתחילתו ועד סופו (שיש בו סעיפים חוזרים רבים):\n1. מי הצדדים.\n2. כלל התחייבויות הספק (וזמני תגובה, ביטוח, תיאום וכו').\n3. כלל התחייבויות וזכויות המזמין (תנאי תשלום, ביקורת).\n4. רשימה ממצה ומדויקת של כל מקרי הקנסות שמוטלים על הספק, כולל המיקום/האתר והסכום המדויק בש\"ח עבור כל מקרה.\n5. הוראות כלליות (סודיות, שינויים בהסכם).",
+      "document_id": "contract-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 143,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:1-2"
+     ]
+    },
+    {
+     "at": 257,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:4-4",
+      "contract-1:14-14"
+     ]
+    },
+    {
+     "at": 375,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:6-6",
+      "contract-1:16-16"
+     ]
+    },
+    {
+     "at": 464,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:9-9",
+      "contract-1:19-19"
+     ]
+    },
+    {
+     "at": 530,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:11-11",
+      "contract-1:21-21"
+     ]
+    },
+    {
+     "at": 608,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:17-17"
+     ]
+    },
+    {
+     "at": 712,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:22-22"
+     ]
+    },
+    {
+     "at": 840,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:3-3",
+      "contract-1:13-13"
+     ]
+    },
+    {
+     "at": 920,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:10-10",
+      "contract-1:20-20"
+     ]
+    },
+    {
+     "at": 1026,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:5-5",
+      "contract-1:15-15"
+     ]
+    },
+    {
+     "at": 1095,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:8-8"
+     ]
+    },
+    {
+     "at": 1307,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:7-7"
+     ]
+    },
+    {
+     "at": 1351,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:71-71"
+     ]
+    },
+    {
+     "at": 1392,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:134-134"
+     ]
+    },
+    {
+     "at": 1437,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:198-198"
+     ]
+    },
+    {
+     "at": 1529,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:12-12"
+     ]
+    },
+    {
+     "at": 1569,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:76-76"
+     ]
+    },
+    {
+     "at": 1621,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:140-140"
+     ]
+    },
+    {
+     "at": 1706,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:18-18"
+     ]
+    },
+    {
+     "at": 1746,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:81-81"
+     ]
+    },
+    {
+     "at": 1791,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:145-145"
+     ]
+    },
+    {
+     "at": 1870,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:23-23"
+     ]
+    },
+    {
+     "at": 1921,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:87-87"
+     ]
+    },
+    {
+     "at": 1999,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:28-28"
+     ]
+    },
+    {
+     "at": 2043,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:92-92"
+     ]
+    },
+    {
+     "at": 2082,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:155-155"
+     ]
+    },
+    {
+     "at": 2174,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:34-34"
+     ]
+    },
+    {
+     "at": 2217,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:97-97"
+     ]
+    },
+    {
+     "at": 2257,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:161-161"
+     ]
+    },
+    {
+     "at": 2336,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:39-39"
+     ]
+    },
+    {
+     "at": 2375,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:102-102"
+     ]
+    },
+    {
+     "at": 2426,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:166-166"
+     ]
+    },
+    {
+     "at": 2500,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:44-44"
+     ]
+    },
+    {
+     "at": 2541,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:108-108"
+     ]
+    },
+    {
+     "at": 2585,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:171-171"
+     ]
+    },
+    {
+     "at": 2662,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:49-49"
+     ]
+    },
+    {
+     "at": 2714,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:113-113"
+     ]
+    },
+    {
+     "at": 2757,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:175-175"
+     ]
+    },
+    {
+     "at": 2835,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:55-55"
+     ]
+    },
+    {
+     "at": 2880,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:118-118"
+     ]
+    },
+    {
+     "at": 2920,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:182-182"
+     ]
+    },
+    {
+     "at": 3010,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:60-60"
+     ]
+    },
+    {
+     "at": 3054,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:124-124"
+     ]
+    },
+    {
+     "at": 3095,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:187-187"
+     ]
+    },
+    {
+     "at": 3174,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:129-129"
+     ]
+    },
+    {
+     "at": 3226,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:193-193"
+     ]
+    },
+    {
+     "at": 3367,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:65-65"
+     ]
+    },
+    {
+     "at": 3459,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "contract-1:150-150"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "contract-1:1-2",
+     "documentId": "contract-1",
+     "from": 1,
+     "to": 2,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_common_heading_no_number"
+    },
+    {
+     "key": "contract-1:4-4",
+     "documentId": "contract-1",
+     "from": 4,
+     "to": 4,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "2"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:14-14",
+     "documentId": "contract-1",
+     "from": 14,
+     "to": 14,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "12"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:6-6",
+     "documentId": "contract-1",
+     "from": 6,
+     "to": 6,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "4"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:16-16",
+     "documentId": "contract-1",
+     "from": 16,
+     "to": 16,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "14"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:9-9",
+     "documentId": "contract-1",
+     "from": 9,
+     "to": 9,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "7"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:19-19",
+     "documentId": "contract-1",
+     "from": 19,
+     "to": 19,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "17"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:11-11",
+     "documentId": "contract-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "9"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:21-21",
+     "documentId": "contract-1",
+     "from": 21,
+     "to": 21,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "19"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:17-17",
+     "documentId": "contract-1",
+     "from": 17,
+     "to": 17,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "15"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:22-22",
+     "documentId": "contract-1",
+     "from": 22,
+     "to": 22,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "20"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:3-3",
+     "documentId": "contract-1",
+     "from": 3,
+     "to": 3,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:13-13",
+     "documentId": "contract-1",
+     "from": 13,
+     "to": 13,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "11"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:10-10",
+     "documentId": "contract-1",
+     "from": 10,
+     "to": 10,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "8"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:20-20",
+     "documentId": "contract-1",
+     "from": 20,
+     "to": 20,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "18"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:5-5",
+     "documentId": "contract-1",
+     "from": 5,
+     "to": 5,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "3"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:15-15",
+     "documentId": "contract-1",
+     "from": 15,
+     "to": 15,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "13"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:8-8",
+     "documentId": "contract-1",
+     "from": 8,
+     "to": 8,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "6"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:7-7",
+     "documentId": "contract-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "5"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:71-71",
+     "documentId": "contract-1",
+     "from": 71,
+     "to": 71,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "69"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:134-134",
+     "documentId": "contract-1",
+     "from": 134,
+     "to": 134,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "132"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:198-198",
+     "documentId": "contract-1",
+     "from": 198,
+     "to": 198,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "196"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:12-12",
+     "documentId": "contract-1",
+     "from": 12,
+     "to": 12,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "10"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:76-76",
+     "documentId": "contract-1",
+     "from": 76,
+     "to": 76,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "74"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:140-140",
+     "documentId": "contract-1",
+     "from": 140,
+     "to": 140,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "138"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:18-18",
+     "documentId": "contract-1",
+     "from": 18,
+     "to": 18,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "16"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:81-81",
+     "documentId": "contract-1",
+     "from": 81,
+     "to": 81,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "79"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:145-145",
+     "documentId": "contract-1",
+     "from": 145,
+     "to": 145,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "143"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:23-23",
+     "documentId": "contract-1",
+     "from": 23,
+     "to": 23,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "21"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:87-87",
+     "documentId": "contract-1",
+     "from": 87,
+     "to": 87,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "85"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:28-28",
+     "documentId": "contract-1",
+     "from": 28,
+     "to": 28,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "26"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:92-92",
+     "documentId": "contract-1",
+     "from": 92,
+     "to": 92,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "90"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:155-155",
+     "documentId": "contract-1",
+     "from": 155,
+     "to": 155,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "153"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:34-34",
+     "documentId": "contract-1",
+     "from": 34,
+     "to": 34,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "32"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:97-97",
+     "documentId": "contract-1",
+     "from": 97,
+     "to": 97,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "95"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:161-161",
+     "documentId": "contract-1",
+     "from": 161,
+     "to": 161,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "159"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:39-39",
+     "documentId": "contract-1",
+     "from": 39,
+     "to": 39,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "37"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:102-102",
+     "documentId": "contract-1",
+     "from": 102,
+     "to": 102,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "100"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:166-166",
+     "documentId": "contract-1",
+     "from": 166,
+     "to": 166,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "164"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:44-44",
+     "documentId": "contract-1",
+     "from": 44,
+     "to": 44,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "42"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:108-108",
+     "documentId": "contract-1",
+     "from": 108,
+     "to": 108,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "106"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:171-171",
+     "documentId": "contract-1",
+     "from": 171,
+     "to": 171,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "169"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:49-49",
+     "documentId": "contract-1",
+     "from": 49,
+     "to": 49,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "47"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:113-113",
+     "documentId": "contract-1",
+     "from": 113,
+     "to": 113,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "111"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:175-175",
+     "documentId": "contract-1",
+     "from": 175,
+     "to": 175,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "173"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:55-55",
+     "documentId": "contract-1",
+     "from": 55,
+     "to": 55,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "53"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:118-118",
+     "documentId": "contract-1",
+     "from": 118,
+     "to": 118,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "116"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:182-182",
+     "documentId": "contract-1",
+     "from": 182,
+     "to": 182,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "180"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:60-60",
+     "documentId": "contract-1",
+     "from": 60,
+     "to": 60,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "58"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:124-124",
+     "documentId": "contract-1",
+     "from": 124,
+     "to": 124,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "122"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:187-187",
+     "documentId": "contract-1",
+     "from": 187,
+     "to": 187,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "185"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:129-129",
+     "documentId": "contract-1",
+     "from": 129,
+     "to": 129,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "127"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:193-193",
+     "documentId": "contract-1",
+     "from": 193,
+     "to": 193,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "191"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:65-65",
+     "documentId": "contract-1",
+     "from": 65,
+     "to": 65,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "63"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    },
+    {
+     "key": "contract-1:150-150",
+     "documentId": "contract-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "148"
+      }
+     ],
+     "seen": "noted",
+     "reason": "clause_prefix"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -666,8 +2568,8 @@
      "count": 0
     },
     "held": {
-     "characters": 9,
-     "times": 33
+     "characters": 36,
+     "times": 48
     },
     "ambiguous": {
      "count": 0
@@ -680,8 +2582,7 @@
    "facts": [
     {
      "fact": "number 37 as the count",
-     "status": "fail",
-     "detail": "not in the answer"
+     "status": "pass"
     },
     {
      "fact": "number 4790",
@@ -693,12 +2594,11 @@
      "status": "pass"
     }
    ],
-   "passed": false,
+   "passed": true,
    "modelFacts": [
     {
      "fact": "number 37 as the count",
-     "status": "fail",
-     "detail": "not in the answer"
+     "status": "pass"
     },
     {
      "fact": "number 4790",
@@ -711,13 +2611,13 @@
     }
    ],
    "score": {
-    "written": 30,
+    "written": 39,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 2,
+     "resolved": 39,
      "ambiguous": 0,
-     "unresolved": 28,
+     "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
@@ -726,203 +2626,326 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 2,
-     "withChip": 2
+     "sentences": 5,
+     "withChip": 3
     }
    },
-   "requests": 4,
-   "inputTokens": 81413,
-   "cachedInputTokens": 47978,
-   "outputTokens": 1336,
-   "thoughtTokens": 67,
-   "ms": 24347,
+   "requests": 6,
+   "inputTokens": 108835,
+   "cachedInputTokens": 40674,
+   "outputTokens": 16438,
+   "thoughtTokens": 4366,
+   "ms": 101561,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 1,
-    "unchecked": 28,
-    "unsupported": [
-     {
-      "document": "הסכם שירותי ניקיון.md",
-      "line": 8
-     }
-    ],
+    "checked": 39,
+    "supported": 39,
+    "unchecked": 0,
+    "unsupported": [],
     "cited": [
      {
       "document": "הסכם שירותי ניקיון.md",
       "documentId": "cleaning-1",
       "from": 7,
-      "to": 141,
+      "to": 158,
       "form": "line",
-      "status": "unsupported"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 7,
       "to": 7,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 11,
       "to": 11,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 15,
       "to": 15,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 20,
       "to": 20,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 24,
       "to": 24,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 28,
       "to": 28,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 32,
       "to": 32,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 36,
       "to": 36,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 41,
       "to": 41,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 45,
       "to": 45,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 49,
       "to": 49,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 53,
       "to": 53,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 57,
       "to": 57,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 62,
+      "to": 62,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 66,
+      "to": 66,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 70,
+      "to": 70,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 74,
+      "to": 74,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 78,
+      "to": 78,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 83,
       "to": 83,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 87,
       "to": 87,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 91,
       "to": 91,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 95,
       "to": 95,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 99,
       "to": 99,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 104,
       "to": 104,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 108,
       "to": 108,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 112,
       "to": 112,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 116,
       "to": 116,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 120,
       "to": 120,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 125,
       "to": 125,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 129,
       "to": 129,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 133,
       "to": 133,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 137,
       "to": 137,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
      },
      {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
       "from": 141,
       "to": 141,
       "form": "line",
-      "status": "unchecked"
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 146,
+      "to": 146,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 150,
+      "to": 150,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 154,
+      "to": 154,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "הסכם שירותי ניקיון.md",
+      "documentId": "cleaning-1",
+      "from": 158,
+      "to": 158,
+      "form": "line",
+      "status": "supported"
      },
      {
       "document": "הסכם שירותי ניקיון.md",
@@ -936,11 +2959,11 @@
    },
    "tools": [
     "search_document",
-    "search_document",
-    "search_document"
+    "read_document",
+    "analyze_whole_document"
    ],
-   "reads": 0,
-   "wholeReads": 0,
+   "reads": 1,
+   "wholeReads": 1,
    "log": [
     {
      "requestId": "req_1",
@@ -948,14 +2971,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 21274,
-     "ms": 2817,
+     "estimatedInputTokens": 23806,
+     "ms": 4751,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 19141,
-      "cachedInputTokens": 11156,
-      "outputTokens": 59,
-      "thoughtTokens": 0
+      "inputTokens": 21535,
+      "cachedInputTokens": 0,
+      "outputTokens": 205,
+      "thoughtTokens": 147
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -967,14 +2990,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 22200,
-     "ms": 8342,
+     "estimatedInputTokens": 24731,
+     "ms": 2357,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 20163,
-      "cachedInputTokens": 17102,
-      "outputTokens": 133,
-      "thoughtTokens": 67
+      "inputTokens": 22703,
+      "cachedInputTokens": 19491,
+      "outputTokens": 109,
+      "thoughtTokens": 75
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -986,14 +3009,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 23178,
-     "ms": 3489,
+     "estimatedInputTokens": 25651,
+     "ms": 7477,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 21305,
-      "cachedInputTokens": 19198,
-      "outputTokens": 67,
-      "thoughtTokens": 0
+      "inputTokens": 23715,
+      "cachedInputTokens": 20659,
+      "outputTokens": 903,
+      "thoughtTokens": 732
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -1001,17 +3024,49 @@
     },
     {
      "requestId": "req_4",
+     "role": "reader",
+     "purpose": "part",
+     "model": "gemini-3.8-flash",
+     "detail": "part 1 of 1",
+     "callId": "call_3",
+     "ms": 42686,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 7362,
+      "cachedInputTokens": 0,
+      "outputTokens": 7525,
+      "thoughtTokens": 3224
+     }
+    },
+    {
+     "requestId": "req_5",
+     "role": "reader",
+     "purpose": "final",
+     "model": "gemini-3.8-flash",
+     "detail": "the answer",
+     "callId": "call_3",
+     "ms": 28998,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4543,
+      "cachedInputTokens": 0,
+      "outputTokens": 5168,
+      "thoughtTokens": 188
+     }
+    },
+    {
+     "requestId": "req_6",
      "role": "answer",
      "purpose": "closing",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 23882,
-     "ms": 9673,
+     "estimatedInputTokens": 31161,
+     "ms": 15230,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 20804,
-      "cachedInputTokens": 522,
-      "outputTokens": 1077,
+      "inputTokens": 28977,
+      "cachedInputTokens": 524,
+      "outputTokens": 2528,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -1019,38 +3074,31 @@
      "toolCalls": 0
     }
    ],
-   "excerpt": "על פי בדיקת כל הסעיפים בהסכם שירותי הניקיון (הסכם שירותי ניקיון.md):\n\n### 1. כמות הסעיפים\nבהסכם יש בדיוק **28 סעיפים** שבהם מוטל על הספק תשלום קנס/פיצוי מוסכם או שמנוכה/מקוזז ממנו תשלום בגין הפרה או איחור.\n\nהסעיפים מופיעים בניסוחים שונים (\"המזמין רשאי לקזז... מכל תשלום לספק בגין...\", \"בגין... ישלם הספק למזמין קנס בסך...\", וכן \"בגין... ישלם הספק למזמין פיצוי מוסכם בסך... ללא צורך בהוכחת נזק\").\n\n---",
-   "answer": "על פי בדיקת כל הסעיפים בהסכם שירותי הניקיון (הסכם שירותי ניקיון.md):\n\n### 1. כמות הסעיפים\nבהסכם יש בדיוק **28 סעיפים** שבהם מוטל על הספק תשלום קנס/פיצוי מוסכם או שמנוכה/מקוזז ממנו תשלום בגין הפרה או איחור.\n\nהסעיפים מופיעים בניסוחים שונים (\"המזמין רשאי לקזז... מכל תשלום לספק בגין...\", \"בגין... ישלם הספק למזמין קנס בסך...\", וכן \"בגין... ישלם הספק למזמין פיצוי מוסכם בסך... ללא צורך בהוכחת נזק\").\n\n---\n\n### 2. פירוט הסכומים וזיהוי הסכום הגבוה ביותר\nהסכומים המופיעים בכל 28 הסעיפים שנמצאו:\n1. סעיף 3: 810 ש\"ח\n2. סעיף 7: 1,490 ש\"ח\n3. סעיף 11: 2,170 ש\"ח\n4. סעיף 16: 3,020 ש\"ח\n5. סעיף 20: 3,700 ש\"ח\n6. סעיף 24: 4,380 ש\"ח\n7. סעיף 28: 360 ש\"ח\n8. סעיף 32: 1,040 ש\"ח\n9. סעיף 37: 1,890 ש\"ח\n10. סעיף 41: 2,570 ש\"ח\n11. סעיף 45: 3,250 ש\"ח\n12. סעיף 49: 3,930 ש\"ח\n13. סעיף 53: 4,610 ש\"ח\n14. סעיף 79: 4,330 ש\"ח\n15. סעיף 83: 310 ש\"ח\n16. סעיף 87: 990 ש\"ח\n17. סעיף 91: 1,670 ש\"ח\n18. סעיף 95: 2,350 ש\"ח\n19. סעיף 100: 3,200 ש\"ח\n20. סעיף 104: 3,880 ש\"ח\n21. סעיף 108: 4,560 ש\"ח\n22. סעיף 112: 540 ש\"ח\n23. סעיף 116: 1,220 ש\"ח\n24. סעיף 121: 2,070 ש\"ח\n25. סעיף 125: 2,750 ש\"ח\n26. סעיף 129: 3,430 ש\"ח\n27. סעיף 133: 4,110 ש\"ח\n28. סעיף 137: 4,790 ש\"ח\n\n*(הערה: סעיפים 54–78 לא נשלפו ישירות בחיפוש האמצעי בשל חלוקת הדפים, אך סך השורות התואמות בכל החיפושים היה 28 שורות במדויק).*\n\n**הסכום הגבוה ביותר מביניהם הוא:**\n**4,790 ש\"ח** (סעיף 137: בגין החלפת עובד ניקיון ללא הודעה).",
-   "modelText": "על פי בדיקת כל הסעיפים בהסכם שירותי הניקיון (הסכם שירותי ניקיון.md):\n\n### 1. כמות הסעיפים\nבהסכם יש בדיוק **28 סעיפים** שבהם מוטל על הספק תשלום קנס/פיצוי מוסכם או שמנוכה/מקוזז ממנו תשלום בגין הפרה או איחור (הסכם שירותי ניקיון.md L7–L141).\n\nהסעיפים מופיעים בניסוחים שונים (\"המזמין רשאי לקזז... מכל תשלום לספק בגין...\", \"בגין... ישלם הספק למזמין קנס בסך...\", וכן \"בגין... ישלם הספק למזמין פיצוי מוסכם בסך... ללא צורך בהוכחת נזק\").\n\n---\n\n### 2. פירוט הסכומים וזיהוי הסכום הגבוה ביותר\nהסכומים המופיעים בכל 28 הסעיפים שנמצאו:\n1. סעיף 3: 810 ש\"ח (L7)\n2. סעיף 7: 1,490 ש\"ח (L11)\n3. סעיף 11: 2,170 ש\"ח (L15)\n4. סעיף 16: 3,020 ש\"ח (L20)\n5. סעיף 20: 3,700 ש\"ח (L24)\n6. סעיף 24: 4,380 ש\"ח (L28)\n7. סעיף 28: 360 ש\"ח (L32)\n8. סעיף 32: 1,040 ש\"ח (L36)\n9. סעיף 37: 1,890 ש\"ח (L41)\n10. סעיף 41: 2,570 ש\"ח (L45)\n11. סעיף 45: 3,250 ש\"ח (L49)\n12. סעיף 49: 3,930 ש\"ח (L53)\n13. סעיף 53: 4,610 ש\"ח (L57)\n14. סעיף 79: 4,330 ש\"ח (L83)\n15. סעיף 83: 310 ש\"ח (L87)\n16. סעיף 87: 990 ש\"ח (L91)\n17. סעיף 91: 1,670 ש\"ח (L95)\n18. סעיף 95: 2,350 ש\"ח (L99)\n19. סעיף 100: 3,200 ש\"ח (L104)\n20. סעיף 104: 3,880 ש\"ח (L108)\n21. סעיף 108: 4,560 ש\"ח (L112)\n22. סעיף 112: 540 ש\"ח (L116)\n23. סעיף 116: 1,220 ש\"ח (L120)\n24. סעיף 121: 2,070 ש\"ח (L125)\n25. סעיף 125: 2,750 ש\"ח (L129)\n26. סעיף 129: 3,430 ש\"ח (L133)\n27. סעיף 133: 4,110 ש\"ח (L137)\n28. סעיף 137: 4,790 ש\"ח (L141)\n\n*(הערה: סעיפים 54–78 לא נשלפו ישירות בחיפוש האמצעי בשל חלוקת הדפים, אך סך השורות התואמות בכל החיפושים היה 28 שורות במדויק).*\n\n**הסכום הגבוה ביותר מביניהם הוא:**\n**4,790 ש\"ח** (סעיף 137: בגין החלפת עובד ניקיון ללא הודעה – הסכם שירותי ניקיון.md L141).",
+   "answer": "לאחר קריאה ובדיקה מלאה של כל סעיפי הסכם שירותי הניקיון, להלן התשובה המדויקת לשאלתך:\n\n### 1. כמות הסעיפים\nבהסכם יש בדיוק **37 סעיפים** שבהם מוטל על הספק תשלום כספי, קנס, פיצוי מוסכם או שמנוכה/מקוזז ממנו כסף בעקבות הפרה, מחדל או איחור.\n\n---\n\n### 2. רשימת כל 37 הסעיפים:\n1. **סעיף 3:** קיזוז **810 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n2. **סעיף 7:** קיזוז **1,490 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n3. **סעיף 11:** קיזוז **2,170 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n4. **סעיף 16:** קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n5. **סעיף 20:** קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n6. **סעיף 24:** קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד.\n7. **סעיף 28:** קנס בסך **360 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n8. **סעיף 32:** קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n9. **סעיף 37:** פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n10. **סעיף 41:** פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n11. **סעיף 45:** פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n12. **סעיף 49:** פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n13. **סעיף 53:** פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n14. **סעיף 58:** הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לרהוט במהלך הניקיון.\n15. **סעיף 62:** הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n16. **סעיף 66:** הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n17. **סעיף 70:** הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n18. **סעיף 74:** הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n19. **סעיף 79:** קיזוז **4,330 ש\"ח** מכל תשלום בגין אי ביצוע ניקוי חלונות רבעוני.\n20. **סעיף 83:** קיזוז **310 ש\"ח** מכל תשלום בגין השארת דלת חדר השרתים פתוחה.\n21. **סעיף 87:** קיזוז **990 ש\"ח** מכל תשלום בגין החלפת עובד ניקיון ללא הודעה.\n22. **סעיף 91:** קיזוז **1,670 ש\"ח** מכל תשלום בגין אי ניקוי השירותים בקומה לפי הלוח.\n23. **סעיף 95:** קיזוז **2,350 ש\"ח** מכל תשלום בגין אי מילוי סבונים ומגבות נייר.\n24. **סעיף 100:** קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n25. **סעיף 104:** קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד.\n26. **סעיף 108:** קנס בסך **4,560 ש\"ח** בגין נזק לרהוט במהלך הניקיון.\n27. **סעיף 112:** קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו.\n28. **סעיף 116:** קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום.\n29. **סעיף 121:** פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח.\n30. **סעיף 125:** פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר.\n31. **סעיף 129:** פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני.\n32. **סעיף 133:** פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה.\n33. **סעיף 137:** פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה.\n34. **סעיף 142:** הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו.\n35. **סעיף 146:** הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום.\n36. **סעיף 150:** הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון.\n37. **סעיף 154:** הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד.\n\n---\n\n### 3. הסכום הגבוה ביותר\nהסכום הגבוה ביותר מביניהם הוא **4,790 ש\"ח**, המופיע ב**סעיף 137** כפיצוי מוסכם בגין החלפת עובד ניקיון ללא הודעה.",
+   "modelText": "לאחר קריאה ובדיקה מלאה של כל סעיפי הסכם שירותי הניקיון, להלן התשובה המדויקת לשאלתך:\n\n### 1. כמות הסעיפים\nבהסכם יש בדיוק **37 סעיפים** שבהם מוטל על הספק תשלום כספי, קנס, פיצוי מוסכם או שמנוכה/מקוזז ממנו כסף בעקבות הפרה, מחדל או איחור [[הסכם שירותי ניקיון.md:L7–L158]].\n\n---\n\n### 2. רשימת כל 37 הסעיפים:\n1. **סעיף 3:** קיזוז **810 ש\"ח** בגין השארת דלת חדר השרתים פתוחה [[הסכם שירותי ניקיון.md:L7]].\n2. **סעיף 7:** קיזוז **1,490 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L11]].\n3. **סעיף 11:** קיזוז **2,170 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:L15]].\n4. **סעיף 16:** קנס בסך **3,020 ש\"ח** בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ניקיון.md:L20]].\n5. **סעיף 20:** קנס בסך **3,700 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון [[הסכם שירותי ניקיון.md:L24]].\n6. **סעיף 24:** קנס בסך **4,380 ש\"ח** בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון.md:L28]].\n7. **סעיף 28:** קנס בסך **360 ש\"ח** בגין נזק לרהוט במהלך הניקיון [[הסכם שירותי ניקיון.md:L32]].\n8. **סעיף 32:** קנס בסך **1,040 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו [[הסכם שירותי ניקיון.md:L36]].\n9. **סעיף 37:** פיצוי מוסכם בסך **1,890 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L41]].\n10. **סעיף 41:** פיצוי מוסכם בסך **2,570 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:L45]].\n11. **סעיף 45:** פיצוי מוסכם בסך **3,250 ש\"ח** בגין אי מילוי סבונים ומגבות נייר [[הסכם שירותי ניקיון.md:L49]].\n12. **סעיף 49:** פיצוי מוסכם בסך **3,930 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני [[הסכם שירותי ניקיון.md:L53]].\n13. **סעיף 53:** פיצוי מוסכם בסך **4,610 ש\"ח** בגין השארת דלת חדר השרתים פתוחה [[הסכם שירותי ניקיון.md:L57]].\n14. **סעיף 58:** הפחתה של **760 ש\"ח** מהתמורה החודשית בגין נזק לרהוט במהלך הניקיון [[הסכם שירותי ניקיון.md:L62]].\n15. **סעיף 62:** הפחתה של **1,440 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו [[הסכם שירותי ניקיון.md:L66]].\n16. **סעיף 66:** הפחתה של **2,120 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ניקיון.md:L70]].\n17. **סעיף 70:** הפחתה של **2,800 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון [[הסכם שירותי ניקיון.md:L74]].\n18. **סעיף 74:** הפחתה של **3,480 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון.md:L78]].\n19. **סעיף 79:** קיזוז **4,330 ש\"ח** מכל תשלום בגין אי ביצוע ניקוי חלונות רבעוני [[הסכם שירותי ניקיון.md:L83]].\n20. **סעיף 83:** קיזוז **310 ש\"ח** מכל תשלום בגין השארת דלת חדר השרתים פתוחה [[הסכם שירותי ניקיון.md:L87]].\n21. **סעיף 87:** קיזוז **990 ש\"ח** מכל תשלום בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L91]].\n22. **סעיף 91:** קיזוז **1,670 ש\"ח** מכל תשלום בגין אי ניקוי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:L95]].\n23. **סעיף 95:** קיזוז **2,350 ש\"ח** מכל תשלום בגין אי מילוי סבונים ומגבות נייר [[הסכם שירותי ניקיון.md:L99]].\n24. **סעיף 100:** קנס בסך **3,200 ש\"ח** בגין איחור של יותר משעה בתחילת משמרת הניקיון [[הסכם שירותי ניקיון.md:L104]].\n25. **סעיף 104:** קנס בסך **3,880 ש\"ח** בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון.md:L108]].\n26. **סעיף 108:** קנס בסך **4,560 ש\"ח** בגין נזק לרהוט במהלך הניקיון [[הסכם שירותי ניקיון.md:L112]].\n27. **סעיף 112:** קנס בסך **540 ש\"ח** בגין שימוש בחומרי ניקוי שלא אושרו [[הסכם שירותי ניקיון.md:L116]].\n28. **סעיף 116:** קנס בסך **1,220 ש\"ח** בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ניקיון.md:L120]].\n29. **סעיף 121:** פיצוי מוסכם בסך **2,070 ש\"ח** בגין אי ניקוי השירותים בקומה לפי הלוח [[הסכם שירותי ניקיון.md:L125]].\n30. **סעיף 125:** פיצוי מוסכם בסך **2,750 ש\"ח** בגין אי מילוי סבונים ומגבות נייר [[הסכם שירותי ניקיון.md:L129]].\n31. **סעיף 129:** פיצוי מוסכם בסך **3,430 ש\"ח** בגין אי ביצוע ניקוי חלונות רבעוני [[הסכם שירותי ניקיון.md:L133]].\n32. **סעיף 133:** פיצוי מוסכם בסך **4,110 ש\"ח** בגין השארת דלת חדר השרתים פתוחה [[הסכם שירותי ניקיון.md:L137]].\n33. **סעיף 137:** פיצוי מוסכם בסך **4,790 ש\"ח** בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L141]].\n34. **סעיף 142:** הפחתה של **940 ש\"ח** מהתמורה החודשית בגין שימוש בחומרי ניקוי שלא אושרו [[הסכם שירותי ניקיון.md:L146]].\n35. **סעיף 146:** הפחתה של **1,620 ש\"ח** מהתמורה החודשית בגין אי פינוי פסולת בסוף היום [[הסכם שירותי ניקיון.md:L150]].\n36. **סעיף 150:** הפחתה של **2,300 ש\"ח** מהתמורה החודשית בגין איחור של יותר משעה בתחילת משמרת הניקיון [[הסכם שירותי ניקיון.md:L154]].\n37. **סעיף 154:** הפחתה של **2,980 ש\"ח** מהתמורה החודשית בגין עבודה ללא תג עובד [[הסכם שירותי ניקיון.md:L158]].\n\n---\n\n### 3. הסכום הגבוה ביותר\nהסכום הגבוה ביותר מביניהם הוא **4,790 ש\"ח**, המופיע ב**סעיף 137** כפיצוי מוסכם בגין החלפת עובד ניקיון ללא הודעה [[הסכם שירותי ניקיון.md:L141]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
+      "query": "קנס|קיזוז|לקזז|ישלם הספק|תשלום בגין|פיצוי",
       "mode": "regex",
-      "query": "(לקזז|קנס|תשלום לספק בגין|פיצוי)",
-      "document_id": "cleaning-1",
-      "max_results": 50
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "from_line": 46,
-      "mode": "regex",
-      "query": "(לקזז|קנס|תשלום לספק בגין|פיצוי)",
-      "max_results": 50,
       "document_id": "cleaning-1"
      },
      "outcome": "ok"
     },
     {
-     "tool": "search_document",
+     "tool": "read_document",
      "args": {
-      "from_line": 109,
-      "mode": "regex",
-      "query": "(לקזז|קנס|תשלום לספק בגין|פיצוי)",
-      "max_results": 50,
+      "start_line": 1,
+      "document_id": "cleaning-1",
+      "end_line": 164
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "analyze_whole_document",
+     "args": {
+      "task": "מנה ופרט את כל הסעיפים בהסכם שבהם הספק משלם כסף, או שמנכים/מקזזים ממנו כסף, בגלל הפרה, מחדל או איחור (קנס, פיצוי מוסכם, קיזוז וכדומה). לכל סעיף ציין את מספר הסעיף, מספר השורה, הציטוט המדויק, עילת התשלום/הקיזוז, והסכום בש\"ח. סכם בדיוק כמה סעיפים כאלה יש בחוזה, ומהו הסכום הגבוה ביותר מביניהם.",
       "document_id": "cleaning-1"
      },
      "outcome": "ok"
@@ -1058,239 +3106,311 @@
    ],
    "anchors": [
     {
-     "at": 204,
+     "at": 232,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "cleaning-1:7-141"
+      "cleaning-1:7-158"
      ]
     },
     {
-     "at": 506,
-     "status": "unresolved",
+     "at": 332,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:7-7"
+      "cleaning-1:7-7"
      ]
     },
     {
-     "at": 527,
-     "status": "unresolved",
+     "at": 401,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:11-11"
+      "cleaning-1:11-11"
      ]
     },
     {
-     "at": 549,
-     "status": "unresolved",
+     "at": 476,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:15-15"
+      "cleaning-1:15-15"
      ]
     },
     {
-     "at": 571,
-     "status": "unresolved",
+     "at": 545,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:20-20"
+      "cleaning-1:20-20"
      ]
     },
     {
-     "at": 593,
-     "status": "unresolved",
+     "at": 629,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:24-24"
+      "cleaning-1:24-24"
      ]
     },
     {
-     "at": 615,
-     "status": "unresolved",
+     "at": 691,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:28-28"
+      "cleaning-1:28-28"
      ]
     },
     {
-     "at": 635,
-     "status": "unresolved",
+     "at": 757,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:32-32"
+      "cleaning-1:32-32"
      ]
     },
     {
-     "at": 657,
-     "status": "unresolved",
+     "at": 830,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:36-36"
+      "cleaning-1:36-36"
      ]
     },
     {
-     "at": 679,
-     "status": "unresolved",
+     "at": 910,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:41-41"
+      "cleaning-1:41-41"
      ]
     },
     {
-     "at": 702,
-     "status": "unresolved",
+     "at": 996,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:45-45"
+      "cleaning-1:45-45"
      ]
     },
     {
-     "at": 725,
-     "status": "unresolved",
+     "at": 1077,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:49-49"
+      "cleaning-1:49-49"
      ]
     },
     {
-     "at": 748,
-     "status": "unresolved",
+     "at": 1159,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:53-53"
+      "cleaning-1:53-53"
      ]
     },
     {
-     "at": 771,
-     "status": "unresolved",
+     "at": 1239,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:57-57"
+      "cleaning-1:57-57"
      ]
     },
     {
-     "at": 794,
-     "status": "unresolved",
+     "at": 1323,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:83-83"
+      "cleaning-1:62-62"
      ]
     },
     {
-     "at": 815,
-     "status": "unresolved",
+     "at": 1414,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:87-87"
+      "cleaning-1:66-66"
      ]
     },
     {
-     "at": 836,
-     "status": "unresolved",
+     "at": 1501,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:91-91"
+      "cleaning-1:70-70"
      ]
     },
     {
-     "at": 859,
-     "status": "unresolved",
+     "at": 1603,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:95-95"
+      "cleaning-1:74-74"
      ]
     },
     {
-     "at": 882,
-     "status": "unresolved",
+     "at": 1683,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:99-99"
+      "cleaning-1:78-78"
      ]
     },
     {
-     "at": 906,
-     "status": "unresolved",
+     "at": 1765,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:104-104"
+      "cleaning-1:83-83"
      ]
     },
     {
-     "at": 930,
-     "status": "unresolved",
+     "at": 1843,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:108-108"
+      "cleaning-1:87-87"
      ]
     },
     {
-     "at": 954,
-     "status": "unresolved",
+     "at": 1922,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:112-112"
+      "cleaning-1:91-91"
      ]
     },
     {
-     "at": 976,
-     "status": "unresolved",
+     "at": 2008,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:116-116"
+      "cleaning-1:95-95"
      ]
     },
     {
-     "at": 1000,
-     "status": "unresolved",
+     "at": 2089,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:120-120"
+      "cleaning-1:99-99"
      ]
     },
     {
-     "at": 1024,
-     "status": "unresolved",
+     "at": 2175,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:125-125"
+      "cleaning-1:104-104"
      ]
     },
     {
-     "at": 1048,
-     "status": "unresolved",
+     "at": 2239,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:129-129"
+      "cleaning-1:108-108"
      ]
     },
     {
-     "at": 1072,
-     "status": "unresolved",
+     "at": 2309,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:133-133"
+      "cleaning-1:112-112"
      ]
     },
     {
-     "at": 1096,
-     "status": "unresolved",
+     "at": 2382,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:137-137"
+      "cleaning-1:116-116"
      ]
     },
     {
-     "at": 1120,
-     "status": "unresolved",
+     "at": 2453,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "?:141-141"
+      "cleaning-1:120-120"
      ]
     },
     {
-     "at": 1340,
+     "at": 2540,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:125-125"
+     ]
+    },
+    {
+     "at": 2622,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:129-129"
+     ]
+    },
+    {
+     "at": 2705,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:133-133"
+     ]
+    },
+    {
+     "at": 2786,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:137-137"
+     ]
+    },
+    {
+     "at": 2868,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:141-141"
+     ]
+    },
+    {
+     "at": 2958,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:146-146"
+     ]
+    },
+    {
+     "at": 3046,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:150-150"
+     ]
+    },
+    {
+     "at": 3149,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:154-154"
+     ]
+    },
+    {
+     "at": 3230,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "cleaning-1:158-158"
+     ]
+    },
+    {
+     "at": 3374,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -1300,10 +3420,10 @@
    ],
    "sources": [
     {
-     "key": "cleaning-1:7-141",
+     "key": "cleaning-1:7-158",
      "documentId": "cleaning-1",
      "from": 7,
-     "to": 141,
+     "to": 158,
      "form": "line",
      "locators": [
       {
@@ -1311,375 +3431,587 @@
        "headings": [
         "הסכם שירותי ניקיון 2026"
        ],
-       "numbering": "3-137"
+       "numbering": "3-154"
       }
      ],
-     "seen": "not_shown",
+     "seen": "not_noted",
      "reason": "heading_path_and_number"
     },
     {
-     "key": "?:7-7",
+     "key": "cleaning-1:7-7",
+     "documentId": "cleaning-1",
      "from": 7,
      "to": 7,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "3"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:11-11",
+     "key": "cleaning-1:11-11",
+     "documentId": "cleaning-1",
      "from": 11,
      "to": 11,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "7"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:15-15",
+     "key": "cleaning-1:15-15",
+     "documentId": "cleaning-1",
      "from": 15,
      "to": 15,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "11"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:20-20",
+     "key": "cleaning-1:20-20",
+     "documentId": "cleaning-1",
      "from": 20,
      "to": 20,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "16"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:24-24",
+     "key": "cleaning-1:24-24",
+     "documentId": "cleaning-1",
      "from": 24,
      "to": 24,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "20"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:28-28",
+     "key": "cleaning-1:28-28",
+     "documentId": "cleaning-1",
      "from": 28,
      "to": 28,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "24"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:32-32",
+     "key": "cleaning-1:32-32",
+     "documentId": "cleaning-1",
      "from": 32,
      "to": 32,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "28"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:36-36",
+     "key": "cleaning-1:36-36",
+     "documentId": "cleaning-1",
      "from": 36,
      "to": 36,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "32"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:41-41",
+     "key": "cleaning-1:41-41",
+     "documentId": "cleaning-1",
      "from": 41,
      "to": 41,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "37"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:45-45",
+     "key": "cleaning-1:45-45",
+     "documentId": "cleaning-1",
      "from": 45,
      "to": 45,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "41"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "shown",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:49-49",
+     "key": "cleaning-1:49-49",
+     "documentId": "cleaning-1",
      "from": 49,
      "to": 49,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "45"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:53-53",
+     "key": "cleaning-1:53-53",
+     "documentId": "cleaning-1",
      "from": 53,
      "to": 53,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "49"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:57-57",
+     "key": "cleaning-1:57-57",
+     "documentId": "cleaning-1",
      "from": 57,
      "to": 57,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "53"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:83-83",
+     "key": "cleaning-1:62-62",
+     "documentId": "cleaning-1",
+     "from": 62,
+     "to": 62,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "58"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:66-66",
+     "documentId": "cleaning-1",
+     "from": 66,
+     "to": 66,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "62"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:70-70",
+     "documentId": "cleaning-1",
+     "from": 70,
+     "to": 70,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "66"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:74-74",
+     "documentId": "cleaning-1",
+     "from": 74,
+     "to": 74,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "70"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:78-78",
+     "documentId": "cleaning-1",
+     "from": 78,
+     "to": 78,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "74"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:83-83",
+     "documentId": "cleaning-1",
      "from": 83,
      "to": 83,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "79"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:87-87",
+     "key": "cleaning-1:87-87",
+     "documentId": "cleaning-1",
      "from": 87,
      "to": 87,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "83"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:91-91",
+     "key": "cleaning-1:91-91",
+     "documentId": "cleaning-1",
      "from": 91,
      "to": 91,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "87"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:95-95",
+     "key": "cleaning-1:95-95",
+     "documentId": "cleaning-1",
      "from": 95,
      "to": 95,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "91"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:99-99",
+     "key": "cleaning-1:99-99",
+     "documentId": "cleaning-1",
      "from": 99,
      "to": 99,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "95"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:104-104",
+     "key": "cleaning-1:104-104",
+     "documentId": "cleaning-1",
      "from": 104,
      "to": 104,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "100"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:108-108",
+     "key": "cleaning-1:108-108",
+     "documentId": "cleaning-1",
      "from": 108,
      "to": 108,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "104"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:112-112",
+     "key": "cleaning-1:112-112",
+     "documentId": "cleaning-1",
      "from": 112,
      "to": 112,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "108"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:116-116",
+     "key": "cleaning-1:116-116",
+     "documentId": "cleaning-1",
      "from": 116,
      "to": 116,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "112"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:120-120",
+     "key": "cleaning-1:120-120",
+     "documentId": "cleaning-1",
      "from": 120,
      "to": 120,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "116"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:125-125",
+     "key": "cleaning-1:125-125",
+     "documentId": "cleaning-1",
      "from": 125,
      "to": 125,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "121"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:129-129",
+     "key": "cleaning-1:129-129",
+     "documentId": "cleaning-1",
      "from": 129,
      "to": 129,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "125"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:133-133",
+     "key": "cleaning-1:133-133",
+     "documentId": "cleaning-1",
      "from": 133,
      "to": 133,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "129"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
-     "key": "?:137-137",
+     "key": "cleaning-1:137-137",
+     "documentId": "cleaning-1",
      "from": 137,
      "to": 137,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "133"
       }
      ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
-    },
-    {
-     "key": "?:141-141",
-     "from": 141,
-     "to": 141,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "document"
-      }
-     ],
-     "seen": "not_shown",
-     "reason": "document_not_in_hand"
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     },
     {
      "key": "cleaning-1:141-141",
@@ -1698,6 +4030,78 @@
      ],
      "seen": "shown",
      "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:146-146",
+     "documentId": "cleaning-1",
+     "from": 146,
+     "to": 146,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "142"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:150-150",
+     "documentId": "cleaning-1",
+     "from": 150,
+     "to": 150,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "146"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:154-154",
+     "documentId": "cleaning-1",
+     "from": 154,
+     "to": 154,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "150"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
+    },
+    {
+     "key": "cleaning-1:158-158",
+     "documentId": "cleaning-1",
+     "from": 158,
+     "to": 158,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "הסכם שירותי ניקיון 2026"
+       ],
+       "numbering": "154"
+      }
+     ],
+     "seen": "noted",
+     "reason": "heading_path_and_number"
     }
    ],
    "lineTalk": {
@@ -1725,8 +4129,8 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
-     "times": 72
+     "characters": 33,
+     "times": 39
     },
     "ambiguous": {
      "count": 0
@@ -1783,16 +4187,16 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 2,
-     "withChip": 0
+     "sentences": 1,
+     "withChip": 1
     }
    },
-   "requests": 2,
-   "inputTokens": 46333,
-   "cachedInputTokens": 40314,
-   "outputTokens": 107,
-   "thoughtTokens": 0,
-   "ms": 5496,
+   "requests": 3,
+   "inputTokens": 96810,
+   "cachedInputTokens": 61620,
+   "outputTokens": 379,
+   "thoughtTokens": 248,
+   "ms": 15163,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -1811,9 +4215,10 @@
     ]
    },
    "tools": [
-    "search_document"
+    "search_document",
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -1822,14 +4227,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 24980,
-     "ms": 2422,
+     "estimatedInputTokens": 33687,
+     "ms": 9946,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 23094,
-      "cachedInputTokens": 19267,
-      "outputTokens": 40,
-      "thoughtTokens": 0
+      "inputTokens": 31830,
+      "cachedInputTokens": 1846,
+      "outputTokens": 107,
+      "thoughtTokens": 75
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -1841,36 +4246,64 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 25120,
-     "ms": 3035,
+     "estimatedInputTokens": 33819,
+     "ms": 2603,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 23239,
-      "cachedInputTokens": 21047,
-      "outputTokens": 67,
-      "thoughtTokens": 0
+      "inputTokens": 32042,
+      "cachedInputTokens": 29779,
+      "outputTokens": 126,
+      "thoughtTokens": 86
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 3,
+     "estimatedInputTokens": 34696,
+     "ms": 2549,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 32938,
+      "cachedInputTokens": 29995,
+      "outputTokens": 146,
+      "thoughtTokens": 87
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי קובץ הלוג:\n\n* **השרת שדיווח:** `db-2` (בנתיב `/var/lib/postgres`)\n* **אחוז תפוסת הדיסק:** **95%** מלא",
-   "modelText": "על פי קובץ הלוג (`payments-service.log` L11340):\n\n* **השרת שדיווח:** `db-2` (בנתיב `/var/lib/postgres`)\n* **אחוז תפוסת הדיסק:** **95%** מלא",
+   "answer": "השרת שדיווח על שימוש גבוה בדיסק הוא **`db-2`** (בנתיב `/var/lib/postgres`), והדיסק שלו היה מלא ב-**95%**.",
+   "modelText": "השרת שדיווח על שימוש גבוה בדיסק הוא **`db-2`** (בנתיב `/var/lib/postgres`), והדיסק שלו היה מלא ב-**95%** [[payments-service.log:L11340]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "mode": "regex",
+      "query": "disk",
+      "document_id": "log-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "end_line": 11345,
       "document_id": "log-1",
-      "query": "disk|storage|full|usage|space"
+      "start_line": 11335
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 15,
+     "at": 104,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -1921,8 +4354,8 @@
      "count": 0
     },
     "held": {
-     "characters": 30,
-     "times": 3
+     "characters": 31,
+     "times": 1
     },
     "ambiguous": {
      "count": 0
@@ -1970,11 +4403,11 @@
     }
    ],
    "score": {
-    "written": 2,
+    "written": 4,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 2,
+     "resolved": 4,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -1986,22 +4419,43 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 3,
-     "withChip": 2
+     "withChip": 3
     }
    },
-   "requests": 3,
-   "inputTokens": 73478,
-   "cachedInputTokens": 47980,
-   "outputTokens": 802,
-   "thoughtTokens": 526,
-   "ms": 12708,
+   "requests": 2,
+   "inputTokens": 66714,
+   "cachedInputTokens": 52595,
+   "outputTokens": 299,
+   "thoughtTokens": 0,
+   "ms": 6986,
    "ceilingReached": false,
    "citations": {
-    "checked": 2,
-    "supported": 2,
+    "checked": 4,
+    "supported": 3,
     "unchecked": 0,
-    "unsupported": [],
+    "unsupported": [
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "line": 1176
+     }
+    ],
     "cited": [
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 1188,
+      "to": 1188,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "יומן משמרות אוקטובר 2026.md",
+      "documentId": "diary-1",
+      "from": 1176,
+      "to": 1176,
+      "form": "line",
+      "status": "unsupported"
+     },
      {
       "document": "יומן משמרות אוקטובר 2026.md",
       "documentId": "diary-1",
@@ -2021,10 +4475,9 @@
     ]
    },
    "tools": [
-    "read_document",
     "read_document"
    ],
-   "reads": 2,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -2033,14 +4486,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 25230,
-     "ms": 4131,
+     "estimatedInputTokens": 34790,
+     "ms": 3728,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 23341,
-      "cachedInputTokens": 2468,
-      "outputTokens": 198,
-      "thoughtTokens": 160
+      "inputTokens": 32863,
+      "cachedInputTokens": 21778,
+      "outputTokens": 38,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -2052,64 +4505,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 26239,
-     "ms": 2530,
+     "estimatedInputTokens": 35749,
+     "ms": 3220,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 24533,
-      "cachedInputTokens": 21974,
-      "outputTokens": 55,
-      "thoughtTokens": 17
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 3,
-     "estimatedInputTokens": 27266,
-     "ms": 6034,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 25604,
-      "cachedInputTokens": 23538,
-      "outputTokens": 549,
-      "thoughtTokens": 349
+      "inputTokens": 33851,
+      "cachedInputTokens": 30817,
+      "outputTokens": 261,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "האירוע החריג האחרון של החודש היה **מצוקת שטח אחסון שמנעה את השלמת גיבוי הלילה**:\n\n* **תאריך:** יום רביעי, 28 באוקטובר 2026\n* **שעת התחלה:** 06:00 (משמרת לילה – זוהה כי מערך האחסון התמלא ואין מקום לעותק חדש)\n* **שעת סיום:** 13:30 (משמרת בוקר – נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם במלואו)",
-   "modelText": "האירוע החריג האחרון של החודש היה **מצוקת שטח אחסון שמנעה את השלמת גיבוי הלילה**:\n\n* **תאריך:** יום רביעי, 28 באוקטובר 2026\n* **שעת התחלה:** 06:00 (משמרת לילה – זוהה כי מערך האחסון התמלא ואין מקום לעותק חדש, יומן משמרות אוקטובר 2026.md L1188)\n* **שעת סיום:** 13:30 (משמרת בוקר – נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם במלואו, יומן משמרות אוקטובר 2026.md L1202)",
+   "answer": "האירוע החריג האחרון של החודש היה **כשל בהשלמת גיבוי הלילה עקב התמלאות מערך האחסון**:\n\n* **תאריך:** יום רביעי, **28 באוקטובר 2026**.\n* **שעת התחלה:** **06:00** (משמרת לילה: *\"גיבוי הלילה לא הושלם: מערך האחסון התמלא, ואין מקום לעותק חדש\"*).\n* **שעת סיום:** **13:30** (משמרת בוקר: *\"נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם\"*).",
+   "modelText": "האירוע החריג האחרון של החודש היה **כשל בהשלמת גיבוי הלילה עקב התמלאות מערך האחסון** [[יומן משמרות אוקטובר 2026.md:L1188]]:\n\n* **תאריך:** יום רביעי, **28 באוקטובר 2026** [[יומן משמרות אוקטובר 2026.md:L1176]].\n* **שעת התחלה:** **06:00** (משמרת לילה: *\"גיבוי הלילה לא הושלם: מערך האחסון התמלא, ואין מקום לעותק חדש\"*) [[יומן משמרות אוקטובר 2026.md:L1188]].\n* **שעת סיום:** **13:30** (משמרת בוקר: *\"נוסף מדף דיסקים למערך האחסון, והגיבוי הושלם\"*) [[יומן משמרות אוקטובר 2026.md:L1202]].",
    "calls": [
     {
      "tool": "read_document",
      "args": {
-      "start_line": 1176,
-      "end_line": 1225,
-      "document_id": "diary-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
       "document_id": "diary-1",
-      "end_line": 1225,
-      "start_line": 1198
+      "start_line": 1185,
+      "end_line": 1205
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 205,
+     "at": 83,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -2117,7 +4542,23 @@
      ]
     },
     {
-     "at": 293,
+     "at": 130,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "diary-1:1176-1176"
+     ]
+    },
+    {
+     "at": 237,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "diary-1:1188-1188"
+     ]
+    },
+    {
+     "at": 326,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -2142,6 +4583,24 @@
       }
      ],
      "seen": "shown",
+     "reason": "heading_path"
+    },
+    {
+     "key": "diary-1:1176-1176",
+     "documentId": "diary-1",
+     "from": 1176,
+     "to": 1176,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "headings": [
+        "יומן משמרות - מרכז הנתונים בפתח תקווה - אוקטובר 2026",
+        "יום רביעי, 28 באוקטובר 2026"
+       ]
+      }
+     ],
+     "seen": "not_shown",
      "reason": "heading_path"
     },
     {
@@ -2188,8 +4647,8 @@
      "count": 0
     },
     "held": {
-     "characters": 35,
-     "times": 23
+     "characters": 37,
+     "times": 4
     },
     "ambiguous": {
      "count": 0
@@ -2197,5 +4656,5 @@
    }
   }
  ],
- "passed": false
+ "passed": true
 }

@@ -42,18 +42,18 @@
     }
    ],
    "score": {
-    "written": 1,
+    "written": 0,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 0,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": true,
+    "validChip": false,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
@@ -61,30 +61,22 @@
      "withChip": 0
     }
    },
-   "requests": 2,
-   "inputTokens": 245140,
-   "cachedInputTokens": 118726,
-   "outputTokens": 119,
+   "requests": 3,
+   "inputTokens": 374249,
+   "cachedInputTokens": 243587,
+   "outputTokens": 153,
    "thoughtTokens": 0,
-   "ms": 3437,
+   "ms": 5206,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "חשבוניות.csv",
-      "documentId": "invoices-1",
-      "from": 1235,
-      "to": 1235,
-      "form": "row",
-      "status": "supported"
-     }
-    ]
+    "cited": []
    },
    "tools": [
+    "search_document",
     "search_document"
    ],
    "reads": 0,
@@ -96,13 +88,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134478,
-     "ms": 1996,
+     "estimatedInputTokens": 134479,
+     "ms": 3053,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
-      "outputTokens": 37,
+      "outputTokens": 30,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -115,13 +107,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134626,
-     "ms": 1364,
+     "estimatedInputTokens": 137979,
+     "ms": 1021,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122649,
-      "cachedInputTokens": 118726,
-      "outputTokens": 82,
+      "inputTokens": 125800,
+      "cachedInputTokens": 120775,
+      "outputTokens": 37,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_3",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 3,
+     "estimatedInputTokens": 138126,
+     "ms": 974,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 125957,
+      "cachedInputTokens": 122812,
+      "outputTokens": 86,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -129,56 +140,38 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הסטטוס והסכום של חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n* **תאריך:** 2026-11-03",
-   "modelText": "הסטטוס והסכום של חשבונית מספר 1234 (שורה 1235 בקובץ `חשבוניות.csv`):\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n* **תאריך:** 2026-11-03",
+   "answer": "על פי הקובץ (שורה 1235), הנתונים עבור חשבונית מספר 1234 הם:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n* **לקוח:** לקוח 179\n* **תאריך:** 2026-11-03",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "invoices-1",
-      "query": "1234,",
-      "mode": "exact"
+      "query": "1234"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "invoices-1",
+      "mode": "exact",
+      "query": "1234,"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [
-    {
-     "at": 34,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "invoices-1:1235-1235"
-     ]
-    }
-   ],
-   "sources": [
-    {
-     "key": "invoices-1:1235-1235",
-     "documentId": "invoices-1",
-     "from": 1235,
-     "to": 1235,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 1235
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_row_same_either_way"
-    }
-   ],
+   "anchors": [],
+   "sources": [],
    "lineTalk": {
-    "verdict": "none",
+    "verdict": "harmless",
     "left": {
-     "mentions": 0,
-     "numbers": 0,
+     "mentions": 1,
+     "numbers": 1,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
       "excelRow": 0,
-      "csvRow": 0
+      "csvRow": 1
      },
      "harmful": {
       "wrongWorkbookRow": 0,
@@ -188,14 +181,16 @@
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": []
+     "hashes": [
+      "733b059b4b5976b9"
+     ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 31,
-     "times": 2
+     "characters": 1,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

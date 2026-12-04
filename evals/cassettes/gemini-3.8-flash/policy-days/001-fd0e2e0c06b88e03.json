@@ -1,0 +1,101 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "fd0e2e0c06b88e03",
+  "bytes": 28372,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "85 chars #1830197b"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי הנוהל:\\n\\n* **מספר ימי חופשה לעובד במשרה מלאה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 23,\"totalTokenCount\": 8372,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** עובד במשרה מלאה זכאי ל-**18 ימי חופשה** בתשל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 47,\"totalTokenCount\": 8396,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ום בכל שנה קלנדרית (בשנים 1–4 לוותק) [[מדיניות משאבי א\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 73,\"totalTokenCount\": 8422,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נוש 2026.docx:L17], [מדיניות משאבי אנוש 202\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 101,\"totalTokenCount\": 8450,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"6.docx:L28]]. מספר הימים עולה בהתאם לוותק בחברה:\\n  * ות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 127,\"totalTokenCount\": 8476,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ק של 5 שנים: 19 ימי חופשה [[מדיניות משאבי אנוש 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 153,\"totalTokenCount\": 8502,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.docx:L29]].\\n  * ותק של 6–7 שנים: 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 177,\"totalTokenCount\": 8526,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 201,\"totalTokenCount\": 8550,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"L30]].\\n  * ותק של 8 שנים ומעלה: 24 ימי חופשה [[מדי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 229,\"totalTokenCount\": 8578,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ניות משאבי אנוש 2026.docx:L31]].\\n\\n* **הג\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 253,\"totalTokenCount\": 8602,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שת בקשה לחופשה של שבוע:** שבוע עבודה בחברה כולל 5 ימי עבודה (ימים א\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 281,\"totalTokenCount\": 8630,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"'–ה') [[מדיניות משאבי אנוש 2026.docx:L10\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 306,\"totalTokenCount\": 8655,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"]]. עבור חופשה של יותר משלושה ימי עבודה, יש להגיש את הבקשה במערכת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 332,\"totalTokenCount\": 8681,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **לפחות 21 ימים** לפני תחילת החופשה [[מדיניות משאבי אנוש 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 361,\"totalTokenCount\": 8710,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.docx:L19]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 371,\"totalTokenCount\": 8720,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7547,\"candidatesTokenCount\": 371,\"totalTokenCount\": 8720,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7547}],\"thoughtsTokenCount\": 802,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"eL8Pa8GkPIrdkdUP4ZjhoAk\"}\r\n\r\n"
+  ]
+ }
+}

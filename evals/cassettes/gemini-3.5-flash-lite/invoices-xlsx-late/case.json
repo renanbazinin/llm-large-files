@@ -58,7 +58,7 @@
    "cachedInputTokens": 131017,
    "outputTokens": 99,
    "thoughtTokens": 0,
-   "ms": 2879,
+   "ms": 3103,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -89,7 +89,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 165489,
-     "ms": 1303,
+     "ms": 1603,
      "outcome": "ok",
      "usage": {
       "inputTokens": 140309,
@@ -108,7 +108,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 165706,
-     "ms": 1408,
+     "ms": 1101,
      "outcome": "ok",
      "usage": {
       "inputTokens": 140553,
@@ -122,19 +122,19 @@
     }
    ],
    "answer": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור'.",
-   "modelText": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור' (חשבוניות 2026.xlsx, חשבוניות, Row 4).",
+   "modelText": "בגיליון ישנם **750** חשבוניות בסטטוס 'באיחור' [[חשבוניות 2026.xlsx:חשבוניות:Row 4]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "invoices-xlsx-1",
       "metrics": [
        "count"
       ],
+      "document_id": "invoices-xlsx-1",
       "filters": [
        {
-        "op": "=",
         "column": "סטטוס",
+        "op": "=",
         "value": "באיחור"
        }
       ]
@@ -196,7 +196,7 @@
      "count": 0
     },
     "held": {
-     "characters": 36,
+     "characters": 37,
      "times": 1
     },
     "ambiguous": {

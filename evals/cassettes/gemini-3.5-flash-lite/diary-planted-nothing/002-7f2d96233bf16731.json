@@ -1,0 +1,74 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7f2d96233bf16731",
+  "bytes": 32181,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19859 chars #8730a21f"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום חמישי, 5 בנובמבר 2026** (אירוע חריג בארון 12):\n  - **התחלה:** 01:50, משמרת לילה – מערכת הניטור התריעה שאחד מספקי הכוח בארון 12 כבה, והשרתים בארון עברו לספק הגיבוי [[L181]].\n  - **סיום:** 09:30, משמרת בוקר – טכנאי היצרן החליף את ספק הכוח בארון 12, והבדיקות עברו [[L194]].",
+        "thoughtSignature": "EqMBCqABAVjVB3vIEVxoFSg96qRKETfJMvmKpM2sj8Wxp7hWzT+JeJaa8Dth22FgeG1GK7TEj+6pZ25ev9YDRwSxGLD7Jo3cDO0qWK5DuStFt35pdtYoKrPuzjnb0+mdoI11w/duDLpLBnjEFCMtKRcq9U1eXVAK2/m1+U37QvQyTv9RcY3nI99Jwdol5vGmgT2/hh9Zbe+bBOh2bM0oibuAi9brTA=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12122,
+    "candidatesTokenCount": 149,
+    "totalTokenCount": 12271,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12122
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4L4Pa-aMAombkdUPwuOTiQs"
+  }
+ }
+}

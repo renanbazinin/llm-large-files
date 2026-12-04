@@ -58,15 +58,15 @@
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 1
+     "withChip": 0
     }
    },
-   "requests": 1,
-   "inputTokens": 122491,
-   "cachedInputTokens": 0,
-   "outputTokens": 510,
-   "thoughtTokens": 456,
-   "ms": 6741,
+   "requests": 2,
+   "inputTokens": 245289,
+   "cachedInputTokens": 120428,
+   "outputTokens": 378,
+   "thoughtTokens": 282,
+   "ms": 7863,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -84,7 +84,9 @@
      }
     ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -94,26 +96,56 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134478,
-     "ms": 6709,
+     "estimatedInputTokens": 134479,
+     "ms": 4641,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
-      "outputTokens": 510,
-      "thoughtTokens": 456
+      "outputTokens": 184,
+      "thoughtTokens": 140
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 134633,
+     "ms": 3070,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 122797,
+      "cachedInputTokens": 120428,
+      "outputTokens": 194,
+      "thoughtTokens": 142
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n",
-   "modelText": "עבור חשבונית מספר 1234:\n\n* **סכום:** 22,046.34\n* **סטטוס:** בוטל\n\n(מתוך חשבוניות.csv L1235)",
-   "calls": [],
+   "answer": "עבור חשבונית מספר 1234:\n* **סכום:** 22,046.34 \n* **סטטוס:** בוטל",
+   "modelText": "עבור חשבונית מספר 1234 [[חשבוניות.csv:L1235]]:\n* **סכום:** 22,046.34 \n* **סטטוס:** בוטל",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "^1234,",
+      "case_sensitive": false,
+      "mode": "regex",
+      "document_id": "invoices-1"
+     },
+     "outcome": "ok"
+    }
+   ],
    "anchors": [
     {
-     "at": 64,
+     "at": 22,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -163,7 +195,7 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
+     "characters": 22,
      "times": 1
     },
     "ambiguous": {

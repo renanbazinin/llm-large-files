@@ -34,38 +34,63 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 245207,
+   "inputTokens": 245210,
    "cachedInputTokens": 118726,
-   "outputTokens": 106,
+   "outputTokens": 107,
    "thoughtTokens": 0,
-   "ms": 3508,
+   "ms": 4442,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 3,
+      "to": 3,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 7,
+      "to": 7,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "חשבוניות.csv",
+      "documentId": "invoices-1",
+      "from": 11,
+      "to": 11,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "aggregate_table"
@@ -79,11 +104,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 134478,
-     "ms": 2211,
+     "estimatedInputTokens": 134479,
+     "ms": 2458,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
       "outputTokens": 55,
       "thoughtTokens": 0
@@ -98,13 +123,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 134678,
-     "ms": 1098,
+     "estimatedInputTokens": 134680,
+     "ms": 1535,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122716,
+      "inputTokens": 122718,
       "cachedInputTokens": 118726,
-      "outputTokens": 51,
+      "outputTokens": 52,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -112,28 +137,86 @@
      "toolCalls": 0
     }
    ],
-   "answer": "הסכום הכולל של החשבוניות בסטטוס 'בוטל' הוא **18,775,396.6** (מתוך 750 חשבוניות בסטטוס זה).",
+   "answer": "הסכום הכולל של החשבוניות בסטטוס 'בוטל' הוא **18,775,396.6**.",
+   "modelText": "הסכום הכולל של החשבוניות בסטטוס 'בוטל' הוא **18,775,396.6** [[חשבוניות.csv:L3, L7, L11]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "document_id": "invoices-1",
       "metrics": [
        "sum:סכום"
       ],
       "filters": [
        {
-        "column": "סטטוס",
+        "value": "בוטל",
         "op": "=",
-        "value": "בוטל"
+        "column": "סטטוס"
        }
-      ]
+      ],
+      "document_id": "invoices-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 59,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "invoices-1:3-3",
+      "invoices-1:7-7",
+      "invoices-1:11-11"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "invoices-1:3-3",
+     "documentId": "invoices-1",
+     "from": 3,
+     "to": 3,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 3
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:7-7",
+     "documentId": "invoices-1",
+     "from": 7,
+     "to": 7,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    },
+    {
+     "key": "invoices-1:11-11",
+     "documentId": "invoices-1",
+     "from": 11,
+     "to": 11,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "row",
+       "row": 11
+      }
+     ],
+     "seen": "shown",
+     "reason": "csv_record"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -159,8 +242,8 @@
      "count": 0
     },
     "held": {
-     "characters": 7,
-     "times": 3
+     "characters": 28,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

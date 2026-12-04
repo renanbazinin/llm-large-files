@@ -1,0 +1,130 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c882581e2865b7f4",
+  "bytes": 18493,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2244 chars #8e26913d"
+      },
+      {
+       "text": "78 chars #1d542709"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #c10c085f",
+        "id": "25 chars #e8e79af1"
+       },
+       "thoughtSignature": "224 chars #558e1171"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #e8e79af1",
+        "response": "{5 keys} #8f163df2"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "2062 chars #20fe7429"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"read_document\",\"args\": {\"document_id\": \"budget-1\",\"end_line\": 33,\"start_line\": 30},\"id\": \"call_4684246219217570561\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3t28gcAImDWvOhSpkok9hOx9Z8qBqmf7nZEx3oU4F9m9ctHhQ5kc1VrPHCmbkOx8+q6w1qJM6e9JYhQFhH5k1XHaCVwTA1HByoGp/S+SEg/T44QelgObuvxqSiCnhHDqFdTtmr428NNfZnjBoNVplbgwWgmXY0Sdtn0zBs0DtJ1I+YLu/4+8+Hqx3QBxW3ySjVWVki1ETytp4xs/78=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6444,\"candidatesTokenCount\": 34,\"totalTokenCount\": 6478,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6444}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"bL8Pa-vECqemkdUPjfDY4Ao\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6444,\"candidatesTokenCount\": 34,\"totalTokenCount\": 6478,\"cachedContentTokenCount\": 4053,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6444}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4053}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"bL8Pa-vECqemkdUPjfDY4Ao\"}\r\n\r\n"
+  ]
+ }
+}

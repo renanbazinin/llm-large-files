@@ -88,8 +88,8 @@
    "inputTokens": 2486,
    "cachedInputTokens": 0,
    "outputTokens": 668,
-   "thoughtTokens": 499,
-   "ms": 7277,
+   "thoughtTokens": 516,
+   "ms": 5574,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -142,25 +142,25 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4376,
-     "ms": 7262,
+     "ms": 5504,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2486,
       "cachedInputTokens": 0,
       "outputTokens": 668,
-      "thoughtTokens": 499
+      "thoughtTokens": 516
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175\n  * **אזור דרום:** 100\n  *(סה\"כ כללי: 275)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון**.",
-   "modelText": "על פי גיליון **\"מכירות\"** בקובץ **מכירות לפי סניפים.xlsx**:\n\n* **סך המכירות בכל אזור:**\n  * **אזור צפון:** 175 (`מכירות לפי סניפים.xlsx`, מכירות, Row 5)\n  * **אזור דרום:** 100 (`מכירות לפי סניפים.xlsx`, מכירות, Row 8)\n  *(סה\"כ כללי: 275, Row 9)*\n\n* **השתייכות סניף נהריה:**\n  * סניף נהריה שייך ל**אזור צפון** (`מכירות לפי סניפים.xlsx`, מכירות, Row 4).",
+   "answer": "להלן נתוני המכירות לפי אזורים:\n\n* **אזור צפון:** 175\n* **אזור דרום:** 100\n\n*(סה\"כ כללי: 275)*\n\nסניף **נהריה** שייך לאזור **צפון** (עם מכירות של 25).",
+   "modelText": "להלן נתוני המכירות לפי אזורים:\n\n* **אזור צפון:** 175 [[מכירות לפי סניפים.xlsx:מכירות:Row 5]]\n* **אזור דרום:** 100 [[מכירות לפי סניפים.xlsx:מכירות:Row 8]]\n\n*(סה\"כ כללי: 275 [[מכירות לפי סניפים.xlsx:מכירות:Row 9]])*\n\nסניף **נהריה** שייך לאזור **צפון** (עם מכירות של 25) [[מכירות לפי סניפים.xlsx:מכירות:Row 4]].",
    "calls": [],
    "anchors": [
     {
-     "at": 110,
+     "at": 52,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -168,7 +168,7 @@
      ]
     },
     {
-     "at": 133,
+     "at": 73,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -176,15 +176,15 @@
      ]
     },
     {
-     "at": 152,
+     "at": 91,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "branches-1:9-9"
+      "branches-1:9-9@מכירות"
      ]
     },
     {
-     "at": 217,
+     "at": 147,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -228,7 +228,7 @@
      "reason": "row_in_written_sheet"
     },
     {
-     "key": "branches-1:9-9",
+     "key": "branches-1:9-9@מכירות",
      "documentId": "branches-1",
      "from": 9,
      "to": 9,
@@ -242,7 +242,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "english_row_is_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
      "key": "branches-1:4-4@מכירות",
@@ -287,8 +287,8 @@
      "count": 0
     },
     "held": {
-     "characters": 40,
-     "times": 7
+     "characters": 39,
+     "times": 4
     },
     "ambiguous": {
      "count": 0

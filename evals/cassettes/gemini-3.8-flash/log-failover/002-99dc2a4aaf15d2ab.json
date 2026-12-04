@@ -1,0 +1,121 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "99dc2a4aaf15d2ab",
+  "bytes": 11937,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3554 chars #5a475613"
+      },
+      {
+       "text": "63 chars #636dbb45"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #cb0ae017",
+        "id": "call_5005261718111665016"
+       },
+       "thoughtSignature": "540 chars #375a590a"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_5005261718111665016",
+        "response": "{5 keys} #aff2a2ae"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1768 chars #471fc628"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"read_document\",\"args\": {\"start_line\": 21875,\"document_id\": \"log-1\",\"end_line\": 21885},\"id\": \"call_7911773131125806557\"},\"thoughtSignature\": \"EpUCCpICAVjVB3vNIUp+OacwKOQYGxZX62BTpouUwa/3Zg4271FrMYp3GI0Ivx+r7er3KVB2knKJj7631Nr/j3a7zqloB/ABGFACFv3rAUYY6cScNetDDc8nXQmKPLHzcicgAmffQjtZtv6FWmhFnsB5MpkjC1bSRaSrqCYpsHcA3YozzzxbMSxmUJE1Cb+/4FMX7gO7s0uPISi6pURY/N7mw3wfEfxLW8Kp0fhlCRBobgcaTAJY8U7n4Dh0/cdyXhBW2aPLSQZyKKtisIsAeE94zVKGneUtRN7MP6GadKK2Dmxudbl8B1uz6aA151easq+E6+mvhQImvyrARu4PLLHlrTUZVaX0IVeodTHKJXGRgHwYW9ZG3w==\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4011,\"candidatesTokenCount\": 40,\"totalTokenCount\": 4086,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4011}],\"thoughtsTokenCount\": 35,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Lr8Pa5SfNuGzvdIP4KPb-Qg\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4061,\"candidatesTokenCount\": 40,\"totalTokenCount\": 4136,\"cachedContentTokenCount\": 1758,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4061}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1758}],\"thoughtsTokenCount\": 35,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Lr8Pa5SfNuGzvdIP4KPb-Qg\"}\r\n\r\n"
+  ]
+ }
+}

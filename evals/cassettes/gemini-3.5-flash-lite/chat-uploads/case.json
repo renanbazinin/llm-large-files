@@ -43,14 +43,14 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 5,
+    "written": 6,
     "destinations": {
      "right": 0,
      "wrong": 0,
      "resolved": 5,
      "ambiguous": 0,
      "unresolved": 0,
-     "leftInText": 0,
+     "leftInText": 1,
      "removedButNeeded": 0,
      "converted": 0
     },
@@ -63,15 +63,15 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7527,
+   "inputTokens": 7528,
    "cachedInputTokens": 0,
-   "outputTokens": 265,
+   "outputTokens": 207,
    "thoughtTokens": 0,
-   "ms": 1320,
+   "ms": 1191,
    "ceilingReached": false,
    "citations": {
-    "checked": 6,
-    "supported": 6,
+    "checked": 5,
+    "supported": 5,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -80,14 +80,6 @@
       "documentId": "policy-1",
       "from": 17,
       "to": 17,
-      "form": "line",
-      "status": "supported"
-     },
-     {
-      "document": "מדיניות משאבי אנוש 2026.docx",
-      "documentId": "policy-1",
-      "from": 28,
-      "to": 28,
       "form": "line",
       "status": "supported"
      },
@@ -135,13 +127,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10015,
-     "ms": 1313,
+     "estimatedInputTokens": 10016,
+     "ms": 1124,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7527,
+      "inputTokens": 7528,
       "cachedInputTokens": 0,
-      "outputTokens": 265,
+      "outputTokens": 207,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -149,29 +141,28 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (שכיר בעל ותק של 1–4 שנים). מספר ימי החופשה עולה בהתאם לוותק:\n* ותק 1–4 שנים: 18 ימים\n* ותק 5 שנים: 19 ימים\n* ותק 6–7 שנים: 21 ימים (כולל יום בחירה אחד)\n* ותק 8 שנים ומעלה: 24 ימים (כולל יום בחירה אחד)",
-   "modelText": "לפי מדיניות משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (שכיר בעל ותק של 1–4 שנים) (`מדיניות משאבי אנוש 2026.docx` L17, L28). מספר ימי החופשה עולה בהתאם לוותק:\n* ותק 1–4 שנים: 18 ימים (`מדיניות משאבי אנוש 2026.docx` L28)\n* ותק 5 שנים: 19 ימים (`מדיניות משאבי אנוש 2026.docx` L29)\n* ותק 6–7 שנים: 21 ימים (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L30)\n* ותק 8 שנים ומעלה: 24 ימים (כולל יום בחירה אחד) (`מדיניות משאבי אנוש 2026.docx` L31)",
+   "answer": "על פי נוהל משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית (). \n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה, לפי הפירוט הבא:\n* **ותק של 1-4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6-7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "על פי נוהל משאבי אנוש 2026, עובד במשרה מלאה זכאי ל-18 ימי חופשה בתשלום בכל שנה קלנדרית ([[policy-1:L17]]). \n\nמספר ימי החופשה עולה בהתאם לוותק של העובד בחברה, לפי הפירוט הבא:\n* **ותק של 1-4 שנים:** 18 ימים [[policy-1:L28]]\n* **ותק של 5 שנים:** 19 ימים [[policy-1:L29]]\n* **ותק של 6-7 שנים:** 21 ימים (כולל יום בחירה אחד) [[policy-1:L30]]\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד) [[policy-1:L31]]",
    "calls": [],
    "anchors": [
     {
-     "at": 114,
+     "at": 88,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:17-17",
+      "policy-1:17-17"
+     ]
+    },
+    {
+     "at": 188,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
       "policy-1:28-28"
      ]
     },
     {
-     "at": 173,
-     "status": "resolved",
-     "kind": "removed",
-     "sources": [
-      "policy-1:28-28"
-     ]
-    },
-    {
-     "at": 195,
+     "at": 217,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -179,7 +170,7 @@
      ]
     },
     {
-     "at": 240,
+     "at": 269,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -187,7 +178,7 @@
      ]
     },
     {
-     "at": 289,
+     "at": 325,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -293,8 +284,8 @@
      "count": 0
     },
     "held": {
-     "characters": 40,
-     "times": 16
+     "characters": 16,
+     "times": 5
     },
     "ambiguous": {
      "count": 0
@@ -357,11 +348,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 8214,
+   "inputTokens": 8157,
    "cachedInputTokens": 0,
-   "outputTokens": 86,
+   "outputTokens": 73,
    "thoughtTokens": 0,
-   "ms": 1027,
+   "ms": 786,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -389,13 +380,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10675,
-     "ms": 1018,
+     "estimatedInputTokens": 10621,
+     "ms": 778,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8214,
+      "inputTokens": 8157,
       "cachedInputTokens": 0,
-      "outputTokens": 86,
+      "outputTokens": 73,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -403,12 +394,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי המצגת \"סקירה רבעונית.pptx\", אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (עם יעד של 900 אלף ש\"ח וביצוע של 783 אלף ש\"ח).",
-   "modelText": "לפי המצגת \"סקירה רבעונית.pptx\", אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (עם יעד של 900 אלף ש\"ח וביצוע של 783 אלף ש\"ח) (`סקירה רבעונית.pptx` L11).",
+   "answer": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד המכירות באזור הדרום היה **87%** (יעד של 900 אלף ש\"ח מול ביצוע של 783 אלף ש\"ח).",
+   "modelText": "על פי סקירת רבעון 3 2026, אחוז העמידה ביעד המכירות באזור הדרום היה **87%** (יעד של 900 אלף ש\"ח מול ביצוע של 783 אלף ש\"ח) [[deck-1:L11]].",
    "calls": [],
    "anchors": [
     {
-     "at": 132,
+     "at": 120,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -458,8 +449,8 @@
      "count": 0
     },
     "held": {
-     "characters": 25,
-     "times": 7
+     "characters": 14,
+     "times": 1
     },
     "ambiguous": {
      "count": 0
@@ -521,31 +512,21 @@
      "withChip": 0
     }
    },
-   "requests": 3,
-   "inputTokens": 46309,
-   "cachedInputTokens": 28524,
-   "outputTokens": 144,
+   "requests": 2,
+   "inputTokens": 23765,
+   "cachedInputTokens": 10173,
+   "outputTokens": 107,
    "thoughtTokens": 0,
-   "ms": 2021,
+   "ms": 1354,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 0,
+    "supported": 0,
     "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "payments-service.log",
-      "documentId": "log-1",
-      "from": 17280,
-      "to": 17280,
-      "form": "line",
-      "status": "supported"
-     }
-    ]
+    "cited": []
    },
    "tools": [
-    "search_document",
     "search_document"
    ],
    "reads": 0,
@@ -557,13 +538,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 13816,
-     "ms": 531,
+     "estimatedInputTokens": 13751,
+     "ms": 493,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11171,
-      "cachedInputTokens": 2034,
-      "outputTokens": 31,
+      "inputTokens": 11101,
+      "cachedInputTokens": 0,
+      "outputTokens": 37,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -576,32 +557,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 19945,
-     "ms": 637,
+     "estimatedInputTokens": 15415,
+     "ms": 796,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 16788,
-      "cachedInputTokens": 10189,
-      "outputTokens": 37,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 21608,
-     "ms": 801,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 18350,
-      "cachedInputTokens": 16301,
-      "outputTokens": 76,
+      "inputTokens": 12664,
+      "cachedInputTokens": 10173,
+      "outputTokens": 70,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -609,22 +571,14 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג העסקאות (`payments-service.log`) יש בדיוק **37** שגיאות מסוג `PAY-5031` (שגיאות timeout במעבד כרטיסי האשראי, המופיעות תחת `worker-3`) (`payments-service.log` L17280 ואילך).",
+   "answer": "בלוג ההודעות (`payments-service.log`) מופיעות **37** שגיאות מסוג `PAY-5031` (שגיאות של timeout במעבד כרטיסי האשראי, לדוגמה בשורות 17280 ו-25680).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "log-1",
-      "query": "PAY-5031"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
       "query": "PAY-5031",
-      "document_id": "log-1",
-      "mode": "exact"
+      "mode": "exact",
+      "document_id": "log-1"
      },
      "outcome": "ok"
     }
@@ -635,7 +589,7 @@
     "verdict": "harmless",
     "left": {
      "mentions": 1,
-     "numbers": 1,
+     "numbers": 2,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 1,
@@ -651,15 +605,15 @@
       "unattributed": 0
      },
      "hashes": [
-      "0744f064d604d278"
+      "59ca7caafc7dee33"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 34,
-     "times": 9
+     "characters": 1,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

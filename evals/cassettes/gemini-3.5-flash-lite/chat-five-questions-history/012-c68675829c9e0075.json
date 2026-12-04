@@ -1,0 +1,74 @@
+{
+ "n": 12,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c68675829c9e0075",
+  "bytes": 12136,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "7449 chars #21b29377"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #177c6733"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 100, \"label\": \"clause\", \"value\": \"100\", \"quote\": \"בגין איחור של יותר משעה בתחילת משמרת הניקיון ישלם הספק למזמין קנס בסך 3,200 ש\\\"ח.\"}\n{\"line\": 100, \"label\": \"amount\", \"value\": \"3,200 ש\\\"ח\", \"quote\": \"בגין איחור של יותר משעה בתחילת משמרת הניקיון ישלם הספק למזמין קנס בסך 3,200 ש\\\"ח.\"}\n{\"line\": 104, \"label\": \"clause\", \"value\": \"104\", \"quote\": \"בגין עבודה ללא תג עובד ישלם הספק למזמין קנס בסך 3,880 ש\\\"ח.\"}\n{\"line\": 104, \"label\": \"amount\", \"value\": \"3,880 ש\\\"ח\", \"quote\": \"בגין עבודה ללא תג עובד ישלם הספק למזמין קנס בסך 3,880 ש\\\"ח.\"}\n{\"line\": 108, \"label\": \"clause\", \"value\": \"108\", \"quote\": \"בגין נזק לרהוט במהלך הניקיון ישלם הספק למזמין קנס בסך 4,560 ש\\\"ח.\"}\n{\"line\": 108, \"label\": \"amount\", \"value\": \"4,560 ש\\\"ח\", \"quote\": \"בגין נזק לרהוט במהלך הניקיון ישלם הספק למזמין קנס בסך 4,560 ש\\\"ח.\"}\n{\"line\": 112, \"label\": \"clause\", \"value\": \"112\", \"quote\": \"בגין שימוש בחומרי ניקוי שלא אושרו ישלם הספק למזמין קנס בסך 540 ש\\\"ח.\"}\n{\"line\": 112, \"label\": \"amount\", \"value\": \"540 ש\\\"ח\", \"quote\": \"בגין שימוש בחומרי ניקוי שלא אושרו ישלם הספק למזמין קנס בסך 540 ש\\\"ח.\"}\n{\"line\": 116, \"label\": \"clause\", \"value\": \"116\", \"quote\": \"בגין אי פינוי פסולת בסוף היום ישלם הספק למזמין קנס בסך 1,220 ש\\\"ח.\"}\n{\"line\": 116, \"label\": \"amount\", \"value\": \"1,220 ש\\\"ח\", \"quote\": \"בגין אי פינוי פסולת בסוף היום ישלם הספק למזמין קנס בסך 1,220 ש\\\"ח.\"}\n{\"line\": 121, \"label\": \"clause\", \"value\": \"121\", \"quote\": \"בגין אי ניקוי השירותים בקומה לפי הלוח ישלם הספק למזמין פיצוי מוסכם בסך 2,070 ש\\\"ח\"}\n{\"line\": 121, \"label\": \"amount\", \"value\": \"2,070 ש\\\"ח\", \"quote\": \"בגין אי ניקוי השירותים בקומה לפי הלוח ישלם הספק למזמין פיצוי מוסכם בסך 2,070 ש\\\"ח\"}\n{\"line\": 125, \"label\": \"clause\", \"value\": \"125\", \"quote\": \"בגין אי מילוי סבונים ומגבות נייר ישלם הספק למזמין פיצוי מוסכם בסך 2,750 ש\\\"ח\"}\n{\"line\": 125, \"label\": \"amount\", \"value\": \"2,750 ש\\\"ח\", \"quote\": \"בגין אי מילוי סבונים ומגבות נייר ישלם הספק למזמין פיצוי מוסכם בסך 2,750 ש\\\"ח\"}\n{\"line\": 129, \"label\": \"clause\", \"value\": \"129\", \"quote\": \"בגין אי ביצוע ניקוי חלונות רבעוני ישלם הספק למזמין פיצוי מוסכם בסך 3,430 ש\\\"ח\"}\n{\"line\": 129, \"label\": \"amount\", \"value\": \"3,430 ש\\\"ח\", \"quote\": \"בגין אי ביצוע ניקוי חלונות רבעוני ישלם הספק למזמין פיצוי מוסכם בסך 3,430 ש\\\"ח\"}\n{\"line\": 133, \"label\": \"clause\", \"value\": \"133\", \"quote\": \"בגין השארת דלת חדר השרתים פתוחה ישלם הספק למזמין פיצוי מוסכם בסך 4,110 ש\\\"ח\"}\n{\"line\": 133, \"label\": \"amount\", \"value\": \"4,110 ש\\\"ח\", \"quote\": \"בגין השארת דלת חדר השרתים פתוחה ישלם הספק למזמין פיצוי מוסכם בסך 4,110 ש\\\"ח\"}\n{\"line\": 137, \"label\": \"clause\", \"value\": \"137\", \"quote\": \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\\\"ח\"}\n{\"line\": 137, \"label\": \"amount\", \"value\": \"4,790 ש\\\"ח\", \"quote\": \"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למזמין פיצוי מוסכם בסך 4,790 ש\\\"ח\"}\n{\"line\": 142, \"label\": \"clause\", \"value\": \"142\", \"quote\": \"במקרה של שימוש בחומרי ניקוי שלא אושרו יופחתו 940 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 142, \"label\": \"amount\", \"value\": \"940 ש\\\"ח\", \"quote\": \"במקרה של שימוש בחומרי ניקוי שלא אושרו יופחתו 940 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 146, \"label\": \"clause\", \"value\": \"146\", \"quote\": \"במקרה של אי פינוי פסולת בסוף היום יופחתו 1,620 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 146, \"label\": \"amount\", \"value\": \"1,620 ש\\\"ח\", \"quote\": \"במקרה של אי פינוי פסולת בסוף היום יופחתו 1,620 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 150, \"label\": \"clause\", \"value\": \"150\", \"quote\": \"במקרה של איחור של יותר משעה בתחילת משמרת הניקיון יופחתו 2,300 ש\\\"ח\"}\n{\"line\": 150, \"label\": \"amount\", \"value\": \"2,300 ש\\\"ח\", \"quote\": \"במקרה של איחור של יותר משעה בתחילת משמרת הניקיון יופחתו 2,300 ש\\\"ח\"}\n{\"line\": 154, \"label\": \"clause\", \"value\": \"154\", \"quote\": \"במקרה של עבודה ללא תג עובד יופחתו 2,980 ש\\\"ח מהתמורה החודשית\"}\n{\"line\": 154, \"label\": \"amount\", \"value\": \"2,980 ש\\\"ח\", \"quote\": \"במקרה של עבודה ללא תג עובד יופחתו 2,980 ש\\\"ח מהתמורה החודשית\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3tDrM8qlTyM7KdVFho0pMbFKgUfeltq1D0yurNB9yBTSzg8jkgpt5CGOOGOMCj31erzpTr2Cy8QoklSSYxuwGZbbUGjK7/V1hEZg13zDuW8H7wyKmrZhJ6dRtn0efv25xc0Rep5W1zyQriwa8A6ATKYlT1FDktWBSnEoQ/AT9qPIHBpD2irDwVWMzBbJgYYMIN4N0lVxpcgYJthTDw="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 4048,
+    "candidatesTokenCount": 1893,
+    "totalTokenCount": 5941,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 4048
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "pL4Pa_3TOZKBxs0Pxb3H6Q0"
+  }
+ }
+}

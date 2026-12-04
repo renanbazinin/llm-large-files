@@ -54,11 +54,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 140736,
+   "inputTokens": 140738,
    "cachedInputTokens": 67527,
-   "outputTokens": 71,
+   "outputTokens": 87,
    "thoughtTokens": 0,
-   "ms": 2472,
+   "ms": 3112,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -88,11 +88,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 80422,
-     "ms": 1475,
+     "estimatedInputTokens": 80423,
+     "ms": 2024,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70305,
+      "inputTokens": 70306,
       "cachedInputTokens": 0,
       "outputTokens": 36,
       "thoughtTokens": 0
@@ -107,13 +107,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 80540,
-     "ms": 962,
+     "estimatedInputTokens": 80541,
+     "ms": 932,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70431,
+      "inputTokens": 70432,
       "cachedInputTokens": 67527,
-      "outputTokens": 35,
+      "outputTokens": 51,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -121,22 +121,22 @@
      "toolCalls": 0
     }
    ],
-   "answer": "The status of order 41877 is **pending** and the amount is **93.70**.",
-   "modelText": "The status of order 41877 is **pending** and the amount is **93.70** (orders.csv L1880).",
+   "answer": "Order 41877 (found on line 1880 of `orders.csv`) has a status of **pending** and an amount of **93.70**.",
+   "modelText": "Order 41877 (found on line 1880 of `orders.csv`) has a status of **pending** and an amount of **93.70** [[orders.csv:L1880]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "orders-1",
+      "mode": "exact",
       "query": "41877",
-      "mode": "exact"
+      "document_id": "orders-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 68,
+     "at": 103,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -162,15 +162,15 @@
     }
    ],
    "lineTalk": {
-    "verdict": "none",
+    "verdict": "harmless",
     "left": {
-     "mentions": 0,
-     "numbers": 0,
+     "mentions": 1,
+     "numbers": 1,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
       "excelRow": 0,
-      "csvRow": 0
+      "csvRow": 1
      },
      "harmful": {
       "wrongWorkbookRow": 0,
@@ -180,13 +180,15 @@
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": []
+     "hashes": [
+      "d123a7bbc61b92f9"
+     ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 17,
+     "characters": 20,
      "times": 1
     },
     "ambiguous": {

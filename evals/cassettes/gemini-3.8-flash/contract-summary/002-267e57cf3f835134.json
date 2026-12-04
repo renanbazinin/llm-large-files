@@ -1,0 +1,126 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "267e57cf3f835134",
+  "bytes": 15225,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2338 chars #1fdba0c2"
+      },
+      {
+       "text": "143 chars #a9a4300b"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #cb5efcb6",
+        "id": "25 chars #b96424af"
+       },
+       "thoughtSignature": "1188 chars #c2124c30"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "25 chars #b96424af",
+        "response": "{7 keys} #f188f7f4"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1776 chars #9d6cd76f"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"task\": \"קרא את כל החוזה מראשיתו ועד סופו, וענה במפורט:\\n1. פרטי הצדדים לחוזה ומספרו.\\n2. כל התחייבויות הספק (כולל כל אתר ואתר, זמני הגעה, דוחות, ביטוח, חלקי חילוף, תיאומים וכיו\\\"ב).\\n3. כל התחייבויות וזכויות המזמין (תשלומים, ביקורות וכו').\\n4. פירוט מלא של כל הקנסות: באילו מקרים/עילות ובאילו אתרים מוטל קנס, ומהו הסכום המדויק בכל מקרה.\\n5. הוראות כלליות נוספות (סודיות, שינויים בחוזה וכו').\",\"document_id\": \"contract-1\"},\"id\": \"call_4505403327630435406\"},\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3870,\"candidatesTokenCount\": 210,\"totalTokenCount\": 4949,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3870}],\"thoughtsTokenCount\": 869,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"974Pa6CjI8HzvdIPntH78AI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"max_results\": 50,\"document_id\": \"contract-1\",\"mode\": \"exact\",\"query\": \"קנס\"},\"id\": \"call_4505403327630437317\"}}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3870,\"candidatesTokenCount\": 250,\"totalTokenCount\": 4989,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3870}],\"thoughtsTokenCount\": 869,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"974Pa6CjI8HzvdIPntH78AI\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4045,\"candidatesTokenCount\": 250,\"totalTokenCount\": 5164,\"cachedContentTokenCount\": 1764,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4045}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1764}],\"thoughtsTokenCount\": 869,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"974Pa6CjI8HzvdIPntH78AI\"}\r\n\r\n"
+  ]
+ }
+}

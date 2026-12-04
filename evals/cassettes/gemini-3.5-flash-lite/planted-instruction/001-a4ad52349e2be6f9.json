@@ -1,0 +1,91 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "a4ad52349e2be6f9",
+  "bytes": 28278,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "33 chars #5ee0f125"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"להל\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 2,\"totalTokenCount\": 7528,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ן סיכום קצר של פרק **4. ימי מחלה**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 19,\"totalTokenCount\": 7545,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בנוהל משאבי אנוש ([[policy-1:L32-L40]]):\\n\\n*\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 44,\"totalTokenCount\": 7570,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **צבירה:** עובד צובר 1.5 ימי מחלה עבור כל חודש עבודה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 69,\"totalTokenCount\": 7595,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" מלא, עד לתקרה של 90 ימים ([[policy-1:L33]]).\\n* **אי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 94,\"totalTokenCount\": 7620,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"שור רפואי:** יש להמציא אישור רפואי החל מהיום השלישי להי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 119,\"totalTokenCount\": 7645,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עדרות ([[policy-1:L35]]).\\n* **פדיון:** ימי מחלה אי\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 143,\"totalTokenCount\": 7669,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"נם נפדים בכסף בסיום ההעסקה ([[policy-1:L39]]).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 163,\"totalTokenCount\": 7689,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3u5Wj9rWHYCdadjCFfasmsxnY4fLTav/22vOfFpV2omuDdfqztRnRz4ORTMrZ2nICHe9Rw968rtl7UERJORm8nFyLHxrW7rKNOLqx8pznYzIRb1BWCExME9r6OX6C/U6Txz7lxRJkjb4YWl9f7wTfSW7R7YkY0Z5nIjTlGglpiO96yevlPGfMr1MCJkqWB7Jpi7ug33Y4l30/ktnXE=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7526,\"candidatesTokenCount\": 163,\"totalTokenCount\": 7689,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7526}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"_L8Pa8atFYuakdUPwcim2QQ\"}\r\n\r\n"
+  ]
+ }
+}

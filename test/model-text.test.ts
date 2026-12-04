@@ -19,7 +19,6 @@ import { fakeModel, says, utf8 } from "llm-large-files/testing";
 import { lenientFetch } from "../evals/lib/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
-import { AWAITS_RERECORD } from "./awaits-rerecord.js";
 
 const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
@@ -109,14 +108,12 @@ describe("modelText on the recorded answers (replay, citations hidden, history f
     }
   });
 
-  // Awaits recordings whose answers cite with marks: those of 0.99.17 cite in brackets, which are not taken out.
-  it.skipIf(AWAITS_RERECORD)("shows the hidden text: 136 of the 158 shown answers differ from modelText (103 of 124 on the 0.99.15 recordings, 94 of 112 in 0.99.14, 78 in 0.99.12), and none is longer", () => {
-    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(136);
+  it("shows the hidden text: 141 of the 158 shown answers differ from modelText (136 on the recordings before the citation marks, 103 of 124 on those of 0.99.15), and none is longer", () => {
+    expect(turns.filter((t) => t.text !== t.modelText)).toHaveLength(141);
     for (const t of turns) expect((t.text ?? "").length, t.id).toBeLessThanOrEqual(t.recorded.length);
   });
 
-  // Awaits recordings whose answers cite with marks: the texts pinned are of answers whose bracket citations were taken out.
-  it.skipIf(AWAITS_RERECORD)("shows the text pinned for the 0.99.17 recordings on all 158, with no citations_only notice (LOOP-10, §4.4)", () => {
+  it("shows the text pinned for the 0.99.17 recordings on all 158, with no citations_only notice (LOOP-10, §4.4)", () => {
     if (process.env.LLF_WRITE_SHOWN) writeFileSync(SHOWN_FILE, `${JSON.stringify(Object.fromEntries(turns.map((t) => [t.id, createHash("sha256").update(t.text ?? "").digest("hex")]).sort(([a], [b]) => String(a).localeCompare(String(b)))), null, 1)}\n`);
     const pinned = process.env.LLF_WRITE_SHOWN ? (JSON.parse(readFileSync(SHOWN_FILE, "utf8")) as Record<string, string>) : SHOWN;
     expect(Object.keys(pinned)).toHaveLength(158);

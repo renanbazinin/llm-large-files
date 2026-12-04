@@ -76,33 +76,16 @@
    "requests": 2,
    "inputTokens": 8706,
    "cachedInputTokens": 2172,
-   "outputTokens": 508,
-   "thoughtTokens": 358,
-   "ms": 7200,
+   "outputTokens": 576,
+   "thoughtTokens": 431,
+   "ms": 7238,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 32,
-      "to": 32,
-      "form": "row",
-      "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 32,
-      "to": 32,
-      "form": "row",
-      "status": "unchecked"
-     }
-    ]
+    "cited": []
    },
    "tools": [
     "search_document"
@@ -117,7 +100,7 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6084,
-     "ms": 2567,
+     "ms": 2252,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4203,
@@ -136,27 +119,27 @@
      "model": "gemini-3.8-flash",
      "turn": 2,
      "estimatedInputTokens": 6295,
-     "ms": 4611,
+     "ms": 4900,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4503,
       "cachedInputTokens": 2172,
-      "outputTokens": 405,
-      "thoughtTokens": 294
+      "outputTokens": 473,
+      "thoughtTokens": 367
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב-**Row 32** (שורה 32 בגיליון \"תקציב\").\n\nנתוני השורה:\n* **רבעון 2 / ביצוע:** **250** (באלפי ש\"ח, כלומר 250,000 ש\"ח)\n*(תקציב רבעון 2 עמד על 288 אלף ש\"ח)*",
+   "answer": "על פי הגיליון:\n\n* **שורה:** המחלקה \"בקרת איכות - מרכז\" מופיעה ב-**Row 32** (שורה 32).\n* **ביצוע ברבעון 2:** **250** אלפי ש\"ח (250,000 ש\"ח) [[תקציב מחלקות 2026.xlsx:Sheet 1: תקציב:Row 32]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "budget-1",
-      "mode": "exact",
-      "query": "בקרת איכות - מרכז"
+      "query": "בקרת איכות - מרכז",
+      "mode": "exact"
      },
      "outcome": "ok"
     }
@@ -166,12 +149,12 @@
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 2,
-     "numbers": 2,
+     "mentions": 3,
+     "numbers": 3,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 2,
+      "excelRow": 3,
       "csvRow": 0
      },
      "harmful": {
@@ -183,16 +166,17 @@
       "unattributed": 0
      },
      "hashes": [
-      "6ca806bcfcb02b93",
-      "c5e9d9f6aa0ac80c"
+      "f88f55fa9dfc5326",
+      "4f823689c4c854a4",
+      "ea0e0e94f4d71359"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 12
+     "characters": 48,
+     "times": 1
     },
     "ambiguous": {
      "count": 0
@@ -264,38 +248,23 @@
      "withChip": 0
     }
    },
-   "requests": 1,
-   "inputTokens": 4572,
-   "cachedInputTokens": 2481,
-   "outputTokens": 78,
-   "thoughtTokens": 0,
-   "ms": 16117,
+   "requests": 2,
+   "inputTokens": 9513,
+   "cachedInputTokens": 5380,
+   "outputTokens": 290,
+   "thoughtTokens": 150,
+   "ms": 4723,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 2,
+    "unchecked": 0,
     "unsupported": [],
-    "cited": [
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 7,
-      "to": 7,
-      "form": "row",
-      "status": "unchecked"
-     },
-     {
-      "document": "תקציב מחלקות 2026.xlsx",
-      "documentId": "budget-1",
-      "from": 7,
-      "to": 7,
-      "form": "row",
-      "status": "unchecked"
-     }
-    ]
+    "cited": []
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -305,13 +274,32 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6423,
-     "ms": 16111,
+     "estimatedInputTokens": 6422,
+     "ms": 2395,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4572,
+      "inputTokens": 4567,
       "cachedInputTokens": 2481,
-      "outputTokens": 78,
+      "outputTokens": 187,
+      "thoughtTokens": 150
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.8-flash",
+     "turn": 2,
+     "estimatedInputTokens": 6625,
+     "ms": 2307,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 4946,
+      "cachedInputTokens": 2899,
+      "outputTokens": 103,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -319,19 +307,29 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב-**Row 7** (שורה 7 בגיליון \"תקציב\").\n\n* **תקציב רבעון 1:** **261** (באלפי ש\"ח, כלומר 261,000 ש\"ח).",
-   "calls": [],
+   "answer": "על פי הגיליון:\n\n* **שורה:** המחלקה \"כספים - צפון\" מופיעה ב-**Row 7** (שורה 7).\n* **תקציב ברבעון 1:** **261** אלפי ש\"ח (261,000 ש\"ח) [[תקציב מחלקות 2026.xlsx:Sheet 1: תקציב:Row 7]].",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "query": "כספים - צפון",
+      "mode": "exact",
+      "document_id": "budget-1"
+     },
+     "outcome": "ok"
+    }
+   ],
    "anchors": [],
    "sources": [],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 2,
-     "numbers": 2,
+     "mentions": 3,
+     "numbers": 3,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 2,
+      "excelRow": 3,
       "csvRow": 0
      },
      "harmful": {
@@ -343,16 +341,17 @@
       "unattributed": 0
      },
      "hashes": [
-      "747993100e3d95d8",
-      "42a005c413133e28"
+      "149795338fd1c390",
+      "fe1480c03be9a860",
+      "99e581a56fec421f"
      ]
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 23,
-     "times": 9
+     "characters": 47,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

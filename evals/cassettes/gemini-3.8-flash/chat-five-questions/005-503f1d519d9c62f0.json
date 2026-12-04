@@ -1,0 +1,75 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "503f1d519d9c62f0",
+  "bytes": 32452,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20067 chars #db6c1b16"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "## ממצאים מחלק 2 (שורות 326–645):\n\n* **אירוע חריג 1: תקלה בנתב הליבה והשבתת אתר ההזמנות**\n  * **תאריך:** יום ראשון, 11 באוקטובר 2026 [[L436]]\n  * **שעת התחלה:** 14:05 [[L462]]\n  * **שעת סיום/פתרון:** 15:20 [[L466]]\n  * **משך הזמן:** שעה ו-15 דקות (75 דקות)\n  * **פירוט האירוע:**\n    * 14:05: לקוחות דיווחו שאתר ההזמנות אינו נטען; צוות הרשת מצא שנתב הליבה הראשי נתקע [[L462]].\n    * 14:30: ניסיון לאתחל את נתב הליבה לא עזר [[L464]].\n    * 15:20: נתב הליבה הוחלף בנתב הגיבוי, ואתר ההזמנות חזר להיות זמין [[L466]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12274,
+    "candidatesTokenCount": 293,
+    "totalTokenCount": 13556,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12274
+     }
+    ],
+    "thoughtsTokenCount": 989,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "e74Pa-WzJNyN3boPlemFqQk"
+  }
+ }
+}

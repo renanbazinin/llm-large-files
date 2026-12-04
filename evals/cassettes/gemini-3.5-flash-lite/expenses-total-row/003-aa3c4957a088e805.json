@@ -1,0 +1,160 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "aa3c4957a088e805",
+  "bytes": 11719,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "934 chars #d44f46ff"
+      },
+      {
+       "text": "66 chars #34d84401"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #fef357e6",
+        "id": "call_3092036054415694751"
+       },
+       "thoughtSignature": "224 chars #868cbe25"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_3092036054415694751",
+        "response": "{4 keys} #7f193ea1"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "aggregate_table",
+        "args": "{3 keys} #38868eb2",
+        "id": "call_7764532193527160162"
+       },
+       "thoughtSignature": "224 chars #e77d025a"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "aggregate_table",
+        "id": "call_7764532193527160162",
+        "response": "{12 keys} #0e525795"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "327 chars #41997272"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "236 chars #64a4ec98",
+       "parameters": {
+        "type": "object",
+        "properties": "{6 keys} #a5f1f29b",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "636 chars #b9de8044",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 1,\"totalTokenCount\": 3475,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"גיליון ההוצאות ישנן **7 חשבוניות** (בע\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 18,\"totalTokenCount\": 3492,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לות מספר חשבונית) [[הוצאות ינואר 2026.xlsx:הו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 42,\"totalTokenCount\": 3516,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"צאות:Row 2, Row 3, Row 4, Row 6, Row 7, Row\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 66,\"totalTokenCount\": 3540,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 8, Row 10]], והסכום הכולל שלהן הוא **7,300**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 91,\"totalTokenCount\": 3565,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" [[הוצאות ינואר 2026.xlsx:הוצאות:Row 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 115,\"totalTokenCount\": 3589,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2]]. \\n\\nלהלן פירוט החשבוניות:\\n1. **מס' 1001** (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 143,\"totalTokenCount\": 3617,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Total Energies) - 350 [[הוצאות ינואר 2026.xlsx:הוצאות:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 172,\"totalTokenCount\": 3646,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Row 2]]\\n2. **מס' 1002** (Totally Spies) - 1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 196,\"totalTokenCount\": 3670,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \",200 [[הוצאות ינואר 2026.xlsx:הוצאות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 220,\"totalTokenCount\": 3694,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":Row 3]]\\n3. **מס' 1003** (חברת חשמל) -\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 244,\"totalTokenCount\": 3718,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" 800 [[הוצאות ינואר 2026.xlsx:הוצאות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 268,\"totalTokenCount\": 3742,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":Row 4]]\\n4. **מס' 1004** (סה״כ הובלות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 292,\"totalTokenCount\": 3766,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" בע\\\"מ) - 400 [[הוצאות ינואר 2026.xlsx\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 316,\"totalTokenCount\": 3790,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":הוצאות:Row 6]]\\n5. **מס' 1005** (Grand\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 340,\"totalTokenCount\": 3814,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" Total Cleaning) - 250 [[הוצאות ינואר 2026.xlsx:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 364,\"totalTokenCount\": 3838,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"הוצאות:Row 7]]\\n6. **מס' 1006** (סך\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 388,\"totalTokenCount\": 3862,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הכל ציוד) - 650 [[הוצאות ינואר 2026.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 412,\"totalTokenCount\": 3886,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"xlsx:הוצאות:Row 8]]\\n7. **מס' 1007** (\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 436,\"totalTokenCount\": 3910,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Subtotal Software) - 3,650 [[הוצאות ינואר 2026\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 460,\"totalTokenCount\": 3934,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".xlsx:הוצאות:Row 10]]\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 473,\"totalTokenCount\": 3947,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3sNUB8tB98gnGNcF2jl78Uyu20M99lFjO2MskcvxmQbyzm3YHrnudHWt7X3CL4HS9w3HUdnY7FBauwgLb18uPg8DQCVlxdsa2wLMyIoxmFEWz+9P/7NZ6kBiqM2e2llide4HXxj2B18pJog86aqUoquGb09vONHdG6FbPmvn4ua3L6Xd2+wnKXVvEW7G3iHJMVyDRKMdLYGksfRX0s=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3474,\"candidatesTokenCount\": 473,\"totalTokenCount\": 3947,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3474}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"FMAPa7uiFq_6nsEP-ZzhkQQ\"}\r\n\r\n"
+  ]
+ }
+}

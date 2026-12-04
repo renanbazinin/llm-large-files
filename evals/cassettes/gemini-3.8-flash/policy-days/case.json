@@ -61,11 +61,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 4,
+    "written": 6,
     "destinations": {
      "right": 1,
      "wrong": 0,
-     "resolved": 3,
+     "resolved": 5,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -76,20 +76,20 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 4,
-     "withChip": 2
+     "sentences": 3,
+     "withChip": 3
     }
    },
    "requests": 1,
-   "inputTokens": 7546,
+   "inputTokens": 7547,
    "cachedInputTokens": 0,
-   "outputTokens": 952,
-   "thoughtTokens": 609,
-   "ms": 8967,
+   "outputTokens": 1173,
+   "thoughtTokens": 802,
+   "ms": 9832,
    "ceilingReached": false,
    "citations": {
-    "checked": 5,
-    "supported": 5,
+    "checked": 7,
+    "supported": 7,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -104,15 +104,31 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 25,
-      "to": 25,
+      "from": 28,
+      "to": 28,
       "form": "line",
       "status": "supported"
      },
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 27,
+      "from": 29,
+      "to": 29,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 30,
+      "to": 30,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 31,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -145,43 +161,59 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10037,
-     "ms": 8947,
+     "estimatedInputTokens": 10038,
+     "ms": 9770,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7546,
+      "inputTokens": 7547,
       "cachedInputTokens": 0,
-      "outputTokens": 952,
-      "thoughtTokens": 609
+      "outputTokens": 1173,
+      "thoughtTokens": 802
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי הנוהל במסמך:\n\n1. **זכאות לימי חופשה לעובד במשרה מלאה:**\n   * ככלל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית.\n   * מספר ימי החופשה עולה בהתאם לוותק:\n     * **ותק של 1–4 שנים:** 18 ימים.\n     * **ותק של 5 שנים:** 19 ימים.\n     * **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n     * **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).\n\n2. **מועד הגשת בקשה לחופשה של שבוע:**\n   * שבוע עבודה מוגדר כחמישה ימים.\n   * עבור חופשה של יותר משלושה ימי עבודה, יש להגיש את הבקשה במערכת **לפחות 21 ימים** לפני תחילת החופשה.",
-   "modelText": "על פי הנוהל במסמך:\n\n1. **זכאות לימי חופשה לעובד במשרה מלאה:**\n   * ככלל, עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית (מדיניות משאבי אנוש 2026.docx L17).\n   * מספר ימי החופשה עולה בהתאם לוותק (מדיניות משאבי אנוש 2026.docx L25, L27–31):\n     * **ותק של 1–4 שנים:** 18 ימים.\n     * **ותק של 5 שנים:** 19 ימים.\n     * **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד).\n     * **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד).\n\n2. **מועד הגשת בקשה לחופשה של שבוע:**\n   * שבוע עבודה מוגדר כחמישה ימים (מדיניות משאבי אנוש 2026.docx L10).\n   * עבור חופשה של יותר משלושה ימי עבודה, יש להגיש את הבקשה במערכת **לפחות 21 ימים** לפני תחילת החופשה (מדיניות משאבי אנוש 2026.docx L19).",
+   "answer": "על פי הנוהל:\n\n* **מספר ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (בשנים 1–4 לוותק). מספר הימים עולה בהתאם לוותק בחברה:\n  * ותק של 5 שנים: 19 ימי חופשה.\n  * ותק של 6–7 שנים: 21 ימי חופשה.\n  * ותק של 8 שנים ומעלה: 24 ימי חופשה.\n\n* **הגשת בקשה לחופשה של שבוע:** שבוע עבודה בחברה כולל 5 ימי עבודה (ימים א'–ה'). עבור חופשה של יותר משלושה ימי עבודה, יש להגיש את הבקשה במערכת **לפחות 21 ימים** לפני תחילת החופשה.",
+   "modelText": "על פי הנוהל:\n\n* **מספר ימי חופשה לעובד במשרה מלאה:** עובד במשרה מלאה זכאי ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (בשנים 1–4 לוותק) [[מדיניות משאבי אנוש 2026.docx:L17], [מדיניות משאבי אנוש 2026.docx:L28]]. מספר הימים עולה בהתאם לוותק בחברה:\n  * ותק של 5 שנים: 19 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L29]].\n  * ותק של 6–7 שנים: 21 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L30]].\n  * ותק של 8 שנים ומעלה: 24 ימי חופשה [[מדיניות משאבי אנוש 2026.docx:L31]].\n\n* **הגשת בקשה לחופשה של שבוע:** שבוע עבודה בחברה כולל 5 ימי עבודה (ימים א'–ה') [[מדיניות משאבי אנוש 2026.docx:L10]]. עבור חופשה של יותר משלושה ימי עבודה, יש להגיש את הבקשה במערכת **לפחות 21 ימים** לפני תחילת החופשה [[מדיניות משאבי אנוש 2026.docx:L19]].",
    "calls": [],
    "anchors": [
     {
-     "at": 135,
+     "at": 133,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:17-17"
+      "policy-1:17-17",
+      "policy-1:28-28"
      ]
     },
     {
-     "at": 174,
+     "at": 201,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:25-25",
-      "policy-1:27-31"
+      "policy-1:29-29"
      ]
     },
     {
-     "at": 440,
+     "at": 236,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:30-30"
+     ]
+    },
+    {
+     "at": 275,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:31-31"
+     ]
+    },
+    {
+     "at": 356,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -189,7 +221,7 @@
      ]
     },
     {
-     "at": 544,
+     "at": 455,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -214,24 +246,51 @@
      "reason": "clause_prefix"
     },
     {
-     "key": "policy-1:25-25",
+     "key": "policy-1:28-28",
      "documentId": "policy-1",
-     "from": 25,
-     "to": 25,
+     "from": 28,
+     "to": 28,
      "form": "line",
      "locators": [
       {
-       "kind": "section",
-       "numbering": "3.5"
+       "kind": "document"
       }
      ],
      "seen": "shown",
-     "reason": "clause_prefix"
+     "reason": "no_heading_no_number"
     },
     {
-     "key": "policy-1:27-31",
+     "key": "policy-1:29-29",
      "documentId": "policy-1",
-     "from": 27,
+     "from": 29,
+     "to": 29,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:30-30",
+     "documentId": "policy-1",
+     "from": 30,
+     "to": 30,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "document"
+      }
+     ],
+     "seen": "shown",
+     "reason": "no_heading_no_number"
+    },
+    {
+     "key": "policy-1:31-31",
+     "documentId": "policy-1",
+     "from": 31,
      "to": 31,
      "form": "line",
      "locators": [
@@ -240,7 +299,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "no_common_heading_no_number"
+     "reason": "no_heading_no_number"
     },
     {
      "key": "policy-1:10-10",
@@ -298,8 +357,8 @@
      "count": 0
     },
     "held": {
-     "characters": 41,
-     "times": 10
+     "characters": 72,
+     "times": 6
     },
     "ambiguous": {
      "count": 0
@@ -360,11 +419,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7909,
-   "cachedInputTokens": 5500,
-   "outputTokens": 335,
-   "thoughtTokens": 277,
-   "ms": 4055,
+   "inputTokens": 7938,
+   "cachedInputTokens": 5501,
+   "outputTokens": 310,
+   "thoughtTokens": 251,
+   "ms": 3960,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -392,14 +451,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10421,
-     "ms": 4051,
+     "estimatedInputTokens": 10444,
+     "ms": 3956,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7909,
-      "cachedInputTokens": 5500,
-      "outputTokens": 335,
-      "thoughtTokens": 277
+      "inputTokens": 7938,
+      "cachedInputTokens": 5501,
+      "outputTokens": 310,
+      "thoughtTokens": 251
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -407,7 +466,7 @@
     }
    ],
    "answer": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק**.",
-   "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק** (מדיניות משאבי אנוש 2026.docx L21).",
+   "modelText": "בהיעדרו של המנהל הישיר, הבקשה מאושרת על ידי מנהלת משאבי האנוש, **נועה ברק** [[מדיניות משאבי אנוש 2026.docx:L21]].",
    "calls": [],
    "anchors": [
     {
@@ -461,7 +520,7 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
+     "characters": 36,
      "times": 1
     },
     "ambiguous": {

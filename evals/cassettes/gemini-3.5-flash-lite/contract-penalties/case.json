@@ -53,12 +53,12 @@
      "withChip": 0
     }
    },
-   "requests": 4,
-   "inputTokens": 28557,
-   "cachedInputTokens": 12182,
-   "outputTokens": 190,
+   "requests": 5,
+   "inputTokens": 40721,
+   "cachedInputTokens": 22343,
+   "outputTokens": 200,
    "thoughtTokens": 0,
-   "ms": 2620,
+   "ms": 3463,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -68,6 +68,7 @@
     "cited": []
    },
    "tools": [
+    "search_document",
     "search_document",
     "search_document",
     "search_document"
@@ -81,11 +82,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4898,
-     "ms": 548,
+     "estimatedInputTokens": 4899,
+     "ms": 670,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2916,
+      "inputTokens": 2917,
       "cachedInputTokens": 0,
       "outputTokens": 33,
       "thoughtTokens": 0
@@ -100,13 +101,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 9443,
-     "ms": 604,
+     "estimatedInputTokens": 9444,
+     "ms": 703,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7474,
+      "inputTokens": 7475,
       "cachedInputTokens": 0,
-      "outputTokens": 53,
+      "outputTokens": 33,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -119,13 +120,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 10596,
-     "ms": 607,
+     "estimatedInputTokens": 10840,
+     "ms": 660,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8719,
-      "cachedInputTokens": 6092,
-      "outputTokens": 56,
+      "inputTokens": 8978,
+      "cachedInputTokens": 6094,
+      "outputTokens": 63,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -138,13 +139,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 11324,
-     "ms": 840,
+     "estimatedInputTokens": 12359,
+     "ms": 524,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9448,
-      "cachedInputTokens": 6090,
-      "outputTokens": 48,
+      "inputTokens": 10609,
+      "cachedInputTokens": 8128,
+      "outputTokens": 43,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_5",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 5,
+     "estimatedInputTokens": 12477,
+     "ms": 772,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 10742,
+      "cachedInputTokens": 8121,
+      "outputTokens": 28,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -152,36 +172,45 @@
      "toolCalls": 0
     }
    ],
-   "answer": "בחוזה ישנם **37** סעיפי קנס (כל סעיפי הקנס בחוזה מתחילים במילים \"בגין... ישלם הספק למזמין קנס בסך...\").",
+   "answer": "בחוזה ישנם **37** סעיפי קנס (מתוך סך של 202 סעיפים).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "קנס",
-      "document_id": "contract-1",
-      "mode": "keywords"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "document_id": "contract-1",
-      "query": "(סעיף|\\d+\\.\\s+בגין)",
-      "mode": "regex",
-      "group_by": "capture"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "to_line": 202,
-      "document_id": "contract-1",
       "mode": "keywords",
-      "from_line": 190,
+      "document_id": "contract-1",
+      "query": "קנס"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
       "query": "קנס",
-      "max_results": 20
+      "mode": "exact",
+      "document_id": "contract-1"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "group_by": "capture",
+      "document_id": "contract-1",
+      "query": "(סעיף|\\d+\\.)",
+      "from_line": 109,
+      "mode": "regex",
+      "to_line": 202
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "contract-1",
+      "group_by": "capture",
+      "query": "(קנס)",
+      "mode": "regex"
      },
      "outcome": "ok"
     }
@@ -213,8 +242,8 @@
      "count": 0
     },
     "held": {
-     "characters": 8,
-     "times": 8
+     "characters": 1,
+     "times": 0
     },
     "ambiguous": {
      "count": 0

@@ -1,0 +1,162 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "14f5574330c746bc",
+  "bytes": 20333,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3147 chars #d4b464a5"
+      },
+      {
+       "text": "70 chars #8eaab04c"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #7705136d",
+        "id": "call_1210694064246063701"
+       },
+       "thoughtSignature": "224 chars #b24b8168"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_1210694064246063701",
+        "response": "{4 keys} #61fee1a8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "read_document",
+        "args": "{3 keys} #01f8c3d0",
+        "id": "call_5754503034845944675"
+       },
+       "thoughtSignature": "224 chars #3aebcea3"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "read_document",
+        "id": "call_5754503034845944675",
+        "response": "{6 keys} #fc4ad381"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1996 chars #579707fe"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עוב\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 2,\"totalTokenCount\": 5214,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ד בעל וותק של 8 שנים זכאי ל-**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 18,\"totalTokenCount\": 5230,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"24 ימי חופשה** בשנה (כולל יום בחירה אחד), בהתאם לטבלת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 44,\"totalTokenCount\": 5256,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" הוותק בנוהל משאבי אנוש [[מדיניות משאבי אנוש 2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 68,\"totalTokenCount\": 5280,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"026.docx:L31]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 78,\"totalTokenCount\": 5290,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3vj5nZx3+kACIOea8/KoxQg+0JspRdwQ2Okuh45vQP0Dedolug7AiOSllGnPLiGMu5Ul1UKpYHGkUdw1Iq6w49FZVB3PlMFrD4ayF0e+zkC9hyO1wtyk9mggAUJLk7/fe5LaPW0fMr1lDmffPVeFwYbbOvu0h5s80oxD8KtXpuUVkE5TDxBA3gyA9TUSpEcORAyCYNknJD0dxOTujQ=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 5212,\"candidatesTokenCount\": 78,\"totalTokenCount\": 5290,\"cachedContentTokenCount\": 2018,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5212}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2018}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"x78Pa-arK7DrvdIPwofxyQY\"}\r\n\r\n"
+  ]
+ }
+}

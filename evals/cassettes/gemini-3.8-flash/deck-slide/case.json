@@ -62,11 +62,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 2315,
+   "inputTokens": 2316,
    "cachedInputTokens": 0,
-   "outputTokens": 286,
-   "thoughtTokens": 199,
-   "ms": 4192,
+   "outputTokens": 425,
+   "thoughtTokens": 332,
+   "ms": 4186,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -78,7 +78,7 @@
       "document": "סקירה רבעונית.pptx",
       "documentId": "deck-1",
       "from": 5,
-      "to": 6,
+      "to": 12,
       "form": "line",
       "status": "supported"
      },
@@ -102,34 +102,34 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4145,
-     "ms": 4185,
+     "estimatedInputTokens": 4146,
+     "ms": 4137,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2315,
+      "inputTokens": 2316,
       "cachedInputTokens": 0,
-      "outputTokens": 286,
-      "thoughtTokens": 199
+      "outputTokens": 425,
+      "thoughtTokens": 332
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2**.\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח).",
-   "modelText": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (`סקירה רבעונית.pptx` L5–L6).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) (`סקירה רבעונית.pptx` L7–L9).",
+   "answer": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2).\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח).",
+   "modelText": "טבלת העמידה ביעדים מופיעה ב**שקף 2** (Slide 2) [[סקירה רבעונית.pptx:L5-L12]].\n\nהיעד של אזור הצפון היה **1,200 אלפי ש\"ח** (1.2 מיליון ש\"ח) [[סקירה רבעונית.pptx:L7-L9]].",
    "calls": [],
    "anchors": [
     {
-     "at": 36,
+     "at": 46,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "deck-1:5-6"
+      "deck-1:5-12"
      ]
     },
     {
-     "at": 97,
+     "at": 107,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -139,10 +139,10 @@
    ],
    "sources": [
     {
-     "key": "deck-1:5-6",
+     "key": "deck-1:5-12",
      "documentId": "deck-1",
      "from": 5,
-     "to": 6,
+     "to": 12,
      "form": "line",
      "locators": [
       {
@@ -194,8 +194,8 @@
      "count": 0
     },
     "held": {
-     "characters": 27,
-     "times": 6
+     "characters": 29,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

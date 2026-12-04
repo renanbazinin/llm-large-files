@@ -1,0 +1,97 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "bffc6d88228d1610",
+  "bytes": 9404,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "506 chars #34a3b784"
+      },
+      {
+       "text": "88 chars #03da1ee5"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1069 chars #34435c67"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "view_pages",
+       "description": "284 chars #fc39aebc",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #80d11510",
+        "required": "[2 items] #bfa97534"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על פי דוח ההכנסות:\\n\\n* **הכנסות אזור צפון ברבעון 2:**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2569,\"candidatesTokenCount\": 24,\"totalTokenCount\": 2965,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2569}],\"thoughtsTokenCount\": 372,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QMAPa8u6H8q6kdUPss_bqQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" **135 מיליון ש\\\"ח** [[דוח הכנסות.pdf:L3], [דוח הכנסות\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2569,\"candidatesTokenCount\": 53,\"totalTokenCount\": 2994,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2569}],\"thoughtsTokenCount\": 372,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QMAPa8u6H8q6kdUPss_bqQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \".pdf:L5]].\\n* **הרבעון שבו חסר נתון לאזור מרכז\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2569,\"candidatesTokenCount\": 77,\"totalTokenCount\": 3018,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2569}],\"thoughtsTokenCount\": 372,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QMAPa8u6H8q6kdUPss_bqQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":** **רבעון 2** [[דוח הכנסות.pdf:L6]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2569,\"candidatesTokenCount\": 97,\"totalTokenCount\": 3038,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2569}],\"thoughtsTokenCount\": 372,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QMAPa8u6H8q6kdUPss_bqQQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Er8LCrwLAVjVB3sJxiOg9i/VPdM2kznRo0RYJ2rB8IHGSqkXtaDkMIkjrycarJQlj2zWGFT2BiHx1FzR2ILEmiYo1iktEhrZ9gylQZIG1vG1hx5skIwVFu5fgZ3LIt5KIaOFNQ/fTt9bNzIN8X9CdHLO1zWTo7JI8gqZiKjy3G4Ku352y1jCEEV27z6u4KCwbfl0RKiCuAfj4Ll1X4UL5wwp+HoOlsCAJ2+fHjqWIE0YB1uBBLm3u/gi71jvpfIAi2FjmZQEih4g+CLpQStRN5Wx3QzkuICEMNZZUSR4TR/Il4yNWy1UwsxYmFsDMxMCcsG2twupp8HZ88AMR/x4ZKipeyxu9eYem5vJfgWWiJLW6PCV3shMgfkg6QAfZ38Q7TEgYPBP8Yqwew9c1tmX2wyPSRLvUCHBU1Gd/6HfgVNyh7TDlHOhavAYQQG8tyHevaGFEZj1xNC22fkeyJuL0VVSvFM4eX5HMpnc4+uTEZSKQi7zvAyA6nezQyzN93J/ha2OQFKoQGkvGvZopB3Ssx0QOysFainVWhrx34UahJZemw/7PUXQykoLx1xM6YfN8h0xuybone1amPKAqY1WK+ElbosBTvALGrcU4Fiv0PKWdH/5gjZK149jrMEjW6lhWWBWeFu3iz3Bl4s9Z+o9x4sSvdAFhk69568n1J1D4FiYp09K8QlOeUhZ8vveutM3NGTBM2xrdm8mC7HCE+nKts0SBLlvvx5YLaECeNabFM2lktFOfzKtOY2cTQF6yD14a7grcOAdRYNX3id7hLye3XvPAss7qFVHJLyNHqX+YGe09fspOwO6nrviWe5VH7f7bdqAm+YM1dcA+aZ53SaWbARA0q7xeupppuezMrlJk1P51S5AnGQVfbD6y8NRRiRj0TxI2sdxS8VOHbtf7jlp3OxYy8AI4/hUP2kwt6WbG3DO0+qJiOoZ+425jO+/zkAiP0YmvzXaHzihB5KS17d6wLOU0+d9fPFnZmcfInZ/KuLCfpwFzV5eprOvtZChk52+b9NVY2TQEy56ovfNPXQAQj3NeQXDkWx17M+T1dSiycJ/Ckp0cyX4lmFAYoytHjgBQn4TdRWufUEogovgDJUg+RTcN9QGu4IQx/lnQ3kWowczPP2iI+ct5UnqrxoOG3m94+2zoWRMGahoUFGXLZkGrbqqJz9zI4HCwjkD4OQc3TLKUYyZAexlwTBXMpDKtTzhvZ0Mo4NzL+oRT5nTCGB7a6SJ5kdFND33S0vcYGASW8nSdp7HE8i+jKd9e4XkjriDQIB1aghHwCoq+pb",
+   "gkwYEJG/TcdZ0FbIbMwZAR1Zye6obr76HqGfNineGZ9KeLQvJFx9zCXWBcZRVYHsE83dZNzK6d8H8x/+zqkHSHa6GZ/1//aKu4q52HPSN+D5TSoyvHVLOVjOrMWT7BhqT4s6yeZJxfNQoqN9IwhsOcpfbJIJwJOpQcP1P6dZFiqeMqavmVuchz0QD6/RPOVOCZJ6cUc5uBagqYqxJzt6YdaW1pZ2PtjG5NcHnUrDHOOizCY1fVKJipSG1uRUsr9+X+h9FJ81bmY7fDzF/viewmROg38kho1b/Lc7Bqmak8wU3HegnDdmsQ2f3pAVsV3HFW+wo4JkmiyibcUMSU4MxbvHWyNPdrcXkW5/d68VfIiHeLlYsUc2pJDAhh/man2a8EI/JaUuBdl7XpqEyisWqjfrdEbzVaI0F5CCoVsAfr2kM9q+ehTIvOvXdMOc0y9mptm/qVI6zqc8FUuHekXR5vNdy4rkUIdpV1Dqkr/6mqDGPlekvRhXc838jrkt82aPAYyy8/4GHGsg2M9bKIcaSenXCMm2fdR4onyG517rpQ5G+JhWguzlB6jH1mVl7W7a9cpB7Kigi983Bc05rvH6YoJX74NCa7oGrqVNzDfzljzB/aKfHWtJJzQy0ne3QIsc8Te6vmZyobkNJoV6DuXTxGXgPo8SLOw==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2569,\"candidatesTokenCount\": 97,\"totalTokenCount\": 3038,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2569}],\"thoughtsTokenCount\": 372,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"QMAPa8u6H8q6kdUPss_bqQQ\"}\r\n\r\n"
+  ]
+ }
+}

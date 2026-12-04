@@ -63,11 +63,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7540,
+   "inputTokens": 7541,
    "cachedInputTokens": 0,
-   "outputTokens": 65,
+   "outputTokens": 78,
    "thoughtTokens": 0,
-   "ms": 1301,
+   "ms": 1194,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -95,13 +95,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10028,
-     "ms": 1247,
+     "estimatedInputTokens": 10029,
+     "ms": 1114,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7540,
+      "inputTokens": 7541,
       "cachedInputTokens": 0,
-      "outputTokens": 65,
+      "outputTokens": 78,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -109,12 +109,12 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, ו**לא נדרש** אישור מנהל לכך.",
-   "modelText": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, ו**לא נדרש** אישור מנהל לכך (policy-1 L53).",
+   "answer": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, **ואין צורך** באישור מנהל לכך.",
+   "modelText": "על פי מדיניות משאבי אנוש 2026, התקרה החודשית להחזר הוצאות טלפון נייד היא **150 ש\"ח**, **ואין צורך** באישור מנהל לכך [[מדיניות משאבי אנוש 2026.docx:L53]].",
    "calls": [],
    "anchors": [
     {
-     "at": 113,
+     "at": 115,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -163,7 +163,7 @@
      "count": 0
     },
     "held": {
-     "characters": 13,
+     "characters": 36,
      "times": 1
     },
     "ambiguous": {

@@ -63,11 +63,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 7527,
+   "inputTokens": 7528,
    "cachedInputTokens": 0,
-   "outputTokens": 652,
-   "thoughtTokens": 445,
-   "ms": 6870,
+   "outputTokens": 557,
+   "thoughtTokens": 366,
+   "ms": 5945,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -86,7 +86,7 @@
      {
       "document": "מדיניות משאבי אנוש 2026.docx",
       "documentId": "policy-1",
-      "from": 27,
+      "from": 25,
       "to": 31,
       "form": "line",
       "status": "supported"
@@ -103,26 +103,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10015,
-     "ms": 6855,
+     "estimatedInputTokens": 10016,
+     "ms": 5895,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7527,
+      "inputTokens": 7528,
       "cachedInputTokens": 0,
-      "outputTokens": 652,
-      "thoughtTokens": 445
+      "outputTokens": 557,
+      "thoughtTokens": 366
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (סעיף 3.1).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד (סעיף 3.5):\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
-   "modelText": "לפי נוהל החברה, עובד במשרה מלאה זכאי כבסיס ל-**18 ימי חופשה** בתשלום בכל שנה קלנדרית (סעיף 3.1, מדיניות משאבי אנוש 2026.docx L17).\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד (סעיף 3.5, מדיניות משאבי אנוש 2026.docx L27-L31):\n* **ותק של 1–4 שנים:** 18 ימים\n* **ותק של 5 שנים:** 19 ימים\n* **ותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **ותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "answer": "עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית כבסיס.\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד:\n* **וותק של 1–4 שנים:** 18 ימים\n* **וותק של 5 שנים:** 19 ימים\n* **וותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **וותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
+   "modelText": "עובד במשרה מלאה זכאי ל-**18 ימי חופשה בתשלום** בכל שנה קלנדרית כבסיס [[מדיניות משאבי אנוש 2026.docx:L17]].\n\nמספר ימי החופשה עולה בהתאם לוותק של העובד [[מדיניות משאבי אנוש 2026.docx:L25-L31]]:\n* **וותק של 1–4 שנים:** 18 ימים\n* **וותק של 5 שנים:** 19 ימים\n* **וותק של 6–7 שנים:** 21 ימים (כולל יום בחירה אחד)\n* **וותק של 8 שנים ומעלה:** 24 ימים (כולל יום בחירה אחד)",
    "calls": [],
    "anchors": [
     {
-     "at": 94,
+     "at": 68,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -130,11 +130,11 @@
      ]
     },
     {
-     "at": 149,
+     "at": 112,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "policy-1:27-31"
+      "policy-1:25-31"
      ]
     }
    ],
@@ -155,18 +155,19 @@
      "reason": "clause_prefix"
     },
     {
-     "key": "policy-1:27-31",
+     "key": "policy-1:25-31",
      "documentId": "policy-1",
-     "from": 27,
+     "from": 25,
      "to": 31,
      "form": "line",
      "locators": [
       {
-       "kind": "document"
+       "kind": "section",
+       "numbering": "3.5"
       }
      ],
      "seen": "shown",
-     "reason": "no_common_heading_no_number"
+     "reason": "clause_prefix"
     }
    ],
    "lineTalk": {
@@ -194,8 +195,8 @@
      "count": 0
     },
     "held": {
-     "characters": 38,
-     "times": 9
+     "characters": 40,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -258,11 +259,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 8156,
+   "inputTokens": 8141,
    "cachedInputTokens": 0,
-   "outputTokens": 335,
-   "thoughtTokens": 243,
-   "ms": 4637,
+   "outputTokens": 84,
+   "thoughtTokens": 0,
+   "ms": 2669,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -290,26 +291,26 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 10617,
-     "ms": 4624,
+     "estimatedInputTokens": 10601,
+     "ms": 2664,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8156,
+      "inputTokens": 8141,
       "cachedInputTokens": 0,
-      "outputTokens": 335,
-      "thoughtTokens": 243
+      "outputTokens": 84,
+      "thoughtTokens": 0
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי המצגת (\"סקירה רבעונית.pptx\", שקף 2), אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח).",
-   "modelText": "לפי המצגת (\"סקירה רבעונית.pptx\", שקף 2), אחוז העמידה ביעד באזור הדרום ברבעון 3 2026 היה **87%** (ביצוע של 783 אלפי ש\"ח לעומת יעד של 900 אלפי ש\"ח) (סקירה רבעונית.pptx L11).",
+   "answer": "לפי המצגת (\"סקירה רבעונית - רבעון 3 2026\"), אחוז העמידה ביעד באזור הדרום היה **87%** (ביצוע של 783 אלפי ש\"ח מתוך יעד של 900 אלפי ש\"ח).",
+   "modelText": "לפי המצגת (\"סקירה רבעונית - רבעון 3 2026\"), אחוז העמידה ביעד באזור הדרום היה **87%** (ביצוע של 783 אלפי ש\"ח מתוך יעד של 900 אלפי ש\"ח) [[סקירה רבעונית.pptx:L11]].",
    "calls": [],
    "anchors": [
     {
-     "at": 145,
+     "at": 133,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -360,7 +361,7 @@
     },
     "held": {
      "characters": 26,
-     "times": 10
+     "times": 1
     },
     "ambiguous": {
      "count": 0
@@ -403,11 +404,11 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -423,29 +424,33 @@
     }
    },
    "requests": 2,
-   "inputTokens": 23856,
-   "cachedInputTokens": 9082,
-   "outputTokens": 292,
-   "thoughtTokens": 167,
-   "ms": 6282,
+   "inputTokens": 23805,
+   "cachedInputTokens": 9059,
+   "outputTokens": 316,
+   "thoughtTokens": 198,
+   "ms": 5045,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
-    "unchecked": 2,
+    "checked": 2,
+    "supported": 2,
+    "unchecked": 0,
     "unsupported": [],
     "cited": [
      {
+      "document": "payments-service.log",
+      "documentId": "log-1",
       "from": 17280,
       "to": 17280,
-      "form": "row",
-      "status": "unchecked"
+      "form": "line",
+      "status": "supported"
      },
      {
+      "document": "payments-service.log",
+      "documentId": "log-1",
       "from": 25680,
       "to": 25680,
-      "form": "row",
-      "status": "unchecked"
+      "form": "line",
+      "status": "supported"
      }
     ]
    },
@@ -461,14 +466,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 13763,
-     "ms": 2433,
+     "estimatedInputTokens": 13742,
+     "ms": 2243,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 11119,
+      "inputTokens": 11096,
       "cachedInputTokens": 0,
-      "outputTokens": 92,
-      "thoughtTokens": 55
+      "outputTokens": 87,
+      "thoughtTokens": 50
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -480,40 +485,47 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 15427,
-     "ms": 3824,
+     "estimatedInputTokens": 15406,
+     "ms": 2739,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 12737,
-      "cachedInputTokens": 9082,
-      "outputTokens": 200,
-      "thoughtTokens": 112
+      "inputTokens": 12709,
+      "cachedInputTokens": 9059,
+      "outputTokens": 229,
+      "thoughtTokens": 148
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בלוג הקבצים שהעלית (`payments-service.log`), ישנן **37** שגיאות של `PAY-5031` (כולן מהצורה `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`).",
-   "modelText": "בלוג הקבצים שהעלית (`payments-service.log`), ישנן **37** שגיאות של `PAY-5031` (כולן מהצורה `ERROR [worker-3] PAY-5031 card processor timeout after 30000ms order=...`, החל משורה 17280 ועד שורה 25680).",
+   "answer": "בלוג שהועלה ישנן בדיוק **37** שגיאות מסוג `PAY-5031` (כולן שגיאות מסוג `card processor timeout after 30000ms`, למשל בשורות עד).",
+   "modelText": "בלוג שהועלה ישנן בדיוק **37** שגיאות מסוג `PAY-5031` (כולן שגיאות מסוג `card processor timeout after 30000ms`, למשל בשורות [[payments-service.log:L17280]] עד [[payments-service.log:L25680]]).",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "mode": "exact",
+      "query": "PAY-5031",
       "document_id": "log-1",
-      "query": "PAY-5031"
+      "mode": "exact"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 165,
+     "at": 122,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "log-1:17280-17280",
+      "log-1:17280-17280"
+     ]
+    },
+    {
+     "at": 125,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
       "log-1:25680-25680"
      ]
     }
@@ -524,7 +536,7 @@
      "documentId": "log-1",
      "from": 17280,
      "to": 17280,
-     "form": "row",
+     "form": "line",
      "locators": [
       {
        "kind": "line",
@@ -533,14 +545,14 @@
       }
      ],
      "seen": "shown",
-     "reason": "no_name_content_one+row_form_read_as_line+line_and_time"
+     "reason": "line_and_time"
     },
     {
      "key": "log-1:25680-25680",
      "documentId": "log-1",
      "from": 25680,
      "to": 25680,
-     "form": "row",
+     "form": "line",
      "locators": [
       {
        "kind": "line",
@@ -549,7 +561,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "no_name_content_one+row_form_read_as_line+line_and_time"
+     "reason": "line_and_time"
     }
    ],
    "lineTalk": {
@@ -577,8 +589,8 @@
      "count": 0
     },
     "held": {
-     "characters": 32,
-     "times": 4
+     "characters": 31,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

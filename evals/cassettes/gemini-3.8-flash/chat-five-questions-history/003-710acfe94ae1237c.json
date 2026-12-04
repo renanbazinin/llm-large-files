@@ -1,0 +1,152 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "710acfe94ae1237c",
+  "bytes": 32159,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{4 keys} #74907b8b",
+        "id": "call_3347981255240934079"
+       },
+       "thoughtSignature": "1004 chars #f83b0c0c"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_3347981255240934079",
+        "response": "{5 keys} #ee204ce8"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #628b7277",
+        "id": "call_2582956875873419618"
+       },
+       "thoughtSignature": "4260 chars #2206d74c"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2582956875873419618",
+        "response": "{5 keys} #18715e9f"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"mode\": \"regex\",\"document_id\": \"diary-1\",\"max_results\": 50,\"query\": \"^-\\\\s*\\\\d\\\\d:\\\\d\\\\d,\\\\s*משמרת\\\\s*\\\\S+:\\\\s*(?!סבב בדיקה|נבדקה מערכת כיבוי|בדיקת הגנרטור|קלטות הגיבוי|עדכון תוכנה|החלפת משמרת|טכנאי המיזוג|נבדקו מצלמות|נוקו מסנני|התקבל משלוח|טכנאי הרשת|נבדקו לוחות|סבב ניקיון|נשלחה למשתמשים|נבדק מלאי).*\"},\"id\": \"call_17622699805566164242\"},\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 9391,\"candidatesTokenCount\": 172,\"totalTokenCount\": 10213,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9391}],\"thoughtsTokenCount\": 650,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"br4Pa6XjE8P8kdUP-7644AQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 10564,\"candidatesTokenCount\": 172,\"totalTokenCount\": 11386,\"cachedContentTokenCount\": 7462,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10564}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7462}],\"thoughtsTokenCount\": 650,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"br4Pa6XjE8P8kdUP-7644AQ\"}\r\n\r\n"
+  ]
+ }
+}

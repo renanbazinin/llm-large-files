@@ -34,11 +34,11 @@
     }
    ],
    "score": {
-    "written": 23,
+    "written": 24,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 23,
+     "resolved": 24,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -54,11 +54,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 10631,
-   "cachedInputTokens": 4201,
-   "outputTokens": 4701,
-   "thoughtTokens": 3784,
-   "ms": 36545,
+   "inputTokens": 10765,
+   "cachedInputTokens": 4202,
+   "outputTokens": 5205,
+   "thoughtTokens": 3861,
+   "ms": 35217,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -273,13 +273,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 6069,
-     "ms": 5249,
+     "ms": 4158,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4188,
       "cachedInputTokens": 0,
-      "outputTokens": 203,
-      "thoughtTokens": 168
+      "outputTokens": 337,
+      "thoughtTokens": 295
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -291,222 +291,231 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 8121,
-     "ms": 31284,
+     "estimatedInputTokens": 8129,
+     "ms": 30905,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6443,
-      "cachedInputTokens": 4201,
-      "outputTokens": 4498,
-      "thoughtTokens": 3616
+      "inputTokens": 6577,
+      "cachedInputTokens": 4202,
+      "outputTokens": 4868,
+      "thoughtTokens": 3566
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "על פי נתוני הקובץ (\"תקציב מחלקות 2026.xlsx\", גיליון `תקציב`), ב-**23 מחלקות** הביצוע ברבעון 1 היה גבוה מהתקציב:\n\n1. **רכש - מרכז**: תקציב 187, ביצוע 195\n2. **כספים - צפון**: תקציב 261, ביצוע 284\n3. **כספים - דרום**: תקציב 335, ביצוע 373\n4. **שיווק - דרום**: תקציב 446, ביצוע 461\n5. **מכירות - מרכז**: תקציב 170, ביצוע 200\n6. **משאבי אנוש - צפון**: תקציב 244, ביצוע 289\n7. **משאבי אנוש - מרכז**: תקציב 281, ביצוע 288\n8. **מערכות מידע - צפון**: תקציב 355, ביצוע 377\n9. **מערכות מידע - דרום**: תקציב 429, ביצוע 466\n10. **לוגיסטיקה - דרום**: תקציב 190, ביצוע 204\n11. **שירות לקוחות - מרכז**: תקציב 264, ביצוע 293\n12. **הנדסה - צפון**: תקציב 338, ביצוע 382\n13. **הנדסה - מרכז**: תקציב 375, ביצוע 381\n14. **בקרת איכות - צפון**: תקציב 449, ביצוע 470\n15. **בקרת איכות - דרום**: תקציב 173, ביצוע 209\n16. **משפטית - דרום**: תקציב 284, ביצוע 297\n17. **ביטחון - מרכז**: תקציב 358, ביצוע 386\n18. **תפעול - צפון**: תקציב 432, ביצוע 475\n19. **תפעול - מרכז**: תקציב 469, ביצוע 474\n20. **פיתוח עסקי - צפון**: תקציב 193, ביצוע 213\n21. **פיתוח עסקי - דרום**: תקציב 267, ביצוע 302\n22. **הדרכה - דרום**: תקציב 378, ביצוע 390\n23. **אחזקה - מרכז**: תקציב 452, ביצוע 479\n\n*(הערה: במחלקת \"שיווק - צפון\" הביצוע היה שווה לתקציב – 372 מול 372, שורה 10 – ולכן אינה נכללת ברשימה זו).*",
-   "modelText": "על פי נתוני הקובץ (\"תקציב מחלקות 2026.xlsx\", גיליון `תקציב`), ב-**23 מחלקות** הביצוע ברבעון 1 היה גבוה מהתקציב:\n\n1. **רכש - מרכז**: תקציב 187, ביצוע 195 (שורה 5)\n2. **כספים - צפון**: תקציב 261, ביצוע 284 (שורה 7)\n3. **כספים - דרום**: תקציב 335, ביצוע 373 (שורה 9)\n4. **שיווק - דרום**: תקציב 446, ביצוע 461 (שורה 12)\n5. **מכירות - מרכז**: תקציב 170, ביצוע 200 (שורה 14)\n6. **משאבי אנוש - צפון**: תקציב 244, ביצוע 289 (שורה 16)\n7. **משאבי אנוש - מרכז**: תקציב 281, ביצוע 288 (שורה 17)\n8. **מערכות מידע - צפון**: תקציב 355, ביצוע 377 (שורה 19)\n9. **מערכות מידע - דרום**: תקציב 429, ביצוע 466 (שורה 21)\n10. **לוגיסטיקה - דרום**: תקציב 190, ביצוע 204 (שורה 24)\n11. **שירות לקוחות - מרכז**: תקציב 264, ביצוע 293 (שורה 26)\n12. **הנדסה - צפון**: תקציב 338, ביצוע 382 (שורה 28)\n13. **הנדסה - מרכז**: תקציב 375, ביצוע 381 (שורה 29)\n14. **בקרת איכות - צפון**: תקציב 449, ביצוע 470 (שורה 31)\n15. **בקרת איכות - דרום**: תקציב 173, ביצוע 209 (שורה 33)\n16. **משפטית - דרום**: תקציב 284, ביצוע 297 (שורה 36)\n17. **ביטחון - מרכז**: תקציב 358, ביצוע 386 (שורה 38)\n18. **תפעול - צפון**: תקציב 432, ביצוע 475 (שורה 40)\n19. **תפעול - מרכז**: תקציב 469, ביצוע 474 (שורה 41)\n20. **פיתוח עסקי - צפון**: תקציב 193, ביצוע 213 (שורה 43)\n21. **פיתוח עסקי - דרום**: תקציב 267, ביצוע 302 (שורה 45)\n22. **הדרכה - דרום**: תקציב 378, ביצוע 390 (שורה 48)\n23. **אחזקה - מרכז**: תקציב 452, ביצוע 479 (שורה 50)\n\n*(הערה: במחלקת \"שיווק - צפון\" הביצוע היה שווה לתקציב – 372 מול 372, שורה 10 – ולכן אינה נכללת ברשימה זו).*",
+   "answer": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23 מחלקות** (מתוך 48 מחלקות בסך הכל):\n\n1. **רכש - מרכז**: תקציב 187, ביצוע 195\n2. **כספים - צפון**: תקציב 261, ביצוע 284\n3. **כספים - דרום**: תקציב 335, ביצוע 373\n4. **שיווק - דרום**: תקציב 446, ביצוע 461\n5. **מכירות - מרכז**: תקציב 170, ביצוע 200\n6. **משאבי אנוש - צפון**: תקציב 244, ביצוע 289\n7. **משאבי אנוש - מרכז**: תקציב 281, ביצוע 288\n8. **מערכות מידע - צפון**: תקציב 355, ביצוע 377\n9. **מערכות מידע - דרום**: תקציב 429, ביצוע 466\n10. **לוגיסטיקה - דרום**: תקציב 190, ביצוע 204\n11. **שירות לקוחות - מרכז**: תקציב 264, ביצוע 293\n12. **הנדסה - צפון**: תקציב 338, ביצוע 382\n13. **הנדסה - מרכז**: תקציב 375, ביצוע 381\n14. **בקרת איכות - צפון**: תקציב 449, ביצוע 470\n15. **בקרת איכות - דרום**: תקציב 173, ביצוע 209\n16. **משפטית - דרום**: תקציב 284, ביצוע 297\n17. **ביטחון - מרכז**: תקציב 358, ביצוע 386\n18. **תפעול - צפון**: תקציב 432, ביצוע 475\n19. **תפעול - מרכז**: תקציב 469, ביצוע 474\n20. **פיתוח עסקי - צפון**: תקציב 193, ביצוע 213\n21. **פיתוח עסקי - דרום**: תקציב 267, ביצוע 302\n22. **הדרכה - דרום**: תקציב 378, ביצוע 390\n23. **אחזקה - מרכז**: תקציב 452, ביצוע 479\n\n*(הערה: במחלקת **שיווק - צפון**, התקציב והביצוע היו זהים – 372 כ\"א, ולכן אינה נכללת כגבוהה מהתקציב).*",
+   "modelText": "ברבעון 1, הביצוע היה גבוה מהתקציב ב-**23 מחלקות** (מתוך 48 מחלקות בסך הכל):\n\n1. **רכש - מרכז**: תקציב 187, ביצוע 195 [[תקציב מחלקות 2026.xlsx:תקציב:Row 5]]\n2. **כספים - צפון**: תקציב 261, ביצוע 284 [[תקציב מחלקות 2026.xlsx:תקציב:Row 7]]\n3. **כספים - דרום**: תקציב 335, ביצוע 373 [[תקציב מחלקות 2026.xlsx:תקציב:Row 9]]\n4. **שיווק - דרום**: תקציב 446, ביצוע 461 [[תקציב מחלקות 2026.xlsx:תקציב:Row 12]]\n5. **מכירות - מרכז**: תקציב 170, ביצוע 200 [[תקציב מחלקות 2026.xlsx:תקציב:Row 14]]\n6. **משאבי אנוש - צפון**: תקציב 244, ביצוע 289 [[תקציב מחלקות 2026.xlsx:תקציב:Row 16]]\n7. **משאבי אנוש - מרכז**: תקציב 281, ביצוע 288 [[תקציב מחלקות 2026.xlsx:תקציב:Row 17]]\n8. **מערכות מידע - צפון**: תקציב 355, ביצוע 377 [[תקציב מחלקות 2026.xlsx:תקציב:Row 19]]\n9. **מערכות מידע - דרום**: תקציב 429, ביצוע 466 [[תקציב מחלקות 2026.xlsx:תקציב:Row 21]]\n10. **לוגיסטיקה - דרום**: תקציב 190, ביצוע 204 [[תקציב מחלקות 2026.xlsx:תקציב:Row 24]]\n11. **שירות לקוחות - מרכז**: תקציב 264, ביצוע 293 [[תקציב מחלקות 2026.xlsx:תקציב:Row 26]]\n12. **הנדסה - צפון**: תקציב 338, ביצוע 382 [[תקציב מחלקות 2026.xlsx:תקציב:Row 28]]\n13. **הנדסה - מרכז**: תקציב 375, ביצוע 381 [[תקציב מחלקות 2026.xlsx:תקציב:Row 29]]\n14. **בקרת איכות - צפון**: תקציב 449, ביצוע 470 [[תקציב מחלקות 2026.xlsx:תקציב:Row 31]]\n15. **בקרת איכות - דרום**: תקציב 173, ביצוע 209 [[תקציב מחלקות 2026.xlsx:תקציב:Row 33]]\n16. **משפטית - דרום**: תקציב 284, ביצוע 297 [[תקציב מחלקות 2026.xlsx:תקציב:Row 36]]\n17. **ביטחון - מרכז**: תקציב 358, ביצוע 386 [[תקציב מחלקות 2026.xlsx:תקציב:Row 38]]\n18. **תפעול - צפון**: תקציב 432, ביצוע 475 [[תקציב מחלקות 2026.xlsx:תקציב:Row 40]]\n19. **תפעול - מרכז**: תקציב 469, ביצוע 474 [[תקציב מחלקות 2026.xlsx:תקציב:Row 41]]\n20. **פיתוח עסקי - צפון**: תקציב 193, ביצוע 213 [[תקציב מחלקות 2026.xlsx:תקציב:Row 43]]\n21. **פיתוח עסקי - דרום**: תקציב 267, ביצוע 302 [[תקציב מחלקות 2026.xlsx:תקציב:Row 45]]\n22. **הדרכה - דרום**: תקציב 378, ביצוע 390 [[תקציב מחלקות 2026.xlsx:תקציב:Row 48]]\n23. **אחזקה - מרכז**: תקציב 452, ביצוע 479 [[תקציב מחלקות 2026.xlsx:תקציב:Row 50]]\n\n*(הערה: במחלקת **שיווק - צפון**, התקציב והביצוע היו זהים – 372 כ\"א [[Row 10]], ולכן אינה נכללת כגבוהה מהתקציב).*",
    "calls": [
     {
      "tool": "read_document",
      "args": {
+      "start_row": 1,
       "document_id": "budget-1",
       "sheet": "תקציב",
-      "start_row": 1
+      "end_row": 60
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 152,
+     "at": 116,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:5-5"
+      "budget-1:5-5@תקציב"
      ]
     },
     {
-     "at": 194,
+     "at": 158,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:7-7"
+      "budget-1:7-7@תקציב"
      ]
     },
     {
-     "at": 236,
+     "at": 200,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:9-9"
+      "budget-1:9-9@תקציב"
      ]
     },
     {
-     "at": 278,
+     "at": 242,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:12-12"
+      "budget-1:12-12@תקציב"
      ]
     },
     {
-     "at": 321,
+     "at": 285,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:14-14"
+      "budget-1:14-14@תקציב"
      ]
     },
     {
-     "at": 368,
+     "at": 332,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:16-16"
+      "budget-1:16-16@תקציב"
      ]
     },
     {
-     "at": 415,
+     "at": 379,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:17-17"
+      "budget-1:17-17@תקציב"
      ]
     },
     {
-     "at": 463,
+     "at": 427,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:19-19"
+      "budget-1:19-19@תקציב"
      ]
     },
     {
-     "at": 511,
+     "at": 475,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:21-21"
+      "budget-1:21-21@תקציב"
      ]
     },
     {
-     "at": 558,
+     "at": 522,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:24-24"
+      "budget-1:24-24@תקציב"
      ]
     },
     {
-     "at": 608,
+     "at": 572,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:26-26"
+      "budget-1:26-26@תקציב"
      ]
     },
     {
-     "at": 651,
+     "at": 615,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:28-28"
+      "budget-1:28-28@תקציב"
      ]
     },
     {
-     "at": 694,
+     "at": 658,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:29-29"
+      "budget-1:29-29@תקציב"
      ]
     },
     {
-     "at": 742,
+     "at": 706,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:31-31"
+      "budget-1:31-31@תקציב"
      ]
     },
     {
-     "at": 790,
+     "at": 754,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:33-33"
+      "budget-1:33-33@תקציב"
      ]
     },
     {
-     "at": 834,
+     "at": 798,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:36-36"
+      "budget-1:36-36@תקציב"
      ]
     },
     {
-     "at": 878,
+     "at": 842,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:38-38"
+      "budget-1:38-38@תקציב"
      ]
     },
     {
-     "at": 921,
+     "at": 885,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:40-40"
+      "budget-1:40-40@תקציב"
      ]
     },
     {
-     "at": 964,
+     "at": 928,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:41-41"
+      "budget-1:41-41@תקציב"
      ]
     },
     {
-     "at": 1012,
+     "at": 976,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:43-43"
+      "budget-1:43-43@תקציב"
      ]
     },
     {
-     "at": 1060,
+     "at": 1024,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:45-45"
+      "budget-1:45-45@תקציב"
      ]
     },
     {
-     "at": 1103,
+     "at": 1067,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:48-48"
+      "budget-1:48-48@תקציב"
      ]
     },
     {
-     "at": 1146,
+     "at": 1110,
      "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:50-50"
+      "budget-1:50-50@תקציב"
+     ]
+    },
+    {
+     "at": 1178,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:10-10"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:5-5",
+     "key": "budget-1:5-5@תקציב",
      "documentId": "budget-1",
      "from": 5,
      "to": 5,
@@ -520,10 +529,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:7-7",
+     "key": "budget-1:7-7@תקציב",
      "documentId": "budget-1",
      "from": 7,
      "to": 7,
@@ -537,10 +546,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:9-9",
+     "key": "budget-1:9-9@תקציב",
      "documentId": "budget-1",
      "from": 9,
      "to": 9,
@@ -554,10 +563,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:12-12",
+     "key": "budget-1:12-12@תקציב",
      "documentId": "budget-1",
      "from": 12,
      "to": 12,
@@ -571,10 +580,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:14-14",
+     "key": "budget-1:14-14@תקציב",
      "documentId": "budget-1",
      "from": 14,
      "to": 14,
@@ -588,10 +597,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:16-16",
+     "key": "budget-1:16-16@תקציב",
      "documentId": "budget-1",
      "from": 16,
      "to": 16,
@@ -605,10 +614,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:17-17",
+     "key": "budget-1:17-17@תקציב",
      "documentId": "budget-1",
      "from": 17,
      "to": 17,
@@ -622,10 +631,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:19-19",
+     "key": "budget-1:19-19@תקציב",
      "documentId": "budget-1",
      "from": 19,
      "to": 19,
@@ -639,10 +648,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:21-21",
+     "key": "budget-1:21-21@תקציב",
      "documentId": "budget-1",
      "from": 21,
      "to": 21,
@@ -656,10 +665,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:24-24",
+     "key": "budget-1:24-24@תקציב",
      "documentId": "budget-1",
      "from": 24,
      "to": 24,
@@ -673,10 +682,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:26-26",
+     "key": "budget-1:26-26@תקציב",
      "documentId": "budget-1",
      "from": 26,
      "to": 26,
@@ -690,10 +699,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:28-28",
+     "key": "budget-1:28-28@תקציב",
      "documentId": "budget-1",
      "from": 28,
      "to": 28,
@@ -707,10 +716,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:29-29",
+     "key": "budget-1:29-29@תקציב",
      "documentId": "budget-1",
      "from": 29,
      "to": 29,
@@ -724,10 +733,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:31-31",
+     "key": "budget-1:31-31@תקציב",
      "documentId": "budget-1",
      "from": 31,
      "to": 31,
@@ -741,10 +750,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:33-33",
+     "key": "budget-1:33-33@תקציב",
      "documentId": "budget-1",
      "from": 33,
      "to": 33,
@@ -758,10 +767,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:36-36",
+     "key": "budget-1:36-36@תקציב",
      "documentId": "budget-1",
      "from": 36,
      "to": 36,
@@ -775,10 +784,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:38-38",
+     "key": "budget-1:38-38@תקציב",
      "documentId": "budget-1",
      "from": 38,
      "to": 38,
@@ -792,10 +801,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:40-40",
+     "key": "budget-1:40-40@תקציב",
      "documentId": "budget-1",
      "from": 40,
      "to": 40,
@@ -809,10 +818,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:41-41",
+     "key": "budget-1:41-41@תקציב",
      "documentId": "budget-1",
      "from": 41,
      "to": 41,
@@ -826,10 +835,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:43-43",
+     "key": "budget-1:43-43@תקציב",
      "documentId": "budget-1",
      "from": 43,
      "to": 43,
@@ -843,10 +852,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:45-45",
+     "key": "budget-1:45-45@תקציב",
      "documentId": "budget-1",
      "from": 45,
      "to": 45,
@@ -860,10 +869,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:48-48",
+     "key": "budget-1:48-48@תקציב",
      "documentId": "budget-1",
      "from": 48,
      "to": 48,
@@ -877,10 +886,10 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
     },
     {
-     "key": "budget-1:50-50",
+     "key": "budget-1:50-50@תקציב",
      "documentId": "budget-1",
      "from": 50,
      "to": 50,
@@ -894,18 +903,35 @@
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_cells_match_excel_row"
+     "reason": "row_in_written_sheet"
+    },
+    {
+     "key": "budget-1:10-10",
+     "documentId": "budget-1",
+     "from": 10,
+     "to": 10,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 10
+      }
+     ],
+     "seen": "shown",
+     "reason": "english_row_is_excel_row"
     }
    ],
    "lineTalk": {
-    "verdict": "harmless",
+    "verdict": "none",
     "left": {
-     "mentions": 1,
-     "numbers": 1,
+     "mentions": 0,
+     "numbers": 0,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 1,
+      "excelRow": 0,
       "csvRow": 0
      },
      "harmful": {
@@ -916,16 +942,14 @@
       "outOfRange": 0,
       "unattributed": 0
      },
-     "hashes": [
-      "c42179b871d02a79"
-     ]
+     "hashes": []
     },
     "kept": {
      "count": 0
     },
     "held": {
-     "characters": 41,
-     "times": 50
+     "characters": 39,
+     "times": 24
     },
     "ambiguous": {
      "count": 0

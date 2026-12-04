@@ -1,0 +1,75 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "993337d038f2b879",
+  "bytes": 32607,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20100 chars #021f36e0"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "Relevant findings from Part 1:\n\n### אירוע חריג 1: נזילת מים והשבתת ארונות שרתים (4 באוקטובר 2026)\n* **תאריך:** יום ראשון, 4 באוקטובר 2026 [[L132]]\n* **שעת התחלה:** 02:17 [[L138]]\n* **התפתחות:** 02:40 - כיבוי ארונות 4 עד 6 להגנה על הציוד והעברת שירותים לאתר המשני [[L140]].\n* **שעת סיום / פתרון:** 07:40 [[L149]] (לאחר ייבוש ובדיקה, הארונות הודלקו מחדש והשירותים הוחזרו לאתר הראשי).\n* **משך זמן:** \n  * מרגע גילוי האירוע ועד סיומו: 5 שעות ו-23 דקות (02:17 עד 07:40).\n  * (משך זמן כיבוי הארונות בפועל: 5 שעות בדיוק, 02:40 עד 07:40).\n* **פירוט האירוע:** התראת לחות בחדר השרתים בקומה 3 בעקבות פיצוץ צינור בקומה שמעל וטפטוף מים מהתקרה מעל ארונות 4 עד 6. הארונות כובו והשירותים הועברו לאתר משני עד לסיום הייבוש, בדיקה והפעלה מחדש.",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12241,
+    "candidatesTokenCount": 385,
+    "totalTokenCount": 13735,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12241
+     }
+    ],
+    "thoughtsTokenCount": 1109,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "cL4Pa_DvBrayvdIPj5iwwQ0"
+  }
+ }
+}

@@ -46,11 +46,11 @@
     }
    },
    "requests": 3,
-   "inputTokens": 11437,
-   "cachedInputTokens": 3306,
-   "outputTokens": 259,
-   "thoughtTokens": 153,
-   "ms": 7398,
+   "inputTokens": 11232,
+   "cachedInputTokens": 3201,
+   "outputTokens": 242,
+   "thoughtTokens": 140,
+   "ms": 9242,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -82,12 +82,12 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 5475,
-     "ms": 2524,
+     "ms": 2674,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3538,
+      "inputTokens": 3539,
       "cachedInputTokens": 0,
-      "outputTokens": 80,
+      "outputTokens": 74,
       "thoughtTokens": 38
      },
      "finish": "complete",
@@ -100,14 +100,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 5696,
-     "ms": 2395,
+     "estimatedInputTokens": 5593,
+     "ms": 2322,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3810,
+      "inputTokens": 3704,
       "cachedInputTokens": 1513,
-      "outputTokens": 109,
-      "thoughtTokens": 73
+      "outputTokens": 115,
+      "thoughtTokens": 79
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -119,38 +119,37 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 5904,
-     "ms": 2464,
+     "estimatedInputTokens": 5801,
+     "ms": 4096,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4089,
-      "cachedInputTokens": 1793,
-      "outputTokens": 70,
-      "thoughtTokens": 42
+      "inputTokens": 3989,
+      "cachedInputTokens": 1688,
+      "outputTokens": 53,
+      "thoughtTokens": 23
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "The amount of order 40130 is **208.00**.",
-   "modelText": "The amount of order 40130 is **208.00** (orders.csv L133).",
+   "answer": "The amount of order **40130** is **208.00**.",
+   "modelText": "The amount of order **40130** is **208.00** [[orders.csv:L133]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "orders-1",
       "query": "40130",
-      "mode": "exact",
-      "context_lines": 2
+      "mode": "exact"
      },
      "outcome": "ok"
     },
     {
      "tool": "read_document",
      "args": {
-      "document_id": "orders-1",
       "start_line": 132,
+      "document_id": "orders-1",
       "end_line": 135
      },
      "outcome": "ok"
@@ -158,7 +157,7 @@
    ],
    "anchors": [
     {
-     "at": 39,
+     "at": 43,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -208,7 +207,7 @@
      "count": 0
     },
     "held": {
-     "characters": 16,
+     "characters": 19,
      "times": 1
     },
     "ambiguous": {

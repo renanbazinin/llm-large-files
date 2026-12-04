@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "eef0df66582a680c",
+  "bytes": 31551,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19635 chars #a7e77ef0"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- יום חמישי, 26 בנובמבר 2026:\n  - 20:10, משמרת ערב: תעודת האבטחה של פורטל הלקוחות פגה, והלקוחות קיבלו אזהרה בדפדפן [[L1120]].\n  - 21:05, משמרת ערב: הותקנה תעודה חדשה בפורטל הלקוחות, והאזהרה נעלמה [[L1123]].",
+        "thoughtSignature": "EqMBCqABAVjVB3tsx8BcjynmdvPPSwRzA/cL4kCxozRkM+HOk4BaB5Ti+KKTrnfv7FlpzRTlJO3NZPy77kyG/+aCeyn7p0ULGJPtBQ+BxM0DTUCxmADEFbMsJMOXGL5aOrjc+r+nzwbBfrGJGRqGK96dptTTMms5S8riFXv2PXwCPLPgXFrrvkzRKod4xk6oSYkvrgC/NgGOthsFL2yFgoAJ3imd2g=="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12135,
+    "candidatesTokenCount": 118,
+    "totalTokenCount": 12253,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12135
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4b4Pa8afBZ2xvdIP06bv2A0"
+  }
+ }
+}

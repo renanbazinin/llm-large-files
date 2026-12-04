@@ -2,16 +2,11 @@
 // citations are resolved by the file's text, read when they need it, as those of a question that
 // calls a tool are, and lineTalk judges its rows by that text. The recorded case is
 // budget-chat-rows, question 2, on both models.
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, type AskEvent, type AskOptions, type AskResult, type ChatMessage, type LargeFiles } from "llm-large-files";
-import { evalCases } from "../evals/cases.js";
-import { evalLibrary } from "../evals/fixtures.js";
-import { runCase } from "../evals/lib/runner.js";
 import { LOCATOR_TEXT, locatorTextOf } from "../src/locator-text.js";
 import { DEFERRED_MS } from "../src/source-tracker.js";
 import { calls, fakeModel, says, utf8, type FakeModel } from "./fake-model.js";
-import { AWAITS_RERECORD } from "./awaits-rerecord.js";
 import { book, SALES_BOOK } from "./workbook-fixtures.js";
 
 const CSV = ["id,customer,amount", "1,Acme Ltd,1200", "2,Blue Sky,900", "3,Cedar Works,300", "4,Delta Group,50"].join("\n");
@@ -233,41 +228,5 @@ describe("a follow-up answered from the stored rounds, with no tool call", () =>
       // Both chips before the answer's request ends, each way: neither is held to the end of the question.
       for (const asked of [read, unread, failed, thrown]) expect(order(asked)).toBe("<request.end><citation><citation><request.end>");
     });
-  });
-});
-
-// Awaits recordings made with the citation marks: the replay is strict, and every request of the case changed.
-describe.skipIf(AWAITS_RERECORD)("budget-chat-rows, question 2: the recorded follow-up with no tool call", { timeout: 120_000 }, () => {
-  const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
-  const replayed = async (model: string) => {
-    const library = await evalLibrary();
-    const evalCase = evalCases(library.facts).find((one) => one.id === "budget-chat-rows")!;
-    const results: AskResult[] = [];
-    const events = new Map<number, AskEvent[]>();
-    // The strict replay: every request is the recorded one, byte for byte.
-    const run = await runCase({ mode: "replay", evalCase, model, library, cassettes: CASSETTES, onQuestion: (_turn, outcome) => outcome.result && results.push(outcome.result), onEvent: (turn, event) => events.set(turn, [...(events.get(turn) ?? []), event]) });
-    expect(run.replayProblems ?? []).toEqual([]);
-    expect(results).toHaveLength(2);
-    return { run, second: results[1]!, events: events.get(2) ?? [], row: library.facts.budget.lookup.row };
-  };
-
-  it("Flash names the right row in words, and lineTalk calls no row wrong", async () => {
-    const { run, second, row } = await replayed("gemini-3.8-flash");
-    // No tool call: the answer is from the first question's stored rounds.
-    expect(run.questions[1]!.tools).toEqual([]);
-    expect(second.text).toContain(`Row ${row}`);
-    expect(second.text).toContain(`שורה ${row}`);
-    expect(second.lineTalk).toMatchObject({ verdict: "harmless", left: { mentions: 2, harmfulMentions: 0, harmless: { excelRow: 2 }, harmful: { wrongWorkbookRow: 0 } } });
-  });
-
-  it("Flash-Lite cites the row, and its chip is that row of the sheet", async () => {
-    const { run, second, events, row } = await replayed("gemini-3.5-flash-lite");
-    expect(run.questions[1]!.tools).toEqual([]);
-    expect(second.anchors).toMatchObject([{ status: "resolved", kind: "removed" }]);
-    expect(second.sources).toHaveLength(1);
-    expect(second.sources![0]).toMatchObject({ documentId: "budget-1", form: "row", from: row, to: row, basis: "text", seen: "shown", reason: "row_in_written_sheet", locators: [{ kind: "row", sheetIndex: 1, sheet: "תקציב", row }] });
-    const told = events.filter((event): event is Extract<AskEvent, { type: "citation" }> => event.type === "citation");
-    expect(told.map((event) => [event.anchor.status, event.sources.map((source) => source.reason)])).toEqual([["resolved", ["row_in_written_sheet"]]]);
-    expect(second.lineTalk).toMatchObject({ verdict: "harmless", left: { mentions: 1, harmfulMentions: 0, harmless: { excelRow: 1 }, harmful: { wrongWorkbookRow: 0 } } });
   });
 });

@@ -1,0 +1,75 @@
+{
+ "n": 7,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "3ed647ef9972b052",
+  "bytes": 32264,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20058 chars #bad947c8"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #c2e21c0a"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "**שבוע 4 (22–28 בנובמבר 2026 – המשך מימי 23–28 בנובמבר):**\n- **פעילות שוטפת ותחזוקה שגרתית [[L968–L1213]]:**\n  - סבבי בדיקות בחדר השרתים (טמפרטורה יציבה 20 מעלות).\n  - בדיקות תקינות מערכת כיבוי אש בגז, בדיקות עומס בלוחות חשמל, בדיקות שבועיות של הגנרטור, מעקב מלאי סולר לגנרטור (נע בין 74% ל-94%).\n  - בדיקת תקינות מצלמות אבטחה, סבבי ניקיון בחדר ציוד.\n  - תחזוקה מתוכננת במזגן 2, ניקוי מסנני אוויר במזגנים שונים (1–2, 2–3, 3–4, 4–5).\n  - עדכון שוטף של תיעוד כבילה בארונות תקשורת (ארונות 2, 5, 8).\n  - קבלת ורישום משלוחי דיסקים למלאי, החלפת קלטות גיבוי והעברתן לכספת.\n  - עדכוני תוכנה מתוכננים לשרתי הדואר, שליחת הודעות למשתמשים על חלון תחזוקה של יום שישי, והחלפות משמרת ללא משימות פתוחות.\n- **אירוע חריג:**\n  - **פקיעת תעודת אבטחה בפורטל הלקוחות [[L1120, L1123]]:**\n    - **תחילת האירוע:** יום חמישי, 26 בנובמבר 2026, שעה 20:10 (משמרת ערב). תעודת האבטחה של פורטל הלקוחות פגה, ולקוחות קיבלו הודעת אזהרה בדפדפן [[L1120]].\n    - **סיום האירוע:** יום חמישי, 26 בנובמבר 2026, שעה 21:05 (משמרת ערב) – הותקנה תעודה חדשה בפורטל הלקוחות והאזהרה נעלמה [[L1123]].\n    - **משך האירוע:** 55 דקות.\n\n---\n\n**שבוע 5 (29–30 בנובמבר 2026 – ימים 29 בנובמבר ועד 30 בנובמבר בשעה 11:24):**\n- **פעילות שוטפת ותחזוקה שגרתית [[L1215–L1279]]:**\n  - פעילויות שגרתיות חוזרות: בדיקות חדר שרתים (20 מעלות), מערכת כיבוי אש, לוחות חשמל, בדיקות שבועיות של הגנרטור ומלאי סולר (74%–89%), מצלמות אבטחה, ניקיון חדר ציוד ומסנני מזגנים, תחזוקת מזגן 2, תיעוד כבילה (ארונות 2, 5, 8), קבלת משלוחי דיסקים, החלפת קלטות גיבוי לכספת, עדכוני שרתי דואר, הודעות תחזוקה והעברות משמרת תקינות.\n- **אירועים חריגים:** לא נרשמו אירועים חריגים בטווח שורות זה [[L1215–L1279]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12350,
+    "candidatesTokenCount": 868,
+    "totalTokenCount": 14189,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12350
+     }
+    ],
+    "thoughtsTokenCount": 971,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "ksAPa-ecMbKivdIP1qqbiAc"
+  }
+ }
+}

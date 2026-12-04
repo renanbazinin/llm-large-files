@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "ecbb5875c9305cf0",
+  "bytes": 32659,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20384 chars #e73f622d"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "{\"line\": 462, \"value\": \"14:05\", \"quote\": \"14:05, משמרת בוקר: לקוחות מדווחים שאתר ההזמנות אינו נטען.\"}\n{\"line\": 464, \"value\": \"14:30\", \"quote\": \"14:30, משמרת בוקר: ניסיון לאתחל את נתב הליבה לא עזר.\"}\n{\"line\": 466, \"value\": \"15:20\", \"quote\": \"15:20, משמרת ערב: נתב הליבה הוחלף בנתב הגיבוי\"}",
+        "thoughtSignature": "EqQBCqEBAVjVB3vC9UZjE/2WSJTlFawnpMynkXGAQ+I3kUoe6GMflOmh/Ktn9QUvrkN7Ktw0gD+YQp8xpXkGcaNvr2QWy0136h/nziRmIm7hq466e7aGJxZsRz2SdIdgw5r5w9FNRwD2KsfmY52aZKYlgVcJzFPMOeOO4j04gUdSWsbTe9kWuqMKP0C8w8yaIjmggHL+q1oy/ZeSGnrXeNjBO/WhqnU="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12346,
+    "candidatesTokenCount": 162,
+    "totalTokenCount": 12508,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12346
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "jb4Pa_yDK5n8vdIP5PSPuAQ"
+  }
+ }
+}

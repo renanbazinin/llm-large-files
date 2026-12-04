@@ -1,0 +1,88 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "fa00e0e09e909e93",
+  "bytes": 28340,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "12111 chars #89cc42ba"
+      },
+      {
+       "text": "67 chars #03d8e604"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "371 chars #d12041c3"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לפי טבלת תקרות ההחזר החודשיות בסעיף 6.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7541,\"candidatesTokenCount\": 21,\"totalTokenCount\": 7916,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7541}],\"thoughtsTokenCount\": 354,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"7b8Pa-zoKf-0kdUPoITI0QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2, התקרה להחזר הוצאות טלפון נייד היא **150 ש\\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7541,\"candidatesTokenCount\": 45,\"totalTokenCount\": 7940,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7541}],\"thoughtsTokenCount\": 354,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"7b8Pa-zoKf-0kdUPoITI0QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ח**, ו**לא נדרש** לכך אישור מנהל [[מדיניות משאבי אנוש \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7541,\"candidatesTokenCount\": 72,\"totalTokenCount\": 7967,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7541}],\"thoughtsTokenCount\": 354,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"7b8Pa-zoKf-0kdUPoITI0QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"2026.docx:L51-L53]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7541,\"candidatesTokenCount\": 87,\"totalTokenCount\": 7982,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7541}],\"thoughtsTokenCount\": 354,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"7b8Pa-zoKf-0kdUPoITI0QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7541,\"candidatesTokenCount\": 87,\"totalTokenCount\": 7982,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7541}],\"thoughtsTokenCount\": 354,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"7b8Pa-zoKf-0kdUPoITI0QQ\"}\r\n\r\n"
+  ]
+ }
+}

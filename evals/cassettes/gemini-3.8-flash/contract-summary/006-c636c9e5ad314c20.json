@@ -1,0 +1,75 @@
+{
+ "n": 6,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "c636c9e5ad314c20",
+  "bytes": 7426,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4298 chars #571fe1f2"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "להלן נקודות עיקריות מתוך שורות 140–183 בהתאם לדרישות המשימה:\n\n### 1. פרטי צדדים ומספר חוזה\n* לא מופיעים בקטע זה.\n\n### 2. התחייבויות הספק\n* **מינוי מנהל לקוח:** מינוי מנהל לקוח אחד שירכז את הקשר מול המזמין [[L141]], [[L151]], [[L181]].\n* **מרכז הלוגיסטיקה בחולון:** ביצוע ביקור תחזוקה חודשי ומסירת דוח על הביקור [[L142]], [[L152]], [[L162]], [[L172]].\n* **מפעל בקריית גת:**\n  * החזקת מלאי חלקי חילוף זמין לשירות המפעל [[L144]], [[L154]], [[L164]], [[L174]].\n  * תיאום מראש עם מנהל האתר של כל עבודה המחייבת השבתה [[L149]], [[L159]], [[L169]], [[L179]].\n* **מחסן באשדוד:** זמני הגעת טכנאי – תוך 4 שעות מקריאה דחופה, ותוך יומיים מקריאה רגילה [[L146]], [[L156]], [[L176]].\n* **ביטוח:** ביטוח עובדי הספק בביטוח חבות מעבידים ובביטוח צד שלישי [[L147]], [[L157]], [[L167]].\n\n### 3. התחייבויות וזכויות המזמין\n* **תשלומים:** תשלום התמורה תוך 45 ימים ממועד קבלת חשבונית מס כדין [[L143]], [[L153]], [[L163]], [[L173]], [[L183]].\n* **זכויות ביקורת:** המזמין רשאי לבצע ביקורת על איכות השירות בכל עת, בתיאום מראש [[L160]], [[L170]], [[L180]].\n\n### 4. קנסות ופיצויים מוסכמים\n* **מרכז הלוגיסטיקה בחולון:**\n  * אי עמידה בזמני התיקון שנקבעו בנספח השירות: 20,750 ש\"ח לכל מקרה [[L140]].\n  * הפרת הוראות הבטיחות באתר: 5,500 ש\"ח לכל מקרה [[L166]].\n* **משרדים בתל אביב:**\n  * השבתת מערכת הקירור מעבר ל-4 שעות: 22,500 ש\"ח לכל מקרה [[L145]].\n  * אובדן ציוד של המזמין: 7,250 ש\"ח לכל מקרה [[L171]].\n* **דליפת מידע (כללי/ללא ציון אתר):**\n  * דליפת מידע של לקוחות המזמין באחריות הספק: 48,000 ש\"ח (בנוסף לכל סעד אחר) [[L150]].\n* **סניף בחיפה:**\n  * החלפת טכנאי ללא הודעה מוקדמת: 2,000 ש\"ח לכל מקרה [[L155]].\n  * עבודה ללא אישור כניסה בתוקף: 10,750 ש\"ח לכל מקרה [[L182]].\n* **מחסן באשדוד:**\n  * שימוש בחלקי חילוף שאינם מקוריים: 3,750 ש\"ח לכל מקרה [[L161]].\n* **המפעל בקריית גת:**\n  * אי ביצוע תחזוקה מונעת במועד: 9,000 ש\"ח לכל מקרה [[L177]].\n\n### 5. הוראות כלליות\n* **סודיות:** חובת הצדדים לשמור בסוד כל מידע שהגיע אליהם במסגרת ההתקשרות [[L148]], [[L158]], [[L168]], [[L178]].\n* **שינויים בחוזה:** כל שינוי בהיקף השירות מחייב עריכה בכתב וחתימת שני הצדדים [[L165]], [[L175]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2288,
+    "candidatesTokenCount": 1081,
+    "totalTokenCount": 5108,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2288
+     }
+    ],
+    "thoughtsTokenCount": 1739,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "B78Pa8n0KsKHnsEP97T2mQ4"
+  }
+ }
+}

@@ -1,0 +1,147 @@
+{
+ "n": 8,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "d14262f3289f993b",
+  "bytes": 20208,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2217 chars #8e988ba3"
+      },
+      {
+       "text": "193 chars #b7a0ca5a"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #a339c7a8",
+        "id": "25 chars #d9cf0ced"
+       },
+       "thoughtSignature": "224 chars #85b43498"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #d9cf0ced",
+        "response": "{5 keys} #e9121e9e"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "analyze_whole_document",
+        "args": "{4 keys} #5a157077",
+        "id": "call_1986785076973003977"
+       },
+       "thoughtSignature": "224 chars #c636e3e0"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "analyze_whole_document",
+        "id": "call_1986785076973003977",
+        "response": "{7 keys} #a74ee4cf"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{5 keys} #410ec773",
+        "id": "25 chars #d53dfc23"
+       },
+       "thoughtSignature": "224 chars #77bce78b"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #d53dfc23",
+        "response": "{6 keys} #182fe55a"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "174 chars #71f8c3c1"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1774 chars #a7619122"
+     }
+    ]
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לאחר\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 2,\"totalTokenCount\": 6369,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" סקירת הסכם שירותי הניקיון מתחילתו ו\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 18,\"totalTokenCount\": 6385,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"עד סופו בעזרת הכלים, נמצאו **35 סעיפים** שבהם הספק מש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 44,\"totalTokenCount\": 6411,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"לם כסף או שמנכים/מקוזזים ממנו סכומים בגין הפרה, איח\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 71,\"totalTokenCount\": 6438,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ור או מחדל (כגון קיזוז, קנס, פיצוי מוסכם או הפחתה מה\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 98,\"totalTokenCount\": 6465,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"תמורה) [[cleaning-1:7-158]].\\n\\nהסכום הגבוה ביותר מ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 122,\"totalTokenCount\": 6489,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"בין סעיפים אלו הוא **4,790 ש\\\"ח** (המופיע בסעיף \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 148,\"totalTokenCount\": 6515,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"141: \\\"בגין החלפת עובד ניקיון ללא הודעה ישלם הספק למ\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 175,\"totalTokenCount\": 6542,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"זמין פיצוי מוסכם בסך 4,790 ש\\\"ח\\\") [[cleaning-1:1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 201,\"totalTokenCount\": 6568,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"41]].\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 204,\"totalTokenCount\": 6571,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3tTrlVY6byip07Pa+DBhBLlBzZKzAuppO2/zKb1Fjs5Sh0FCZ9Ou36ie/eHUBcYQweKnzF4jQV+Z4zhUHCKbuu6ooIP/nm+hhIM0+0V6MyR8dJrq4QLiz10uVxFeabF54WmG0D9sCPq6MuOcB/U0PyX/tjDyrWueIurRbfnC5p2g0rz5kpBPgmIpw+5ZflteaFX5y6NULb2gh1U8T4=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6367,\"candidatesTokenCount\": 204,\"totalTokenCount\": 6571,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6367}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"88APa56WM6fjkdUP9Lfr0As\"}\r\n\r\n"
+  ]
+ }
+}

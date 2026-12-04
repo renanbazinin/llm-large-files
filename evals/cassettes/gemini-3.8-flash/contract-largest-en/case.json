@@ -56,11 +56,11 @@
     }
    },
    "requests": 5,
-   "inputTokens": 26881,
-   "cachedInputTokens": 14014,
-   "outputTokens": 1497,
-   "thoughtTokens": 1215,
-   "ms": 20513,
+   "inputTokens": 26744,
+   "cachedInputTokens": 13086,
+   "outputTokens": 1239,
+   "thoughtTokens": 982,
+   "ms": 24278,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -93,14 +93,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4904,
-     "ms": 3234,
+     "estimatedInputTokens": 4905,
+     "ms": 10777,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2920,
+      "inputTokens": 2921,
       "cachedInputTokens": 0,
-      "outputTokens": 88,
-      "thoughtTokens": 55
+      "outputTokens": 101,
+      "thoughtTokens": 68
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -112,14 +112,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6301,
-     "ms": 2126,
+     "estimatedInputTokens": 6302,
+     "ms": 2205,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4479,
-      "cachedInputTokens": 1766,
-      "outputTokens": 64,
-      "thoughtTokens": 23
+      "inputTokens": 4493,
+      "cachedInputTokens": 1767,
+      "outputTokens": 74,
+      "thoughtTokens": 26
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -131,14 +131,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 3,
-     "estimatedInputTokens": 7456,
-     "ms": 7718,
+     "estimatedInputTokens": 7464,
+     "ms": 5683,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5723,
-      "cachedInputTokens": 3028,
-      "outputTokens": 922,
-      "thoughtTokens": 888
+      "inputTokens": 5747,
+      "cachedInputTokens": 3042,
+      "outputTokens": 786,
+      "thoughtTokens": 752
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -150,14 +150,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 4,
-     "estimatedInputTokens": 7532,
-     "ms": 2598,
+     "estimatedInputTokens": 7540,
+     "ms": 1940,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6694,
-      "cachedInputTokens": 4555,
-      "outputTokens": 51,
-      "thoughtTokens": 15
+      "inputTokens": 6582,
+      "cachedInputTokens": 3723,
+      "outputTokens": 62,
+      "thoughtTokens": 26
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -169,47 +169,48 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 5,
-     "estimatedInputTokens": 7891,
-     "ms": 4820,
+     "estimatedInputTokens": 7936,
+     "ms": 3560,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7065,
-      "cachedInputTokens": 4665,
-      "outputTokens": 372,
-      "thoughtTokens": 234
+      "inputTokens": 7001,
+      "cachedInputTokens": 4554,
+      "outputTokens": 216,
+      "thoughtTokens": 110
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148**:\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n*(In the event of a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy).*",
-   "modelText": "The largest fine in the contract is **48,000 NIS**, specified in **clause 148** (line 150):\n\n> **148.** בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.  \n*(In the event of a leak of the client's customer data under the supplier's responsibility, the supplier shall pay the client a fine of 48,000 NIS, in addition to any other remedy).*",
+   "answer": "הקנס הגבוה ביותר בחוזה הוא בסך **48,000 ש\"ח**, והוא מופיע ב**סעיף 148**:\n\n> \"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
+   "modelText": "הקנס הגבוה ביותר בחוזה הוא בסך **48,000 ש\"ח**, והוא מופיע ב**סעיף 148** [[contract-1:L150]]:\n\n> \"148. בגין דליפת מידע של לקוחות המזמין באחריות הספק ישלם הספק למזמין קנס בסך 48,000 ש\"ח, בנוסף לכל סעד אחר.\"",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "contract-1",
       "query": "קנס",
-      "mode": "exact"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "document_id": "contract-1",
       "mode": "exact",
-      "query": "קנס",
-      "from_line": 109
+      "document_id": "contract-1"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
+      "from_line": 109,
+      "mode": "exact",
+      "document_id": "contract-1",
+      "query": "קנס",
+      "max_results": 50
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
       "query": "פיצוי",
-      "mode": "exact",
       "document_id": "contract-1"
      },
      "outcome": "ok"
@@ -217,16 +218,16 @@
     {
      "tool": "read_document",
      "args": {
-      "start_line": 148,
-      "document_id": "contract-1",
-      "end_line": 153
+      "end_line": 153,
+      "start_line": 147,
+      "document_id": "contract-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 79,
+     "at": 71,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -276,8 +277,8 @@
      "count": 0
     },
     "held": {
-     "characters": 10,
-     "times": 5
+     "characters": 19,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

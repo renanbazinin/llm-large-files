@@ -57,9 +57,9 @@
    "requests": 1,
    "inputTokens": 2387,
    "cachedInputTokens": 0,
-   "outputTokens": 243,
-   "thoughtTokens": 210,
-   "ms": 3631,
+   "outputTokens": 186,
+   "thoughtTokens": 153,
+   "ms": 2642,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
@@ -88,13 +88,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 4298,
-     "ms": 3624,
+     "ms": 2586,
      "outcome": "ok",
      "usage": {
       "inputTokens": 2387,
       "cachedInputTokens": 0,
-      "outputTokens": 243,
-      "thoughtTokens": 210
+      "outputTokens": 186,
+      "thoughtTokens": 153
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -102,7 +102,7 @@
     }
    ],
    "answer": "The total amount on the **Sales** sheet is **100**.",
-   "modelText": "The total amount on the **Sales** sheet is **100** (sales-report-2026.xlsx, Sales, Row 2).",
+   "modelText": "The total amount on the **Sales** sheet is **100** [[sales-report-2026.xlsx:Sales:Row 2]].",
    "calls": [],
    "anchors": [
     {
@@ -158,7 +158,7 @@
      "count": 0
     },
     "held": {
-     "characters": 37,
+     "characters": 38,
      "times": 1
     },
     "ambiguous": {

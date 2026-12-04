@@ -54,16 +54,16 @@
     }
    },
    "requests": 2,
-   "inputTokens": 280911,
+   "inputTokens": 280927,
    "cachedInputTokens": 138244,
-   "outputTokens": 235,
-   "thoughtTokens": 102,
-   "ms": 8009,
+   "outputTokens": 381,
+   "thoughtTokens": 261,
+   "ms": 12511,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 4,
+    "unchecked": 3,
     "unsupported": [],
     "cited": [
      {
@@ -89,14 +89,6 @@
       "to": 12,
       "form": "row",
       "status": "unchecked"
-     },
-     {
-      "document": "חשבוניות 2026.xlsx",
-      "documentId": "invoices-xlsx-1",
-      "from": 3000,
-      "to": 3000,
-      "form": "row",
-      "status": "unchecked"
      }
     ]
    },
@@ -113,13 +105,13 @@
      "model": "gemini-3.8-flash",
      "turn": 1,
      "estimatedInputTokens": 165489,
-     "ms": 4057,
+     "ms": 4650,
      "outcome": "ok",
      "usage": {
       "inputTokens": 140309,
       "cachedInputTokens": 0,
-      "outputTokens": 104,
-      "thoughtTokens": 41
+      "outputTokens": 120,
+      "thoughtTokens": 57
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -132,51 +124,50 @@
      "model": "gemini-3.8-flash",
      "turn": 2,
      "estimatedInputTokens": 165713,
-     "ms": 3754,
+     "ms": 7487,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 140602,
+      "inputTokens": 140618,
       "cachedInputTokens": 138244,
-      "outputTokens": 131,
-      "thoughtTokens": 61
+      "outputTokens": 261,
+      "thoughtTokens": 204
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"**.",
-   "modelText": "בגיליון ישנן **750** חשבוניות בסטטוס **\"באיחור\"** (לדוגמה: \"חשבוניות 2026.xlsx\", חשבוניות, Row 4, Row 8, Row 12, ועד Row 3000).",
+   "answer": "בגיליון יש **750** חשבוניות בסטטוס 'באיחור' (לדוגמה).",
+   "modelText": "בגיליון יש **750** חשבוניות בסטטוס 'באיחור' (לדוגמה [[חשבוניות 2026.xlsx:חשבוניות:Row 4, Row 8, Row 12]]).",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
-      "table": "חשבוניות",
-      "document_id": "invoices-xlsx-1",
       "filters": [
        {
+        "op": "=",
         "column": "סטטוס",
-        "value": "באיחור",
-        "op": "="
+        "value": "באיחור"
        }
       ],
       "metrics": [
        "count"
-      ]
+      ],
+      "table": "חשבוניות",
+      "document_id": "invoices-xlsx-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 49,
+     "at": 51,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "invoices-xlsx-1:4-4@חשבוניות",
       "invoices-xlsx-1:8-8@חשבוניות",
-      "invoices-xlsx-1:12-12@חשבוניות",
-      "invoices-xlsx-1:3000-3000@חשבוניות"
+      "invoices-xlsx-1:12-12@חשבוניות"
      ]
     }
    ],
@@ -231,23 +222,6 @@
      ],
      "seen": "shown",
      "reason": "row_in_written_sheet"
-    },
-    {
-     "key": "invoices-xlsx-1:3000-3000@חשבוניות",
-     "documentId": "invoices-xlsx-1",
-     "from": 3000,
-     "to": 3000,
-     "form": "row",
-     "locators": [
-      {
-       "kind": "row",
-       "sheetIndex": 1,
-       "sheet": "חשבוניות",
-       "row": 3000
-      }
-     ],
-     "seen": "shown",
-     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -275,7 +249,7 @@
      "count": 0
     },
     "held": {
-     "characters": 75,
+     "characters": 52,
      "times": 1
     },
     "ambiguous": {

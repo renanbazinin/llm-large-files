@@ -1,0 +1,126 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "89acfab3167e13a7",
+  "bytes": 10428,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "515 chars #1bfdb283"
+      },
+      {
+       "text": "49 chars #dcbef1aa"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #30087dad",
+        "id": "call_593155058059532565"
+       },
+       "thoughtSignature": "224 chars #e86559c5"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_593155058059532565",
+        "response": "{4 keys} #6e826d45"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1076 chars #28a1c9d8"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "aggregate_table",
+       "description": "639 chars #ca8fc1a5",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #46ef113f",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "view_pages",
+       "description": "284 chars #fc39aebc",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #80d11510",
+        "required": "[2 items] #bfa97534"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"על\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 1,\"totalTokenCount\": 2932,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" פי דף החשבון:\\n\\n* **תרת הסגירה**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 18,\"totalTokenCount\": 2949,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" היא **4,167.90 ש\\\"ח** (כפי שמצוין בשורה 8 [[דף\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 46,\"totalTokenCount\": 2977,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" חשבון ינואר.pdf:L8]]).\\n* **הסכום ששולם לחברת\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 70,\"totalTokenCount\": 3001,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" החשמל** (בהוראת קבע) הוא **118.00 ש\\\"ח** (בש\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 95,\"totalTokenCount\": 3026,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ורה 6 [[דף חשבון ינואר.pdf:L6]]).\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 113,\"totalTokenCount\": 3044,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3snwF7RKXYjIreZCmilox3hfGN2K1FZ1Mp7WDzdSzHXDpkolAgSlaDXrUeQT5+TIxMISosC8jT+vpCifTnEur7ti9kaz7CBPU7cg45510cBZV4szKw8rhCrRsq1iODXfBxr6izFB/sJe+vdskF123/qVzqSBb9oV9HnaqAzjd8FE3fdHV8f1nsYTa8Ktbl5O5eSVFyqE1uipNxj9aY=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 2931,\"candidatesTokenCount\": 113,\"totalTokenCount\": 3044,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2931}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"EsAPa87uO5ylkdUP4ryImQw\"}\r\n\r\n"
+  ]
+ }
+}

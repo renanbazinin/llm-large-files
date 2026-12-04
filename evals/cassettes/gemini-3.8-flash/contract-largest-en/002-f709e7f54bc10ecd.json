@@ -1,0 +1,122 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "f709e7f54bc10ecd",
+  "bytes": 16112,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "2338 chars #1fdba0c2"
+      },
+      {
+       "text": "68 chars #aed93e91"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #4db53804",
+        "id": "25 chars #4026bb04"
+       },
+       "thoughtSignature": "592 chars #b4f2662d"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "25 chars #4026bb04",
+        "response": "{7 keys} #466e35b8"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1776 chars #9d6cd76f"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"from_line\": 109,\"mode\": \"exact\",\"document_id\": \"contract-1\",\"query\": \"קנס\",\"max_results\": 50},\"id\": \"call_5516079221369015628\"},\"thoughtSignature\": \"EqkCCqYCAVjVB3sB5AbS3Lbprqg8lwUqPb6l6KuD8chLN5FaJ26peib+pRCSaeVK96C35rOfXueIElYzCgzES8s1QWt6zjcsLsVgKCsqSpbvRtnLS0zt6Gp3GLn4JykO8YVUqNV/D27krdjttO6P8K9QGCVAQeb0ZCX9dit6XJvkQoHvqegMCaTTcPMvI+UmVoO0coGBT79er0mJTh9J5+38b8+GCNkKFz84qJWUjL7OimHAsT9eib5Re8HscMHrGu3+g8QQIRI2QBhBmMelXPwIiqi0j3TLlE3cjgBTLvP4ftpZ28qNyHmB+OSIGB4Jz55xBrkx8pQ55FJs71zMHBAsDWP7Lxnm1XZ/KxLz6IFC/JXAVtkzg5PN8m3FL6f6jE2YZm55EhtGOC0S\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4425,\"candidatesTokenCount\": 48,\"totalTokenCount\": 4499,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4425}],\"thoughtsTokenCount\": 26,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Q78Pa-PvIdK-vdIPpsa50Q",
+   "Y\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4493,\"candidatesTokenCount\": 48,\"totalTokenCount\": 4567,\"cachedContentTokenCount\": 1767,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4493}],\"cacheTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1767}],\"thoughtsTokenCount\": 26,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Q78Pa-PvIdK-vdIPpsa50QY\"}\r\n\r\n"
+  ]
+ }
+}

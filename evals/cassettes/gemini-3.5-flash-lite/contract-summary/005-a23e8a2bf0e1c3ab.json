@@ -1,0 +1,74 @@
+{
+ "n": 5,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "a23e8a2bf0e1c3ab",
+  "bytes": 7033,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "4066 chars #002321bf"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #f192de5f"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- שימוש בחלקי חילוף שאינם מקוריים במפעל בקריית גת: קנס 6,750 ש\"ח לכל מקרה [[L97]].\n- הפרת הוראות הבטיחות באתר בסניף בחיפה: קנס 8,500 ש\"ח לכל מקרה [[L102]].\n- אובדן ציוד של המזמין במחסן באשדוד: קנס 10,250 ש\"ח לכל מקרה [[L108]].\n- אי ביצוע תחזוקה מונעת במועד במרכז הלוגיסטיקה בחולון: קנס 12,000 ש\"ח לכל מקרה [[L113]].\n- עבודה ללא אישור כניסה בתוקף במשרדים בתל אביב: קנס 13,750 ש\"ח לכל מקרה [[L118]].\n- אי תיעוד של קריאת שירות במערכת במפעל בקריית גת: קנס 15,500 ש\"ח לכל מקרה [[L124]].\n- השארת פסולת באתר לאחר העבודה בסניף בחיפה: קנס 17,250 ש\"ח לכל מקרה [[L129]].\n- איחור בתגובה לקריאת שירות דחופה במחסן באשדוד: קנס 19,000 ש\"ח לכל מקרה [[L134]].\n- התחייבויות הספק: הגעת טכנאי למחסן באשדוד תוך 4 שעות מקריאה דחופה ויומיים מקריאה רגילה [[L96, L106, L116, L126, L136]]; שמירת סודיות [[L98, L128, L138]]; תיאום מראש עם מנהל האתר של כל עבודה במפעל בקריית גת המחייבת השבתה [[L99, L107, L119, L137]]; מינוי מנהל לקוח אחד [[L101, L109, L121, L131]]; החזקת מלאי חלקי חילוף זמין למפעל בקריית גת [[L104, L114]]; ביטוח עובדים (חבות מעבידים וצד שלישי) [[L107, L117, L127, L137]]; ביצוע ביקור תחזוקה חודשי ומסירת דוח במרכז הלוגיסטיקה בחולון [[L110, L122, L132]]; כל שינוי בהיקף השירות ייעשה בכתב ובחתימת שני הצדדים [[L95, L103, L115, L125, L135]].\n- התחייבויות המזמין: תשלום התמורה תוך 45 ימים מיום קבלת חשבונית מס כדין [[L103, L123, L133]]; מתן רשות למזמין לבצע ביקורת על איכות השירות בכל עת בתיאום מראש [[L100, L108, L120, L130]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3vTOV5URA6/82R29c56AA6H6yeUJ19k0rD0mC4CWt5E13omQF/EXw+YK8D0EpMPHbPFeAROtXzRxSlQ37WOOUbg27wfKBBUVli+fJhTpXjd+gp565vEzg26oD+nmggbT8FX0sF4YnS1CWubMxDGZYBa6alJMcRP+ES4xM6UYxyittGU5j71R+4yzbUHJfZK+1dObtHKlXAQ+s2N8ao="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 2163,
+    "candidatesTokenCount": 780,
+    "totalTokenCount": 2943,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 2163
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "Db8Pa7CMEarsxs0P4dDAqAY"
+  }
+ }
+}

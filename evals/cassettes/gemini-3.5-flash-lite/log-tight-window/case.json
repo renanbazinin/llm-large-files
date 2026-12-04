@@ -52,12 +52,12 @@
      "withChip": 2
     }
    },
-   "requests": 7,
-   "inputTokens": 42047,
-   "cachedInputTokens": 22235,
-   "outputTokens": 326,
+   "requests": 10,
+   "inputTokens": 68689,
+   "cachedInputTokens": 32337,
+   "outputTokens": 559,
    "thoughtTokens": 0,
-   "ms": 5138,
+   "ms": 6064,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -89,9 +89,12 @@
     "read_document",
     "search_document",
     "search_document",
+    "search_document",
+    "search_document",
+    "read_document",
     "read_document"
    ],
-   "reads": 2,
+   "reads": 3,
    "wholeReads": 0,
    "log": [
     {
@@ -100,11 +103,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 5504,
-     "ms": 841,
+     "estimatedInputTokens": 5505,
+     "ms": 828,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3367,
+      "inputTokens": 3368,
       "cachedInputTokens": 0,
       "outputTokens": 27,
       "thoughtTokens": 0
@@ -119,13 +122,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 6544,
-     "ms": 653,
+     "estimatedInputTokens": 6545,
+     "ms": 506,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4341,
-      "cachedInputTokens": 2020,
-      "outputTokens": 28,
+      "inputTokens": 4342,
+      "cachedInputTokens": 0,
+      "outputTokens": 57,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -138,11 +141,11 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 7586,
-     "ms": 696,
+     "estimatedInputTokens": 7602,
+     "ms": 485,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 5315,
+      "inputTokens": 5331,
       "cachedInputTokens": 2021,
       "outputTokens": 40,
       "thoughtTokens": 0
@@ -157,13 +160,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 8548,
-     "ms": 604,
+     "estimatedInputTokens": 8552,
+     "ms": 541,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6201,
+      "inputTokens": 6204,
       "cachedInputTokens": 4044,
-      "outputTokens": 37,
+      "outputTokens": 47,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -176,13 +179,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 5,
-     "estimatedInputTokens": 9593,
-     "ms": 656,
+     "estimatedInputTokens": 9609,
+     "ms": 483,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7180,
+      "inputTokens": 7193,
       "cachedInputTokens": 4045,
-      "outputTokens": 33,
+      "outputTokens": 47,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -195,13 +198,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 6,
-     "estimatedInputTokens": 9832,
-     "ms": 581,
+     "estimatedInputTokens": 10666,
+     "ms": 503,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7419,
-      "cachedInputTokens": 4042,
-      "outputTokens": 40,
+      "inputTokens": 8182,
+      "cachedInputTokens": 6070,
+      "outputTokens": 59,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -214,13 +217,70 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 7,
-     "estimatedInputTokens": 10707,
-     "ms": 970,
+     "estimatedInputTokens": 10895,
+     "ms": 535,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8224,
-      "cachedInputTokens": 6063,
-      "outputTokens": 121,
+      "inputTokens": 8412,
+      "cachedInputTokens": 6065,
+      "outputTokens": 59,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_8",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 8,
+     "estimatedInputTokens": 11067,
+     "ms": 498,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8587,
+      "cachedInputTokens": 6060,
+      "outputTokens": 40,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_9",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 9,
+     "estimatedInputTokens": 11062,
+     "ms": 583,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8573,
+      "cachedInputTokens": 2017,
+      "outputTokens": 40,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_10",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 10,
+     "estimatedInputTokens": 10989,
+     "ms": 949,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 8497,
+      "cachedInputTokens": 2015,
+      "outputTokens": 143,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -228,21 +288,23 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the `payments-service.log` file, the database failover:\n\n* **Started:** at `2026-11-12T09:31:10.000Z` when the primary database `db-1` became unreachable.\n* **Completed:** at `2026-11-12T09:34:52.000Z` when `db-2` was promoted as the new primary database.",
-   "modelText": "Based on the `payments-service.log` file, the database failover:\n\n* **Started:** at `2026-11-12T09:31:10.000Z` when the primary database `db-1` became unreachable (L21880).\n* **Completed:** at `2026-11-12T09:34:52.000Z` when `db-2` was promoted as the new primary database (L22768).",
+   "answer": "Based on the `payments-service.log` file, the database failover:\n\n* **Started:** `2026-11-12T09:31:10.000Z` (when `db-monitor` logged that primary `db-1` was unreachable)\n* **Completed:** `2026-11-12T09:34:52.000Z` (when `db-monitor` reported that `db-2` is now primary)",
+   "modelText": "Based on the `payments-service.log` file, the database failover:\n\n* **Started:** `2026-11-12T09:31:10.000Z` (when `db-monitor` logged that primary `db-1` was unreachable) [[payments-service.log:L21880]]\n* **Completed:** `2026-11-12T09:34:52.000Z` (when `db-monitor` reported that `db-2` is now primary) [[payments-service.log:L22768]]",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "failover",
-      "document_id": "log-1"
+      "document_id": "log-1",
+      "query": "failover"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
-      "query": "database failover",
+      "to_line": 22770,
+      "query": "failover",
+      "from_line": 22500,
       "document_id": "log-1"
      },
      "outcome": "ok"
@@ -250,9 +312,29 @@
     {
      "tool": "read_document",
      "args": {
-      "start_line": 22700,
       "document_id": "log-1",
-      "end_line": 22769
+      "start_line": 22500,
+      "end_line": 22770
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "to_line": 22770,
+      "document_id": "log-1",
+      "query": "failover",
+      "from_line": 22000
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "to_line": 22770,
+      "from_line": 22700,
+      "query": "failover",
+      "document_id": "log-1"
      },
      "outcome": "ok"
     },
@@ -260,17 +342,32 @@
      "tool": "search_document",
      "args": {
       "document_id": "log-1",
-      "query": "failover",
-      "to_line": 22769
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "failover",
+      "to_line": 22770,
+      "from_line": 22000,
       "mode": "exact",
-      "document_id": "log-1"
+      "case_sensitive": false,
+      "query": "failover"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_document",
+     "args": {
+      "mode": "exact",
+      "from_line": 21000,
+      "to_line": 22700,
+      "case_sensitive": false,
+      "document_id": "log-1",
+      "query": "failover"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_document",
+     "args": {
+      "start_line": 21870,
+      "document_id": "log-1",
+      "end_line": 21890
      },
      "outcome": "ok"
     },
@@ -278,15 +375,15 @@
      "tool": "read_document",
      "args": {
       "document_id": "log-1",
-      "start_line": 21875,
-      "end_line": 21885
+      "end_line": 22775,
+      "start_line": 22765
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 162,
+     "at": 170,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -294,7 +391,7 @@
      ]
     },
     {
-     "at": 263,
+     "at": 270,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -361,8 +458,8 @@
      "count": 0
     },
     "held": {
-     "characters": 7,
-     "times": 4
+     "characters": 31,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -413,12 +510,12 @@
      "withChip": 2
     }
    },
-   "requests": 4,
-   "inputTokens": 34741,
-   "cachedInputTokens": 18212,
-   "outputTokens": 173,
+   "requests": 3,
+   "inputTokens": 25669,
+   "cachedInputTokens": 6056,
+   "outputTokens": 178,
    "thoughtTokens": 0,
-   "ms": 3774,
+   "ms": 1822,
    "ceilingReached": false,
    "citations": {
     "checked": 2,
@@ -446,10 +543,9 @@
    },
    "tools": [
     "search_document",
-    "search_document",
-    "read_document"
+    "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -458,13 +554,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 10817,
-     "ms": 1681,
+     "estimatedInputTokens": 11112,
+     "ms": 512,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8314,
-      "cachedInputTokens": 6076,
-      "outputTokens": 26,
+      "inputTokens": 8602,
+      "cachedInputTokens": 2021,
+      "outputTokens": 39,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -477,13 +573,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 11865,
-     "ms": 769,
+     "estimatedInputTokens": 11357,
+     "ms": 580,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9295,
-      "cachedInputTokens": 6076,
-      "outputTokens": 32,
+      "inputTokens": 8853,
+      "cachedInputTokens": 2020,
+      "outputTokens": 58,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -496,32 +592,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 11108,
-     "ms": 582,
+     "estimatedInputTokens": 10650,
+     "ms": 703,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8607,
-      "cachedInputTokens": 4042,
-      "outputTokens": 40,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_4",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 4,
-     "estimatedInputTokens": 11022,
-     "ms": 720,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 8525,
-      "cachedInputTokens": 2018,
-      "outputTokens": 75,
+      "inputTokens": 8214,
+      "cachedInputTokens": 2015,
+      "outputTokens": 81,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -529,31 +606,27 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the `payments-service.log` file:\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`",
-   "modelText": "Based on the `payments-service.log` file:\n\n* **Version deployed:** `4.18.2` (L30000)\n* **Deploy start time:** `2026-11-12T10:05:00.000Z` (L30000)",
+   "answer": "Based on the log file:\n\n* **Version deployed:** `4.18.2`\n* **Deploy start time:** `2026-11-12T10:05:00.000Z`",
+   "modelText": "Based on the log file:\n\n* **Version deployed:** `4.18.2` [[payments-service.log:L30000]]\n* **Deploy start time:** `2026-11-12T10:05:00.000Z` [[payments-service.log:L30000]]",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "deploy",
-      "document_id": "log-1"
+      "case_sensitive": false,
+      "document_id": "log-1",
+      "query": "deploy version",
+      "mode": "keywords"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
+      "case_sensitive": false,
+      "from_line": 30000,
+      "to_line": 30610,
       "mode": "exact",
-      "document_id": "log-1",
-      "query": "deploy"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "end_line": 30005,
-      "start_line": 29995,
+      "query": "deploy",
       "document_id": "log-1"
      },
      "outcome": "ok"
@@ -561,7 +634,7 @@
    ],
    "anchors": [
     {
-     "at": 75,
+     "at": 56,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -569,7 +642,7 @@
      ]
     },
     {
-     "at": 127,
+     "at": 108,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -620,8 +693,8 @@
      "count": 0
     },
     "held": {
-     "characters": 7,
-     "times": 3
+     "characters": 31,
+     "times": 2
     },
     "ambiguous": {
      "count": 0
@@ -655,11 +728,11 @@
     }
    ],
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 1,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
@@ -670,23 +743,31 @@
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
-     "sentences": 1,
-     "withChip": 1
+     "sentences": 2,
+     "withChip": 2
     }
    },
    "requests": 3,
-   "inputTokens": 26376,
-   "cachedInputTokens": 10098,
-   "outputTokens": 109,
+   "inputTokens": 27696,
+   "cachedInputTokens": 14124,
+   "outputTokens": 143,
    "thoughtTokens": 0,
-   "ms": 2055,
+   "ms": 2041,
    "ceilingReached": false,
    "citations": {
-    "checked": 1,
-    "supported": 1,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 11340,
+      "to": 11340,
+      "form": "line",
+      "status": "supported"
+     },
      {
       "document": "payments-service.log",
       "documentId": "log-1",
@@ -699,9 +780,9 @@
    },
    "tools": [
     "search_document",
-    "search_document"
+    "read_document"
    ],
-   "reads": 0,
+   "reads": 1,
    "wholeReads": 0,
    "log": [
     {
@@ -710,13 +791,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 12041,
-     "ms": 544,
+     "estimatedInputTokens": 11681,
+     "ms": 611,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9465,
-      "cachedInputTokens": 6067,
-      "outputTokens": 26,
+      "inputTokens": 9165,
+      "cachedInputTokens": 6057,
+      "outputTokens": 40,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -729,13 +810,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 11325,
-     "ms": 599,
+     "estimatedInputTokens": 11811,
+     "ms": 697,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8822,
-      "cachedInputTokens": 2018,
-      "outputTokens": 33,
+      "inputTokens": 9296,
+      "cachedInputTokens": 6052,
+      "outputTokens": 40,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -748,13 +829,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 10519,
-     "ms": 896,
+     "estimatedInputTokens": 11749,
+     "ms": 707,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8089,
-      "cachedInputTokens": 2013,
-      "outputTokens": 50,
+      "inputTokens": 9235,
+      "cachedInputTokens": 2015,
+      "outputTokens": 63,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -762,30 +843,40 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the `payments-service.log` file, **`db-2`** (`/var/lib/postgres`) reported high disk usage, and its disk was **95%** full.",
-   "modelText": "Based on the `payments-service.log` file, **`db-2`** (`/var/lib/postgres`) reported high disk usage, and its disk was **95%** full (L11340).",
+   "answer": "Based on the log file:\n\n* **Node:** `db-2` (`/var/lib/postgres`)\n* **Disk fullness:** **95%**",
+   "modelText": "Based on the log file:\n\n* **Node:** `db-2` (`/var/lib/postgres`) [[payments-service.log:L11340]]\n* **Disk fullness:** **95%** [[payments-service.log:L11340]]",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "disk",
-      "document_id": "log-1"
+      "mode": "keywords",
+      "document_id": "log-1",
+      "query": "disk usage full",
+      "case_sensitive": false
      },
      "outcome": "ok"
     },
     {
-     "tool": "search_document",
+     "tool": "read_document",
      "args": {
-      "mode": "exact",
+      "start_line": 11335,
       "document_id": "log-1",
-      "query": "disk usage"
+      "end_line": 11345
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 130,
+     "at": 64,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:11340-11340"
+     ]
+    },
+    {
+     "at": 93,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -836,7 +927,7 @@
      "count": 0
     },
     "held": {
-     "characters": 7,
+     "characters": 31,
      "times": 2
     },
     "ambiguous": {
@@ -871,41 +962,57 @@
     }
    ],
    "score": {
-    "written": 0,
+    "written": 2,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 2,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 0
+     "withChip": 2
     }
    },
-   "requests": 6,
-   "inputTokens": 50648,
-   "cachedInputTokens": 30134,
-   "outputTokens": 301,
+   "requests": 5,
+   "inputTokens": 43690,
+   "cachedInputTokens": 26105,
+   "outputTokens": 287,
    "thoughtTokens": 0,
-   "ms": 4335,
+   "ms": 3043,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 2,
+    "supported": 2,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
+     },
+     {
+      "document": "payments-service.log",
+      "documentId": "log-1",
+      "from": 17280,
+      "to": 17280,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
-    "search_document",
     "search_document",
     "search_document",
     "search_document",
@@ -920,13 +1027,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 11513,
-     "ms": 669,
+     "estimatedInputTokens": 11824,
+     "ms": 560,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 9015,
-      "cachedInputTokens": 6050,
-      "outputTokens": 37,
+      "inputTokens": 9303,
+      "cachedInputTokens": 6045,
+      "outputTokens": 43,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -939,13 +1046,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
-     "estimatedInputTokens": 11450,
-     "ms": 589,
+     "estimatedInputTokens": 11894,
+     "ms": 575,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8975,
-      "cachedInputTokens": 6043,
-      "outputTokens": 44,
+      "inputTokens": 9400,
+      "cachedInputTokens": 4027,
+      "outputTokens": 50,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -958,13 +1065,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 3,
-     "estimatedInputTokens": 11045,
-     "ms": 661,
+     "estimatedInputTokens": 10545,
+     "ms": 567,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 8653,
-      "cachedInputTokens": 4022,
-      "outputTokens": 53,
+      "inputTokens": 8203,
+      "cachedInputTokens": 4012,
+      "outputTokens": 57,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -977,13 +1084,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 4,
-     "estimatedInputTokens": 10190,
-     "ms": 671,
+     "estimatedInputTokens": 10648,
+     "ms": 534,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7879,
-      "cachedInputTokens": 4009,
-      "outputTokens": 54,
+      "inputTokens": 8317,
+      "cachedInputTokens": 6013,
+      "outputTokens": 59,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -996,32 +1103,13 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 5,
-     "estimatedInputTokens": 10286,
-     "ms": 697,
+     "estimatedInputTokens": 10787,
+     "ms": 714,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 7990,
-      "cachedInputTokens": 4006,
-      "outputTokens": 55,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_6",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 6,
-     "estimatedInputTokens": 10418,
-     "ms": 940,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 8136,
-      "cachedInputTokens": 6004,
-      "outputTokens": 58,
+      "inputTokens": 8467,
+      "cachedInputTokens": 6008,
+      "outputTokens": 78,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -1029,33 +1117,26 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the `payments-service.log` file:\n\n* **Count:** There are **37** `PAY-5031` errors in the log.\n* **Worker:** All 37 of these errors were logged by **`worker-3`**.",
+   "answer": "Based on the log file:\n\n* **Count:** There are **37** `PAY-5031` errors in the log.\n* **Worker:** All 37 of them were logged by **`worker-3`**.",
+   "modelText": "Based on the log file:\n\n* **Count:** There are **37** `PAY-5031` errors in the log [[payments-service.log:L17280]].\n* **Worker:** All 37 of them were logged by **`worker-3`** [[payments-service.log:L17280]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "document_id": "log-1",
+      "query": "PAY-5031",
+      "case_sensitive": false,
       "mode": "exact",
-      "query": "PAY-5031"
+      "document_id": "log-1"
      },
      "outcome": "ok"
     },
     {
      "tool": "search_document",
      "args": {
-      "mode": "regex",
-      "group_by": "capture",
       "document_id": "log-1",
-      "query": "(worker-\\d+)"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "search_document",
-     "args": {
-      "query": "PAY-5031.+\\[(worker-\\d+)\\]",
+      "case_sensitive": false,
+      "query": "(worker-\\d+)",
       "group_by": "capture",
-      "document_id": "log-1",
       "mode": "regex"
      },
      "outcome": "ok"
@@ -1063,9 +1144,10 @@
     {
      "tool": "search_document",
      "args": {
-      "document_id": "log-1",
       "mode": "regex",
-      "query": "(worker-\\d+)[^\\]]+PAY-5031",
+      "document_id": "log-1",
+      "case_sensitive": false,
+      "query": "PAY-5031.*?(worker-\\d+)",
       "group_by": "capture"
      },
      "outcome": "ok"
@@ -1073,16 +1155,51 @@
     {
      "tool": "search_document",
      "args": {
-      "mode": "regex",
+      "query": "ERROR \\[(worker-\\d+)\\] PAY-5031",
       "group_by": "capture",
-      "query": "\\[(worker-\\d+)\\]\\s+PAY-5031",
+      "case_sensitive": false,
+      "mode": "regex",
       "document_id": "log-1"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 82,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280"
+     ]
+    },
+    {
+     "at": 142,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "log-1:17280-17280"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "log-1:17280-17280",
+     "documentId": "log-1",
+     "from": 17280,
+     "to": 17280,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "line",
+       "line": 17280,
+       "time": "2026-11-12T09:12:00.000Z"
+      }
+     ],
+     "seen": "shown",
+     "reason": "line_and_time"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -1108,8 +1225,8 @@
      "count": 0
     },
     "held": {
-     "characters": 0,
-     "times": 1
+     "characters": 31,
+     "times": 2
     },
     "ambiguous": {
      "count": 0

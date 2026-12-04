@@ -268,11 +268,12 @@ covered by the cases of kind "whole-read" (`contract-summary`, `diary-timeline`)
 when such a case's recording holds no whole read. CI runs it on every pull request
 (`evals-replay`). The cassettes are recordings of this build: they were
 recorded again for 0.99.17, 59 cases on each model, after 0.99.16 and 0.99.17 changed the requests
-of the recordings of 0.99.15. A change that moves a request on purpose records them again:
+of the recordings of 0.99.15, the last time once the model was asked to cite with marks. A change that moves a request on purpose records them again:
 
 - Record with `npm run eval:record`, with a Gemini API key in `GEMINI_API_KEY`: every case, on
-  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 6.6 million input tokens (0.99.17's
-  recording; 44% of them were cached). `--cases id,id` records only those. Load the key into the
+  Gemini 3.5 Flash-Lite and 3.8 Flash, which costs about 7.1 million input tokens (the recording
+  made with citation marks; 45% of them were cached), and a little more for the cases whose one
+  run misses a fact and is recorded again (4 of 118 then). `--cases id,id` records only those. Load the key into the
   environment without printing it, and never write it to a file: a cassette redacts the key header
   and the `key` parameter, and a test fails when a file under `evals/` holds a Google API key.
 - Review the diff: each request file keeps the outline of the request's fields, so the diff shows

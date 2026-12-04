@@ -53,12 +53,12 @@
      "withChip": 1
     }
    },
-   "requests": 1,
-   "inputTokens": 2591,
+   "requests": 2,
+   "inputTokens": 5512,
    "cachedInputTokens": 0,
-   "outputTokens": 40,
+   "outputTokens": 81,
    "thoughtTokens": 0,
-   "ms": 614,
+   "ms": 1643,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -76,7 +76,9 @@
      }
     ]
    },
-   "tools": [],
+   "tools": [
+    "search_document"
+   ],
    "reads": 0,
    "wholeReads": 0,
    "log": [
@@ -86,13 +88,32 @@
      "purpose": "turn",
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
-     "estimatedInputTokens": 4389,
-     "ms": 606,
+     "estimatedInputTokens": 4390,
+     "ms": 813,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2591,
+      "inputTokens": 2592,
       "cachedInputTokens": 0,
-      "outputTokens": 40,
+      "outputTokens": 29,
+      "thoughtTokens": 0
+     },
+     "finish": "complete",
+     "finishReason": "STOP",
+     "toolCalls": 1
+    },
+    {
+     "requestId": "req_2",
+     "role": "tools",
+     "purpose": "turn",
+     "model": "gemini-3.5-flash-lite",
+     "turn": 2,
+     "estimatedInputTokens": 4699,
+     "ms": 707,
+     "outcome": "ok",
+     "usage": {
+      "inputTokens": 2920,
+      "cachedInputTokens": 0,
+      "outputTokens": 52,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -100,12 +121,21 @@
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the account statement, the salary credited to the account was **2,400.00 ש\"ח** on **03/01**.",
-   "modelText": "Based on the account statement (statement-1 L5), the salary credited to the account was **2,400.00 ש\"ח** on **03/01**.",
-   "calls": [],
+   "answer": "Based on the bank statement, a salary of **2,400.00 NIS** was credited to the account on **03/01** (January 3).",
+   "modelText": "Based on the bank statement [[דף חשבון ינואר.pdf:L5]], a salary of **2,400.00 NIS** was credited to the account on **03/01** (January 3).",
+   "calls": [
+    {
+     "tool": "search_document",
+     "args": {
+      "document_id": "statement-1",
+      "query": "משכורת"
+     },
+     "outcome": "ok"
+    }
+   ],
    "anchors": [
     {
-     "at": 30,
+     "at": 27,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -155,7 +185,7 @@
      "count": 0
     },
     "held": {
-     "characters": 15,
+     "characters": 25,
      "times": 1
     },
     "ambiguous": {

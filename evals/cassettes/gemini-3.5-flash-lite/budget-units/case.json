@@ -41,38 +41,46 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 1,
+    "written": 2,
     "destinations": {
-     "right": 0,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
-     "ambiguous": 1,
+     "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
    "inputTokens": 8474,
    "cachedInputTokens": 2020,
-   "outputTokens": 97,
+   "outputTokens": 125,
    "thoughtTokens": 0,
-   "ms": 1577,
+   "ms": 1873,
    "ceilingReached": false,
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 1,
+    "unchecked": 2,
     "unsupported": [],
     "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 1,
+      "to": 1,
+      "form": "row",
+      "status": "unchecked"
+     },
      {
       "document": "תקציב מחלקות 2026.xlsx",
       "documentId": "budget-1",
@@ -96,7 +104,7 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 6133,
-     "ms": 470,
+     "ms": 834,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4130,
@@ -115,12 +123,12 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 6333,
-     "ms": 1098,
+     "ms": 912,
      "outcome": "ok",
      "usage": {
       "inputTokens": 4344,
       "cachedInputTokens": 2020,
-      "outputTokens": 65,
+      "outputTokens": 93,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -128,45 +136,54 @@
      "toolCalls": 0
     }
    ],
-   "answer": "על פי קובץ התקציב:\n\n* **כותרת הגיליון:** תקציב מחלקות 2026\n* **יחידות:** באלפי ש\"ח",
-   "modelText": "על פי קובץ התקציב (`תקציב מחלקות 2026.xlsx`, שורה 1):\n\n* **כותרת הגיליון:** תקציב מחלקות 2026\n* **יחידות:** באלפי ש\"ח",
+   "answer": "כותרת גיליון התקציב היא **\"תקציב מחלקות 2026\"**, והסכומים בו מוצגים ב**אלפי ש\"ח**.",
+   "modelText": "כותרת גיליון התקציב היא **\"תקציב מחלקות 2026\"** [[תקציב מחלקות 2026.xlsx:תקציב:Row 1]], והסכומים בו מוצגים ב**אלפי ש\"ח** [[תקציב מחלקות 2026.xlsx:תקציב:Row 1]].",
    "calls": [
     {
      "tool": "read_document",
      "args": {
-      "document_id": "budget-1",
       "start_line": 1,
-      "end_line": 5
+      "end_line": 5,
+      "document_id": "budget-1"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 17,
-     "status": "ambiguous",
+     "at": 47,
+     "status": "resolved",
      "kind": "removed",
      "sources": [
-      "budget-1:1-1"
+      "budget-1:1-1@תקציב"
+     ]
+    },
+    {
+     "at": 81,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:1-1@תקציב"
      ]
     }
    ],
    "sources": [
     {
-     "key": "budget-1:1-1",
+     "key": "budget-1:1-1@תקציב",
      "documentId": "budget-1",
      "from": 1,
      "to": 1,
      "form": "row",
      "locators": [
       {
-       "kind": "sheet",
+       "kind": "row",
        "sheetIndex": 1,
-       "sheet": "תקציב"
+       "sheet": "תקציב",
+       "row": 1
       }
      ],
      "seen": "shown",
-     "reason": "hebrew_row_tie"
+     "reason": "row_in_written_sheet"
     }
    ],
    "lineTalk": {
@@ -194,11 +211,11 @@
      "count": 0
     },
     "held": {
-     "characters": 33,
-     "times": 1
+     "characters": 38,
+     "times": 2
     },
     "ambiguous": {
-     "count": 1
+     "count": 0
     }
    }
   }

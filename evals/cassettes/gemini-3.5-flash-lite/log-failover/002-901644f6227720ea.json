@@ -1,0 +1,127 @@
+{
+ "n": 2,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "901644f6227720ea",
+  "bytes": 14684,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "3554 chars #5a475613"
+      },
+      {
+       "text": "63 chars #636dbb45"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{2 keys} #f1ab803d",
+        "id": "call_3785220424420942533"
+       },
+       "thoughtSignature": "224 chars #7b3e61a4"
+      },
+      {
+       "text": ""
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_3785220424420942533",
+        "response": "{4 keys} #622dc75a"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1768 chars #471fc628"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Based on\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 2,\"totalTokenCount\": 6066,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" the log file:\\n\\n* **Start:** `2026-1\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 18,\"totalTokenCount\": 6082,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1-12T09:31:10.000Z` (when `[db\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 42,\"totalTokenCount\": 6106,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"-monitor]` logged `database failover started: primary db-1 unreachable`) [[payments-service.log:L2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 67,\"totalTokenCount\": 6131,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"1880]]\\n* **Completion:** `2026-11-12T09:34\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 94,\"totalTokenCount\": 6158,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \":52.000Z` (when `[db-monitor]` logged `database failover completed:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 118,\"totalTokenCount\": 6182,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" db-2 is now primary`) [[payments-service.log:L22768]]\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 139,\"totalTokenCount\": 6203,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3vLqmfN51E7YBb7jxHzxfGzDX7qA8L00zRfjxcIPXfzX5Pqbk32Hl0ROIATFr0zNOiL108kxBJYGeQt82uKpsxkD2FO6z5cCVcOtYB/keYUgpe8KsBJTqTkLLDJyc7OEIKKJBp/M1wGpDNRypZG31wGi4l0wThh/OktMY5n+bcJsD+wM7FHjzP5oc3e7h7J/c8njjQeGAEyz1W7naE=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 6064,\"candidatesTokenCount\": 139,\"totalTokenCount\": 6203,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6064}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Q78Pa4D1Fv-4kdUPnKPSgQs\"}\r\n\r\n"
+  ]
+ }
+}

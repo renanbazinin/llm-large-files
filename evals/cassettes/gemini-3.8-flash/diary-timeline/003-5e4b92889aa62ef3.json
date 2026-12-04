@@ -1,0 +1,75 @@
+{
+ "n": 3,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "5e4b92889aa62ef3",
+  "bytes": 32627,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "20110 chars #e5ad4200"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "### שגרת הפעילות השבועית (שבוע 1: 1–7 באוקטובר 2026, ותחילת 8 באוקטובר)\n- **סבבי בדיקה ותשתיות שגרתיות:** בדיקות תקופתיות בחדר השרתים (טמפרטורה קבועה של 20 מעלות), בדיקת לחץ מערכת כיבוי אש בגז, בדיקת עומס בלוחות חשמל, בדיקת מצלמות אבטחה, ומעקב אחר מלאי סולר לגנרטור (נע בין 74% ל-94%) [[L5, L6, L12, L16, L19]].\n- **תחזוקה ומערכות תומכות:** בדיקות שבועיות לגנרטור, תחזוקה שוטפת במזגן 2, ניקוי מסנני אוויר במזגנים (1–5 לסירוגין), ניקיון חדר הציוד [[L7, L11, L13, L17]].\n- **מחשוב, גיבויים ורשת:** החלפת קלטות גיבוי והעברתן לכספת, עדכוני תוכנה מתוכננים לשרתי דואר, קליטת משלוחי דיסקים למלאי, ועדכון תיעוד כבילה בארונות תקשורת (2, 5, 8) [[L8, L9, L14, L15]].\n- **תפעול והודעות:** חלופות משמרת שגרתיות (\"אין משימות פתוחות\"), שליחת הודעות למשתמשים בנוגע לחלון תחזוקה של יום שישי [[L10, L18]].\n\n---\n\n### אירועים חריגים ותקלות\n\n#### שבוע 1 (1–7 באוקטובר 2026):\n- **תאריך:** 4 באוקטובר 2026 (יום ראשון)\n  - **שעת התחלה (זיהוי/דיווח):** 02:17 [[L138]].\n  - **שעת סיום (פתרון/חזרה לשגרה):** 07:40 [[L149]].\n  - **תיאור האירוע ואופן הטיפול:** התקבלה התראת לחות בחדר השרתים בקומה 3 עקב פיצוץ צינור בקומה שמעל ומים שטפטפו מהתקרה מעל ארונות 4 עד 6 [[L138]]. בשעה 02:40 הוחלט לכבות את ארונות 4 עד 6 לצורך הגנה על הציוד, ושירותיהם הועברו לאתר המשני (DR/Secondary) [[L140]]. לאחר ייבוש ובדיקה, בשעה 07:40 הודלקו הארונות מחדש והשירותים הוחזרו לאתר הראשי [[L149]].",
+        "thoughtSignature": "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"
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12253,
+    "candidatesTokenCount": 701,
+    "totalTokenCount": 13949,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12253
+     }
+    ],
+    "thoughtsTokenCount": 995,
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.8-flash",
+   "responseId": "Xb8Pa8vEAv7-vdIPq4aa4AU"
+  }
+ }
+}

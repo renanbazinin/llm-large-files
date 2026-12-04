@@ -53,16 +53,16 @@
      "withChip": 1
     }
    },
-   "requests": 3,
-   "inputTokens": 368337,
-   "cachedInputTokens": 241122,
-   "outputTokens": 376,
-   "thoughtTokens": 226,
-   "ms": 11385,
+   "requests": 2,
+   "inputTokens": 245258,
+   "cachedInputTokens": 120428,
+   "outputTokens": 276,
+   "thoughtTokens": 184,
+   "ms": 9346,
    "ceilingReached": false,
    "citations": {
-    "checked": 4,
-    "supported": 4,
+    "checked": 3,
+    "supported": 3,
     "unchecked": 0,
     "unsupported": [],
     "cited": [
@@ -89,19 +89,10 @@
       "to": 12,
       "form": "line",
       "status": "supported"
-     },
-     {
-      "document": "חשבוניות.csv",
-      "documentId": "invoices-1",
-      "from": 3000,
-      "to": 3000,
-      "form": "line",
-      "status": "supported"
      }
     ]
    },
    "tools": [
-    "aggregate_table",
     "aggregate_table"
    ],
    "reads": 0,
@@ -113,14 +104,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 134477,
-     "ms": 4316,
+     "estimatedInputTokens": 134478,
+     "ms": 5461,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122491,
+      "inputTokens": 122492,
       "cachedInputTokens": 0,
-      "outputTokens": 109,
-      "thoughtTokens": 56
+      "outputTokens": 119,
+      "thoughtTokens": 66
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -132,68 +123,36 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 134658,
-     "ms": 3160,
+     "estimatedInputTokens": 134660,
+     "ms": 3434,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 122754,
-      "cachedInputTokens": 120427,
-      "outputTokens": 50,
-      "thoughtTokens": 13
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.8-flash",
-     "turn": 3,
-     "estimatedInputTokens": 134953,
-     "ms": 3729,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 123092,
-      "cachedInputTokens": 120695,
-      "outputTokens": 217,
-      "thoughtTokens": 157
+      "inputTokens": 122766,
+      "cachedInputTokens": 120428,
+      "outputTokens": 157,
+      "thoughtTokens": 118
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\" (מתוך סך של 3,000 חשבוניות).",
-   "modelText": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\" (מתוך סך של 3,000 חשבוניות) (חשבוניות.csv L4, L8, L12, L3000).",
+   "answer": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\".",
+   "modelText": "בקובץ יש **750** חשבוניות בסטטוס \"באיחור\" [[חשבוניות.csv:L4, L8, L12]].",
    "calls": [
     {
      "tool": "aggregate_table",
      "args": {
+      "metrics": [
+       "count"
+      ],
+      "document_id": "invoices-1",
       "filters": [
        {
+        "column": "סטטוס",
         "op": "=",
-        "value": "באיחור",
-        "column": "סטטוס"
+        "value": "באיחור"
        }
-      ],
-      "metrics": [
-       "count"
-      ],
-      "document_id": "invoices-1"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "aggregate_table",
-     "args": {
-      "document_id": "invoices-1",
-      "group_by": [
-       "סטטוס"
-      ],
-      "metrics": [
-       "count"
       ]
      },
      "outcome": "ok"
@@ -201,14 +160,13 @@
    ],
    "anchors": [
     {
-     "at": 69,
+     "at": 41,
      "status": "resolved",
      "kind": "removed",
      "sources": [
       "invoices-1:4-4",
       "invoices-1:8-8",
-      "invoices-1:12-12",
-      "invoices-1:3000-3000"
+      "invoices-1:12-12"
      ]
     }
    ],
@@ -257,21 +215,6 @@
      ],
      "seen": "shown",
      "reason": "csv_record"
-    },
-    {
-     "key": "invoices-1:3000-3000",
-     "documentId": "invoices-1",
-     "from": 3000,
-     "to": 3000,
-     "form": "line",
-     "locators": [
-      {
-       "kind": "row",
-       "row": 3000
-      }
-     ],
-     "seen": "shown",
-     "reason": "csv_record"
     }
    ],
    "lineTalk": {
@@ -299,8 +242,8 @@
      "count": 0
     },
     "held": {
-     "characters": 32,
-     "times": 4
+     "characters": 28,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

@@ -45,12 +45,12 @@
      "withChip": 1
     }
    },
-   "requests": 3,
-   "inputTokens": 11096,
+   "requests": 2,
+   "inputTokens": 7205,
    "cachedInputTokens": 0,
-   "outputTokens": 100,
+   "outputTokens": 64,
    "thoughtTokens": 0,
-   "ms": 1855,
+   "ms": 1446,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -69,10 +69,9 @@
     ]
    },
    "tools": [
-    "search_document",
-    "read_document"
+    "search_document"
    ],
-   "reads": 1,
+   "reads": 0,
    "wholeReads": 0,
    "log": [
     {
@@ -82,10 +81,10 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 1,
      "estimatedInputTokens": 5475,
-     "ms": 552,
+     "ms": 781,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3538,
+      "inputTokens": 3539,
       "cachedInputTokens": 0,
       "outputTokens": 36,
       "thoughtTokens": 0
@@ -101,29 +100,10 @@
      "model": "gemini-3.5-flash-lite",
      "turn": 2,
      "estimatedInputTokens": 5593,
-     "ms": 657,
+     "ms": 547,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 3665,
-      "cachedInputTokens": 0,
-      "outputTokens": 36,
-      "thoughtTokens": 0
-     },
-     "finish": "complete",
-     "finishReason": "STOP",
-     "toolCalls": 1
-    },
-    {
-     "requestId": "req_3",
-     "role": "tools",
-     "purpose": "turn",
-     "model": "gemini-3.5-flash-lite",
-     "turn": 3,
-     "estimatedInputTokens": 5826,
-     "ms": 627,
-     "outcome": "ok",
-     "usage": {
-      "inputTokens": 3893,
+      "inputTokens": 3666,
       "cachedInputTokens": 0,
       "outputTokens": 28,
       "thoughtTokens": 0
@@ -133,31 +113,22 @@
      "toolCalls": 0
     }
    ],
-   "answer": "The amount of order 40130 is **208.00**.",
-   "modelText": "The amount of order 40130 is **208.00** (orders.csv L133).",
+   "answer": "The amount of order 40130 is 208.00.",
+   "modelText": "The amount of order 40130 is 208.00 [[orders.csv:L133]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
       "document_id": "orders-1",
-      "mode": "exact",
-      "query": "40130"
-     },
-     "outcome": "ok"
-    },
-    {
-     "tool": "read_document",
-     "args": {
-      "start_line": 131,
-      "document_id": "orders-1",
-      "end_line": 135
+      "query": "40130",
+      "mode": "exact"
      },
      "outcome": "ok"
     }
    ],
    "anchors": [
     {
-     "at": 39,
+     "at": 35,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -207,7 +178,7 @@
      "count": 0
     },
     "held": {
-     "characters": 16,
+     "characters": 19,
      "times": 1
     },
     "ambiguous": {

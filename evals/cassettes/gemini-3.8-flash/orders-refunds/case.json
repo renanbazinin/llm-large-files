@@ -56,11 +56,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 140889,
-   "cachedInputTokens": 68238,
-   "outputTokens": 453,
-   "thoughtTokens": 345,
-   "ms": 7958,
+   "inputTokens": 140886,
+   "cachedInputTokens": 68239,
+   "outputTokens": 320,
+   "thoughtTokens": 214,
+   "ms": 6910,
    "ceilingReached": false,
    "citations": {
     "checked": 3,
@@ -106,14 +106,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 80420,
-     "ms": 3225,
+     "estimatedInputTokens": 80421,
+     "ms": 3083,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70302,
+      "inputTokens": 70303,
       "cachedInputTokens": 0,
-      "outputTokens": 120,
-      "thoughtTokens": 66
+      "outputTokens": 114,
+      "thoughtTokens": 60
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,22 +125,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 80615,
-     "ms": 4659,
+     "estimatedInputTokens": 80617,
+     "ms": 3631,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 70587,
-      "cachedInputTokens": 68238,
-      "outputTokens": 333,
-      "thoughtTokens": 279
+      "inputTokens": 70583,
+      "cachedInputTokens": 68239,
+      "outputTokens": 206,
+      "thoughtTokens": 154
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "Based on the data in `orders.csv`:\n\n* **Refunded orders count:** 500\n* **Total amount:** $127,550.00",
-   "modelText": "Based on the data in `orders.csv`:\n\n* **Refunded orders count:** 500\n* **Total amount:** $127,550.00 (orders.csv L7, L13, L19)",
+   "answer": "Based on `orders.csv`:\n\n* **Refunded orders count:** 500\n* **Total amount:** $127,550.00",
+   "modelText": "Based on `orders.csv`:\n\n* **Refunded orders count:** 500 [[orders.csv:L7, L13, L19]]\n* **Total amount:** $127,550.00",
    "calls": [
     {
      "tool": "aggregate_table",
@@ -152,9 +152,9 @@
       "document_id": "orders-1",
       "filters": [
        {
-        "column": "Status",
         "value": "refunded",
-        "op": "="
+        "op": "=",
+        "column": "Status"
        }
       ]
      },
@@ -163,7 +163,7 @@
    ],
    "anchors": [
     {
-     "at": 100,
+     "at": 56,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -245,8 +245,8 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 2
+     "characters": 27,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

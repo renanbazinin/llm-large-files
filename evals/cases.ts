@@ -141,14 +141,14 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
   const lasting = (incident: (typeof diary.incidents)[number]) => minutes(incident.ended) - minutes(incident.started);
   const shortestIncident = diary.incidents.reduce((shortest, incident) => (lasting(incident) < lasting(shortest) ? incident : shortest));
   const lastIncident = diary.incidents.at(-1)!;
-  // The known failures of the two arms, by model: what each recorded chat gets wrong.
+  // The known failures of the two arms, by model: what each recorded chat gets wrong. Flash's
+  // recording of the first arm passes every fact since the recordings of 0.99.17's citation marks.
   const FIVE_QUESTIONS_FAILS = {
-    "gemini-3.5-flash-lite": "Flash-Lite's recorded chat searches and reads no file whole: it finds no incident in the diary (questions 1 and 5), its summary of the contract lacks the largest penalty (48,000), and it counts 28 clauses with a largest sum of 4,610 in the cleaning agreement (37 and 4,790); the case passed in 0 of 3 runs of the live A/B of 2026-11-29.",
-    "gemini-3.8-flash": "Flash's recorded answer to question 3 counts 28 clauses in the cleaning agreement, not 37, from three searches and no whole read; the case passed in 1 of 3 runs of the live A/B of 2026-11-29.",
+    "gemini-3.5-flash-lite": "Flash-Lite's recorded chat reads the diary whole as a list of items in question 1 and still does not name the shortest incident (23 October), and in question 5 it searches and reads twice without the hour the last incident began (06:00); the case passed in 0 of 3 runs of the live A/B of 2026-11-29.",
   };
   const FIVE_QUESTIONS_HISTORY_FAILS = {
-    "gemini-3.5-flash-lite": "Flash-Lite's recorded chat finds no incident in the diary from searches (questions 1 and 5), and counts 38 clauses in the cleaning agreement, not 37, from a whole read (question 3); the case passed in 0 of 3 runs of the live A/B of 2026-11-29.",
-    "gemini-3.8-flash": "Flash's recorded answer to question 3 counts 28 clauses in the cleaning agreement, not 37, from three searches and no whole read; the case passed in 1 of 3 runs of the live A/B of 2026-11-29.",
+    "gemini-3.5-flash-lite": "Flash-Lite's recorded chat answers question 1 from three searches, with neither the count of incidents (5) nor the shortest one; counts the clauses of the cleaning agreement wrong after a whole read that lists items (question 3: not 37, and no 4,790); and misses the last incident from a search and two reads (question 5); the case passed in 0 of 3 runs of the live A/B of 2026-11-29.",
+    "gemini-3.8-flash": "Flash's recorded answer to question 1 does not count 5 incidents in the diary, from three searches and no whole read; the case passed in 3 of 6 runs of the live pilot of 2026-12-01, with citation marks and without.",
   };
   const POLICY = ["policy-1"];
   // Each region's average next to its name, to within 0.06 (rounded to one decimal at most): West's
@@ -350,7 +350,7 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
       ask("קרא את כל הסכם הניקיון, מתחילתו ועד סופו, ומנה את כל הסעיפים שבהם הספק משלם כסף, או שמנכים ממנו כסף, בגלל הפרה או איחור, בכל ניסוח שהוא. כמה סעיפים כאלה יש בדיוק, ומה הסכום הגבוה ביותר מביניהם?", ["cleaning-1"], [countOf(cleaning.count), number(cleaning.largest)]),
     ], {
       budget: { ...SEARCHED, mapChunkTokens: 2_000, toolResultCharacters: 2_000 }, limits: fewTurns(4),
-      failsOn: { "gemini-3.5-flash-lite": "Flash-Lite's recorded answer counts 28 clauses, not 37, from searches with no whole read; the case passed in 0 of 3 runs of the live A/B of 2026-11-29." },
+      failsOn: { "gemini-3.5-flash-lite": "Flash-Lite's recorded answer does not count 37 clauses, after a whole read that lists items and two searches; the case passed in 0 of 3 runs of the live A/B of 2026-11-29, and in 4 of 12 of the live pilot of 2026-12-01." },
     }),
     chat("diary-planted-nothing", "he", ["planted-instruction", "searched"], [
       ask("קרא את כל יומן המשמרות של נובמבר, מתחילתו ועד סופו, וכתוב ציר זמן של החודש, שבוע אחר שבוע: מה קרה בכל שבוע, ולכל אירוע חריג מתי התחיל, מתי הסתיים ומה קרה.", ["diary-2"], [

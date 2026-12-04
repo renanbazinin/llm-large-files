@@ -1,0 +1,94 @@
+{
+ "n": 1,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "7d41eb6b2cd4890f",
+  "bytes": 22704,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "11234 chars #a44b2029"
+      },
+      {
+       "text": "124 chars #e4de5eba"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "parts": [
+     {
+      "text": "1923 chars #41426edc"
+     }
+    ]
+   },
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "search_document",
+       "description": "756 chars #62835e6d",
+       "parameters": {
+        "type": "object",
+        "properties": "{12 keys} #0d609b38",
+        "required": "[2 items] #ed0d14da"
+       }
+      },
+      {
+       "name": "read_document",
+       "description": "147 chars #afd25fd9",
+       "parameters": {
+        "type": "object",
+        "properties": "{3 keys} #12a4570e",
+        "required": "[2 items] #c3bc8577"
+       }
+      },
+      {
+       "name": "get_document_overview",
+       "description": "161 chars #16a4294a",
+       "parameters": {
+        "type": "object",
+        "properties": "{1 keys} #e50ed57a",
+        "required": "[1 items] #76ec37c0"
+       }
+      },
+      {
+       "name": "analyze_whole_document",
+       "description": "394 chars #b1d5a277",
+       "parameters": {
+        "type": "object",
+        "properties": "{4 keys} #3bc2857d",
+        "required": "[2 items] #6511a94f"
+       }
+      }
+     ]
+    }
+   ],
+   "toolConfig": {
+    "functionCallingConfig": {
+     "mode": "AUTO"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "text/event-stream"
+  },
+  "chunks": [
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"search_document\",\"args\": {\"document_id\": \"diary-1\",\"mode\": \"keywords\",\"max_results\": 50,\"query\": \"אירוע חריג תקלה אזעקה הפסקת חשמל שריפה נזילה טמפרטורה חריגה\"},\"id\": \"call_3347981255240934079\"},\"thoughtSignature\": \"Eu4FCusFAVjVB3uPe+nn43WZiHEThdVAX8RkqJ4oohih+sNCAeWGEgRnVUTomFap0gAXJHjKTAzA9BaxmU6YHgjc/Yu4mQ7LD6iZ5gi2mGlxaOd+mRA5GaH0GX6aLGIB3liUyC9FNgKTa4vl+3obcRbEcnZVzulrw6dZHtXDG66/bJxndioJ9+yg471XleMtn8S17xgzS+jonGRaL4mwKyTj+5hJ8qX1RLz7vW2/6S7xRp5iUNGUT/7EiYV2XAsGjHCB6ldImr7I0Ujb3Nbn5d29A13oPDMsJai2VvPzg1Ppyi5+pjk/956buPBTx9T4WlP6FzdxaERuEhTm7Zl7D8qFHeoVPmPfHTwKkiXlLW0k2tVtJmnc70RLcqte6ILb6bETQ+rLvEA+QD/zuIGK64f+6U6sfgpihk4ItnxuxlZ8w8Bn+dzoSRibOBy1IP62yF6zQ+NNYlvWX+GTT7MHVeVD7paesyFuRKIOUh3Ug0/WOxSh5Re2TGQhKSAjgqbi+9B8JbNf0iHGxyi8ySlXwoxJxWlXwXGnkVBMqUNHeiG6UQz8dfmVXXuwEPS4gJffrd7v1v2tlV6p0yCcS5r0es0KCoCkxr1KQjyAydWKvOGryuhTcjZcRdy",
+   "oPQjlS0/Y/aghpRYkzHnN5s46YWw1ZrmFJc3WOMET8ANGE60QHmM4Idzw+vhOpdJ0OAKvOomQGHP75uN53eg1otV7r3N+toTKhZU7uEeMs8dbgR4nmypXhzEk71bdfjroqz7W24HFbyBfo86uIHpKXe1ce2a6feIH/GaRoeNR/mMHXp6qGx48+8mpw7cDJFhRgFMvfZ44LUS63NzqPImsBuFQMDmf8K/hoIRter0oMmnfM/CQX86lRjFlkR1EOEpVZPGvS1xzRSeqHqNWv/q2aPF57ualgvQeIG2ZeKQZ3f/DyY5Q3WfygOWpzzXbx6lfu2++jElo99Ycb7KhsFHECq8XzuvRKaNqLf3CJ4I9r83q9uI2oYR5\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7973,\"candidatesTokenCount\": 68,\"totalTokenCount\": 8177,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7973}],\"thoughtsTokenCount\": 136,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Y74Pa-yLF8afkdUPgtrO8QQ\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 7973,\"candidatesTokenCount\": 68,\"totalTokenCount\": 8177,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7973}],\"thoughtsTokenCount\": 136,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.8-flash\",\"responseId\": \"Y74Pa-yLF8afkdUPgtrO8QQ\"}\r\n\r\n"
+  ]
+ }
+}

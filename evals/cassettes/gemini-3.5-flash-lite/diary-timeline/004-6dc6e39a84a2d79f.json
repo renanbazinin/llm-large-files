@@ -1,0 +1,74 @@
+{
+ "n": 4,
+ "request": {
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "headers": {
+   "content-type": "application/json",
+   "x-goog-api-key": "<redacted>"
+  },
+  "hash": "6dc6e39a84a2d79f",
+  "bytes": 32174,
+  "outline": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "19908 chars #d0060fea"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": {
+    "role": "system",
+    "parts": [
+     {
+      "text": "211 chars #9df94b19"
+     }
+    ]
+   },
+   "generationConfig": {
+    "maxOutputTokens": 4096
+   }
+  }
+ },
+ "response": {
+  "status": 200,
+  "statusText": "OK",
+  "headers": {
+   "content-type": "application/json; charset=UTF-8"
+  },
+  "json": {
+   "candidates": [
+    {
+     "content": {
+      "parts": [
+       {
+        "text": "- **יום שני, 19 באוקטובר 2026 (אירוע חריג / תקלה):**\n  - **מתי התחיל:** 09:30 [[L801]].\n  - **מתי הסתיים:** 11:00 (הבדיקה הסתיימה) [[L806]].\n  - **מה קרה:** צוות אבטחת המידע זיהה התחברות חשודה מחוץ לארץ לחשבון של עובדת במחלקת הכספים. החשבון ננעל והסיסמה אופסה [[L801]]. נבדקו כל הפעולות שנעשו מהחשבון בשבוע האחרון [[L804]]. הבדיקה הסתיימה: לא הוצא מידע, והחשבון נפתח מחדש עם אימות דו-שלבי [[L806]].",
+        "thoughtSignature": "EqQBCqEBAVjVB3snOuGcZLs/7QRYxseT/KiJ21ThNAhKc3SiDY6QhE2OC9K0e4DoDyV5nzDA/UoGxanICQ4G+uFtQK05xRWBLpQohf+9qch6ITZS/QRVYwAMSxnbawdr4CCeRMahJUs3tLrxK3npmzIKEC8GEIUOfl8Rr9ga9sr2S4KTsa0tm2pQeKF2eTv8r6kX2YecCfuYNpueCVrAMMhZuq25HXk="
+       }
+      ],
+      "role": "model"
+     },
+     "finishReason": "STOP",
+     "index": 0
+    }
+   ],
+   "usageMetadata": {
+    "promptTokenCount": 12186,
+    "candidatesTokenCount": 209,
+    "totalTokenCount": 12395,
+    "promptTokensDetails": [
+     {
+      "modality": "TEXT",
+      "tokenCount": 12186
+     }
+    ],
+    "serviceTier": "standard"
+   },
+   "modelVersion": "gemini-3.5-flash-lite",
+   "responseId": "4r4Pa6TTKcrrvdIPrIiT2Ag"
+  }
+ }
+}

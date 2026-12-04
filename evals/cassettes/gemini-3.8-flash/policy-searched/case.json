@@ -72,11 +72,11 @@
     }
    },
    "requests": 2,
-   "inputTokens": 9002,
+   "inputTokens": 8971,
    "cachedInputTokens": 2752,
-   "outputTokens": 304,
-   "thoughtTokens": 208,
-   "ms": 6297,
+   "outputTokens": 246,
+   "thoughtTokens": 138,
+   "ms": 5094,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -89,7 +89,7 @@
       "documentId": "policy-1",
       "from": 23,
       "to": 23,
-      "form": "row",
+      "form": "line",
       "status": "supported"
      }
     ]
@@ -106,14 +106,14 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6188,
-     "ms": 3463,
+     "estimatedInputTokens": 6189,
+     "ms": 3079,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4130,
+      "inputTokens": 4131,
       "cachedInputTokens": 0,
-      "outputTokens": 193,
-      "thoughtTokens": 159
+      "outputTokens": 160,
+      "thoughtTokens": 126
      },
      "finish": "complete",
      "finishReason": "STOP",
@@ -125,22 +125,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 6818,
-     "ms": 2826,
+     "estimatedInputTokens": 6819,
+     "ms": 1931,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4872,
+      "inputTokens": 4840,
       "cachedInputTokens": 2752,
-      "outputTokens": 111,
-      "thoughtTokens": 49
+      "outputTokens": 86,
+      "thoughtTokens": 12
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "לפי נוהל החברה, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (סעיף 3.4).",
-   "modelText": "לפי נוהל החברה, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים (סעיף 3.4, שורה 23).",
+   "answer": "על פי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים.",
+   "modelText": "על פי סעיף 3.4 במסמך, ניתן להעביר לשנה הבאה **עד 6 ימי חופשה** שלא נוצלו. ימים מעבר לכך אינם נצברים ואינם נפדים [[מדיניות משאבי אנוש 2026.docx:L23]].",
    "calls": [
     {
      "tool": "read_document",
@@ -154,7 +154,7 @@
    ],
    "anchors": [
     {
-     "at": 115,
+     "at": 111,
      "status": "resolved",
      "kind": "removed",
      "sources": [
@@ -168,7 +168,7 @@
      "documentId": "policy-1",
      "from": 23,
      "to": 23,
-     "form": "row",
+     "form": "line",
      "locators": [
       {
        "kind": "section",
@@ -176,7 +176,7 @@
       }
      ],
      "seen": "shown",
-     "reason": "row_form_read_as_line+clause_prefix"
+     "reason": "clause_prefix"
     }
    ],
    "lineTalk": {
@@ -204,8 +204,8 @@
      "count": 0
     },
     "held": {
-     "characters": 9,
-     "times": 2
+     "characters": 36,
+     "times": 1
     },
     "ambiguous": {
      "count": 0
@@ -248,38 +248,47 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 0,
+    "written": 1,
     "destinations": {
      "right": 0,
      "wrong": 0,
-     "resolved": 0,
+     "resolved": 1,
      "ambiguous": 0,
      "unresolved": 0,
      "leftInText": 0,
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 1,
-     "withChip": 0
+     "withChip": 1
     }
    },
    "requests": 2,
-   "inputTokens": 11191,
-   "cachedInputTokens": 2100,
-   "outputTokens": 84,
+   "inputTokens": 11238,
+   "cachedInputTokens": 2101,
+   "outputTokens": 124,
    "thoughtTokens": 0,
-   "ms": 5126,
+   "ms": 3864,
    "ceilingReached": false,
    "citations": {
-    "checked": 0,
-    "supported": 0,
+    "checked": 1,
+    "supported": 1,
     "unchecked": 0,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "מדיניות משאבי אנוש 2026.docx",
+      "documentId": "policy-1",
+      "from": 47,
+      "to": 47,
+      "form": "line",
+      "status": "supported"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -293,13 +302,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 6892,
-     "ms": 2788,
+     "estimatedInputTokens": 6906,
+     "ms": 1741,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 4787,
-      "cachedInputTokens": 2100,
-      "outputTokens": 29,
+      "inputTokens": 4800,
+      "cachedInputTokens": 2101,
+      "outputTokens": 48,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -312,13 +321,13 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 2,
-     "estimatedInputTokens": 8658,
-     "ms": 2315,
+     "estimatedInputTokens": 8691,
+     "ms": 2081,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 6404,
+      "inputTokens": 6438,
       "cachedInputTokens": 0,
-      "outputTokens": 55,
+      "outputTokens": 76,
       "thoughtTokens": 0
      },
      "finish": "complete",
@@ -326,19 +335,46 @@
      "toolCalls": 0
     }
    ],
-   "answer": "לפי סעיף 6.1 בנוהל, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "answer": "על פי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת.",
+   "modelText": "על פי סעיף 6.1 במסמך, החזר הוצאות נסיעה ברכב פרטי עומד על **2.35 ש\"ח לכל קילומטר**, לפי דיווח חודשי במערכת [[מדיניות משאבי אנוש 2026.docx:L47]].",
    "calls": [
     {
      "tool": "search_document",
      "args": {
-      "query": "רכב פרטי",
-      "document_id": "policy-1"
+      "mode": "keywords",
+      "document_id": "policy-1",
+      "query": "החזר הוצאות נסיעה קילומטר רכב פרטי"
      },
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 106,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "policy-1:47-47"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "policy-1:47-47",
+     "documentId": "policy-1",
+     "from": 47,
+     "to": 47,
+     "form": "line",
+     "locators": [
+      {
+       "kind": "section",
+       "numbering": "6.1"
+      }
+     ],
+     "seen": "shown",
+     "reason": "clause_prefix"
+    }
+   ],
    "lineTalk": {
     "verdict": "none",
     "left": {
@@ -364,8 +400,8 @@
      "count": 0
     },
     "held": {
-     "characters": 0,
-     "times": 0
+     "characters": 36,
+     "times": 1
     },
     "ambiguous": {
      "count": 0

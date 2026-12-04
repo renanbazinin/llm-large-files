@@ -54,11 +54,11 @@
     }
    },
    "requests": 1,
-   "inputTokens": 2591,
+   "inputTokens": 2592,
    "cachedInputTokens": 0,
-   "outputTokens": 264,
-   "thoughtTokens": 218,
-   "ms": 3344,
+   "outputTokens": 292,
+   "thoughtTokens": 243,
+   "ms": 3304,
    "ceilingReached": false,
    "citations": {
     "checked": 1,
@@ -86,22 +86,22 @@
      "purpose": "turn",
      "model": "gemini-3.8-flash",
      "turn": 1,
-     "estimatedInputTokens": 4389,
-     "ms": 3339,
+     "estimatedInputTokens": 4390,
+     "ms": 3223,
      "outcome": "ok",
      "usage": {
-      "inputTokens": 2591,
+      "inputTokens": 2592,
       "cachedInputTokens": 0,
-      "outputTokens": 264,
-      "thoughtTokens": 218
+      "outputTokens": 292,
+      "thoughtTokens": 243
      },
      "finish": "complete",
      "finishReason": "STOP",
      "toolCalls": 0
     }
    ],
-   "answer": "A salary of **2,400.00 NIS** was credited to the account on **January 3 (03/01)**.",
-   "modelText": "A salary of **2,400.00 NIS** was credited to the account on **January 3 (03/01)** (\"דף חשבון ינואר.pdf\" L5).",
+   "answer": "A salary of **2,400.00 ש\"ח** was credited to the account on **03/01** (January 3).",
+   "modelText": "A salary of **2,400.00 ש\"ח** was credited to the account on **03/01** (January 3) [[דף חשבון ינואר.pdf:L5]].",
    "calls": [],
    "anchors": [
     {
@@ -155,8 +155,8 @@
      "count": 0
     },
     "held": {
-     "characters": 24,
-     "times": 2
+     "characters": 25,
+     "times": 1
     },
     "ambiguous": {
      "count": 0
