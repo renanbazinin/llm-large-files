@@ -4,10 +4,10 @@
 // - the card of a CSV file or a workbook gives a profile of each table (S10): its rows, and for
 //   each column its type, how many values it has, its smallest and largest, and its commonest
 //   values. The profile is made once, at upload, and kept in `DocumentMeta.tableProfile`.
-// Both read the tables as `aggregate_table` does (src/table-rows.ts), and decide each header by its
-// rule (`headerRowsOf`). Both hold text of the document (column names, values): they reach the model
-// and, like the outline, an event only with `eventResults: true` (principle 9). A card skips
-// `onToolResult` (decision 14).
+// Both read the tables with the reader `aggregate_table` reads its one with (`TableLines`,
+// src/table-rows.ts), and decide each header by its rule (`headerRowsOf`). Both hold text of the
+// document (column names, values): they reach the model and, like the outline, an event only with
+// `eventResults: true` (principle 9). A card skips `onToolResult` (decision 14).
 import type { TimeSlicer } from "./pause.js";
 import { scanSource, type DocumentSource } from "./search.js";
 import { headerSplit, type HeaderRow } from "./search-sections.js";
@@ -15,14 +15,12 @@ import { columnLetter } from "./table-columns.js";
 import { ISO_DATE } from "./table-dates.js";
 import { parseNumber, tidy } from "./table-numbers.js";
 import { cellLookup } from "./meta-fields.js";
-import { tableJoinsFor, type TableJoins } from "./table-joins.js";
-import { tableSplitterFor, type TableSplitter, type SplitRow, type TableSplit } from "./table-splits.js";
+import { tableJoinsFor } from "./table-joins.js";
 import { createTotalsClassifier, type TotalsClassifier } from "./table-totals.js";
 import { valueKey } from "./table-numbers.js";
-import { csvSeparator, joinHeaderRows, LineJoiner, MAX_COLUMNS, MAX_RECORD_LINES, pipeCells, SEPARATOR_ROW, sheetRowOf, splitCsvLine, tableKindOf, type TableKind } from "./table-rows.js";
+import { joinHeaderRows, TableLines, tableKindOf, type TableKind } from "./table-rows.js";
 import { sliceWhole } from "./text.js";
 import type { DocumentFormat, DocumentMeta, TableProfile } from "./types.js";
-import { SHEET_HEADING } from "./workbook-lines.js";
 
 /** The rows held to decide a table's header, as `aggregate_table` holds them. */
 const HEADER_ROWS_HELD = 20;
@@ -48,63 +46,41 @@ const MAX_OVERVIEW_HEADER = 300;
 type WalkedTable = { index: number; title: string; first: number; last: number; held: HeaderRow[]; rows: number; header?: HeaderRow[]; headerKeys?: Set<string>; leftOut?: number };
 
 /**
- * Reads the tables of a document's stored text, line by line, as src/table-rows.ts reads them: a CSV
- * file (its separator from its first 20 lines that are not blank, a quoted field across lines), the
- * sheets of a workbook ("## Sheet N: name", then "Row N:" lines), or the runs of `| cell |` lines of
- * any other document, the separator rows of Markdown skipped. `onRow` gets each row below a table's
- * header, once the header is decided. Since 0.99.15's review it reads them exactly as
- * `aggregate_table` does, so that their numbers, rows and values agree: lines split at 2,000
- * characters are joined first (`LineJoiner`, from `meta`), a PDF table joined across pages goes on
- * over the lines between its parts (`joins`), and a header repeated inside a table is no row.
+ * The tables of a document's stored text, each with its bounds, its header and its rows below it.
+ * The lines are read by `TableLines` (src/table-rows.ts), the reader `aggregate_table` reads its
+ * one table with, so a table starts and ends and a row is cut into cells in one place for all
+ * three: lines split at 2,000 characters are joined first (`meta`), a PDF table joined across
+ * pages goes on over the lines between its parts, and a table of a PDF is split where its header
+ * is written again after a label row or a gap. Here every table is taken, and its header is
+ * decided by `aggregate_table`'s rule (`headerSplit`): `onRow` gets each row below the header,
+ * once the header is decided, and a header repeated inside a table is no row.
  */
 class TableWalker {
   readonly tables: WalkedTable[] = [];
   private current?: WalkedTable;
-  private separator?: string;
-  private readonly firstLines: Array<{ text: string; line: number }> = [];
-  private open?: { fields: string[]; field: string; line: number; lines: number };
-
-  private readonly joiner: LineJoiner | undefined;
-  private readonly joins: TableJoins | undefined;
-  /** A new `| cell |` table of a PDF where a label-only row or a gap is followed by a repeated header, as `aggregate_table` reads them (decisions 39 and 46). */
-  private readonly splitter: TableSplitter | undefined;
+  private readonly lines: TableLines;
 
   /** `onRow` gets each row with its line, and returns false for a row it leaves out (a total row): not counted in `rows`. */
   constructor(private readonly kind: TableKind, private readonly onRow?: (table: WalkedTable, cells: string[], line: number) => boolean, meta?: DocumentMeta) {
-    this.joiner = meta ? new LineJoiner(meta) : undefined;
-    this.joins = meta && kind === "pipes" ? tableJoinsFor(meta, undefined) : undefined;
-    this.splitter = kind === "pipes" ? tableSplitterFor(meta) : undefined;
+    this.lines = new TableLines(kind, meta, {
+      start: (table) => {
+        this.close();
+        this.current = { index: this.tables.length, title: table.title, first: table.line, last: table.line, held: [], rows: 0 };
+        this.tables.push(this.current);
+        return true;
+      },
+      row: (row, to) => this.row(row.cells, row.line, to),
+      end: () => this.close(),
+    }, { joins: meta && kind === "pipes" ? tableJoinsFor(meta, undefined) : undefined });
   }
 
   line(text: string, line: number): void {
-    if (this.joiner) this.joiner.push(text, line, (joined, at) => this.logical(joined, at));
-    else this.logical(text, line);
-  }
-
-  private logical(text: string, line: number): void {
-    if (this.kind === "csv") this.csvLine(text, line);
-    else if (this.kind === "sheets") this.sheetLine(text, line);
-    else this.pipeLine(text, line);
+    this.lines.push(text, line);
   }
 
   end(): void {
-    this.joiner?.flush((joined, at) => this.logical(joined, at));
-    this.splitter?.flush(this.pipeRow);
-    if (this.kind === "csv") {
-      if (this.separator === undefined && this.firstLines.length > 0) this.startCsv();
-      if (this.open) {
-        const { fields, field, line } = this.open;
-        this.open = undefined;
-        this.row([...fields, field], line);
-      }
-    }
+    this.lines.end();
     this.close();
-  }
-
-  private start(title: string, line: number): void {
-    this.close();
-    this.current = { index: this.tables.length, title, first: line, last: line, held: [], rows: 0 };
-    this.tables.push(this.current);
   }
 
   /** The header of the table read, decided from the rows held, and those rows below it given as rows. */
@@ -123,10 +99,11 @@ class TableWalker {
     this.current = undefined;
   }
 
-  private row(cells: string[], line: number): void {
+  /** A row of the table read, at `line`; `to`, the last line of a CSV record written on several. */
+  private row(cells: string[], line: number, to = line): void {
     const table = this.current;
     if (!table) return;
-    table.last = line;
+    table.last = to;
     if (table.header) {
       this.data(table, cells, line);
       return;
@@ -144,91 +121,6 @@ class TableWalker {
     }
     table.rows++;
   }
-
-  private sheetLine(text: string, line: number): void {
-    const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
-    if (sheet) {
-      // A hidden sheet keeps its mark in its title, as in aggregate_table's result.
-      this.start(`Sheet ${sheet[1]}: ${sheet[2]}${sheet[3] ?? ""}`, line);
-      return;
-    }
-    const row = text.startsWith("Row ") ? sheetRowOf(text) : undefined;
-    if (row) this.row(cellsOf(row.cells), line);
-  }
-
-  private pipeLine(text: string, line: number): void {
-    const trimmed = text.trim();
-    if (!(trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|"))) {
-      // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
-      if (this.current && this.joins?.bridges(line)) {
-        this.splitter?.bridge(this.pipeRow);
-        return;
-      }
-      this.splitter?.reset(this.pipeRow);
-      this.close();
-      return;
-    }
-    if (!this.current) this.start(`table ${this.tables.length + 1}`, line);
-    if (SEPARATOR_ROW.test(trimmed)) return;
-    const cells = cellsOf(trimmed);
-    if (this.splitter) this.splitter.push({ cells, line, text: trimmed }, this.pipeRow);
-    else this.row(cells, line);
-  }
-
-  /** A row of a `| cell |` table, and the new table that starts at it (decision 39). */
-  private readonly pipeRow = (row: SplitRow, at?: TableSplit): void => {
-    if (at) this.start(`table ${this.tables.length + 1}`, row.line);
-    this.row(row.cells, row.line);
-  };
-
-  private csvLine(text: string, line: number): void {
-    if (this.separator === undefined) {
-      if (text.trim()) this.firstLines.push({ text, line });
-      if (this.firstLines.length >= 20) this.startCsv();
-      return;
-    }
-    this.csvRecord(text, line);
-  }
-
-  private startCsv(): void {
-    this.separator = csvSeparator(this.firstLines.map((entry) => entry.text));
-    this.start("the CSV file", this.firstLines[0]?.line ?? 1);
-    for (const entry of this.firstLines.splice(0)) this.csvRecord(entry.text, entry.line);
-  }
-
-  private csvRecord(text: string, line: number): void {
-    const open = this.open;
-    if (open) {
-      const split = splitCsvLine(text, this.separator!, open);
-      if (split.open && open.lines < MAX_RECORD_LINES) {
-        this.open = { fields: split.fields, field: split.field, line: open.line, lines: open.lines + 1 };
-        return;
-      }
-      this.open = undefined;
-      this.row(split.fields, open.line);
-      if (this.current) this.current.last = line;
-      return;
-    }
-    if (!text.trim()) return;
-    const split = splitCsvLine(text, this.separator!);
-    if (split.open) {
-      this.open = { fields: split.fields, field: split.field, line, lines: 1 };
-      return;
-    }
-    this.row(split.fields, line);
-  }
-}
-
-/**
- * The cells of a `| a | b |` row, as `pipeCells` reads them, split with `split` when no cell holds
- * an escaped "|": the profile reads every row of a sheet of 300,000 rows at upload.
- */
-function cellsOf(row: string): string[] {
-  if (row.includes("\\")) return pipeCells(row);
-  const body = row.trim().replace(/^\|/, "").replace(/\|$/, "");
-  const cells = body.split("|", MAX_COLUMNS);
-  for (let index = 0; index < cells.length; index++) cells[index] = cells[index]!.trim();
-  return cells;
 }
 
 /** The names of a table's columns, as `aggregate_table` names them: its header's, else a letter (a sheet) or "Column N". */
