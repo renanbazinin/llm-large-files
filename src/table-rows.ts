@@ -1,7 +1,10 @@
 // The rows of a table, as `aggregate_table` reads them from the stored text: which table is which
 // (a CSV file, the sheets of a workbook, the `| cell |` tables of other documents), which one was
 // asked for, and the cells of each of its rows with their line. Split out of src/aggregate.ts in
-// 0.99.15 with no change of behavior. The hooks the 0.99.15 areas fill:
+// 0.99.15 with no change of behavior. Since 0.99.17 the lines are read by one class, `TableLines`,
+// for `aggregate_table` and for the card's profile and `get_document_overview` too
+// (src/table-profile.ts), which read them with code of their own before. The hooks the 0.99.15
+// areas fill:
 // - `LineJoiner`: the pieces of a line split at 2,000 characters (`DocumentMeta.lineSplits`) joined
 //   back into one line before it is read (TOOLS-13);
 // - `TableJoins` (src/table-joins.ts): the lines between two parts of a PDF table joined across
@@ -16,7 +19,7 @@ import { scanSource, type DocumentSource } from "./search.js";
 import { MAX_LINE_CHARACTERS, sliceWhole } from "./text.js";
 import { NumberSum, parseNumber, tidy, valueKey } from "./table-numbers.js";
 import type { TableJoins } from "./table-joins.js";
-import { splitResultFields, tableSplitterFor, type SplitReport, type SplitRow, type TableSplit } from "./table-splits.js";
+import { splitResultFields, tableSplitterFor, type SplitReport, type SplitRow, type TableSplit, type TableSplitter } from "./table-splits.js";
 import { HIDDEN_SHEET_MARK, isSheetLine, ROW_PREFIX, SHEET_HEADING, SHEET_TITLE } from "./workbook-lines.js";
 
 // `isSheetLine` was written in this file before 0.99.17, and is still read from it.
@@ -43,6 +46,13 @@ export type TableRow = { cells: string[]; line: number; sheetRow?: number; hidde
 /** Splits a `| a | b |` row into its cells, honouring `\|` inside a cell. */
 export function pipeCells(line: string): string[] {
   const body = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  // No backslash, so no `\|` to read: the cells are the pieces between the bars. Most rows are so,
+  // and the card of a sheet of 300,000 rows reads every one of them at upload.
+  if (!body.includes("\\")) {
+    const pieces = body.split("|", MAX_COLUMNS);
+    for (let index = 0; index < pieces.length; index++) pieces[index] = pieces[index]!.trim();
+    return pieces;
+  }
   const cells: string[] = [];
   let current = "";
   for (let at = 0; at < body.length; at++) {
@@ -613,175 +623,237 @@ export type RowSink = {
 /** Which table was read, and how many the document has; `report`, what the rows read tell (`LineJoiner.report`). */
 export type TablesRead = { kind: TableKind; tables: number; title: string; report?: RowsReport };
 
+/** A table as `TableLines` meets it: its number (a sheet's own, else its place among the tables), its name, and the line it starts at. */
+export type TableStart = { number: number; title: string; line: number };
+
+/** What `TableLines` tells whoever takes the rows. */
+export type TableSink = {
+  /** A table starts. True to be given its rows, until `end` or the next `start`. */
+  start(table: TableStart): boolean;
+  /** A row of the table taken. `to`: the last line of a CSV record written on several lines. */
+  row(row: TableRow, to?: number): void;
+  /** The table taken ended: another table, or a line that is no row of it, came next. Not told at the end of the text. */
+  end(): void;
+};
+
+/** The joins of a PDF's tables to read across, and the reader of the rows of the tables not taken. */
+export type TableHooks = { joins?: TableJoins | undefined; elsewhere?: ((text: string, table: number, line: number) => void) | undefined };
+
 /**
- * Reads the stored text of a document once, line by line, and gives `sink` the rows of the table
- * `wanted` names (`chooseTable`); every table is gone through, to count them. A CSV file's
- * separator is found from its first 20 lines that are not blank, and a quoted field may hold line
- * breaks, up to `MAX_RECORD_LINES` lines a record.
+ * The one reader of the tables of a document's stored text, a line at a time (`push`, then `end`):
+ * a CSV file, the sheets of a workbook ("## Sheet N: name", then "Row N:" lines), or the runs of
+ * `| cell |` lines of any other document, the separator rows of Markdown skipped. It says where
+ * each table starts, and gives `sink` the rows of the tables it takes. `aggregate_table` takes the
+ * one table asked for (`readTableRows`); the card's profile and `get_document_overview` take them
+ * all (src/table-profile.ts). Until 0.99.17 those two read the lines with code of their own, and
+ * a rule written in one and not the other gave a table two counts of rows.
+ *
+ * A CSV file's separator is found from its first 20 lines that are not blank, and a quoted field
+ * may hold line breaks, up to `MAX_RECORD_LINES` lines a record. Lines split at 2,000 characters
+ * are joined first (`LineJoiner`, when `meta` is given).
  */
-export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: { joins?: TableJoins | undefined; elsewhere?: ((text: string, table: number, line: number) => void) | undefined } = {}, signal?: AbortSignal): Promise<TablesRead> {
-  const kind = tableKindOf(source.meta.format);
-  const joins = hooks.joins;
-  /** The rows of the tables not chosen, as text, with their table's number and their line: what the rest of the file proves about dates (TOOLS-2). */
-  const elsewhere = hooks.elsewhere;
-  let tableNumber = 0;
-  let chosenTitle = "";
-  let chosen = false;
+export class TableLines {
+  private tableNumber = 0;
+  private chosenTitle = "";
+  private chosen = false;
   /** Pipe tables: whether the lines read are rows of a table (a new table starts after other lines). */
-  let inPipeTable = false;
+  private inPipeTable = false;
   // CSV: the separator, the first lines read to find it, and a record that spans lines.
-  let separator: string | undefined;
-  const firstLines: Array<{ line: number; text: string }> = [];
-  let open: { fields: string[]; field: string; line: number; lines: number } | undefined;
-
-  const endTable = () => {
-    if (chosen) sink.end();
-  };
-
+  private separator: string | undefined;
+  private readonly firstLines: Array<{ line: number; text: string }> = [];
+  private open: { fields: string[]; field: string; line: number; lines: number } | undefined;
   // A PDF's tables: a new table where a label-only row or a gap is followed by a repeated header
-  // (decisions 39 and 46), and the splits next to the table chosen, for the result.
-  const splitter = kind === "pipes" ? tableSplitterFor(source.meta) : undefined;
-  const split: SplitReport = {};
-  const startPipeTable = () => {
-    tableNumber++;
-    chosen = sink.open() && chooseTable(wanted, tableNumber, `table ${tableNumber}`);
-    if (chosen) chosenTitle = `table ${tableNumber}`;
-  };
-  const pipeRow = (row: SplitRow, at?: TableSplit) => {
-    if (at) {
-      if (chosen) split.after = { table: tableNumber + 1, ...at };
-      endTable();
-      startPipeTable();
-      if (chosen) split.before = { table: tableNumber - 1, ...at };
+  // (decisions 39 and 46), and the splits next to a table taken, for the result.
+  private readonly splitter: TableSplitter | undefined;
+  private readonly split: SplitReport = {};
+  // A workbook: the sheet taken, and the columns its autoFilter filters by.
+  private chosenSheet: number | undefined;
+  private filtering: string | undefined;
+  private readonly joiner: LineJoiner | undefined;
+  private readonly feed: (text: string, line: number) => void;
+
+  constructor(readonly kind: TableKind, meta: DocumentMeta | undefined, private readonly sink: TableSink, private readonly hooks: TableHooks = {}) {
+    this.splitter = kind === "pipes" ? tableSplitterFor(meta) : undefined;
+    this.joiner = meta ? new LineJoiner(meta) : undefined;
+    this.feed = kind === "csv" ? this.csvLine : kind === "sheets" ? this.sheetLine : this.pipeLine;
+  }
+
+  /** The stored line `line` of the text. */
+  push(text: string, line: number): void {
+    if (this.joiner) this.joiner.push(text, line, this.feed);
+    else this.feed(text, line);
+  }
+
+  /** The text ended: the rows still held are given. Which table was taken last, and how many the document has. */
+  end(): TablesRead {
+    this.joiner?.flush(this.feed);
+    this.splitter?.flush(this.pipeRow);
+    if (this.kind === "csv" && this.separator === undefined && this.firstLines.length > 0) this.startCsv();
+    if (this.kind === "csv" && this.open) {
+      const started = this.open.line;
+      const fields = [...this.open.fields, this.open.field];
+      this.open = undefined;
+      this.sink.row({ cells: fields, line: started });
     }
-    if (!chosen) {
-      elsewhere?.(row.text, tableNumber, row.line);
+    const joined = this.joiner?.report();
+    const splits = this.split.before || this.split.after ? { split: this.split } : {};
+    const report: RowsReport | undefined = joined || this.chosenSheet !== undefined || splits.split
+      ? { ...joined, ...(this.chosenSheet !== undefined ? { sheet: this.chosenSheet } : {}), ...(this.filtering ? { filtering: this.filtering } : {}), ...splits }
+      : undefined;
+    return { kind: this.kind, tables: this.tableNumber, title: this.chosenTitle, ...(report ? { report } : {}) };
+  }
+
+  private endTable(): void {
+    if (this.chosen) this.sink.end();
+  }
+
+  private startPipeTable(line: number): void {
+    this.tableNumber++;
+    const title = `table ${this.tableNumber}`;
+    this.chosen = this.sink.start({ number: this.tableNumber, title, line });
+    if (this.chosen) this.chosenTitle = title;
+  }
+
+  /** A row of a `| cell |` table, and the new table that starts at it (decision 39). */
+  private readonly pipeRow = (row: SplitRow, at?: TableSplit): void => {
+    if (at) {
+      if (this.chosen) this.split.after = { table: this.tableNumber + 1, ...at };
+      this.endTable();
+      this.startPipeTable(row.line);
+      if (this.chosen) this.split.before = { table: this.tableNumber - 1, ...at };
+    }
+    if (!this.chosen) {
+      this.hooks.elsewhere?.(row.text, this.tableNumber, row.line);
       return;
     }
-    sink.row({ cells: row.cells, line: row.line });
+    this.sink.row({ cells: row.cells, line: row.line });
   };
 
-  const pipeLine = (text: string, line: number) => {
+  /** A line of a document of `| cell |` tables. */
+  private readonly pipeLine = (text: string, line: number): void => {
     const trimmed = text.trim();
     const isRow = trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 1;
     if (!isRow) {
       // A line between two parts of a table joined across pages: the table goes on (TOOLS-7).
-      if (inPipeTable && joins?.bridges(line, chosen)) {
-        splitter?.bridge(pipeRow);
+      if (this.inPipeTable && this.hooks.joins?.bridges(line, this.chosen)) {
+        this.splitter?.bridge(this.pipeRow);
         return;
       }
-      splitter?.reset(pipeRow);
-      endTable();
-      inPipeTable = false;
-      chosen = false;
+      this.splitter?.reset(this.pipeRow);
+      this.endTable();
+      this.inPipeTable = false;
+      this.chosen = false;
       return;
     }
-    if (!inPipeTable) {
-      inPipeTable = true;
-      startPipeTable();
+    if (!this.inPipeTable) {
+      this.inPipeTable = true;
+      this.startPipeTable(line);
     }
     if (SEPARATOR_ROW.test(trimmed)) {
-      if (!chosen) elsewhere?.(trimmed, tableNumber, line);
+      if (!this.chosen) this.hooks.elsewhere?.(trimmed, this.tableNumber, line);
       return;
     }
     const row = { cells: pipeCells(trimmed), line, text: trimmed };
-    if (splitter) splitter.push(row, pipeRow);
-    else pipeRow(row);
+    if (this.splitter) this.splitter.push(row, this.pipeRow);
+    else this.pipeRow(row);
   };
 
-  // A workbook's sheet asked for is found by its name first (TOOLS-4): the names are known before
-  // the rows are read.
-  const wantedSheet = kind === "sheets" && wanted !== undefined && wanted !== "" ? chooseSheet(wanted, await sheetNames(source, signal)) : kind === "sheets" ? 1 : undefined;
-  let chosenSheet: number | undefined;
-  let filtering: string | undefined;
-  const sheetLine = (text: string, line: number) => {
+  /** A line of a workbook's text. */
+  private readonly sheetLine = (text: string, line: number): void => {
     const sheet = text.startsWith("## Sheet ") ? SHEET_HEADING.exec(text) : null;
     if (sheet) {
-      endTable();
-      tableNumber = Number(sheet[1]);
-      // A hidden sheet keeps its mark in the result's table name (decision 45): with no sheet named,
-      // the first is read, hidden or not, and the result says it is hidden.
-      const title = `Sheet ${tableNumber}: ${sheet[2]}${HIDDEN_SHEET_MARK.test(text) ? " (hidden sheet)" : ""}`;
-      chosen = sink.open() && tableNumber === wantedSheet;
-      if (chosen) {
-        chosenTitle = title;
-        chosenSheet = tableNumber;
+      this.endTable();
+      this.tableNumber = Number(sheet[1]);
+      // A hidden sheet keeps its mark in the table's name (decision 45): with no sheet named, the
+      // first is read, hidden or not, and the result says it is hidden.
+      const title = `Sheet ${this.tableNumber}: ${sheet[2]}${HIDDEN_SHEET_MARK.test(text) ? " (hidden sheet)" : ""}`;
+      this.chosen = this.sink.start({ number: this.tableNumber, title, line });
+      if (this.chosen) {
+        this.chosenTitle = title;
+        this.chosenSheet = this.tableNumber;
       }
       return;
     }
-    if (tableNumber !== chosenSheet) {
+    if (this.tableNumber !== this.chosenSheet) {
       // The rows of the other sheets: what the rest of the file proves about dates (TOOLS-2).
-      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber, line);
+      if (this.hooks.elsewhere && text.startsWith("Row ")) this.hooks.elsewhere(text, this.tableNumber, line);
       return;
     }
     // The sheet's autoFilter, written after its rows: the columns it filters by (TXT-5).
     if (text.startsWith("AutoFilter: ")) {
       const by = / filtering by columns? (.+)$/.exec(text);
-      if (by) filtering = by[1];
+      if (by) this.filtering = by[1];
       return;
     }
-    if (!chosen) {
-      if (elsewhere && text.startsWith("Row ")) elsewhere(text, tableNumber, line);
+    if (!this.chosen) {
+      if (this.hooks.elsewhere && text.startsWith("Row ")) this.hooks.elsewhere(text, this.tableNumber, line);
       return;
     }
-    const row = sheetRowOf(text);
-    if (row) sink.row({ cells: pipeCells(row.cells), line, sheetRow: row.row, ...(row.hidden ? { hidden: true } : {}) });
+    const row = text.startsWith("Row ") ? sheetRowOf(text) : undefined;
+    if (row) this.sink.row({ cells: pipeCells(row.cells), line, sheetRow: row.row, ...(row.hidden ? { hidden: true } : {}) });
   };
 
-  const readCsv = (text: string, line: number) => {
+  /** A line of a CSV file once its separator is known: a record, or a piece of one that spans lines. */
+  private readCsv(text: string, line: number): void {
+    const open = this.open;
     if (open) {
-      const split = splitCsvLine(text, separator!, open);
+      const split = splitCsvLine(text, this.separator!, open);
       if (split.open && open.lines < MAX_RECORD_LINES) {
-        open = { fields: split.fields, field: split.field, line: open.line, lines: open.lines + 1 };
+        this.open = { fields: split.fields, field: split.field, line: open.line, lines: open.lines + 1 };
         return;
       }
-      const started = open.line;
-      open = undefined;
-      sink.row({ cells: split.fields, line: started });
+      this.open = undefined;
+      this.sink.row({ cells: split.fields, line: open.line }, line);
       return;
     }
     if (!text.trim()) return;
-    const split = splitCsvLine(text, separator!);
+    const split = splitCsvLine(text, this.separator!);
     if (split.open) {
-      open = { fields: split.fields, field: split.field, line, lines: 1 };
+      this.open = { fields: split.fields, field: split.field, line, lines: 1 };
       return;
     }
-    sink.row({ cells: split.fields, line });
-  };
-  const startCsv = () => {
-    separator = csvSeparator(firstLines.map((entry) => entry.text));
-    tableNumber = 1;
-    chosenTitle = "the CSV file";
-    chosen = true;
-    for (const entry of firstLines.splice(0)) readCsv(entry.text, entry.line);
-  };
-  const csvLine = (text: string, line: number) => {
-    if (separator === undefined) {
-      if (text.trim()) firstLines.push({ line, text });
-      if (firstLines.length < 20) return;
-      startCsv();
-      return;
-    }
-    readCsv(text, line);
-  };
+    this.sink.row({ cells: split.fields, line });
+  }
 
-  const feedLine = kind === "csv" ? csvLine : kind === "sheets" ? sheetLine : pipeLine;
-  const joiner = new LineJoiner(source.meta);
+  /** The separator of the CSV file, from the first lines held, which are then read. The file is its one table, and is taken. */
+  private startCsv(): void {
+    this.separator = csvSeparator(this.firstLines.map((entry) => entry.text));
+    this.tableNumber = 1;
+    this.chosenTitle = "the CSV file";
+    this.chosen = true;
+    this.sink.start({ number: 1, title: this.chosenTitle, line: this.firstLines[0]?.line ?? 1 });
+    for (const entry of this.firstLines.splice(0)) this.readCsv(entry.text, entry.line);
+  }
+
+  /** A line of a CSV file. */
+  private readonly csvLine = (text: string, line: number): void => {
+    if (this.separator === undefined) {
+      if (text.trim()) this.firstLines.push({ line, text });
+      if (this.firstLines.length < 20) return;
+      this.startCsv();
+      return;
+    }
+    this.readCsv(text, line);
+  };
+}
+
+/**
+ * Reads the stored text of a document once, line by line (`TableLines`), and gives `sink` the rows
+ * of the table `wanted` names (`chooseTable`); every table is gone through, to count them.
+ */
+export async function readTableRows(source: DocumentSource, wanted: string | number | undefined, sink: RowSink, hooks: TableHooks = {}, signal?: AbortSignal): Promise<TablesRead> {
+  const kind = tableKindOf(source.meta.format);
+  // A workbook's sheet asked for is found by its name first (TOOLS-4): the names are known before
+  // the rows are read.
+  const wantedSheet = kind === "sheets" && wanted !== undefined && wanted !== "" ? chooseSheet(wanted, await sheetNames(source, signal)) : kind === "sheets" ? 1 : undefined;
+  const lines = new TableLines(kind, source.meta, {
+    start: (table) => kind === "csv" || (sink.open() && (kind === "sheets" ? table.number === wantedSheet : chooseTable(wanted, table.number, table.title))),
+    row: (row) => sink.row(row),
+    end: () => sink.end(),
+  }, hooks);
   await scanSource(source, (chunk) => {
     const count = chunk.lines.lineCount;
-    for (let local = 1; local <= count; local++) joiner.push(chunk.lines.line(local), chunk.firstLine + local - 1, feedLine);
+    for (let local = 1; local <= count; local++) lines.push(chunk.lines.line(local), chunk.firstLine + local - 1);
   }, signal);
-  joiner.flush(feedLine);
-  splitter?.flush(pipeRow);
-  if (kind === "csv" && separator === undefined && firstLines.length > 0) startCsv();
-  if (kind === "csv" && open) {
-    const started = open.line;
-    const fields = [...open.fields, open.field];
-    open = undefined;
-    sink.row({ cells: fields, line: started });
-  }
-  const joined = joiner.report();
-  const splits = split.before || split.after ? { split } : {};
-  const report: RowsReport | undefined = joined || chosenSheet !== undefined || splits.split ? { ...joined, ...(chosenSheet !== undefined ? { sheet: chosenSheet } : {}), ...(filtering ? { filtering } : {}), ...splits } : undefined;
-  return { kind, tables: tableNumber, title: chosenTitle, ...(report ? { report } : {}) };
+  return lines.end();
 }
