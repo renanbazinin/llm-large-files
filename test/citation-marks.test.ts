@@ -1,9 +1,10 @@
 // The citation marks of an answer (0.99.17): "[[app.log:L1203]]", "[[sales.xlsx:Sales:Row 8]]".
 // What is a mark, what stays text, and that the pieces are the same however the text is cut. The
 // shapes that are no plain mark and are read all the same come from the answers of the live pilot
-// of 2026-12-01 (1,658 citations written under the mark's prompt).
+// of 2026-12-01 (1,658 citations written under the mark's prompt), and from the 118 recordings made
+// with it on 2026-12-02 (test/citation-marks-recorded.test.ts reads every answer of those).
 import { describe, expect, it } from "vitest";
-import { MarkReader, MarkScanner, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
+import { MARK_CHARACTERS, MarkReader, MarkScanner, OwnParentheses, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
 
 const LOG: MarkDocument = { id: "log-1", name: "app.log" };
 const SALES: MarkDocument = { id: "doc_0123456789abcdef0123456789abcdef", name: "sales.xlsx", sheets: ["Sales", "לקוחות 2026"] };
@@ -114,6 +115,119 @@ describe("two ways of writing a list, read as the list", () => {
     ["lines and rows", "[[app.log:L3, app.log:Row 4]]"],
   ])("not %s", (_name, text) => {
     expect(shown(scanMarks(text, BOTH))).toBe(text);
+  });
+});
+
+describe("two shapes of the recordings, read as the mark they are", () => {
+  it.each([
+    // A list of lines with the "L" before its first number only (Flash-Lite, 10 times).
+    ["[[app.log:L28,81,153]]", "<log-1||L28,L81,L153>"],
+    ["[[app.log:L129, 191]]", "<log-1||L129,L191>"],
+    ["[[app.log:L12-L15,20]]", "<log-1||L12-15,L20>"],
+    ["[[app.log:L7,11,L15]]", "<log-1||L7,L11,L15>"],
+    ["[[L28,81]]", "<log-1||L28,L81>"],
+    // So a comma in a number is a list: a line number is written with none.
+    ["[[app.log:L1,200]]", "<log-1||L1,L200>"],
+  ])("%s", (text, pieces) => {
+    expect(shown(scanMarks(text, [LOG]))).toBe(pieces);
+  });
+
+  it.each([
+    // The sheet as the workbook's text heads it, its number and then its name (both models, 6 times).
+    ["[[sales.xlsx:Sheet 1: Sales:Row 32]]", `<${S}|Sales|R32>`],
+    [`[[${S}:Sheet 2: לקוחות 2026:Row 7]]`, `<${S}|לקוחות 2026|R7>`],
+    ["[[sales.xlsx:sheet 1:Sales:Rows 4-6]]", `<${S}|Sales|R4-6>`],
+  ])("%s", (text, pieces) => {
+    expect(shown(scanMarks(text, BOTH))).toBe(pieces);
+  });
+
+  it("a heading before the rows of a workbook whose sheets are not known here", () => {
+    expect(shown(scanMarks("[[book.xlsx:Sheet 3: Any name:Row 5]]", [{ id: "b", name: "book.xlsx" }]))).toBe("<b|Any name|R5>");
+  });
+
+  it.each([
+    ["a number and a name of two sheets", "[[sales.xlsx:Sheet 2: Sales:Row 32]]"],
+    ["a heading of a sheet the workbook has not", "[[sales.xlsx:Sheet 3: Totals:Row 32]]"],
+    ["a heading and no file", "[[Sheet 1: Sales:Row 32]]"],
+    ["numbers with no \"L\" at all", "[[app.log:28,81]] [[app.log:7-158]] [[app.log:141]]"],
+    ["a range with no \"L\" in a list", "[[app.log:L28,81-90]]"],
+    ["rows with \"Row\" before the first only", "[[sales.xlsx:Sales:Row 4,5]]"],
+    ["a zero in a list", "[[app.log:L28,0]]"],
+  ])("not %s", (_name, text) => {
+    expect(shown(scanMarks(text, BOTH))).toBe(text);
+  });
+});
+
+describe("parentheses that hold marks alone, for the text shown", () => {
+  /** The scanner's pieces of `text`, `size` characters at a time, through `OwnParentheses`. */
+  const own = (text: string, size = text.length || 1): { pieces: string; most: number } => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    const parentheses = new OwnParentheses();
+    const pieces: MarkPiece[] = [];
+    const add = (more: MarkPiece[]) => {
+      for (const piece of more) {
+        const last = pieces.at(-1);
+        if ("text" in piece && last && "text" in last) last.text += piece.text;
+        else pieces.push("text" in piece ? { text: piece.text } : piece);
+      }
+    };
+    for (let at = 0; at < text.length; at += size) add(parentheses.push(scanner.push(text.slice(at, at + size))));
+    add(parentheses.push(scanner.flush()));
+    add(parentheses.flush());
+    return { pieces: shown(pieces), most: parentheses.most() };
+  };
+
+  it.each([
+    // Flash-Lite, 5 times in 2 recorded answers: "… 90 ימים ([[policy-1:L33]])."
+    ["Within 90 days ([[app.log:L33]]).", "Within 90 days{ }<log-1||L33>."],
+    ["x ([[app.log:L4]], [[app.log:L9]]).", "x{ }<log-1||L4>,{ }<log-1||L9>."],
+    ["x ([[app.log:L4]]; [[app.log:L9]] [[app.log:L12]])", "x{ }<log-1||L4>;{ }<log-1||L9>{ }<log-1||L12>"],
+    ["x ( [[app.log:L4]] ) y", "x{ }<log-1||L4> y"],
+    ["f([[app.log:L4]])", "f<log-1||L4>"],
+    ["([[app.log:L4]])\n([[sales.xlsx:Sales:Row 8]])", `<log-1||L4>\n<${S}|Sales|R8>`],
+    ["a ([[app.log:L4]]) (b) ([[app.log:L9]])", "a{ }<log-1||L4> (b){ }<log-1||L9>"],
+  ])("go: %s", (text, pieces) => {
+    for (const size of [text.length, 7, 2, 1]) expect(own(text, size).pieces, `${size} at a time`).toBe(pieces);
+  });
+
+  it.each([
+    ["words beside the mark", "x (see [[app.log:L4]]).", "x (see{ }<log-1||L4>)."],
+    ["words after the mark", "x ([[app.log:L4]] and more).", "x (<log-1||L4> and more)."],
+    ["words between two marks", "x ([[app.log:L4]], see [[app.log:L9]]).", "x (<log-1||L4>, see{ }<log-1||L9>)."],
+    ["two separators", "x ([[app.log:L4]],, [[app.log:L9]]).", "x (<log-1||L4>,,{ }<log-1||L9>)."],
+    ["never closed", "x ([[app.log:L4]]", "x (<log-1||L4>"],
+    ["closed on another line", "x ([[app.log:L4]]\n)", "x (<log-1||L4>\n)"],
+    ["no mark in them", "x ([[other.txt:L3]]) and (y) and (", "x ([[other.txt:L3]]) and (y) and ("],
+    ["a mark after them", "(a) [[app.log:L4]]", "(a){ }<log-1||L4>"],
+    ["two pairs", "x (([[app.log:L4]]))", "x (<log-1||L4>)"],
+  ])("stay, with %s", (_name, text, pieces) => {
+    for (const size of [text.length, 7, 2, 1]) expect(own(text, size).pieces, `${size} at a time`).toBe(pieces);
+  });
+
+  it("holds no more than a mark may be long: a longer run of marks stays as written", () => {
+    const marks = Array.from({ length: 30 }, (_, index) => `[[app.log:L${index + 1}]]`).join(", ");
+    expect(marks.length).toBeGreaterThan(MARK_CHARACTERS);
+    const read = own(`x (${marks}).`, 5);
+    expect(read.pieces.startsWith("x (<log-1||L1>,{ }<log-1||L2>")).toBe(true);
+    expect(read.pieces.endsWith("<log-1||L30>).")).toBe(true);
+    expect(read.most).toBeLessThanOrEqual(MARK_CHARACTERS + "[[app.log:L30]]".length + 2);
+  });
+
+  it("says the most it held: the parentheses' text up to where they close", () => {
+    expect(own("ab ([[app.log:L4]], [[app.log:L9]]).", 3).most).toBe(" ([[app.log:L4]], [[app.log:L9]]".length);
+    expect(own("no parentheses [[app.log:L4]] here").most).toBe(0);
+    // The same however the text is cut, also when the parentheses do not close on marks alone:
+    // the text that follows the last mark is not counted.
+    const open = "x ([[app.log:L4]][[app.log:L9]]،(`code [[app.log:L1]] and more";
+    for (const size of [open.length, 7, 2, 1]) expect(own(open, size).most, `${size} at a time`).toBe(" ([[app.log:L4]][[app.log:L9]]".length);
+  });
+
+  it("holds nothing after reset: the text it was of is taken back", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    const parentheses = new OwnParentheses();
+    expect(shown(parentheses.push(scanner.push("x ([[app.log:L4]]")))).toBe("x");
+    parentheses.reset();
+    expect(shown([...parentheses.push(scanner.push(") y")), ...parentheses.push(scanner.flush()), ...parentheses.flush()])).toBe(") y");
   });
 });
 

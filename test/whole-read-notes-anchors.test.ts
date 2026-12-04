@@ -21,12 +21,13 @@ const CASSETTES = fileURLToPath(new URL("../evals/cassettes", import.meta.url));
 /**
  * The 7 answers, each with its resolved anchors on this build, counted when the cassettes were
  * recorded again with citation marks (on the recordings before them: 37, 19, 1, 49, 38 and 28, and
- * no whole read in Flash's diary-timeline). The five-question chats also read a file whole, in two
+ * no whole read in Flash's diary-timeline). Flash-Lite's contract-summary was recorded once more on
+ * 2026-12-04, when a list of lines with one "L" became a mark: its notes hold ten of them. The five-question chats also read a file whole, in two
  * or three questions of five: they are not listed. Flash-Lite's cleaning-sanctions reads the file
  * whole and writes a line number with no "L" in its brackets: it has no anchor, and is not listed.
  */
 const READS: Record<string, number> = {
-  "gemini-3.5-flash-lite/contract-summary": 28,
+  "gemini-3.5-flash-lite/contract-summary": 50,
   "gemini-3.5-flash-lite/diary-timeline": 20,
   "gemini-3.5-flash-lite/diary-planted-nothing": 8,
   "gemini-3.8-flash/contract-summary": 48,

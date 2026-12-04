@@ -1,7 +1,7 @@
 // The tool loop, for any model: plan the documents, offer the tools, run the calls within the
 // limits of the request, and end with an answer. A provider is an adapter (see model.ts).
 import { eventErrorOf, EventEmitter, eventStream, newRunId, noteModelFailure, type AskEvent, type EventStream, type NoticeCode, type RequestPurpose, type RequestRole, type ToolOutcome } from "./events.js";
-import { MarkReader, MarkScanner, markInBrackets, type CitationMark, type MarkPiece } from "./citation-marks.js";
+import { MarkReader, MarkScanner, OwnParentheses, markInBrackets, type CitationMark, type MarkPiece } from "./citation-marks.js";
 import { checkCitations, type CitationCheck, type LineCitation } from "./citations.js";
 import { hebrewWords, linesInWords, showsNothing } from "./citations-only.js";
 import { documentRef, eventResultOf, withoutQuotes } from "./event-visibility.js";
@@ -290,6 +290,8 @@ export type AskOptions = {
    *   into words where it stood any more: a mark is not part of a sentence.
    * - "token": as "remove", with `⟦n⟧` in each mark's place (`insertCitationTokens`), for apps that
    *   render Markdown, where an offset breaks once the text is trimmed.
+   * In every one, parentheses that hold marks and nothing else go: "x ([[a.txt:L1]])." is shown
+   * as "x [[a.txt:L1]]." would be.
    * `showCitations: false` is "remove", and `showCitations: true` is "keep": given both, they must
    * agree (`showCitations: false` with "token" agrees). `AskResult.modelText` keeps the model's own
    * text, with its marks, in every mode. Another value is a `TypeError` before any request. New in
@@ -1583,6 +1585,8 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
       return { id: meta.id, name: meta.name, ...(sheets ? { sheets } : {}) };
     })))
     : undefined;
+  /** Parentheses that hold marks alone go, in the text shown: "x ([[a.txt:L3]])." is shown as "x [[a.txt:L3]]." would be. */
+  const parentheses = new OwnParentheses();
   /** What the model read of the files, for the chips: the lines of the round, for quotes, and what `aggregate_table` computed. */
   const readByModel = (round: ModelToolRound) => tracker?.addRound(round);
   if (tracker) {
@@ -1650,12 +1654,12 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     if (delta) wroteText = true;
     if (!scanner) return show(delta, requestId);
     tracker?.pushRaw(delta);
-    fromScanner(scanner.push(delta), requestId, false);
+    fromScanner(parentheses.push(scanner.push(delta)), requestId, false);
   };
   /** The end of a request's text: what the scanner held back is shown, unless the question was stopped. */
   const release = (requestId: string) => {
     if (!scanner) return;
-    const rest = scanner.flush();
+    const rest = [...parentheses.push(scanner.flush()), ...parentheses.flush()];
     if (signal?.aborted) return;
     fromScanner(rest, requestId, true);
   };
@@ -1672,6 +1676,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     labels = mark.labels;
     afterMark = false;
     heldSeparator = "";
+    parentheses.reset();
     tracker?.dropRequest(requestId, mark.text);
     if (scanner && mark.marks) scanner.rewind(mark.marks);
   };
@@ -1982,7 +1987,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     return {
       anchors: sourcesOn && tracker ? tracker.anchors.map((anchor) => ({ ...anchor, sources: [...anchor.sources] })) : [],
       sources: sourcesOn && tracker ? [...tracker.sources.values()].map((source) => structuredClone(source)) : [],
-      ...(tracker && scanner ? { lineTalk: tracker.lineTalk(shownText, scanner.holds()) } : {}),
+      ...(tracker && scanner ? { lineTalk: tracker.lineTalk(shownText, { characters: Math.max(scanner.holds().characters, parentheses.most()), times: scanner.holds().times }) } : {}),
     };
   };
   /**

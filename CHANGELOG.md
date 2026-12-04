@@ -290,6 +290,8 @@ These changes in behavior may need a line in an application:
   several files a mark with no file is of the file of the mark before it. Anything that is not a
   whole mark stays as the model wrote it. `"keep"` shows each mark in brackets with its file's
   name, `"remove"` takes it out with the spaces before it, `"token"` puts its chip's token there.
+  Parentheses that hold marks and nothing else go in every mode: "x ([[a.txt:L1]])." is shown as
+  "x (a.txt L1).", "x." or "x⟦1⟧.".
   Text that may still be a mark (from `[[` to `]]`, on one line), and the spaces right before it,
   are held back until it is known: in every mode the pieces `onText` and the `text` events get may
   be cut at other places than the model's ("Line 97 ", "is an error." comes as "Line 97", " is an
@@ -299,6 +301,11 @@ These changes in behavior may need a line in an application:
   regressed, answers with a chip went from 88% to 96% on Flash-Lite, and chips with no file among
   several files from 152 of 1,014 to 41 of 1,174 on Flash
   ([The citation mark](docs/reference/ask.md#the-citation-mark)).
+  The 118 recordings made with marks added two ways of writing one that are read: a list of lines
+  with the "L" before its first number only, `[[app.log:L28,81,153]]` (so `[[app.log:L1,200]]` is
+  lines 1 and 200: a line number is written with no comma), and the sheet as the workbook's text
+  heads it, `[[sales.xlsx:Sheet 1: Sales:Row 8]]`. Of the 827 double brackets of their answers,
+  820 are marks.
 - **The citation request follows the formats of the question's files** (U1, decisions 66-70). A
   question over workbooks asks for "the Row number shown, like [[sales.xlsx:Sales:Row 8]]"; one
   with workbooks and other files gets one sentence with both forms; other questions keep their

@@ -730,10 +730,14 @@ a model wrote that into a sentence.
 - **No file.** With one document in the question, a mark may name none. With several, a mark with
   no file is of the file of the mark before it in the same answer. With none before it, it goes
   with no file: its chip is `"unresolved"`, and `checkCitations` counts it unchecked.
-- **A sheet** is named by its name, or by its number as the workbook's text heads it ("Sheet 2").
-- **A list written two other ways** is read as the list: the file again before each place,
-  `[[policy-1:L17, policy-1:L28]]`, and each place in brackets of its own,
-  `[[app.log:L6], [L19], [L21]]`.
+- **A sheet** is named by its name, by its number as the workbook's text heads it ("Sheet 2"), or
+  by both as that heading has them, `[[sales.xlsx:Sheet 1: Sales:Row 8]]`, when the name is that
+  sheet's.
+- **A list written three other ways** is read as the list: the file again before each place,
+  `[[policy-1:L17, policy-1:L28]]`; each place in brackets of its own,
+  `[[app.log:L6], [L19], [L21]]`; and lines with the "L" before the first number only,
+  `[[app.log:L28,81,153]]`. So a line number is written with no comma: `[[app.log:L1,200]]` is
+  lines 1 and 200.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -744,6 +748,7 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 | Other words in the brackets | `[[see app.log:L3]]` |
 | A mark inside code | `` `[[app.log:L3]]` ``, a fenced block |
 | A line or a row told in a sentence, or in single brackets | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
+| Line numbers with no "L" | `[[app.log:141]]`, `[[app.log:7-158]]` |
 | A sheet with no row | `[[sales.xlsx:Sales]]` |
 | A range written with a word | `[[sales.xlsx:Sales:Row 5 עד Row 50]]` |
 | A tool's field in the brackets | `[[log-1:L7-L53, total_matching_lines: 28]]` |
@@ -751,6 +756,10 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 In a live pilot on 2026-12-01 (Gemini 3.5 Flash-Lite and 3.8 Flash, 126 runs of 19 cases), 1,658
 citations were written under this instruction: 1,647 are marks by the rules above, 8 were a line
 or a row in words in single brackets, and the last three rows of the table were written once each.
+The 118 recordings of the evals, made with it on 2026-12-02, hold 827 double brackets in their 158
+answers: 820 are marks, 16 of them by two rules these recordings added (the "L" before the first
+number only, and the sheet's heading); 5 are a mark alone in a code span, and 2 are line numbers
+with no "L".
 
 #### `checkCitations`
 
@@ -797,7 +806,14 @@ A `LineCitation` (new in 0.99.12):
 | `"remove"` | `x.` | The mark goes, with the spaces before it. A lone `,`, `;` or `،` between two marks goes with them: `x [[a.txt:L1]], [[a.txt:L2]].` is shown as `x.` |
 | `"token"` | `x⟦1⟧.` | Its chip's token in its place. |
 
-Text from a `[[` is held back until its `]]`, the end of its line or 300 characters, so that a
+**Parentheses that hold marks and nothing else go**, whatever `citationMarkers` is, so that no
+`()` is left and no mark is shown in two pairs: `x ([[a.txt:L1]]).` is shown as `x (a.txt L1).`,
+`x.` or `x⟦1⟧.`, and `x ([[a.txt:L1]], [[a.txt:L2]]).` as `x.` with `"remove"`. Parentheses that
+hold other words too are the sentence's, and stay: `x (see [[a.txt:L1]]).` is shown as `x (see).`
+New on the recordings of 2026-12-02, where one model wrote marks so 5 times.
+
+Text from a `[[` is held back until its `]]`, the end of its line or 300 characters, and marks in
+parentheses of their own until the parentheses close (300 characters at most), so that a
 mark never shows for a moment. With `"remove"` and `"token"`, `result.sources` says where each mark
 points to in the file, as a person finds it there, for a list of sources beside the answer
 ([Sources and chips](#sources-and-chips)), and `result.citations.cited` lists the citations for
@@ -832,7 +848,7 @@ const next: ChatMessage[] = [
 ];
 ```
 
-**Nothing but the mark is taken out, and no mark is put into words.** Until 0.99.17 a citation
+**Nothing but the mark, and parentheses of its own, is taken out, and no mark is put into words.** Until 0.99.17 a citation
 that a sentence leaned on ("see (L4)") was put into words where it stood. A mark is not part of a
 sentence, so that is gone, and with `"remove"` three things are left as they come:
 
@@ -947,8 +963,9 @@ Counts for your logs, never text: `verdict` (`"none"`, `"harmless"`, `"harmful"`
 and row numbers still in the shown text (`mentions`, `numbers`, `harmfulMentions`, harmless ones
 by kind: true log lines, Excel rows whose cells the sentence names, CSV rows; harmful ones by
 kind; a 16-hex-digit hash of each); `kept`, citations put into words (always 0 since 0.99.17);
-`held`, the most characters held back at once while they could still be a mark, and how many
-times; `ambiguous`, chips that could not be told apart.
+`held`, the most characters held back at once while they could still be a mark, or marks in
+parentheses of their own, and how many times a `[[` was held; `ambiguous`, chips that could not be
+told apart.
 
 #### insertCitationTokens(text, anchors)
 

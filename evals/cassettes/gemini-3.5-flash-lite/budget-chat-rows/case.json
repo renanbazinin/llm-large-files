@@ -54,9 +54,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 0,
+    "written": 2,
     "destinations": {
-     "right": 0,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -65,12 +65,12 @@
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 0
+     "withChip": 2
     }
    },
    "requests": 4,
@@ -83,9 +83,26 @@
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 2,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 32,
+      "to": 32,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 32,
+      "to": 32,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "search_document",
@@ -172,7 +189,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (או שורה 32 לפי ספירת שורות הקובץ, המכילה את הנתונים: `| בקרת איכות - מרכז | 486 | 469 | 288 | 250 | 719 |`) [[budget-1:Sheet 1: תקציב:Row 32]].\n\nהביצוע שלה ברבעון 2 הוא **250** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 32]].",
+   "answer": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (או שורה 32 לפי ספירת שורות הקובץ, המכילה את הנתונים: `| בקרת איכות - מרכז | 486 | 469 | 288 | 250 | 719 |`).\n\nהביצוע שלה ברבעון 2 הוא **250** (באלפי ש\"ח).",
+   "modelText": "המחלקה **\"בקרת איכות - מרכז\"** מופיעה ב**שורה 32** בגיליון (או שורה 32 לפי ספירת שורות הקובץ, המכילה את הנתונים: `| בקרת איכות - מרכז | 486 | 469 | 288 | 250 | 719 |`) [[budget-1:Sheet 1: תקציב:Row 32]].\n\nהביצוע שלה ברבעון 2 הוא **250** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 32]].",
    "calls": [
     {
      "tool": "search_document",
@@ -201,17 +219,52 @@
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 167,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
+     ]
+    },
+    {
+     "at": 213,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:32-32@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:32-32@תקציב",
+     "documentId": "budget-1",
+     "from": 32,
+     "to": 32,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 32
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 4,
-     "numbers": 4,
+     "mentions": 2,
+     "numbers": 2,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 4,
+      "excelRow": 2,
       "csvRow": 0
      },
      "harmful": {
@@ -223,10 +276,8 @@
       "unattributed": 0
      },
      "hashes": [
-      "5980029c848d6b06",
-      "e8443d27ab25a4ce",
-      "777edbce4c17fdd8",
-      "5faa007758d0e630"
+      "e5d02abc60170120",
+      "1b3323736c8a28e9"
      ]
     },
     "kept": {
@@ -287,9 +338,9 @@
    ],
    "modelPassed": true,
    "score": {
-    "written": 0,
+    "written": 2,
     "destinations": {
-     "right": 0,
+     "right": 2,
      "wrong": 0,
      "resolved": 0,
      "ambiguous": 0,
@@ -298,12 +349,12 @@
      "removedButNeeded": 0,
      "converted": 0
     },
-    "validChip": false,
+    "validChip": true,
     "harmful": false,
     "wrongWorkbookRows": 0,
     "coverage": {
      "sentences": 2,
-     "withChip": 0
+     "withChip": 2
     }
    },
    "requests": 2,
@@ -316,9 +367,26 @@
    "citations": {
     "checked": 0,
     "supported": 0,
-    "unchecked": 0,
+    "unchecked": 2,
     "unsupported": [],
-    "cited": []
+    "cited": [
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     },
+     {
+      "document": "תקציב מחלקות 2026.xlsx",
+      "documentId": "budget-1",
+      "from": 7,
+      "to": 7,
+      "form": "row",
+      "status": "unchecked"
+     }
+    ]
    },
    "tools": [
     "search_document"
@@ -365,7 +433,8 @@
      "toolCalls": 0
     }
    ],
-   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון [[budget-1:Sheet 1: תקציב:Row 7]].\n\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 7]].",
+   "answer": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון.\n\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\"ח).",
+   "modelText": "המחלקה **\"כספים - צפון\"** מופיעה ב**שורה 7** בגיליון [[budget-1:Sheet 1: תקציב:Row 7]].\n\nהתקציב שלה ברבעון 1 הוא **261** (באלפי ש\"ח) [[budget-1:Sheet 1: תקציב:Row 7]].",
    "calls": [
     {
      "tool": "search_document",
@@ -376,17 +445,52 @@
      "outcome": "ok"
     }
    ],
-   "anchors": [],
-   "sources": [],
+   "anchors": [
+    {
+     "at": 52,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:7-7@תקציב"
+     ]
+    },
+    {
+     "at": 98,
+     "status": "resolved",
+     "kind": "removed",
+     "sources": [
+      "budget-1:7-7@תקציב"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "key": "budget-1:7-7@תקציב",
+     "documentId": "budget-1",
+     "from": 7,
+     "to": 7,
+     "form": "row",
+     "locators": [
+      {
+       "kind": "row",
+       "sheetIndex": 1,
+       "sheet": "תקציב",
+       "row": 7
+      }
+     ],
+     "seen": "shown",
+     "reason": "row_in_written_sheet"
+    }
+   ],
    "lineTalk": {
     "verdict": "harmless",
     "left": {
-     "mentions": 3,
-     "numbers": 3,
+     "mentions": 1,
+     "numbers": 1,
      "harmfulMentions": 0,
      "harmless": {
       "logLine": 0,
-      "excelRow": 3,
+      "excelRow": 1,
       "csvRow": 0
      },
      "harmful": {
@@ -398,9 +502,7 @@
       "unattributed": 0
      },
      "hashes": [
-      "9d10b4bff9338f62",
-      "1e3f705530e898d9",
-      "1f33d74fabcc2755"
+      "a1c6c9db3943617e"
      ]
     },
     "kept": {

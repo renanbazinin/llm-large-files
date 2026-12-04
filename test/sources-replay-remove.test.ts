@@ -1,7 +1,7 @@
 // 0.99.14 gates, citationMarkers "remove", on the 158 recorded answers of 0.99.17 (specs/03-privacy-sse
 // G7–G10, replay 118/118, lenient): with eventResults off no quote in any event or
 // SSE message; every answer with chips has anchors and sources, without quotes, in SSE run.finish,
-// each anchor inside the text; every quote cut from what the model was sent; at least 461 quotes,
+// each anchor inside the text; every quote cut from what the model was sent; at least 476 quotes,
 // the count of these recordings, made with citation marks (333 on the recordings before them, 293
 // on those of 0.99.15, and the spec's 215 on those of 0.99.14).
 import { describe, expect, it } from "vitest";
@@ -40,21 +40,21 @@ describe("sources on the recorded answers: remove", { timeout: 600_000 }, async 
     // No answer cites and has no chip.
     const keptOnly = run.answers.filter((answer) => answer.cites && answer.anchors === 0).map((answer) => answer.id);
     expect(keptOnly, "answers that cite with no chip").toEqual(KEPT_ONLY);
-    // 141 of the 158 recorded answers have chips (136 on the recordings before the citation marks,
+    // 146 of the 158 recorded answers have chips (136 on the recordings before the citation marks,
     // 103 of the 124 answers of the 0.99.15 recordings).
-    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 141));
+    expect(withChips.length, `${withChips.length} answers with chips`).toBeGreaterThanOrEqual(Number(process.env.LLF_CHIP_FLOOR ?? 146));
   });
 
-  it("G9 and G10: every quote is cut from what the model was sent, and at least 461 sources have one (333 on the recordings before the citation marks, 293 on those of 0.99.15)", () => {
+  it("G9 and G10: every quote is cut from what the model was sent, and at least 476 sources have one (333 on the recordings before the citation marks, 293 on those of 0.99.15)", () => {
     expect(run.answers.flatMap((answer) => answer.uncovered.map((key) => `${answer.id} ${key}`))).toEqual([]);
     const quotes = run.answers.reduce((sum, answer) => sum + answer.quotes.length, 0);
     const sources = run.answers.reduce((sum, answer) => sum + answer.sources, 0);
     expect({ quotes, sources }).toEqual({ quotes: expect.any(Number), sources: expect.any(Number) });
-    // 461 quotes of 876 sources, on 782 chips.
-    expect(quotes, `${quotes} quotes of ${sources} sources`).toBeGreaterThanOrEqual(Number(process.env.LLF_QUOTE_FLOOR ?? 461));
+    // 476 quotes of 929 sources, on 820 chips.
+    expect(quotes, `${quotes} quotes of ${sources} sources`).toBeGreaterThanOrEqual(Number(process.env.LLF_QUOTE_FLOOR ?? 476));
   });
 
-  it("CIT-6: lineTalk on every answer; harmful line talk left in 5 answers of these recordings, and in no more than 0.99.12's 11", () => {
+  it("CIT-6: lineTalk on every answer; harmful line talk left in 3 answers of these recordings, and in no more than 0.99.12's 11", () => {
     const verdicts = run.answers.map((answer) => answer.lineTalk);
     expect(verdicts.every((verdict) => verdict !== undefined)).toBe(true);
     const harmful = verdicts.filter((verdict) => verdict === "harmful").length;

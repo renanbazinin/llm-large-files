@@ -167,7 +167,7 @@ export type LineTalk = {
   };
   /** Citations converted into words because the answer needed the place. Always 0 since 0.99.17: none is. */
   kept: { count: number };
-  /** What was held back of the text while it could still be a citation mark: the most characters at once, and how many times. */
+  /** What was held back of the text while it could still be a citation mark, or marks in parentheses of their own: the most characters at once, and how many times a "[[" was held. */
   held: { characters: number; times: number };
   /** Citations whose place could not be told apart (status "ambiguous"). */
   ambiguous: { count: number };

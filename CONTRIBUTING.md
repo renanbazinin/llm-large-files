@@ -116,8 +116,10 @@ were the rules no recorded answer reached. These rules are what that cost taught
 - **A parser rule needs a recorded shape.** The code that reads what a model writes (citation
   marks, notes, remarks) gets a new rule only for a shape that a recorded answer holds.
   `test/citation-marks.test.ts` names the shapes the answers of the live pilot of 2026-12-01 held:
-  those read as a mark, and those left as written. A shape that nobody recorded fails open: the
-  text stays as the model wrote it, and the docs list it once as a limit.
+  those read as a mark, and those left as written. `test/citation-marks-recorded.test.ts` reads
+  every recorded answer, and lists the double brackets that are no mark: a rule for one of them
+  starts there. A shape that nobody recorded fails open: the text stays as the model wrote it, and
+  the docs list it once as a limit.
 - **Two kinds of finding.** Wrong data (a number tied to the wrong file, text of a removed file
   kept), a leak, a crash or unbounded work is always fixed. A miss of text-guessing code is fixed
   only under the rule above.

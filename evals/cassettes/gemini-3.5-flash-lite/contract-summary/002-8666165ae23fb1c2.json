@@ -7,8 +7,8 @@
    "content-type": "application/json",
    "x-goog-api-key": "<redacted>"
   },
-  "hash": "dca231e2b06c3ae6",
-  "bytes": 13724,
+  "hash": "8666165ae23fb1c2",
+  "bytes": 16930,
   "outline": {
    "contents": [
     {
@@ -29,9 +29,16 @@
        "functionCall": {
         "name": "get_document_overview",
         "args": "{1 keys} #98779ea4",
-        "id": "call_3917850306488943631"
+        "id": "call_2431706169233077846"
        },
-       "thoughtSignature": "224 chars #f46fade5"
+       "thoughtSignature": "224 chars #ff706b5e"
+      },
+      {
+       "functionCall": {
+        "name": "search_document",
+        "args": "{3 keys} #53c22e4e",
+        "id": "call_2431706169233079151"
+       }
       },
       {
        "text": ""
@@ -44,8 +51,15 @@
       {
        "functionResponse": {
         "name": "get_document_overview",
-        "id": "call_3917850306488943631",
+        "id": "call_2431706169233077846",
         "response": "{11 keys} #ba594d65"
+       }
+      },
+      {
+       "functionResponse": {
+        "name": "search_document",
+        "id": "call_2431706169233079151",
+        "response": "{5 keys} #56a2912c"
        }
       }
      ]
@@ -114,9 +128,9 @@
    "content-type": "text/event-stream"
   },
   "chunks": [
-   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"output\": \"answer\",\"task\": \"קרא את כל החוזה, מתחילתו ועד סופו, וכתוב סיכום מלא שלו: מה הספק מתחייב לעשות, מה המזמין מתחייב לעשות, ובאילו מקרים הספק משלם קנס ובאילו סכומים.\",\"labels\": [\"התחייבות_הספק\",\"התחייבות_המזמין\",\"קנס\"],\"document_id\": \"contract-1\"},\"id\": \"call_17679304368073008756\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3voWoawvge0O4QtQbEXNA09+HiMIiyTG/iE5+3+guFmegWU9dw1MUXObZPgDSMm/DemKAvhY2N4jGxAcIQgSQvs2WXGxJCIhEigOChJdaeGzcH55baMxyhNISB33z5NqJrmWB/EpAh145FH7/qPEnSWtqfUVRWZ92xJ6hJFrAfcZrYaDTATvl25fit22Rvg2+k85gE24nbcxUarFio=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3701,\"candidatesTokenCount\": 131,\"totalTokenCount\": 3832,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 37",
-   "01}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Cr8Pa4rvIeXV7M8P2Z2ZuQQ\"}\r\n\r\n",
-   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 3701,\"candidatesTokenCount\": 131,\"totalTokenCount\": 3832,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3701}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"Cr8Pa4rvIeXV7M8P2Z2ZuQQ\"}\r\n\r\n"
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"analyze_whole_document\",\"args\": {\"labels\": [\"התחייבות ספק\",\"התחייבות מזמין\",\"קנס\"],\"document_id\": \"contract-1\",\"task\": \"קרא את כל החוזה והכן סיכום מלא: מה הספק מתחייב לעשות, מה המזמין מתחייב לעשות, ובאילו מקרים הספק משלם קנס ובאילו סכומים (כולל פירוט כל סוגי הקנסות והסכומים המופיעים בחוזה).\",\"output\": \"answer\"},\"id\": \"call_12301957267652426960\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3te7X6Q+WghaKqZGokDl8ldVKtuEY9om92I/HgKdbWu6/kcaZ+tKpO/wBrYNr9Lmmbff+F6Nu6YzbyBSO94FcTRa1qh/1vlCkMPooaVlgxFbgH8GSVD9RZi6c4p6yFXlY/hiOJA8Ou0cRIMSQtjPB6PqQhIfYHTTRgewWRll9jGZ5T1k3pc/M6nT6RkpDMlC3iTxC7yY1MsnMhcXoA=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4697,\"candidatesTokenCount\": 138,\"totalTokenCount\": 4835,\"promptToken",
+   "sDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4697}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"K24Sa7ilA_LZ7M8PiJaWqAc\"}\r\n\r\n",
+   "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 4697,\"candidatesTokenCount\": 138,\"totalTokenCount\": 4835,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4697}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\": \"K24Sa7ilA_LZ7M8PiJaWqAc\"}\r\n\r\n"
   ]
  }
 }
