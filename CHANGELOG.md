@@ -36,7 +36,7 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
-## 0.99.17 — not released yet
+## 0.99.17 — 2026-12-05
 
 What the model sees, and a chat that stays cheap and honest. A workbook goes to the model as
 Excel's rows ("Row 8: | … |") with no line number, and the model is asked to cite the row it
