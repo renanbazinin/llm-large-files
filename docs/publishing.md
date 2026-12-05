@@ -23,7 +23,9 @@ version the changes will ship in:
 When the top version already has a date (it was released), start a new heading above it with the
 next version: a patch (0.6.1) when nothing in it needs a change in the user's code, a minor
 (0.7.0) when something does (see [Versioning](#versioning)). If a change made later turns a
-patch into a version that needs changes, raise the number in the heading.
+patch into a version that needs changes, raise the number in the heading. While the versions are
+0.99.x the next heading is the next 0.99.x number in both cases: the entry's **Upgrading** part
+opens by saying whether code written for the version before compiles.
 
 A version that was never published ships in the next one, and that version's **Upgrading** part
 is written for apps on the last version that was.
@@ -439,8 +441,13 @@ Versions follow [semantic versioning](https://semver.org). While the version is 
 **Upgrading** part says what to change from 0.5.0.
 
 0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Versions 0.99.x
-keep these 0.x rules: a minor (0.99.9 to 0.100.0) may need changes in the user's code, and a patch
-(0.99.10) does not. 1.0.0 comes when the maintainer chooses to keep the API stable.
+do not keep the 0.x rule for patches. They are numbered one after another whatever they change, so
+any of them may need a change in the user's code, and its **Upgrading** part says what: 0.99.13,
+0.99.14, 0.99.15 and 0.99.17 each did (0.99.17 removed `CitationHider` and `hideCitations`, and
+changed how the model writes a citation). An application on 0.99.x pins the exact version
+(`npm install --save-exact llm-large-files@0.99.17`): a range such as `^0.99.15`, which
+`npm install` writes by default, takes the next 0.99.x on the next install. 1.0.0 comes when the
+maintainer chooses to keep the API stable, and from then on the rules of semantic versioning hold.
 
 These are public, and a change to them can need a change in someone's code:
 

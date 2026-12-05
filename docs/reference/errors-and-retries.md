@@ -580,6 +580,7 @@ declare function withRetry<T>(run: () => Promise<T>, options?: {
   canRetry?: () => boolean;
   onRetry?: (notice: RetryNotice) => void;
   unknownErrors?: "once" | "never";
+  cutoff?: { at: number; now: () => number } | undefined;
 }): Promise<T>;
 ```
 
@@ -597,6 +598,7 @@ is: build the request inside it.
 | `canRetry` | `() => boolean` | always true | Asked after each failure. `false` throws the error as it is: return `false` once the attempt did something that must not happen twice. `askWithFiles` returns `false` once text of the reply was shown: passed to `onText` and the `text` events as it streamed (see [retries in events](#retries-in-events)). |
 | `onRetry` | `(notice: RetryNotice) => void` | none | Called before each wait with a [`RetryNotice`](#retrynotice): the error, `attempt` (the number of the retry to come, counting every retry made so far, the one of `unknownErrors` included: 1 for the first) and `delayMs` (the wait). Not called for the retry of an error without a status, which has no wait. `askWithFiles` turns it into an `onActivity` line such as "The model did not answer (HTTP 503). Trying again in 2 s…", "The model could not be reached. Trying again…", or, for a reply that began and was cut off on its way, "The model's reply was cut off on its way. Trying again…", and into a `retry` event. |
 | `unknownErrors` | `"once" \| "never"` | `"never"` | An error without a numeric `status` (a bug in `run`, the abort error of a time limit of your own): `"once"` runs it once more at once, without a wait; any other value throws it. The part reads of a whole-file read use `"once"`; the chat requests of the loop do not. |
+| `cutoff` | `{ at: number; now: () => number }` | none | Since 0.99.17. The loop's own, for [`limits.answerWithinMs`](./ask.md#asklimits): a wait that would end after `at`, by the clock `now()`, is not made, and an error whose `cause` is the failure is thrown in its place. Its class is not exported, so leave `cutoff` unset in code of your own and stop the waits with `signal`. |
 
 What happens to an error, checked in this order:
 

@@ -4,8 +4,11 @@ What changed in each version of `llm-large-files`, for the developers who use it
 says what you need to change when you upgrade, what you can add, what works differently, and what
 was fixed. Versions follow [semantic versioning](https://semver.org). While the version is 0.x, a
 minor version (0.5 to 0.6) may need changes in your code or settings, and a patch (0.6.0 to 0.6.1)
-does not. The **Upgrading** part of each version says what to change, and it is there even when
-the answer is "nothing".
+does not. Versions 0.99.x, the candidates for 1.0, are the exception: any of them may need changes
+(0.99.13, 0.99.14, 0.99.15 and 0.99.17 each did), so pin the exact version
+(`npm install --save-exact llm-large-files@0.99.17`) and read **Upgrading** before you raise it.
+The **Upgrading** part of each version says what to change, and it is there even when the answer
+is "nothing".
 
 <!--
 Template of an entry, for maintainers. Put the newest version first.
@@ -54,6 +57,10 @@ used it are not sent again); text the model writes before a tool call can be kep
 answer, and a library can share the provider's quota fairly between questions.
 
 ### Upgrading: what you need to change
+
+This version needs changes in some applications, though its number is a patch: versions 0.99.x may
+each need one ([Versioning](docs/publishing.md#versioning)). An application whose package.json
+says `^0.99.15` takes it on its next install.
 
 Code written for 0.99.15 compiles, with three exceptions:
 
