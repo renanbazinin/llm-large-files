@@ -9,6 +9,10 @@ adding the library to an app. Each step is short and links to the guide that exp
 npm install llm-large-files
 ```
 
+While versions are 0.99.x, the candidates for 1.0, any of them may need changes in your code: pin
+the exact version (`npm install --save-exact llm-large-files`) and read the
+[changelog](../CHANGELOG.md) before you raise it.
+
 The library needs Node.js 22.12 or later (20.19 until 0.9.0). It is an ES module, and its
 TypeScript types come with it. From CommonJS code, `require("llm-large-files")` works: Node 22.12
 and later load ES modules with `require()` by default.

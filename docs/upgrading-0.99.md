@@ -10,9 +10,12 @@ and [From 0.99.15 to 0.99.17](#from-09915-to-09917).
 For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
-0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Versions 0.99.x
-keep the rules of 0.x versions: a minor version may need changes in your code, and its
-**Upgrading** part says what. The library is safe by default: every call names its owner. Options
+0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Any 0.99.x
+version may need changes in your code, though its number is a patch: 0.99.13, 0.99.14, 0.99.15 and
+0.99.17 each did, and the **Upgrading** part of each says what. So pin the exact version
+(`npm install --save-exact llm-large-files@0.99.17`), and read that part before you raise it: a
+range such as `^0.99.15`, which `npm install` writes by default, takes the next 0.99.x on your next
+install. The library is safe by default: every call names its owner. Options
 kept for one version in 0.10.0 are removed. Everything else is new and optional.
 
 ## Contents

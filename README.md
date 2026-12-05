@@ -22,6 +22,10 @@ AI**, **any OpenAI-compatible endpoint** and **Claude** are included, and so are
 npm install llm-large-files
 ```
 
+While versions are 0.99.x, the candidates for 1.0, any of them may need changes in your code: pin
+the exact version (`npm install --save-exact llm-large-files`) and read the
+[changelog](CHANGELOG.md) before you raise it.
+
 ## Quickstart
 
 With Gemini on Vertex AI, and an access token from Application Default Credentials
