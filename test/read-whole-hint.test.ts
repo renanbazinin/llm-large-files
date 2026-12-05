@@ -1,7 +1,8 @@
 // `read_document`'s `whole_file` (0.10.0): a read cut short of its range by the size limit says that
 // `analyze_whole_document` reads all of the file, when the tool set declares that read, can run it,
 // and the file can be read whole. Gemini Flash-Lite and Flash read a contract to summarize in ranges
-// of about 16 lines and answered from those (evals/results/0100-t-live-3.md). Each test checks a
+// of about 16 lines and answered from those (a live run of 0.10.0, evals/results/0100-t-live-3.md
+// at commit 2fa571d). Each test checks a
 // read that has the hint next to one that must not: each fails without it.
 import { describe, expect, it } from "vitest";
 import { askWithFiles, createLargeFiles, MemoryDocumentStore, TOOL_NAMES, type GenerateText, type ToolCallLimits, type ToolSet } from "../src/index.js";

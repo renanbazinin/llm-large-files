@@ -1,14 +1,12 @@
-// The replay of the 158 recorded answers (0.99.17) in one citationMarkers/sources mode, for the 0.99.14 gates
+// The replay of every recorded answer in one citationMarkers/sources mode, for the 0.99.14 gates
 // (test/sources-replay-*.test.ts, one file per mode: a whole-file read replays its recording only
 // once in a process). Follow-ups send modelText back, as the chatbot guide does. The replay is
 // lenient (`lenientFetch`): every case is asked the plain way, without the history policy or the
 // guide's history two of them were recorded with, so a request that is not a recorded one gets the
 // next recorded model turn, and a miss is a request with none left.
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { askWithFiles, type AskEvent, type ChatMessage, type CitationMarkers } from "llm-large-files";
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
@@ -102,6 +100,21 @@ export async function replayAll(mode: { citationMarkers?: CitationMarkers; sourc
   return { recordings, answers };
 }
 
-/** The sha256 of each shown text of "remove" (= showCitations: false), pinned by test/model-text.test.ts. */
-export const SHOWN = JSON.parse(readFileSync(new URL("./fixtures/shown-0.99.17.json", import.meta.url), "utf8")) as Record<string, string>;
-export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+/**
+ * What the cassette folder holds, counted from its files: the recordings (a `case.json` each) and
+ * the answers in them. A replay is checked against these, not against numbers typed in a test, so
+ * a recording made again, or a case added, needs no edit here.
+ */
+export function recorded(): { recordings: number; answers: number } {
+  let recordings = 0;
+  let answers = 0;
+  for (const model of readdirSync(CASSETTES)) {
+    for (const caseId of readdirSync(path.join(CASSETTES, model))) {
+      const file = path.join(CASSETTES, model, caseId, "case.json");
+      if (!existsSync(file)) continue;
+      recordings++;
+      answers += (JSON.parse(readFileSync(file, "utf8")) as { questions: unknown[] }).questions.length;
+    }
+  }
+  return { recordings, answers };
+}
