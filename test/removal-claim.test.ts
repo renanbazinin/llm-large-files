@@ -43,22 +43,64 @@ function replace(method: keyof Table, make: (real: Table[keyof Table]) => Table[
 
 /**
  * As on Windows, two unlinks of one file at once both succeed: an unlink that found the file when
- * it began is told it worked, though another removed it meanwhile. An unlink of a name that was
- * already gone when it began fails, on Windows too. (Two renames of one file can both succeed on
- * Windows, as CI showed: the first name of the claim is then gone before its unlink begins. An
- * unlink told it worked for any missing name gave both deletes true there.)
+ * it began is told it worked, though another unlink of that name removed it meanwhile. An unlink
+ * of a name that was already gone when it began fails, on Windows too. (Two renames of one file
+ * can both succeed on Windows, as CI showed: the first name of the claim is then gone before its
+ * unlink begins. An unlink told it worked for any missing name gave both deletes true there.)
+ *
+ * And an unlink whose name a rename took away fails, on Windows too: it is told it worked only
+ * when another unlink of the same name worked since it began. Until 2026-12 any name that was
+ * there when the unlink began and gone when it ran was told so. On a Windows runner, where two
+ * renames of one file do both succeed, that made this stand-in count a document twice that the
+ * store had counted once (27 of 25, CI on `main`), in the moment between one call's look at its
+ * name and the other call's rename.
  */
 function unlinkAsWindows(): void {
   const lstat = fsp.lstat;
+  /** How many unlinks of each name have worked. */
+  const removed = new Map<string, number>();
   replace("unlink", (real) => async function (this: unknown, ...args: unknown[]) {
-    const there = await lstat(args[0] as string).then(() => true, () => false);
+    const name = String(args[0]);
+    const before = removed.get(name) ?? 0;
+    const there = await lstat(name).then(() => true, () => false);
     try {
-      return await real.apply(this, args);
+      const result = await real.apply(this, args);
+      removed.set(name, (removed.get(name) ?? 0) + 1);
+      return result;
     } catch (error) {
-      if (there && (error as { code?: unknown }).code === "ENOENT") return undefined;
+      if (there && (error as { code?: unknown }).code === "ENOENT" && (removed.get(name) ?? 0) > before) return undefined;
       throw error;
     }
   });
+}
+
+const CLAIM_NAME = /\.json\.[a-f0-9]{8}\.tmp$/;
+
+/**
+ * As on Windows, two renames of one file both succeed, when both opened it before either moved it:
+ * the second moves the file again, a moment later, and the file keeps that name. `twice` counts them.
+ */
+function renameAsWindows(): { twice: () => number } {
+  /** The claim that holds each metadata file. */
+  const held = new Map<string, string>();
+  let twice = 0;
+  replace("rename", (real) => async function (this: unknown, ...args: unknown[]) {
+    const [from, to] = args as [string, string];
+    try {
+      const result = await real.apply(this, args);
+      if (CLAIM_NAME.test(to)) held.set(from, to);
+      return result;
+    } catch (error) {
+      const first = held.get(from);
+      if ((error as { code?: unknown }).code !== "ENOENT" || !first || !CLAIM_NAME.test(to)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await real.call(this, first, to);
+      held.set(from, to);
+      twice++;
+      return undefined;
+    }
+  });
+  return { twice: () => twice };
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -87,6 +129,27 @@ describe("FileDocumentStore claims a removal before it counts it", () => {
     for (let index = 0; index < 25; index++) await writer.put({ meta: metaOf(`d${index}`, now - DAY), text: "alpha" });
     unlinkAsWindows();
     const counts = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
+    expect(counts[0]! + counts[1]!).toBe(25);
+    expect(await readdir(directory)).toEqual([]);
+  });
+
+  // What a Windows runner did to the test above, made to happen each time: both sweeps rename a
+  // document's metadata, the second a moment after the first looked at its own name, and the
+  // first's unlink then finds nothing. The removal is the second's alone.
+  it("gives two sweeps at once a total of the documents removed, where renames both succeed too", async () => {
+    const directory = await folder();
+    const now = Date.now();
+    const writer = new FileDocumentStore(directory);
+    for (let index = 0; index < 25; index++) await writer.put({ meta: metaOf(`d${index}`, now - DAY), text: "alpha" });
+    const renames = renameAsWindows();
+    // The unlink of a claim takes a moment, as on a busy runner: the other call's rename ends first.
+    replace("unlink", (real) => async function (this: unknown, ...args: unknown[]) {
+      if (CLAIM_NAME.test(String(args[0]))) await new Promise((resolve) => setTimeout(resolve, 30));
+      return real.apply(this, args);
+    });
+    unlinkAsWindows();
+    const counts = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
+    expect(renames.twice()).toBeGreaterThan(0);
     expect(counts[0]! + counts[1]!).toBe(25);
     expect(await readdir(directory)).toEqual([]);
   });
