@@ -117,9 +117,9 @@ were the rules no recorded answer reached. These rules are what that cost taught
   marks, notes, remarks) gets a new rule only for a shape that a recorded answer holds.
   `test/citation-marks.test.ts` names the shapes the answers of the live pilot of 2026-12-01 held:
   those read as a mark, and those left as written. `test/citation-marks-recorded.test.ts` reads
-  every recorded answer, and lists the double brackets that are no mark: a rule for one of them
-  starts there. A shape that nobody recorded fails open: the text stays as the model wrote it, and
-  the docs list it once as a limit.
+  every recorded answer, and lists the shapes of the double brackets that are no mark: a bracket of
+  a new shape fails it, and a rule for one of them starts there. A shape that nobody recorded fails
+  open: the text stays as the model wrote it, and the docs list it once as a limit.
 - **Two kinds of finding.** Wrong data (a number tied to the wrong file, text of a removed file
   kept), a leak, a crash or unbounded work is always fixed. A miss of text-guessing code is fixed
   only under the rule above.
@@ -136,6 +136,12 @@ were the rules no recorded answer reached. These rules are what that cost taught
   names the cassettes that moved and why. A test is deleted only with the feature it tests.
 - **Tests say what the code does.** A new test file is named for a behavior. The finding that
   asked for a case is a short tag on the case, not the file's name.
+- **A test over the recordings checks a rule, not a tally.** What must hold whatever is recorded is
+  asserted as it is: no leak, no request without a recorded turn, a chip for every answer that
+  cites. A count that only mirrors the recordings (how many there are, how many answers have
+  chips) is read from the cassette folder, or is a loose floor that still fails when the thing is
+  gone. A recording made again then edits no test by hand, except the `failsOn` list of a case
+  (`evals/cases.ts`, and its mirror in `test/evals-rows-fact.test.ts`).
 
 ## Tests
 

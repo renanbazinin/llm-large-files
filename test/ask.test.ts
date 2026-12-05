@@ -12,7 +12,7 @@ import {
   type ModelToolRound,
   type RetryOptions,
 } from "llm-large-files";
-import { shareRoom } from "../src/ask.js";
+import { shareRoom } from "../src/ask-turn.js";
 import { estimateParts } from "../src/plan.js";
 import { calls, fakeModel, httpError, says, serviceLog, utf8 } from "./fake-model.js";
 

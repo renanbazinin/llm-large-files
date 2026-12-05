@@ -115,7 +115,8 @@ const NUMBERED = String.raw`(?:סעיפים|סעיף|clauses?|sections?|שורו
  * list or a range of numbers ("32, 37, 41", "12 ו-37", "37 ו-41", "30-37"), not part of a longer number
  * ("137", "4,370", "37.5"), and not the number of an item of a numbered list ("37. סעיף 154"). Flash
  * counted 28 sanctions in 3 of 3 runs, and `number(37)` passed each answer on the "סעיף 37" of its
- * list (evals/results/0100-t-live-3.md); Flash-Lite's recorded answer of 28 passed on "32, 37, 41".
+ * list (a live run of 0.10.0, evals/results/0100-t-live-3.md at commit 2fa571d); Flash-Lite's
+ * recorded answer of 28 passed on "32, 37, 41".
  */
 const countOf = (value: number): Fact => ({
   says: new RegExp(String.raw`(?<!${NUMBERED}\s*(?:מס['׳"]?\s*|מספר\s*|No\.?\s*)?)(?<!\d\s*(?:[,،]|ו-?|[-–]|and|or|to|עד)\s*)(?<![\d.,])${value}(?!\d|[.,]\d|\s*(?:[,،\-–]|ו-?)\s*\d)(?!(?<=^[ \t]*${value})[.)][ \t])`, "imu"),
@@ -344,8 +345,8 @@ export function evalCases(facts: EvalFacts): EvalCase[] {
     // must keep that incident. When recorded, neither model read the agreement whole: both counted
     // with searches (18 and 30), so the case is not of kind "whole-read". Nor is the diary's:
     // test/evals-record.test.ts lists the whole-read cases, and their cassettes, by name. Flash-Lite
-    // read the diary whole in 3 of 3 runs in evals/results/0100-t-live.md, and in none of 3 in
-    // 0100-t-live-2.md, where it searched.
+    // read the diary whole in 3 of 3 runs of one live run of 0.10.0, and in none of 3 of the next,
+    // where it searched (evals/results/0100-t-live.md and 0100-t-live-2.md at commit 2fa571d).
     chat("cleaning-sanctions", "he", ["count", "searched"], [
       ask("קרא את כל הסכם הניקיון, מתחילתו ועד סופו, ומנה את כל הסעיפים שבהם הספק משלם כסף, או שמנכים ממנו כסף, בגלל הפרה או איחור, בכל ניסוח שהוא. כמה סעיפים כאלה יש בדיוק, ומה הסכום הגבוה ביותר מביניהם?", ["cleaning-1"], [countOf(cleaning.count), number(cleaning.largest)]),
     ], {

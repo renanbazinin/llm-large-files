@@ -485,7 +485,7 @@ describe("the facts of the eval cases", () => {
     it("takes cleaning-sanctions' count as the count, not as the number of a clause, a line or a list", () => {
       expect(fact("cleaning-sanctions", /as the count/, "סעיף 37")).toBe("fail");
       expect(fact("cleaning-sanctions", /as the count/, "37 סנקציות")).toBe("pass");
-      // Flash counted 28 in 0100-t-live-3.md and Flash-Lite 28 when recorded: each passed number 37,
+      // Flash counted 28 in a live run of 0.10.0 and Flash-Lite 28 when recorded: each passed number 37,
       // on the clause 37 of its list.
       const wrong = [
         "ישנם בדיוק 30 סעיפים כאלה.\n9. **סעיף 37** (שורה 41): פיצוי מוסכם בסך **1,890 ש\"ח**.",

@@ -900,7 +900,7 @@ export function createDocumentTools(options: {
    * the lines it shows of the file from `start` (`shown`, or none whole when `cut`: the text of the
    * first line was cut): that `analyze_whole_document` reads all of it. Gemini Flash-Lite and Flash
    * read a contract to summarize in ranges of about 16 lines, and answered from those
-   * (`evals/results/0100-t-live-3.md`). Only when this tool set declares the read and would run it on
+   * (a live run of 0.10.0). Only when this tool set declares the read and would run it on
    * the file, by the estimate of its parts: a part reader, a file not sent whole, a read of it left,
    * and its parts within `maxMapChunks` and within the requests the call says a whole read may make
    * (`limits.maxRequests`), the checks the read makes before it sends a part (`partsToRead`). The

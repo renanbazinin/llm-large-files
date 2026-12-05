@@ -11,6 +11,14 @@ export const DEFAULT_BUDGET: Budget = {
   toolResultCharacters: 24_000,
 };
 
+/**
+ * The least ceiling on the input tokens of a question that sets no `limits.inputTokens`. Its
+ * ceiling is the larger of this and `toolTurns` times its first request, with the room for its
+ * whole-file reads added. New in 0.10.0. Here since 0.99.17: the question's budget reads it
+ * (src/ask-budget.ts), and `src/ask.ts` exports it as before.
+ */
+export const DEFAULT_INPUT_TOKENS = 1_000_000;
+
 /** A model's own limits, which a budget must stay within. */
 export type ModelLimits = { contextTokens?: number | undefined; maxRequestBytes?: number | undefined };
 
