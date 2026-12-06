@@ -39,6 +39,33 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
+## 0.99.18 — not released yet
+
+Integration, observability and the Node layer.
+
+### Upgrading: what you need to change
+
+### New: what you can add
+
+- **What Google says of a Gemini error stays on the error.** `GeminiRequestError` has `code` (the
+  `google.rpc` name, `"RESOURCE_EXHAUSTED"`), `details`, and the `reason`, `domain` and `metadata`
+  of its `google.rpc.ErrorInfo`: which quota ran out, which API is disabled in which project. For
+  your logs only: no event and no `errorInfoOf` result carries them
+  ([`GeminiRequestError`](docs/reference/gemini.md#geminirequesterror)).
+
+### Changed: what works differently
+
+### Fixed
+
+**Adapters**
+
+- **A Gemini error body that is a list is read by its first entry that holds an error.** The first
+  entry alone was read, so an error a gateway put after another entry lost its message, its kind
+  and its wait.
+- **A Gemini error code written as text is read as its number.** An error inside a reply of HTTP
+  200 with `"code": "503"` and no `google.rpc` name was told as HTTP 500.
+
+
 ## 0.99.17 — 2026-12-05
 
 What the model sees, and a chat that stays cheap and honest. A workbook goes to the model as

@@ -527,7 +527,10 @@ For an HTTP error, `retryAfterMs` is the wait Gemini asked for: the `retry-after
 `Retry-After` header, or the `retryDelay` of a `google.rpc.RetryInfo` in the error's `details`. An
 error inside a stream, or in the body of a response that was OK, has the `retryDelay` of its
 `details` when it has one (since 0.10.0). An error body that is a list (`[{ "error": … }]`) is read
-by its first entry, its message and `details` included (since 0.10.0).
+by its first entry that holds an error, its message and `details` included (since 0.99.18; from
+0.10.0 by its first entry, so an error after an entry without one lost them). The `code` of an
+error inside a reply of HTTP 200 may be written as text (`"503"`, as some gateways send it): it is
+read as its number since 0.99.18.
 
 ```ts
 import { askWithFiles } from "llm-large-files";
@@ -790,7 +793,7 @@ first request to a `url` goes alone: requests to it that arrive meanwhile wait f
 
 | Case | Error |
 |---|---|
-| An HTTP error | `GeminiRequestError` with Gemini's `error.message`, or "The model returned HTTP 503.", with `status`, `kind` and `retryAfterMs`. A body that is a list is read by its first entry (since 0.10.0). |
+| An HTTP error | `GeminiRequestError` with Gemini's `error.message`, or "The model returned HTTP 503.", with `status`, `kind` and `retryAfterMs`. A body that is a list is read by its first entry that holds an error (since 0.99.18; by its first entry from 0.10.0). |
 | An error in a body of HTTP 200 (a gateway, or Vertex AI), or in any chunk of a list | `GeminiRequestError` with its message, or "Gemini reported an error.", whose `status` is its `code`, else that of its `google.rpc` name, else 500. New in 0.10.0: before, the reply had no text, and the error was "The model returned no text." |
 | The connection failed, or the body could not be read | `GeminiRequestError`: "Gemini could not be reached (…).", `status` 0 |
 | A body of HTTP 200 that is empty | `GeminiRequestError`: "Gemini could not be reached (the reply was empty).", `status` 0 |
@@ -973,6 +976,11 @@ A field that is missing or not a number counts as 0, and `undefined` gives four 
 
 ```ts
 declare class GeminiRequestError extends ModelRequestError {
+  readonly code?: string;
+  readonly details?: unknown[];
+  readonly reason?: string;
+  readonly domain?: string;
+  readonly metadata?: Record<string, string>;
   constructor(message: string, status: number, options?: {
     retryAfterMs?: number;
     cause?: unknown;
@@ -1002,7 +1010,32 @@ failure, not Gemini's message ("The model was busy (HTTP 429)."). Its `name` is
 Its fields are those of [`ModelRequestError`](./errors-and-retries.md#modelrequesterror): `status`,
 `kind`, `retryAfterMs`, and for a request too large, `limitTokens` and `requestedTokens` when the
 message gives them (`kind`, `limitTokens` and `requestedTokens` are new in 0.6.0). Gemini's `error.status` (such as `"RESOURCE_EXHAUSTED"`) and `details` are
-passed in as `code` and `details` to tell the `kind`, and are not kept on the error:
+passed in as `code` and `details` to tell the `kind`. Since 0.99.18 they are kept on the error too
+(before, they were dropped once the kind was told):
+
+| Field | What it holds |
+|---|---|
+| `code` | Gemini's name of the error, a `google.rpc.Code`: `"RESOURCE_EXHAUSTED"`, `"PERMISSION_DENIED"`, `"INVALID_ARGUMENT"`… |
+| `details` | The error's `details` as they came, when they are a list: `google.rpc.ErrorInfo`, `QuotaFailure`, `RetryInfo`, `Help`, each with its `@type`. |
+| `reason` | The `reason` of the first `google.rpc.ErrorInfo` among them: `"API_KEY_INVALID"`, `"RATE_LIMIT_EXCEEDED"`, `"SERVICE_DISABLED"`… |
+| `domain` | The `domain` of that `ErrorInfo`: `"googleapis.com"`, `"aiplatform.googleapis.com"`… |
+| `metadata` | The `metadata` of that `ErrorInfo`, its text values: the service, the quota's name and limit, the consumer (`"projects/123456"`). |
+
+Each is absent when Google sent none. They are for your logs: which quota ran out, which API is
+disabled in which project. They are Google's words, and the metadata names your project, so they
+are on the error only: no event, `run.error` included, and no `errorInfoOf` result carries them.
+
+```ts
+import { GeminiRequestError } from "llm-large-files/gemini";
+
+// In the catch of a question: `error` is what askWithFiles or askGemini threw.
+function logGeminiFailure(error: unknown): void {
+  if (!(error instanceof GeminiRequestError)) return;
+  console.error("Gemini refused", { status: error.status, kind: error.kind, code: error.code, reason: error.reason, metadata: error.metadata });
+}
+```
+
+How the `kind` is told from them:
 
 - HTTP 429 whose `details` name a quota per day (`google.rpc.QuotaFailure`) is `"quota"`, which is
   not retried. So is a 429 whose message alone names a quota per day, as Vertex AI's

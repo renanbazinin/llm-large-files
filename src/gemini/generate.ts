@@ -192,7 +192,7 @@ export function createGeminiGenerateText(options: {
             throw lost(error);
           }
         };
-        // An error may have no JSON body, and one that is a list is read by its first entry.
+        // An error may have no JSON body, and one that is a list is read by its first entry that holds an error.
         const failureOf = async (response: Response, cause?: unknown): Promise<Error> => {
           const data = errorBodyOf(await response.json().catch(() => null));
           return geminiFailure(response.status, data, retryAfterMs(response.headers, data), `The model returned HTTP ${response.status}.`, cause);
