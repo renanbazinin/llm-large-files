@@ -97,8 +97,8 @@ describe("small visual files sent as they are", () => {
     const model = fakeModel([says(`The chart is on page 2 [[report.pdf:L4]]. See also [[report.pdf:L${meta.lines + 5}]].`)], { documents: PDF_ONLY });
     const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: ask("Where is the chart?") });
     expect(result.evidence).toEqual([
-      { tool: "inline", documentId: meta.id, document: "report.pdf", lines: [[1, meta.lines]], whole: true },
-      { tool: "original", documentId: meta.id, document: "report.pdf", pages: [[1, 2]] },
+      { tool: "inline", documentId: meta.id, document: "report.pdf", lines: [[1, meta.lines]], whole: true, time: expect.any(Number) },
+      { tool: "original", documentId: meta.id, document: "report.pdf", pages: [[1, 2]], time: expect.any(Number) },
     ]);
     expect(result.citations).toMatchObject({ checked: 2, supported: 1, unsupported: [{ document: "report.pdf", line: meta.lines + 5 }] });
     // The entry of the file alone shows no line.

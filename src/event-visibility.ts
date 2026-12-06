@@ -44,6 +44,10 @@ export type ResultVisibility = {
  * goes, but not in `run.error`'s partial for SSE (the answer it describes is not there).
  * `remarks` holds model text as it was shown (the characters of its `text` events, citations
  * taken out), never document text: it goes where `text` goes.
+ *
+ * 0.99.18 adds `refusedReads`: tools, document IDs and names, call IDs, outcomes and times, for an
+ * audit record. No document text, so it is in the events `onEvent` gets; it is for the server's
+ * log, so `sseMessageOf` does not send it (as `lineTalk`). `Evidence` gains `time` the same way.
  */
 export const RESULT_VISIBILITY = {
   answered: { event: "yes", sse: "yes", ssePartial: "no" },
@@ -63,6 +67,7 @@ export const RESULT_VISIBILITY = {
   lineTalk: { event: "yes", sse: "no", ssePartial: "no" },
   usedDocumentIds: { event: "yes", sse: "yes", ssePartial: "no" },
   remarks: { event: "yes", sse: "yes", ssePartial: "no" },
+  refusedReads: { event: "yes", sse: "no", ssePartial: "no" },
   modelText: { event: "yes", sse: "no", ssePartial: "no" },
   budget: { event: "yes", sse: "no", ssePartial: "no" },
   lastUsage: { event: "yes", sse: "no", ssePartial: "no" },

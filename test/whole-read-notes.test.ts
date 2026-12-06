@@ -179,7 +179,7 @@ describe("the evidence of a read", () => {
     const [from, to] = entry.failedParts![0]!;
     expect(from).toBeGreaterThan(1);
     expect(to).toBeGreaterThan(from);
-    expect(Object.keys(entry).sort()).toEqual(["callId", "document", "documentId", "failedParts", "lines", "query", "tool", "whole"]);
+    expect(Object.keys(entry).sort()).toEqual(["callId", "document", "documentId", "failedParts", "lines", "query", "time", "tool", "whole"]);
     // It reaches run.finish and SSE whole: line ranges, no words of the notes.
     const finish = result.events.find((event) => event.type === "run.finish")!;
     const sse = JSON.stringify(sseMessageOf(finish).data);

@@ -12,7 +12,7 @@ import type { QuestionBudget } from "./ask-budget.js";
 import { describedVerdict } from "./card-hook.js";
 import { deadlineOption } from "./deadline.js";
 import { eventErrorOf, noteModelFailure, type ToolOutcome } from "./events.js";
-import { evidenceOf, type Evidence } from "./evidence.js";
+import { evidenceOf, type Evidence, type RefusedRead } from "./evidence.js";
 import { until } from "./http.js";
 import { GIVEN_BUDGET } from "./library.js";
 import { inTurn, Limiter, TURN_TAKEN, WAITS_FOR_TURN } from "./limiter.js";
@@ -626,7 +626,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
   const { options, state, plan, out, talk, cost, toolset, toolSystem, halt, loop } = q;
   const { events } = state;
   const { meter, toolModel, texts } = plan;
-  const { evidence, shownAsRows, tracker, step, readByModel } = out;
+  const { evidence, refusedReads, shownAsRows, tracker, step, readByModel } = out;
   const { messages, rawOwner, viewFor, maxRequestBytes, bytesKeptFree } = talk;
   const { maxTurns, maxCalls, readsSent, sentParts } = cost;
   const { tools, declarations, metaOf, showsRowsOf, nameOf, labelOf, englishLabelOf } = toolset;
@@ -635,6 +635,12 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
   const { planned, left, given } = planCalls(q, reply, pending);
   const report = turnReporter(q, reply, round);
   const { callIds, startTool, endTool, failTurn, hooksFor } = report;
+  /** A call that showed the model less than it asked for, or nothing: noted for an audit record (0.99.18). */
+  const noteRefused = (index: number, call: ToolCall, outcome: RefusedRead["outcome"]) => {
+    const id = typeof call.args?.document_id === "string" && call.args.document_id ? call.args.document_id : undefined;
+    const name = id !== undefined ? nameOf(id) : undefined;
+    refusedReads.push({ tool: call.name, ...(id !== undefined ? { documentId: id } : {}), ...(name !== undefined ? { document: name } : {}), callId: callIds[index]!, outcome, time: Date.now() });
+  };
 
   // The calls of a turn run together, a few at a time. Looks at pages take their turns, one
   // after another: each is given the room the ones before it left.
@@ -822,10 +828,13 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
       }
       // A workbook's read, search or overview, shown without "N|": an L-number the model writes is then read by decision 61.
       if (shown && ROWS_TOOLS.has(call.name) && showsRowsOf(metaOf(shown.documentId))) shownAsRows.add(shown.documentId);
+      // When the model was shown it (0.99.18): the end of the call, on the entry and in its event.
+      if (shown) shown = { ...shown, time: Date.now() };
       if (shown) evidence.push({ ...shown, callId: callIds[index]! });
       const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
       answers.push({ call, result: sent, files: output.files });
       const outcome: ToolOutcome = judged ?? (call.problem ? "error" : refusal ? "refused" : typeof output.result.error === "string" ? "error" : "ok");
+      if (outcome === "refused" || outcome === "redacted" || outcome === "error") noteRefused(index, call, outcome);
       endTool(index, outcome, sent, line, shown, told, summary);
     }
     // A listener of a read that went on after its call returned (its progress).
@@ -840,6 +849,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
     loop.callsAnswered++;
     const sent: ToolResult = { error: `Not run: one turn runs at most ${maxCalls} tool calls. Send this call again if you still need it.`, tool_turns_left: turnsLeft };
     answers.push({ call, result: sent, files: [] });
+    noteRefused(maxCalls + offset, call, "not_run");
     if (events.active) {
       startTool(maxCalls + offset, call, labelOf(call));
       endTool(maxCalls + offset, "not_run", sent);

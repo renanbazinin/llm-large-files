@@ -1514,6 +1514,39 @@ is, and log its `cause` yourself, since the handlers log nothing: see
 words and language, is `errorInfoOf`'s job: see
 [Errors and reliability](./guides/errors-and-reliability.md#your-users-words-errorinfoof).
 
+## An audit record of each answer
+
+`auditRecordOf(result)` gives one plain object for your log or your database (new in 0.99.18):
+the question's ID, the models that were asked, what they were shown of which documents and when
+(`read`), the tool calls that were refused, replaced by your hook, failed or not run (`refused`),
+each place the answer cites and whether the model was shown it (`sources`), and the usage. It
+holds no text of a document and no text of the answer, so it can be kept longer than the
+documents themselves, and by people who may not read them.
+
+```ts
+import { askWithFiles, auditRecordOf, partialResultOf } from "llm-large-files";
+
+// files, model, documentIds, messages, userId and auditLog come from your application.
+try {
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, questionId, citationMarkers: "remove" });
+  await auditLog.insertOne({ userId, at: new Date(), ...auditRecordOf(result) });
+} catch (error) {
+  // A question that failed has a record too: what it read before it failed.
+  const partial = partialResultOf(error);
+  if (partial) await auditLog.insertOne({ userId, at: new Date(), failed: true, ...auditRecordOf(partial) });
+  throw error;
+}
+```
+
+- **What it leaves out:** `text`, `modelText`, `remarks`, `steps`, `toolTurns`, the plan and each
+  source's quote. Two fields hold words that are no document's: the file names, and
+  `read[].query`, what the model searched for. Drop `query` if your log may not hold what a user
+  asked about.
+- **Whole-file reads** appear as one `read` entry with `whole: true`, with the lines of the parts
+  that could not be read (`failedParts`).
+- The record has no user and no time of its own: add them. The times inside it are the server's
+  clock. Reference: [auditRecordOf](./reference/ask.md#auditrecordofresult).
+
 ## What the library logs
 
 Nothing. It writes no log, reads no environment variable, and makes no network request but the

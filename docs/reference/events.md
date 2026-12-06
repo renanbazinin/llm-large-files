@@ -723,6 +723,7 @@ on a result that `AskResult` does not declare is left out of every event:
 | `usedDocumentIds` (0.99.17): document IDs only | yes | yes | no |
 | `sources` (0.99.14) | without `quote`, or with it under `eventResults: true` | yes, never with `quote` | no |
 | `modelText`, `lineTalk` (0.99.14), `budget`, `lastUsage` | yes | no | no |
+| `refusedReads` (0.99.18): tools, document IDs and names, call IDs, outcomes and times, for an audit record | yes | no | no |
 | `toolTurns` | only with `eventResults: true` | no | no |
 | `plan` | names only (`DocumentRef`), or the metadata without server fields with `eventResults: true` | no | no |
 

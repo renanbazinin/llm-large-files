@@ -57,7 +57,10 @@ export type {
   ToolOutcome,
 } from "./events.js";
 export { evidenceOf, mergeRanges, stubResult } from "./evidence.js";
-export type { Evidence, NumberRange } from "./evidence.js";
+export type { Evidence, NumberRange, RefusedRead } from "./evidence.js";
+// The audit record of an answer: what was read, what was refused, what is cited, with no document text (0.99.18).
+export { auditRecordOf } from "./audit.js";
+export type { AuditRecord, AuditSource } from "./audit.js";
 export { isRetryableStatus, retryAfterMs, withRetry } from "./retry.js";
 export type { RetryNotice, RetryOptions } from "./retry.js";
 export { parseSseJson, SseEventTooLongError } from "./sse.js";

@@ -857,6 +857,17 @@ export type RequestRecord = {
 };
 
 /**
+ * A value with every clock reading in it at 0: a `time` that is a number, at any depth. Since
+ * 0.99.18 an event carries more than its own: each evidence entry and each refused read has the
+ * time its call ended. (The `time` of a line's locator is text of the log line, and stays.)
+ */
+function clockless<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(clockless) as T;
+  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, key === "time" && typeof field === "number" ? 0 : clockless(field)])) as T;
+}
+
+/**
  * A listener for `onEvent` that keeps the requests of a question, the notices and the tool calls.
  * Its events are normalized: the run ID becomes "<run>", each time 0, and each duration (`ms`, a
  * retry's `delayMs`) 0, so two runs compare. The requests keep their `ms`: the report's latency.
@@ -875,7 +886,7 @@ export function runRecorder(): {
   const tools = new Map<string, { tool: string; outcome?: string; args?: Record<string, unknown> }>();
   return {
     listener(event) {
-      events.push({ ...event, runId: "<run>", time: 0, ...("ms" in event ? { ms: 0 } : {}), ...("delayMs" in event ? { delayMs: 0 } : {}) } as AskEvent);
+      events.push({ ...clockless(event), runId: "<run>", time: 0, ...("ms" in event ? { ms: 0 } : {}), ...("delayMs" in event ? { delayMs: 0 } : {}) } as AskEvent);
       if (event.type === "request.start") {
         requests.set(event.requestId, {
           requestId: event.requestId, role: event.role, purpose: event.purpose, model: event.model,

@@ -49,7 +49,7 @@ describe("Evidence's field of 0.99.16", () => {
   it("is optional, line ranges only, and absent from what the tools give today", async () => {
     const entry: Required<Evidence> = {
       tool: "analyze_whole_document", documentId: "d", document: "a.txt", lines: [[1, 9]], pages: [[1, 1]], query: "q", mode: "exact",
-      totalMatchingLines: 1, whole: true, callId: "call_1", failedParts: [[10, 20]], skippedParts: [[21, 30]],
+      totalMatchingLines: 1, whole: true, callId: "call_1", failedParts: [[10, 20]], skippedParts: [[21, 30]], time: 1_796_000_000_000,
     };
     const numbers = JSON.stringify([entry.failedParts]);
     expect(numbers).toBe("[[[10,20]]]");

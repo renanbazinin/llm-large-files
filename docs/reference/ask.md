@@ -411,6 +411,7 @@ question that failed.
 | `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation mark `citationMarkers` `"remove"` or `"token"` took out. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
 | `sources` | [`CitedSource[]`](#citedsource), optional | What the chips open, one per distinct citation (a file and its lines), in the order first cited: the file, where the lines are in it ([`SourceLocator`](#sourcelocator)), its `version`, and a `quote` cut from what the model was sent. Empty with `sources: "off"`, absent with `"keep"`. In events without quotes unless `eventResults` is true; never with quotes in what `sseMessageOf` sends. New in 0.99.14. |
 | `remarks` | `Array<{ requestId: string; text: string }>`, optional | The remarks of the answer (see `AskOptions.remarks`): the request each was written in, and its text as it was shown, without the `"\n\n"` before it. Present when there is one, and always when `remarks` was given. In `run.finish` and in what `sseMessageOf` sends: model text the page was already sent in `text` events. New in 0.99.17. |
+| `refusedReads` | [`RefusedRead`](#refusedread)`[]`, optional | The tool calls that showed the model less than they asked for, or nothing, in call order: refused, replaced by your `onToolResult` (`"redacted"`), failed, or not run. Each names the tool, the document, the call and the time: no text of a document. Absent when there is none. In `run.finish` and `run.error` for `onEvent`; `sseMessageOf` does not send it to a browser. With `evidence`, it is what an [audit record](#auditrecordofresult) holds. New in 0.99.18. |
 | `usedDocumentIds` | `string[]`, optional (always set by `askWithFiles`) | The documents the answer used: those of `evidence` (files sent whole included) and of `sources`, in that order. Store it with the answer and pass it back as the assistant turn's [`usedDocumentIds`](#chatturn): when one of them is removed, the answer is not sent again (decision 3). IDs only, in `run.finish` and SSE. New in 0.99.17. |
 | `lineTalk` | [`LineTalk`](#linetalk), optional | What talk of lines is left in `text` once the citations were taken out: counts and hashes, for your logs. With `"remove"` or `"token"`. In `run.finish` and the `partial` of `run.error` for `onEvent`; never in what `sseMessageOf` sends. New in 0.99.14. |
 
@@ -1742,6 +1743,7 @@ type Evidence = {
   callId?: string;
   failedParts?: NumberRange[]; // new in 0.99.17
   skippedParts?: NumberRange[]; // new in 0.99.17
+  time?: number; // new in 0.99.18
 };
 ```
 
@@ -1764,6 +1766,7 @@ true }`, with no `callId`, since no tool call showed it.
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
 | `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.17. |
 | `skippedParts` | For a whole-file read stopped at the question's cut-off (`limits.answerWithinMs`): the line ranges of the parts it did not read. Never counted in `failedParts`: nothing failed. New in 0.99.17. |
+| `time` | When the model was shown it, in milliseconds since 1970: the end of its tool call, or, for a file sent whole (`"inline"`, `"original"`), when the question was planned. `askWithFiles` sets it on every entry, in the result and in `tool.end`; `evidenceOf` gives none. For an audit record. A test that compares an entry whole must expect it. New in 0.99.18. |
 
 "Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
 that is the part read: `whole` and `totalMatchingLines` do not say so, the document's
@@ -1794,6 +1797,94 @@ type NumberRange = [from: number, to: number];
 ```
 
 A range of lines or pages, 1-based, both ends included: `[12, 14]` is 12, 13 and 14.
+
+### `RefusedRead`
+
+```ts
+type RefusedRead = {
+  tool: string;
+  documentId?: string;
+  document?: string;
+  callId: string;
+  outcome: "refused" | "redacted" | "error" | "not_run";
+  time: number;
+};
+```
+
+A tool call that showed the model less than it asked for, or nothing: an entry of
+`AskResult.refusedReads`. New in 0.99.18.
+
+| Field | What it holds |
+|---|---|
+| `tool` | The tool that was called. |
+| `documentId`, `document` | The document the call names, when it names one, and its name when it is one of the question's. |
+| `callId` | The call, as its events name it (`"call_3"`). |
+| `outcome` | `"refused"`: not run, for a limit of the question (cost, room, whole-file reads), for a tool the question does not have, or by a `{ reject }` of `onToolResult`. `"redacted"`: it ran, and `onToolResult` replaced its result; the model got the replacement, which `evidence` describes. `"error"`: it ran, or was checked, and returned an error (bad arguments, a document it cannot read). `"not_run"`: its turn had more calls than `limits.callsPerTurn`. The same words as [`ToolOutcome`](./events.md#tooloutcome). |
+| `time` | When the call ended, in milliseconds since 1970. |
+
+A call answered with a pointer to a result already shown (`"already_shown"`) is not listed: the
+model had the result.
+
+### auditRecordOf(result)
+
+```ts
+declare function auditRecordOf(result: AskResult): AuditRecord;
+```
+
+The audit record of an answer: one plain object for your log or your database that says which
+question it was, which models answered, what they were shown of which documents and when, what
+was asked for and not shown, what the answer cites and whether the model saw it, and what it
+cost. It holds no text of a document and no text of the answer. New in 0.99.18.
+
+```ts
+import { askWithFiles, auditRecordOf } from "llm-large-files";
+
+// files, model, documentIds, messages, userId and auditLog come from your application.
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, questionId, citationMarkers: "remove" });
+await auditLog.insertOne({ userId, at: new Date(), ...auditRecordOf(result) });
+```
+
+```ts
+type AuditRecord = {
+  questionId?: string;
+  models: string[];
+  answered: boolean;
+  finish?: AskResult["finish"];
+  finishReason?: string;
+  blockReason?: string;
+  read: Evidence[];
+  refused: RefusedRead[];
+  sources: AuditSource[]; // CitedSource without its quote
+  citations?: CitationCheck;
+  usedDocumentIds?: string[];
+  missing?: string[];
+  turns: number;
+  usage: UsageTotals;
+};
+```
+
+| Field | What it holds |
+|---|---|
+| `questionId` | [`AskOptions.questionId`](#askoptions), when the question had one. |
+| `models` | The adapter ids of the models that were asked: the keys of `usage.byModel`. |
+| `answered`, `finish`, `finishReason`, `blockReason` | Whether the answer is one, and how it ended. |
+| `read` | What the model was shown, in order: [`result.evidence`](#evidence). Each file sent whole, then what each tool call showed: the document, its lines or pages, the call (`callId`) and when (`time`). |
+| `refused` | The calls that showed less than they asked for, or nothing: [`result.refusedReads`](#refusedread). |
+| `sources` | Each place the answer cites, without its quote: the file, the lines, where a person finds them (`locators`), and how far the model was shown them (`seen`, `shown`, `redacted`). With `citationMarkers` `"remove"` or `"token"`; empty when the question kept its citation marks, and `citations` then says what was cited. |
+| `citations` | The citations checked against what was shown ([`CitationCheck`](#citationcheck)): how many are supported, and each one's file, lines and status. |
+| `usedDocumentIds`, `missing` | The documents the answer used, and those of the question that were missing. |
+| `turns`, `usage` | The model requests of the chat, and the tokens and requests of the whole question, per model. |
+
+What it leaves out, because it holds text: `text`, `modelText`, `remarks`, `steps` (which quote
+the model's words), `toolTurns`, the `plan` (document metadata) and each source's `quote`. Two
+fields hold words that are not a document's: `read[].query`, what the model searched for or the
+task of a whole-file read, and the file names. Drop `query` if your log may not hold what a user
+asked about.
+
+It reads the result `askWithFiles` returns, the `result` of `run.finish`, or what
+[`partialResultOf(error)`](#partialresultoferror) gives for a question that failed. The record is a
+copy, and is plain JSON. It has no user and no time of its own: add those, as above. The times of
+`read` and `refused` are the server's clock.
 
 ### evidenceOf(call, result)
 

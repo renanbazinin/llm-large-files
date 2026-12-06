@@ -14,7 +14,7 @@ import { documentRef, eventResultOf } from "./event-visibility.js";
 import { eventErrorOf, EventEmitter, eventStream, newRunId, type AskEvent, type EventStream, type RequestRole } from "./events.js";
 import type { CitationCheck } from "./citations.js";
 import type { CitationAnchor, CitationMarkers, CitedSource, LineTalk, SourcesMode } from "./sources.js";
-import { stubResult, type Evidence } from "./evidence.js";
+import { stubResult, type Evidence, type RefusedRead } from "./evidence.js";
 import type { LargeFiles } from "./library.js";
 import {
   checkToolTurnVersion,
@@ -406,6 +406,16 @@ export type AskResult = {
    */
   evidence: Evidence[];
   /**
+   * The tool calls that showed the model less than they asked for, or nothing, in call order: those
+   * refused (a limit of the question, a tool it does not have, a `{ reject }` of `onToolResult`),
+   * those whose result your `onToolResult` replaced ("redacted"), those that returned an error, and
+   * those not run (more calls in a turn than `limits.callsPerTurn`). Each names the tool, the
+   * document, the call and the time: no text of a document. With `evidence`, it is what an audit
+   * record holds (`auditRecordOf`). Absent when there is none. In `run.finish` and `run.error` for
+   * `onEvent`; `sseMessageOf` does not send it to a browser. New in 0.99.18.
+   */
+  refusedReads?: RefusedRead[];
+  /**
    * The tool rounds of this question as plain JSON. Kept with the conversation and passed back in
    * `messages` between this question and its answer, they let a later question use what was
    * found here. Pages that were shown are not in them: only that they were.
@@ -697,6 +707,8 @@ function resultOf(options: AskOptions, plan: QuestionPlan, out: AnswerText, talk
     ...(blockReason ? { blockReason } : {}),
     steps: out.steps,
     evidence: out.evidence,
+    // The calls that showed less than they asked for (0.99.18), for an audit: there when there is one.
+    ...(out.refusedReads.length > 0 ? { refusedReads: out.refusedReads.map((one) => ({ ...one })) } : {}),
     // The rounds as the model last had them, or their stand-ins (`storeRounds: "compact"`). A
     // file cannot be kept as JSON: what is kept says that it was shown.
     toolTurns: messages.slice(asked).filter(isRound).map((round) => ({

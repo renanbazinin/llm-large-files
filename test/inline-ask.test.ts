@@ -202,7 +202,7 @@ describe("tables sent whole get the tools that count them", () => {
     expect(model.requests[0]!.tools).toBeUndefined();
     // Numbered still: the citation line alone.
     expect(model.requests[0]!.system).toBe(INLINE_CITATION_LINE);
-    expect(result.evidence).toEqual([{ tool: "inline", documentId: meta.id, document: "חשבוניות.csv", lines: [[1, 41]], whole: true }]);
+    expect(result.evidence).toEqual([{ tool: "inline", documentId: meta.id, document: "חשבוניות.csv", lines: [[1, 41]], whole: true, time: expect.any(Number) }]);
   });
 
   it("gives a table sent whole the tools through askGemini too, which refuses the removed options as askWithFiles does", async () => {
@@ -423,8 +423,8 @@ describe("files sent whole are numbered", () => {
     const model = fakeModel([calls([search]), says("20 errors [[app.log:L97]].")]);
     const result = await askWithFiles({ files, model, documentIds: [runbook.id, log.id, note.id], messages: [question("How many errors?")] });
     expect(result.evidence.slice(0, 2)).toEqual([
-      { tool: "inline", documentId: runbook.id, document: "runbook.md", lines: [[1, 2]], whole: true },
-      { tool: "inline", documentId: note.id, document: "notes.md", lines: [[1, 4]], whole: true },
+      { tool: "inline", documentId: runbook.id, document: "runbook.md", lines: [[1, 2]], whole: true, time: expect.any(Number) },
+      { tool: "inline", documentId: note.id, document: "notes.md", lines: [[1, 4]], whole: true, time: expect.any(Number) },
     ]);
     expect(result.evidence[2]).toMatchObject({ tool: "search_document", documentId: log.id, callId: "call_1" });
     expect(result.evidence).toHaveLength(3);
@@ -447,7 +447,7 @@ describe("files sent whole are numbered", () => {
     const model = fakeModel([says("Heron.")]);
     const result = await askWithFiles({ files: own, model, documentIds: [meta.id], messages: [question("What is the code word?")] });
     expect(model.requests[0]!.system).toBe("");
-    expect(result.evidence).toEqual([{ tool: "inline", documentId: meta.id, document: "notes.md", lines: [[1, 4]], whole: true }]);
+    expect(result.evidence).toEqual([{ tool: "inline", documentId: meta.id, document: "notes.md", lines: [[1, 4]], whole: true, time: expect.any(Number) }]);
   });
 
   it("adds the citation line for a library of your own that passes on this package's prepare, copied or not", async () => {

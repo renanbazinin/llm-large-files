@@ -40,6 +40,37 @@ export type Evidence = {
    * (`limits.answerWithinMs`), as ranges in order. Never counted in `failedParts`. New in 0.99.17.
    */
   skippedParts?: NumberRange[];
+  /**
+   * When the model was shown it, in milliseconds since 1970: the end of its tool call, or, for a
+   * file sent whole, when the question was planned. Set by `askWithFiles`, for an audit record;
+   * `evidenceOf` gives none. New in 0.99.18.
+   */
+  time?: number;
+};
+
+/**
+ * A tool call that showed the model less than it asked for, or nothing: what an audit record
+ * holds next to the evidence (`AskResult.refusedReads`). No text of a document is in it.
+ * - "refused": not run, for a limit of the question (cost, room, whole-file reads), for a tool
+ *   the question does not have, or by a `{ reject }` of `onToolResult`;
+ * - "redacted": it ran, and `onToolResult` replaced its result: the model got the replacement,
+ *   which the evidence describes;
+ * - "error": it ran, or was checked, and returned an error;
+ * - "not_run": its turn had more calls than `limits.callsPerTurn`.
+ *
+ * New in 0.99.18.
+ */
+export type RefusedRead = {
+  /** The tool that was called. */
+  tool: string;
+  /** The document the call names, when it names one, and its name when it is one of the question's. */
+  documentId?: string;
+  document?: string;
+  /** The call, as its events name it ("call_3"). */
+  callId: string;
+  outcome: "refused" | "redacted" | "error" | "not_run";
+  /** When the call ended, in milliseconds since 1970. */
+  time: number;
 };
 
 /** "12-14", "12" or 12 as a range. */

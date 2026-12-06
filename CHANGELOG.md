@@ -63,6 +63,11 @@ Integration, observability and the Node layer.
   ends in a `never` check fails to compile until it has the case. An ingest that waits for its
   turn sends this one event more, after `ingest.start`, so the `seq` of its later events is one
   higher than before.
+- **`Evidence` has `time`, and `AskResult` has `refusedReads`.** Both are optional, so a value
+  built by hand compiles; a `Record<keyof Evidence, …>` or `Record<keyof AskResult, …>` fails with
+  TS2741 until it has the key. `askWithFiles` sets `time` on every evidence entry, so a test that
+  compares an entry, or two results of the same question, whole must expect it
+  (`time: expect.any(Number)`).
 
 ### New: what you can add
 
@@ -147,6 +152,17 @@ Integration, observability and the Node layer.
   Recording into a sink never fails or delays a question. The replies hold what the model wrote,
   which can quote a document: redact them before you keep them
   ([the guide](docs/guides/testing.md#recording-what-a-model-answered-in-your-server)).
+- **An audit record of each answer.** `auditRecordOf(result)` gives one plain object for your log:
+  the question's ID, the models that were asked, what they were shown of which documents and when
+  (`read`), the calls that were refused, replaced by your hook, failed or not run (`refused`), each
+  place the answer cites and whether the model was shown it (`sources`), and the usage. It holds
+  no text of a document and no text of the answer, and it reads a partial result too
+  ([auditRecordOf](docs/reference/ask.md#auditrecordofresult)).
+- **Evidence says when, and the reads that were refused are listed.** Each entry of
+  `result.evidence` has `time`, when the model was shown it. `result.refusedReads` lists the tool
+  calls that showed the model less than they asked for, or nothing, with the tool, the document,
+  the call and the time ([`RefusedRead`](docs/reference/ask.md#refusedread)). It is in `run.finish`
+  for `onEvent`, and is not sent to a browser.
 
 ### Changed: what works differently
 
