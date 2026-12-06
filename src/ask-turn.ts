@@ -25,7 +25,7 @@ import { estimateTokens , sliceWhole } from "./text.js";
 import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, labelText, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, unknownToolName } from "./tools.js";
 import { toolSummaryOf } from "./tool-summary.js";
 import { englishTexts } from "./ui-texts.js";
-import type { Budget, CallLabel, DocumentMeta, GenerateText, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
+import type { Budget, CallLabel, DocumentMeta, GenerateText, PartReadContext, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
 import { showsRows } from "./workbook-view.js";
 
 /** The tools whose results show a workbook's lines without "N|" (decision 61). */
@@ -558,6 +558,8 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
       if (openCalls.has(index)) events.emit({ type: "tool.progress", callId: callIds[index]!, stage: event.kind, done: event.done, total: event.total, message });
     }),
     ...(events.active ? { onRequest: (start: ToolRequestStart) => readerRequest(index, start) } : {}),
+    // The application's say on each request of a whole-file read (0.99.18), told which call it is of.
+    ...(options.onPartRead ? { onPartRead: (context: PartReadContext) => options.onPartRead!({ ...context, callId: callIds[index]! }) } : {}),
     // Notices of the question, not steps: the call's own step says what the model was told.
     onDocumentGone: (id) => tell(() => {
       if (gone.has(id)) return;

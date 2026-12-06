@@ -34,7 +34,7 @@ import { validQuestionId } from "./question-id.js";
 import { isRound } from "./request-meter.js";
 import type { RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes } from "./text.js";
-import type { AnswerRemark, Budget, DocumentPlan, DocumentScope, HistoryOptions, RemarksMode, ToolFile, ToolResult, UiTexts } from "./types.js";
+import type { AnswerRemark, Budget, DocumentPlan, DocumentScope, HistoryOptions, PartReadHook, RemarksMode, ToolFile, ToolResult, UiTexts } from "./types.js";
 import { textsOf } from "./ui-texts.js";
 import { needsStandIn } from "./workbook-view.js";
 
@@ -351,6 +351,19 @@ export type AskOptions = {
    * when empty. What is sent to the model is the same. New in 0.99.17.
    */
   remarks?: RemarksMode;
+  /**
+   * Your say on each model request of a whole-file read (`analyze_whole_document`), which
+   * `onToolResult` does not see: the parts of the file go to the model inside the read, and only
+   * its answer comes back as a tool result. Called twice for each request: before it is sent
+   * (`stage` "request", `text` the prompt with the part's lines, or the notes) and when its reply
+   * came ("reply", `text` what the model wrote). Return `{ text }` to put another text in its
+   * place (to mask what a part holds), `{ reject: "why" }` to refuse the request, or nothing. A
+   * part refused counts as a part that could not be read: the model is told so with your reason,
+   * and the read's evidence lists its lines in `failedParts`. A hook that throws fails the
+   * question with what it threw. It changes what is sent only when it returns a text. New in
+   * 0.99.18.
+   */
+  onPartRead?: PartReadHook;
   /**
    * The words the question shows a user while it runs (`UiTexts`): the `label` of each tool call,
    * its `step`, the messages of notices, retries and whole-file read progress, what `onActivity`

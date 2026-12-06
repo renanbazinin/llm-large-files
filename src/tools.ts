@@ -6,7 +6,7 @@ import { DATE_ORDERS, dateOrderOf } from "./table-dates.js";
 import { aggregateToolResult } from "./table-result.js";
 import { partialAnalysisNote, partialSearchNote, partialSummary } from "./partial-read.js";
 import { GROUP_BY_VALUES, MAX_GROUP_KEYS, type GroupBy, type GroupResult } from "./groups.js";
-import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
+import { analyzeWholeDocument, listWholeDocumentItems, MAX_ITEM_LABELS, MAX_LABEL_CHARACTERS, NothingReadError, partHookFailed, storeGaveUp, type WholeItemsResult } from "./map-reduce.js";
 import { loadRenderBackend, PAGE_IMAGE_SIDE, renderPdfPages, type PageImages, type RenderBackend } from "./pdf-images.js";
 import { cutPdfPages, type PageCut } from "./pdf-pages.js";
 import type { Limiter } from "./limiter.js";
@@ -1235,6 +1235,7 @@ export function createDocumentTools(options: {
         // The call's own listener, when it has one, in place of the tool set's.
         onProgress: hooks.onProgress ?? options.onProgress,
         ...(hooks.onRequest ? { onRequest: hooks.onRequest } : {}),
+        ...(hooks.onPartRead ? { onPartRead: hooks.onPartRead } : {}),
         signal,
         ...(options.retry ? { retry: options.retry } : {}),
         ...(typeof limits.maxRequests === "number" && Number.isFinite(limits.maxRequests) ? { maxRequests: limits.maxRequests } : {}),
@@ -1405,7 +1406,8 @@ export function createDocumentTools(options: {
    * stopped; or the store did not answer in time, or was not asked because too many store calls are
    * stuck (since 0.10.0), which ends the question with an error and shows the model nothing.
    */
-  const thrown = (error: unknown, signal: AbortSignal | undefined): boolean => signal?.aborted === true || storeGaveUp(error);
+  // Also what the application's `onPartRead` threw (0.99.18): its failure is no result for the model.
+  const thrown = (error: unknown, signal: AbortSignal | undefined): boolean => signal?.aborted === true || storeGaveUp(error) || partHookFailed(error);
 
   async function execute(name: string, args: Record<string, unknown>, limits: ToolCallLimits = {}, hooks: ToolCallHooks = {}): Promise<ToolResult> {
     if (!known.has(name)) return { error: `Unknown tool ${unknownToolName(name)}.` };

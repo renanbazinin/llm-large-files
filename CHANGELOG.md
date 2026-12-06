@@ -163,6 +163,13 @@ Integration, observability and the Node layer.
   calls that showed the model less than they asked for, or nothing, with the tool, the document,
   the call and the time ([`RefusedRead`](docs/reference/ask.md#refusedread)). It is in `run.finish`
   for `onEvent`, and is not sent to a browser.
+- **A hook on the parts of a whole-file read** (AL-8). `askWithFiles({ onPartRead })` is called
+  for each model request of `analyze_whole_document`, before it is sent and when its reply came,
+  with the document, the part's lines and the text. Return `{ text }` to mask what a part sends,
+  `{ reject: "why" }` to refuse it (it then counts as a part that could not be read), or nothing
+  to only log it. Until now the parts of a whole-file read reached the model with no hook:
+  `onToolResult` sees only the read's answer
+  ([the parts of a whole-file read](docs/security.md#the-parts-of-a-whole-file-read-onpartread)).
 
 ### Changed: what works differently
 

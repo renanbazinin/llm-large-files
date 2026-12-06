@@ -1317,6 +1317,7 @@ type ToolCallHooks = {
   onDocumentGone?: (documentId: string) => void; // new in 0.9.0
   onPagesBusy?: (documentId: string) => void; // new in 0.9.0
   signal?: AbortSignal; // new in 0.10.0
+  onPartRead?: PartReadHook; // new in 0.99.18
 };
 type ToolRequestStart = { purpose: "part" | "merge" | "final"; detail: string };
 type ToolRequestHandle = {
@@ -1334,7 +1335,10 @@ type ToolRequestEnd = { outcome: "ok" | "error"; usage?: GenerateUsage; error?: 
 | `onPagesBusy` | `(documentId: string) => void` | Called when a look at pages (`view_pages`) waited longer than `pageLookWaitMs` for its turn and was not run. The call's result is the error the model is told. `askWithFiles` makes it a `"page_looks_busy"` notice. New in 0.9.0. |
 | `signal` | `AbortSignal` | Ends this call alone: its scans, regex searches, whole-file read, look at pages and loads. Joined with `ToolOptions.signal`. New in 0.10.0. |
 
-`onProgress` and `onRequest` are used only by `analyze_whole_document`; the other tools ignore
+`onPartRead` (new in 0.99.18) is your say on each model request of a whole-file read, before it
+is sent and when its reply came: [`ToolCallHooks`](./library.md#toolcallhooks).
+
+`onProgress`, `onRequest` and `onPartRead` are used only by `analyze_whole_document`; the other tools ignore
 them, and `view_pages` too. `onDocumentGone` is called by every tool, and `onPagesBusy` by
 `view_pages`.
 `execute()` takes no hooks. A `ToolSet` of your own may take the fourth argument and ignore it;

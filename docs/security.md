@@ -449,13 +449,56 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   does not see:
   - a document small enough to be sent whole goes into the prompt as it is;
   - the parts of a whole-file read (`analyze_whole_document`) go to the model that reads them, in
-    full, through `generateText`; only the read's answer is a tool result.
+    full, through `generateText`; only the read's answer is a tool result. Since 0.99.18 they have
+    a hook of their own, `onPartRead` ([below](#the-parts-of-a-whole-file-read-onpartread)).
 
   For data that must never reach a model, redact it before you ingest the file (or keep it out of
-  the documents), and use the hook for what a search, a read or a card brings back. To keep
-  whole-file reads off, set `wholeDocumentAnalysis: false`. For a text file, pass `ingest` the
+  the documents), and use the hooks for what a search, a read, a card or a part of a whole-file
+  read brings. To keep whole-file reads off, set `wholeDocumentAnalysis: false`. For a text file, pass `ingest` the
   bytes of its masked text; for PDF, Word or Excel, mask the text in an extractor of your own
   (`extractors` of `createLargeFiles`).
+
+### The parts of a whole-file read: `onPartRead`
+
+A whole-file read (`analyze_whole_document`) sends the file to the model in parts, inside the tool
+call: `onToolResult` sees only the answer that comes back. `AskOptions.onPartRead` (new in
+0.99.18) is called for each model request of the read, twice: before it is sent, with the text it
+sends, and when its reply came, with what the model wrote.
+
+```ts
+import { askWithFiles, type PartReadContext, type PartReadVerdict } from "llm-large-files";
+
+// files, model, documentIds, messages, userId, mask() and mayRead() come from your application.
+function onPartRead(context: PartReadContext): PartReadVerdict | undefined {
+  // A part of the file, about to be sent: its lines are in context.text, each as "N| text".
+  if (context.stage === "request" && context.purpose === "part") {
+    if (!mayRead(context.documentId, context.lines!)) return { reject: "This part of the file is restricted." };
+    return { text: mask(context.text) };
+  }
+  return undefined; // the notes, the answer and every reply: as they are
+}
+
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, onPartRead });
+```
+
+- **What it is given.** `documentId` and `document` (the name), the `callId` of the read,
+  `purpose` (`"part"`: a part of the file; `"merge"`: notes combined; `"final"`: the answer written
+  from the notes), `detail` (`"part 3 of 12"`), `lines` (the first and last line of a part),
+  `stage` and `text`. At `"request"` the text is the whole prompt: the library's instructions and
+  frame, around the part's lines or the notes. A function that maps strings (masks a pattern) can
+  return it changed; one that rewrites it must keep the frame.
+- **What it returns.** `{ text }` puts that text in place of what it was given; `{ reject: "why" }`
+  refuses the request; nothing leaves it as it is. A part refused, at either stage, counts as a
+  part that could not be read: the model is told so in the notes with your reason (write it for
+  the model, with no secret in it), the result says how many parts failed, the read's evidence
+  lists their lines (`failedParts`), and the page gets a `read_incomplete` notice. A request
+  refused before it is sent is never made.
+- **When it throws,** or returns what is no verdict, the question fails with that error, as for
+  `onToolResult`: no result of the read reaches the model.
+- **What it changes.** Nothing unless it returns a text or a refusal: a hook that only logs
+  leaves every request byte for byte as it was. The hook runs once per stage of each request, so
+  a slow one slows the read; parts are read a few at a time.
+- In a loop of your own, pass it as `ToolCallHooks.onPartRead` to `executeWithFiles`.
 
 ### Cards
 
@@ -494,7 +537,8 @@ hook before the model gets it:
   evidence. The hook runs once per card per question, before the first request (a document planned
   again, by `onMissingDocuments` or for a smaller window, gets the verdict it had): a slow hook
   delays it, and one that gives the same bytes every time keeps the provider's prompt cache.
-- **What it does not cover.** The parts of a whole-file read (planned for 0.99.19). The plan in
+- **What it does not cover.** The parts of a whole-file read, which have `onPartRead` since
+  0.99.18 ([below](#the-parts-of-a-whole-file-read-onpartread)). The plan in
   `run.finish` with `eventResults: true` still holds the outline and table profile from the
   metadata, and the locators of sources still name headings and sheets read from the stored text.
 
@@ -1543,7 +1587,9 @@ try {
   `read[].query`, what the model searched for. Drop `query` if your log may not hold what a user
   asked about.
 - **Whole-file reads** appear as one `read` entry with `whole: true`, with the lines of the parts
-  that could not be read (`failedParts`).
+  that could not be read (`failedParts`), those your `onPartRead` refused among them. What each
+  part sends is not in the record: log it from
+  [`onPartRead`](#the-parts-of-a-whole-file-read-onpartread) if you need it.
 - The record has no user and no time of its own: add them. The times inside it are the server's
   clock. Reference: [auditRecordOf](./reference/ask.md#auditrecordofresult).
 
@@ -1611,8 +1657,11 @@ What you log is your choice, and some of what the library hands you holds user d
   browser ([Prompt injection](#prompt-injection)).
 - Pass `refuseCrossSite: true` to `createDocumentHandlers`, with `allowedOrigins` for other sites
   of yours that upload ([Uploads from another site's page](#uploads-from-another-sites-page)).
-- With data loss prevention, mask at ingest: the parts of whole-file reads reach the model without
-  `onToolResult`. Cards go through it since 0.99.17 ([Cards](#cards)).
+- With data loss prevention, mask at ingest, or give the question both hooks: `onToolResult` for
+  tool results and cards (cards since 0.99.17, [Cards](#cards)), and `onPartRead` for the parts of
+  whole-file reads, which `onToolResult` does not see
+  ([The parts of a whole-file read](#the-parts-of-a-whole-file-read-onpartread), 0.99.18). A file
+  small enough to be sent whole goes through neither.
 - Keep `eventResults` off in a stream to a browser ([What the library logs](#what-the-library-logs)).
 - Set `ttlMs` to your data policy, run `sweep` on a schedule, and make your deletion rules cover
   stored `toolTurns` ([Storage and retention](#storage-and-retention)).

@@ -776,9 +776,54 @@ export type NativeDocumentsPlan = {
  * Listeners for one tool call, next to its limits. New in 0.7.0: with them, the progress of two
  * whole-file reads that run at once can be told apart.
  */
+/**
+ * What `onPartRead` is given: one model request of a whole-file read (`analyze_whole_document`),
+ * before it is sent (`stage` "request") and again when its reply came ("reply"). New in 0.99.18.
+ */
+export type PartReadContext = {
+  /** The document being read, and its name. */
+  documentId: string;
+  document: string;
+  /** In `askWithFiles`: the tool call of the read, as its events name it ("call_3"). */
+  callId?: string;
+  /**
+   * What the request is for: "part", one part of the file is read; "merge", notes of several parts
+   * are combined; "final", the answer is written from the notes.
+   */
+  purpose: "part" | "merge" | "final";
+  /** Which one: "part 3 of 12", "first half of part 3 of 12", "round 1: 2 of 4", "the answer". The `detail` of its `request.start` event. */
+  detail: string;
+  /** For a "part": the first and last line of the file it holds. */
+  lines?: [from: number, to: number];
+  /** "request": `text` is what the request sends. "reply": `text` is what the model returned. */
+  stage: "request" | "reply";
+  /**
+   * At "request": the prompt, which holds the library's instructions and frame around the lines of
+   * the part (each as "N| text") or around the notes. At "reply": the notes or the answer the
+   * model wrote.
+   */
+  text: string;
+};
+
+/**
+ * What `onPartRead` returns: `{ text }` puts that text in place of the one it was given (what is
+ * sent, or what came back); `{ reject: "why" }` refuses the request, at either stage. Undefined
+ * leaves it as it is. New in 0.99.18.
+ */
+export type PartReadVerdict = { text: string } | { reject: string };
+
+/** `AskOptions.onPartRead` and `ToolCallHooks.onPartRead`. New in 0.99.18. */
+export type PartReadHook = (context: PartReadContext) => PartReadVerdict | undefined | Promise<PartReadVerdict | undefined>;
+
 export type ToolCallHooks = {
   /** Progress of this call (a whole-file read), in place of `ToolOptions.onProgress` for it. */
   onProgress?: ProgressListener;
+  /**
+   * The application's say on each model request this call makes (a whole-file read): what it
+   * sends, and what comes back (`PartReadHook`). `askWithFiles` passes its `onPartRead`. A hook
+   * that throws stops the read, which throws what it threw. New in 0.99.18.
+   */
+  onPartRead?: PartReadHook;
   /**
    * Each model request this call makes (a whole-file read), as it starts. Tell the handle it
    * returns about each retry of that request, and when it ends.

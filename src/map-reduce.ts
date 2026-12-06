@@ -7,7 +7,7 @@ import { TURN_TAKEN, waitsForTurn } from "./limiter.js";
 import { isTimeUp, TimeUpError, type Deadline } from "./deadline.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
-import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressEvent, ProgressListener, ProgressText, ToolCallHooks, ToolRequestHandle, ToolRequestStart } from "./types.js";
+import type { Budget, DocumentMeta, GenerateText, GenerateUsage, PartReadContext, PartReadHook, ProgressEvent, ProgressListener, ProgressText, ToolCallHooks, ToolRequestHandle, ToolRequestStart } from "./types.js";
 import { englishTexts } from "./ui-texts.js";
 import { frameMark } from "./plan.js";
 import { convertNoteCitations, countInto, noneChecked, noteCitations, type NoteScope, type NotesChecked } from "./note-citations.js";
@@ -351,6 +351,59 @@ const progressOf = (kind: ProgressEvent["kind"], detail: ProgressText, done: num
 type Told = { onRequest: NonNullable<ToolCallHooks["onRequest"]>; start: ToolRequestStart };
 
 /**
+ * A request of a whole-file read that the application's hook refused (`onPartRead`, 0.99.18), at
+ * either stage. `reason` is the application's own words: a part refused so is told to the model
+ * as a part that could not be read, with them, as a call `onToolResult` refuses is.
+ */
+export class PartRefusedError extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+    this.name = "PartRefusedError";
+  }
+}
+
+/** Why a request of a read failed, as the notes tell the model: the application's reason for one it refused, else `modelFailureReason`. */
+const whyFailed = (error: unknown): string => (error instanceof PartRefusedError ? error.reason : modelFailureReason(error));
+
+/** The errors an application's `onPartRead` threw (or its verdicts that were none): a read that ends with one failed for no reason of the model's or the file's. */
+const hookFailures = new WeakSet<object>();
+/** Whether a whole-file read ended because the application's `onPartRead` threw: its error is thrown on, never told to the model as the read's result. */
+export const partHookFailed = (error: unknown): boolean => typeof error === "object" && error !== null && hookFailures.has(error);
+
+/** The application's hook put to one request of a read: the text to go on with, at each stage. Throws `PartRefusedError` for a `{ reject }`. */
+type Judge = (stage: PartReadContext["stage"], text: string) => Promise<string>;
+
+/**
+ * The judge of one request of a read, when the application gave a hook (`onPartRead`). A hook
+ * that throws, or returns what is no verdict, is no failure of the part: it stops the read
+ * (`stop`), and the read throws what the hook threw.
+ */
+function partJudge(hook: PartReadHook | undefined, request: Omit<PartReadContext, "stage" | "text">, stop: AbortController): Judge | undefined {
+  if (!hook) return undefined;
+  return async (stage, text) => {
+    let verdict: unknown;
+    try {
+      verdict = await hook({ ...request, stage, text });
+      if (verdict !== undefined && verdict !== null) {
+        const { text: replaced, reject } = verdict as { text?: unknown; reject?: unknown };
+        const valid = typeof verdict === "object" && (typeof replaced === "string" || (typeof reject === "string" && reject.trim() !== ""));
+        if (!valid) throw new TypeError(`onPartRead returned ${typeof verdict === "object" ? JSON.stringify(Object.keys(verdict as object)) : typeof verdict}: it must return { text }, { reject: "why" } or undefined.`);
+      }
+    } catch (error) {
+      // Thrown on as it is, marked: what is no object (a string thrown) goes in an Error that holds it.
+      const failure = typeof error === "object" && error !== null ? error : new Error(String(error), { cause: error });
+      hookFailures.add(failure);
+      stop.abort(failure);
+      throw failure;
+    }
+    if (verdict === undefined || verdict === null) return text;
+    const { text: replaced, reject } = verdict as { text?: string; reject?: string };
+    if (typeof reject === "string" && reject.trim() !== "") throw new PartRefusedError(reject.trim());
+    return replaced!;
+  };
+}
+
+/**
  * One model call. A model that was busy or failed on its side (an error with an HTTP status worth
  * retrying) is asked again after a wait, a few times; a request it refused is not. An error that
  * says nothing of the kind is tried once more, at once. `truncated` is true when the reply that
@@ -366,8 +419,20 @@ async function ask(
   told?: Told,
   deadline?: Deadline,
   unsent?: () => void,
+  judge?: Judge,
 ): Promise<{ text: string; truncated: boolean }> {
   let truncated = false;
+  // The application's say on what the request sends (`onPartRead`, 0.99.18), before it is one: a
+  // request it refuses was never made.
+  let prompt = request.prompt;
+  if (judge) {
+    try {
+      prompt = await judge("request", request.prompt);
+    } catch (error) {
+      unsent?.();
+      throw error;
+    }
+  }
   // A part reader that waits for a turn of the library's model requests (`waitsForTurn`) tells
   // when an attempt has one: the request is told of then, not while it waits, and one that gave up
   // waiting was never sent (`unsent`). Any other part reader: told of at once, as before 0.99.17.
@@ -393,7 +458,7 @@ async function ask(
       truncated = false;
       // Nothing is sent once the read was stopped: the signal may abort while a part's lines are read.
       signal?.throwIfAborted();
-      return until(generate({ ...request, ...(signal ? { signal } : {}), onTruncated: () => { truncated = true; }, ...(onUsage ? { onUsage } : {}), ...(onRefresh ? { onRefresh } : {}), ...(waits ? { [TURN_TAKEN]: open } : {}) }), signal);
+      return until(generate({ ...request, prompt, ...(signal ? { signal } : {}), onTruncated: () => { truncated = true; }, ...(onUsage ? { onUsage } : {}), ...(onRefresh ? { onRefresh } : {}), ...(waits ? { [TURN_TAKEN]: open } : {}) }), signal);
     }, { retry, signal, unknownErrors: "once", ...(listening ? { onRetry: (notice) => handle?.retry(notice) } : {}), ...(deadline ? { cutoff: { at: deadline.cutoff, now: deadline.now } } : {}) });
   } catch (error) {
     if (!opened) {
@@ -404,6 +469,8 @@ async function ask(
     throw error;
   }
   handle?.end({ outcome: "ok", ...(usage ? { usage } : {}) });
+  // And on what came back: the request was made and paid for, whatever the hook says of its reply.
+  if (judge) text = await judge("reply", text.trim());
   return { text: text.trim(), truncated };
 }
 
@@ -419,6 +486,8 @@ type WholeReadOptions = {
   signal?: AbortSignal;
   /** How a model request that failed is sent again. See `RetryOptions`. */
   retry?: RetryOptions;
+  /** The application's say on each request of the read: what it sends and what comes back (`ToolCallHooks.onPartRead`). New in 0.99.18. */
+  onPartRead?: PartReadHook;
   /**
    * The most model requests this read may make, when the question has a ceiling. A part read as two
    * halves takes more than planned: it is halved only while this allows it. Since 0.10.0 the
@@ -627,9 +696,10 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
   const limit = options.maxRequests ?? Number.POSITIVE_INFINITY;
   /** The model requests sent so far, retries aside: a request that failed is counted too. */
   let used = 0;
-  const request = (body: { system: string; prompt: string; maxOutputTokens: number }, purpose: ToolRequestStart["purpose"], detail: string) => {
+  const request = (body: { system: string; prompt: string; maxOutputTokens: number }, purpose: ToolRequestStart["purpose"], detail: string, lines?: [number, number]) => {
     used++;
-    return ask(generate, body, signal, retry, told(purpose, detail), deadline, () => { used--; });
+    const judge = partJudge(options.onPartRead, { documentId: document.meta.id, document: name, purpose, detail, ...(lines ? { lines } : {}) }, stop);
+    return ask(generate, body, signal, retry, told(purpose, detail), deadline, () => { used--; }, judge);
   };
   /** Parts not read because no time was left (E23), and whether the read stopped at the cut-off. */
   let skipped = 0;
@@ -687,7 +757,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     }
     sent++;
     try {
-      const reply = await request({ system: partSystem(mark), prompt: notesPrompt(name, from, to, part, heading, where, task, mark), maxOutputTokens: PART_OUTPUT_TOKENS }, "part", detail);
+      const reply = await request({ system: partSystem(mark), prompt: notesPrompt(name, from, to, part, heading, where, task, mark), maxOutputTokens: PART_OUTPUT_TOKENS }, "part", detail, [from, to]);
       let text = reply.text;
       if (reply.truncated) {
         truncatedParts++;
@@ -707,7 +777,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
           ...await readPart(middle + 1, to, `${where}, second half`, true, `second half of ${detail}`, number),
         ];
       }
-      return failedPart(from, to, error, modelFailureReason(error), number);
+      return failedPart(from, to, error, whyFailed(error), number);
     }
   };
   const notes = (await pool(parts.length, PARTS_AT_ONCE, async (index) => {
@@ -929,7 +999,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     // No time was left for it (E23): the notes, as when no request is left.
     if (isTimeUp(error)) return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerSkipped: true, outOfTime: true, ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
     // The notes of every part were paid for and hold what was found: they are the answer, rather than an error.
-    return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerFailed: modelFailureReason(error), ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
+    return { answer: layer.join("\n\n"), ...counts, answerTruncated: false, answerFailed: whyFailed(error), ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
   }
   const answer = await converted(final.text, coverage.flat());
   return { answer, ...counts, answerTruncated: final.truncated, ...(notesLeftOut ? { notesLeftOut } : {}), requests: used };
@@ -1388,7 +1458,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
         system: partSystem(mark),
         prompt: itemsPrompt(name, from, to, numberLines(lines, from), heading, where, task, labels, mark),
         maxOutputTokens: PART_OUTPUT_TOKENS,
-      }, signal, retry, told("part", detail), deadline, () => { used--; });
+      }, signal, retry, told("part", detail), deadline, () => { used--; }, partJudge(options.onPartRead, { documentId: document.meta.id, document: name, purpose: "part", detail, lines: [from, to] }, stop));
     } catch (error) {
       if (signal?.aborted) throw error;
       if (isTimeUp(error)) {
@@ -1396,7 +1466,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
         return;
       }
       if (modelErrorOf(error)?.kind === "context_overflow" && await halve()) return;
-      fail(error, modelFailureReason(error), from, to);
+      fail(error, whyFailed(error), from, to);
       return;
     }
     // A list cut at the output limit is read again in halves, whose lists are shorter.

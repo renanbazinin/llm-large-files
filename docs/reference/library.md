@@ -2632,6 +2632,7 @@ type ToolCallHooks = {
   onDocumentGone?: (documentId: string) => void; // new in 0.9.0
   onPagesBusy?: (documentId: string) => void; // new in 0.9.0
   signal?: AbortSignal; // new in 0.10.0
+  onPartRead?: PartReadHook; // new in 0.99.18
 };
 ```
 
@@ -2648,6 +2649,7 @@ and `"document_gone"` and `"page_looks_busy"` notices ([events in your own loop]
 | `onRequest` | `(request: ToolRequestStart) => ToolRequestHandle`, optional | Called as each model request of this call starts ([`ToolRequestStart`](#toolrequeststart)). Return a [`ToolRequestHandle`](#toolrequesthandle): the read tells it of each retry of that request, and once when the request ends. |
 | `onDocumentGone` | `(documentId: string) => void`, optional | Called by any tool when the document the call names is no longer in the store: deleted or expired since it was planned, or not readable by the caller, which looks the same. The model gets "‹id› is no longer available on the server. Ask the user to attach the file again." New in 0.9.0. |
 | `onPagesBusy` | `(documentId: string) => void`, optional | Called by `view_pages` when the look waited longer than `pageLookWaitMs` for its turn (`maxConcurrentPageLooks`) and was not run. New in 0.9.0. |
+| `onPartRead` | `PartReadHook`, optional | Your say on each model request of a whole-file read: called before it is sent (`stage` `"request"`) and when its reply came (`"reply"`), with the document, the purpose, the part's lines and the text. `{ text }` replaces the text, `{ reject: "why" }` refuses the request (a part refused counts as one that could not be read), nothing leaves it. A hook that throws stops the read, which throws what it threw. `askWithFiles` passes its [`onPartRead`](./ask.md#askoptions), with the call's `callId`. Guide: [the parts of a whole-file read](../security.md#the-parts-of-a-whole-file-read-onpartread). New in 0.99.18. |
 | `signal` | `AbortSignal`, optional | Ends this call alone: its scans, regex searches, whole-file read, look at pages and loads. Joined with `ToolOptions.signal`. New in 0.10.0. |
 
 Do not let them throw. The read takes a throw from `onRequest` or from a handle for a failure of
