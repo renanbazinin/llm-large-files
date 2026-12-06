@@ -256,7 +256,8 @@ export function safeErrorMessage(error: unknown): string {
  *   more than they hold, a structure no program writes.
  * - "timeout": reading it took longer than `ingestTimeoutMs`, or the kill timer of an isolated reader.
  * - "out_of_memory": an isolated reader ran out of the memory it is given (`createIsolatedExtractors`).
- * - "busy": every isolated reader is busy and the queue is full: try again in a moment
+ * - "busy": every isolated reader is busy and the queue is full, or (since 0.99.18) the ingest
+ *   waited longer than `ingestWaitMs` for its turn: try again in a moment
  *   (`IngestError.retryAfterMs`). The upload handler answers 503 with `Retry-After`.
  * - "missing_dependency": the optional dependency for the format is not installed, could not be
  *   loaded, or (`unpdf`) is of a version that cannot read PDFs on this Node.

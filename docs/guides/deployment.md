@@ -20,7 +20,7 @@ rebuild from the store.
 | Which documents belong to which user or chat | Your application, and `owner` on each document | Yours to share | Yours |
 | Documents ready to search, decoded pieces of large ones, line indexes | A cache in each `LargeFiles`, within `cacheBytes` | No | Empty; filled again from the store |
 | Searches of large files waiting their turn | A queue in each `LargeFiles` (`maxConcurrentScans`) | No | Empty |
-| Ingests waiting their turn | A queue in each `LargeFiles` (`maxConcurrentIngests`, new in 0.8.2) | No | Empty: the uploads in it get no answer, and must be sent again |
+| Ingests waiting their turn | A queue in each `LargeFiles` (`maxConcurrentIngests`, new in 0.8.2; an ingest leaves it after `ingestWaitMs`, new in 0.99.18) | No | Empty: the uploads in it get no answer, and must be sent again |
 | Uploads being received | A count in each set of `createDocumentHandlers` (`maxPendingUploadBytes`, new in 0.8.2) | No | Empty |
 | Model requests waiting their turn | A queue in each `LargeFiles`, one per question (`maxConcurrentModelRequests`, new in 0.99.17) | No | Empty: the questions in it were stopped with the server |
 | Store calls past their time limit that have not ended, and since 0.10.2 an ingest's own reads of a path upload | A count in each process (`files.stats().stuckStoreCalls`, new in 0.10.0) | No | Zero |
@@ -504,6 +504,27 @@ end after the time limit. Four ways to bound that:
   uploads it holds, and answer 503 before reading one that would pass your limit.
   `createIsolatedExtractors` bounds the files it reads too (`concurrency` and `maxQueue`); the
   recipe at the end of this section runs whole ingests in a process of their own.
+
+  Bound how long an upload waits for its turn too, with `ingestWaitMs` (new in 0.99.18). The queue
+  of ingests has no limit of its own, and an upload whose body went to a file of yours
+  (`prepareUpload` with a `path`) takes no room of `maxPendingUploadBytes`, so nothing refused it:
+  on a server with six large PDFs at once, the sixth waited for four ingests of up to two minutes
+  each, with no word to the page, while a load balancer cut its connection and another server sat
+  idle. With `ingestWaitMs: 20_000` it waits 20 seconds at most, then gets `503` with
+  `Retry-After: 5`, and the page, or the load balancer, sends it again to a server that may have a
+  turn free. Choose a time under your proxy's response limit. While it waits, the upload's event
+  stream says so (`ingest.queued`, with its place in the line), and `files.stats().ingests.waiting`
+  counts it.
+
+  ```ts
+  import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+  export const files = createLargeFiles({
+    store: new FileDocumentStore(process.env.DOCUMENTS_DIR!),
+    maxConcurrentIngests: 2, // the default: the others wait their turn
+    ingestWaitMs: 20_000,    // but no longer than this: then 503, and the upload goes elsewhere
+  });
+  ```
 - **Ingest in a process of its own**, the whole ingest, with a heap limit and a time limit: at the
   end of this section. It also keeps the copies of the text off your server's heap, and runs an
   extractor of your own, such as OCR, apart. A process that runs out of memory stops alone, and the

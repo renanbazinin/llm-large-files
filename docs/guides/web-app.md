@@ -910,7 +910,10 @@ export async function uploadWithProgress(file: File, onProgress: (text: string) 
   let failure: string | undefined;
   await readEvents(response, (data) => {
     const event = data as IngestEvent;
-    if (event.type === "ingest.progress") {
+    if (event.type === "ingest.queued") {
+      // The server is reading other files: this one waits its turn (new in 0.99.18).
+      onProgress(event.position === 1 ? "Waiting: next in line…" : `Waiting: ${event.position} in line…`);
+    } else if (event.type === "ingest.progress") {
       const of = event.total !== undefined ? ` of ${event.total.toLocaleString()}` : "";
       onProgress(`${STAGES[event.stage]}: ${event.done.toLocaleString()}${of} ${event.unit}…`);
     } else if (event.type === "ingest.finish") {
@@ -926,6 +929,12 @@ export async function uploadWithProgress(file: File, onProgress: (text: string) 
 
 - **The events start once the whole file has arrived.** They report the server's work on it, not
   the upload of its bytes: for that, use `XMLHttpRequest` and `upload.onprogress`, as above.
+- **`ingest.queued`** (new in 0.99.18) says that the server reads other files first, and gives the
+  upload's `position` in the line: 1 for the next to start. It comes once, before any progress,
+  and only when the upload has to wait. Without it the bar stood still at the start with no word.
+  When the library has an `ingestWaitMs`, an upload that waits longer ends with `ingest.error`,
+  status 503 and code `"busy"`: send it again after a few seconds
+  ([Deployment](./deployment.md#uploads-and-ingest)).
 - **`ingest.progress`** has a `stage` (`decode`, `extract`, `check`, `pictures`, `prepare`,
   `index`, `store`), `done`, `total` when it is known, and a `unit` (`pages`, `parts`, `bytes`,
   `characters`): see [stages and units](../reference/events.md#stages-and-units). A stage reports

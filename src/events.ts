@@ -427,6 +427,15 @@ export type IngestEvent =
   /** Always first. `format` is what the name and type say; a text file can still become a log. */
   | (EventBase & { type: "ingest.start"; name: string; format: DocumentFormat; bytes: number })
   /**
+   * The ingest waits for its turn (`maxConcurrentIngests`): every turn of the library is taken.
+   * Sent once, right after `ingest.start`, and only by an ingest that has to wait; one that starts
+   * at once sends none. `position` is its place in the line when it joined it: 1 for the next to
+   * start, 2 behind one other that waits. Its work, and its `ingest.progress`, begin when its turn
+   * comes; with `ingestWaitMs`, an ingest still waiting after that long ends with `ingest.error`
+   * of code "busy". New in 0.99.18.
+   */
+  | (EventBase & { type: "ingest.queued"; position: number })
+  /**
    * How far a stage is. `total` is absent when it is not known. Sent at most about every 12 ms, and
    * once more when a stage ends; a stage with no progress to report may send none.
    */

@@ -39,6 +39,11 @@ export type IngestContext = {
   /** The ingests doing their work, and those waiting their turn (`maxConcurrentIngests`). */
   readonly ingests: Limiter;
   /**
+   * How long an ingest waits for its turn, in milliseconds (`ingestWaitMs`): past it, it fails as
+   * "busy". `Infinity` waits without end; 0 does not wait. New in 0.99.18.
+   */
+  readonly ingestWaitMs: number;
+  /**
    * How long work an ingest waits on, or gave up on, may keep its turn (see `IngestSlot`). Its
    * store calls are given this long too, and count as stuck past it (`watchStuck`).
    */
@@ -1053,6 +1058,29 @@ async function ingestFile(
   return meta;
 }
 
+/** How long to wait before trying again, when an ingest gave up waiting for its turn: as the isolated readers say when they are busy. */
+const TURN_RETRY_MS = 5_000;
+
+/**
+ * A turn of the library's ingests (`maxConcurrentIngests`), waited for at most `waitMs`
+ * (`ingestWaitMs`, 0.99.18). Past it the ingest leaves the line, so that no turn is ever handed to
+ * it, and fails as "busy" with a wait: the upload handler answers 503 with `Retry-After`, and the
+ * client, or a load balancer, sends the upload again, to a server that may have a turn free. A
+ * caller that gives up while it waits gets its own reason, as without a limit.
+ */
+async function turnWithin(ingests: Limiter, signal: AbortSignal | undefined, waitMs: number): Promise<() => void> {
+  // No limit, or a turn free: as before 0.99.18. (A time past what a timer can wait is no limit.)
+  if (!(waitMs <= LONGEST_TIMER_MS) || ingests.placeInLine === 0) return ingests.acquire(signal);
+  const waited = new AbortController();
+  const timer = setTimeout(() => waited.abort(new IngestError("busy", "The server is reading other files right now. Try again in a moment.", { retryAfterMs: TURN_RETRY_MS })), Math.max(0, waitMs));
+  timer.unref?.();
+  try {
+    return await ingests.acquire(signal ? AbortSignal.any([signal, waited.signal]) : waited.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** `files.ingest` of the library that `context` describes. */
 export async function ingestDocument(context: IngestContext, input: IngestInput | IngestFromSource): Promise<DocumentMeta> {
   const { maxUploadBytes, ingests, slotCapMs, forget, ingesting } = context;
@@ -1128,7 +1156,11 @@ export async function ingestDocument(context: IngestContext, input: IngestInput 
       // reason, as it would once the work had begun. (An ingest started inside another of this
       // library, by an extractor of your own, waits for a turn like any other. Telling it apart
       // with AsyncLocalStorage made pdf.js about five times slower on Node 22, for every PDF.)
-      const slot = new IngestSlot(await ingests.acquire(input.signal), slotCapMs);
+      // An ingest that has to wait says so once, with its place in the line (0.99.18), and waits
+      // at most `ingestWaitMs`.
+      const place = ingests.placeInLine;
+      if (place > 0 && events.active) events.emit({ type: "ingest.queued", position: place });
+      const slot = new IngestSlot(await turnWithin(ingests, input.signal, context.ingestWaitMs), slotCapMs);
       try {
         meta = await ingestFile(context, input, target, name, mimeType, format, progress, () => (storeFailed = true), work, { path, ref });
       } finally {

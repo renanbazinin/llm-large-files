@@ -144,6 +144,16 @@ export type LargeFilesOptions = {
    */
   maxConcurrentIngests?: number;
   /**
+   * How long an ingest waits for its turn (`maxConcurrentIngests`), in milliseconds. Past it, the
+   * ingest leaves the line and fails with an `IngestError` of code "busy" and a `retryAfterMs`,
+   * which the upload handlers answer with 503 and `Retry-After`: a client, or a load balancer,
+   * sends the upload again, to a server that may have a turn free. `Infinity` waits without end
+   * (the default, as before 0.99.18); 0 does not wait: an ingest that finds every turn taken fails
+   * at once. Either way an ingest that has to wait says so first, with an `ingest.queued` event
+   * that gives its place in the line. New in 0.99.18.
+   */
+  ingestWaitMs?: number;
+  /**
    * How many looks at pages (`view_pages`) run at once in this library, over all its questions.
    * The others wait their turn, in order, before the PDF is loaded. A look parses the whole PDF on
    * the one thread the questions share: more at once do not finish sooner, they only hold more
@@ -1002,6 +1012,7 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
       return options.extractors;
     },
     ingests,
+    ingestWaitMs: Math.max(0, numberOption("ingestWaitMs", options.ingestWaitMs, Number.POSITIVE_INFINITY)),
     slotCapMs,
     maxStuck: maxStuckStoreCalls,
     keeps,

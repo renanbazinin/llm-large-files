@@ -1125,6 +1125,7 @@ The events of `files.ingest`, through `IngestInput.onEvent`:
 | `type` | Fields | When |
 |---|---|---|
 | `ingest.start` | `name: string`, `format: DocumentFormat`, `bytes: number` | Always first, before the input is checked. `name` is the file name as it will be stored; `format` is what the name and type say (a text file can still become a log); `bytes` is the size of the file. For a file ingested from a path ([`IngestFromSource`](./library.md#ingestfromsource), new in 0.9.0), the size `lstat` gives, before any of the file is read; 0 when the path cannot be looked at. |
+| `ingest.queued` | `position: number` | The ingest waits for its turn: every turn of the library is taken ([`maxConcurrentIngests`](./library.md#createlargefilesoptions)). Sent once, right after `ingest.start`, and only by an ingest that has to wait: one that starts at once sends none. `position` is its place in the line when it joined it: 1 for the next to start, 2 behind one other that waits. It is not sent again as the line moves. The ingest's work, and its `ingest.progress`, begin when its turn comes; with `ingestWaitMs`, an ingest still waiting after that long ends with `ingest.error` of code `"busy"`. New in 0.99.18. |
 | `ingest.progress` | `stage: IngestStage`, `done: number`, `total?: number`, `unit: "pages" \| "parts" \| "bytes" \| "characters"` | How far a stage is. `total` is absent when it is not known. See [Stages and units](#stages-and-units). |
 | `ingest.finish` | `document: DocumentSummary`, `app?: Record<string, unknown>` | Always last when the document is stored. `document` is [`toDocumentSummary(meta)`](./library.md#documentsummary): the summary an upload's `201` holds, without `owner`. `app` is set only by the upload handler of `llm-large-files/node`: the `answer` its `onUploaded` returned (new in 0.9.0). `files.ingest` never sets it. |
 | `ingest.error` | `error: EventError` | Always last when the ingest throws: a refusal, an abort, a store that failed, or a listener that threw. |
@@ -1132,7 +1133,9 @@ The events of `files.ingest`, through `IngestInput.onEvent`:
 Each event also has `seq`, `runId` and `time`. Nothing comes after `ingest.finish` or
 `ingest.error`: what an extractor of your own reports after the ingest gave up, or after it
 returned, is dropped. An input that is refused at once (an empty file, an owner that is not
-allowed) still sends `ingest.start` and then `ingest.error`.
+allowed) still sends `ingest.start` and then `ingest.error`. `ingest.queued` is a member of
+`IngestEvent` since 0.99.18: a `switch` over every `type` that ends in a `never` check needs its
+case.
 
 ```ts
 // Assumed: files is your createLargeFiles(), bytes the uploaded file, userId the signed-in user.
@@ -1141,6 +1144,7 @@ const meta = await files.ingest({
   bytes,
   owner: userId,
   onEvent: (event) => {
+    if (event.type === "ingest.queued") console.log(`Waiting: ${event.position} in line`); // new in 0.99.18
     if (event.type === "ingest.progress") {
       console.log(`${event.stage}: ${event.done}${event.total !== undefined ? ` of ${event.total}` : ""} ${event.unit}`);
     }

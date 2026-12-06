@@ -59,6 +59,10 @@ Integration, observability and the Node layer.
   reads to free the space. **What to do:** run `files.sweep()` on a schedule
   ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)). A store of
   your own that removes at read fails `documentStoreChecks` now: leave the document for the sweep.
+- **`IngestEvent` has one more member, `ingest.queued`.** A `switch` over every ingest event that
+  ends in a `never` check fails to compile until it has the case. An ingest that waits for its
+  turn sends this one event more, after `ingest.start`, so the `seq` of its later events is one
+  higher than before.
 
 ### New: what you can add
 
@@ -115,6 +119,13 @@ Integration, observability and the Node layer.
     await uploads.remove(document.scope, document.id); // your own files and records
   }
   ```
+- **An ingest that waits too long is refused, and one that waits says so** (INGEST-1).
+  `createLargeFiles({ ingestWaitMs })`: past it, an ingest still waiting for its turn
+  (`maxConcurrentIngests`) fails as `"busy"` with `retryAfterMs` 5,000, which the upload handlers
+  answer with 503 and `Retry-After: 5`, so the page or the load balancer tries another server.
+  `Infinity`, the default, waits without limit as before; 0 does not wait. An ingest that has to
+  wait sends `{ type: "ingest.queued", position }` once, after `ingest.start`: its place in the
+  line, 1 for the next to start ([`ingest.queued`](docs/reference/events.md#ingestevent)).
 
 ### Changed: what works differently
 
