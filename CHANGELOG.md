@@ -39,7 +39,7 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
-## 0.99.18 — not released yet
+## 0.99.18 — 2026-12-06
 
 Integration, observability and the Node layer. A page gets what it needs to show a running
 question in its users' language: what each tool call found as numbers, the library's words as a
