@@ -42,7 +42,7 @@ import type { DocumentFormat, DocumentMeta, DocumentScope, Extractor, IngestErro
   [`IsolatedExtractorOptions`](#isolatedextractoroptions), [`IsolatedExtractors`](#isolatedextractors)
 - [Uploads your application keeps](#uploads-your-application-keeps): [`fileOriginals()`](#fileoriginalsroot)
 - [Server-Sent Events](#server-sent-events): [`writeSseEvents()`](#writesseeventsresponse-events-options),
-  [`sseMessageOf()`](#ssemessageofevent), [`SseMessage`](#ssemessage),
+  [`sseMessageOf()`](#ssemessageofevent), [`afterSeqOf()`](#afterseqofrequest), [`SseMessage`](#ssemessage),
   [`SseWriteOptions`](#ssewriteoptions)
 
 ### createDocumentHandlers(files, options?)
@@ -1402,6 +1402,27 @@ export async function sendWithoutRequests(res: ServerResponse, options: AskOptio
     map: (event) => (event.type.startsWith("request.") ? undefined : sseMessageOf(event)),
   });
 }
+```
+
+### afterSeqOf(request)
+
+```ts
+declare function afterSeqOf(request: { headers: Record<string, string | string[] | undefined> }): number | undefined;
+```
+
+The `seq` of the last event a request already has, read from its `Last-Event-ID` header.
+`writeSseEvents` gives each message its event's `seq` as `id:`, so a page that reads the stream
+again can say where it stopped. Pass the number as `afterSeq` to
+[`registry.askStream`](./ask.md#question-ids): the request then gets the events after it.
+`undefined` when the header is absent or is not a whole number of 0 or more. New in 0.99.18.
+
+```ts
+import { afterSeqOf, writeSseEvents } from "llm-large-files/node";
+
+// In your chat route: `questions` is your question registry, `options` what the question asks.
+// A page that sends POST with fetch puts the number in the body instead: take whichever came.
+const stream = questions.askStream({ ...options, afterSeq: afterSeqOf(request) ?? body.afterSeq });
+await writeSseEvents(response, stream);
 ```
 
 ### sseMessageOf(event)

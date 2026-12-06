@@ -1,8 +1,13 @@
 // Questions run by the client's ID (H14): a request sent again after its stream broke joins the
 // question that is still running, or gets its answer, instead of asking the model twice. In the
 // memory of one process, bounded, with a time to live for kept answers. New in 0.99.9.
+//
+// Since 0.99.18 (LOOP-11) a request that joins a running question gets what it missed: the events
+// after the one it says it has (`afterSeq`), kept for each running question up to `replayBytes`,
+// or, when they are no longer kept, one `run.snapshot` with the question so far.
 import { createHash } from "node:crypto";
 import { askWithFiles, type AskOptions, type AskResult } from "./ask.js";
+import { applyAskEvent, createRunView, type RunView } from "./client/run-view.js";
 import { QuestionConflictError } from "./errors.js";
 import { eventStream, type AskEvent, type EventStream } from "./events.js";
 import type { AccessOptions } from "./library.js";
@@ -10,7 +15,24 @@ import { checkQuestionId } from "./question-id.js";
 import { utf8Bytes } from "./text.js";
 
 /** The options of `askWithFiles`, with the question ID required. New in 0.99.9. */
-export type QuestionAskOptions = AskOptions & { questionId: string };
+export type QuestionAskOptions = AskOptions & {
+  questionId: string;
+  /**
+   * For a request that joins a running question: the `seq` of the last event it already has (a
+   * page's `RunView.seq`, or the `Last-Event-ID` of an event stream read again: `afterSeqOf`). It
+   * then gets the events after that one. Without it, every event from `run.start`. Either way one
+   * `run.snapshot` in their place when the registry no longer keeps them. A request that starts
+   * the question, or gets its kept answer, makes no use of it. A whole number of 0 or more; another
+   * value is a `TypeError`. New in 0.99.18.
+   */
+  afterSeq?: number;
+  /**
+   * With `afterSeq`: the run those events came from (their `runId`, a page's `RunView.runId`).
+   * When the question that is running is another run (the first one failed, and the question ran
+   * again), `afterSeq` counts for nothing, and the request gets every event. New in 0.99.18.
+   */
+  afterRunId?: string;
+};
 
 /** The options of `createQuestionRegistry`. New in 0.99.9. */
 export type QuestionRegistryOptions = {
@@ -33,6 +55,14 @@ export type QuestionRegistryOptions = {
    * Defaults to 33,554,432 (32 MiB). An answer larger than this is not kept.
    */
   maxBytes?: number;
+  /**
+   * The most bytes of events kept for each running question (their UTF-8 JSON), for a request that
+   * joins it: the newest are kept, and a request that missed older ones gets a `run.snapshot` in
+   * their place. Defaults to 262,144 (256 KiB), which holds a long answer and its tool calls whole.
+   * 0 keeps none: every joiner gets a snapshot. The events are those the question emits: with
+   * `eventResults: true` they hold document text, and fill the room sooner. New in 0.99.18.
+   */
+  replayBytes?: number;
   /** The clock of `keepMs`, for tests. Defaults to `Date.now`. (`detachedMs` runs on timers.) */
   now?: () => number;
 };
@@ -45,6 +75,8 @@ export type QuestionRegistryStats = {
   kept: number;
   /** The bytes of the kept answers, as `maxBytes` counts them. */
   keptBytes: number;
+  /** The bytes of the events kept for the running questions, as `replayBytes` counts them. New in 0.99.18. */
+  replayBytes: number;
 };
 
 /**
@@ -53,8 +85,10 @@ export type QuestionRegistryStats = {
 export interface QuestionRegistry {
   /**
    * `askWithFiles` by question ID: starts the question, joins the one running under the same
-   * owner, scope and ID, or gives its kept answer. A joiner gets the events from when it joined,
-   * and its other options are not used: the running question's apply. Rejects with
+   * owner, scope and ID, or gives its kept answer. A joiner's `onEvent` first gets the events it
+   * missed (since 0.99.18: those after its `afterSeq`, or all of them, or a `run.snapshot`), then
+   * each event as it comes; `onText`, `onActivity` and `onStep` get only what comes from then on.
+   * Its other options are not used: the running question's apply. Rejects with
    * `QuestionConflictError` when the ID names another question.
    */
   ask(options: QuestionAskOptions): Promise<AskResult>;
@@ -74,6 +108,8 @@ export interface QuestionRegistry {
 }
 
 type RunFinish = Extract<AskEvent, { type: "run.finish" }>;
+type RunSnapshot = Extract<AskEvent, { type: "run.snapshot" }>;
+type RunError = Extract<AskEvent, { type: "run.error" }>;
 
 /** Which question a request is: its key, and the fingerprint of what it asks. */
 type Identity = { key: string; fingerprint: string };
@@ -95,7 +131,17 @@ type Running = {
   callers: Caller[];
   /** The run's run.finish event, once it came. */
   finish?: RunFinish;
+  /** The run's run.error event, once it came: its callers reject a moment later. */
+  failed?: RunError;
   timer?: ReturnType<typeof setTimeout>;
+  /** The run's newest events, oldest first, for a caller that joins (`replayBytes`), each with its bytes. */
+  events: Array<{ event: AskEvent; bytes: number }>;
+  eventBytes: number;
+  /**
+   * The run so far as a page shows it, built from every event but the last: what a joiner gets as
+   * `run.snapshot` when `events` no longer holds what it missed. It never holds a result.
+   */
+  view: RunView;
 };
 
 type Kept = {
@@ -158,6 +204,7 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
   const maxQuestions = Math.trunc(maxQuestionsGiven);
   if (!(maxQuestions >= 1)) throw new RangeError(`maxQuestions must be 1 or more, and is ${maxQuestionsGiven}.`);
   const maxBytes = atLeastZero("maxBytes", given.maxBytes, 33_554_432);
+  const replayBytes = atLeastZero("replayBytes", given.replayBytes, 262_144);
   if (given.now !== undefined && typeof given.now !== "function") throw new TypeError(`now must be a function, such as Date.now, and is ${shown(given.now)}.`);
   const now = given.now ?? Date.now;
 
@@ -228,6 +275,47 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
     entry.controller.abort(reason);
   };
 
+  /** Takes note of an event of a run, for the callers that join it later. */
+  const record = (entry: Running, event: AskEvent) => {
+    // The end of a run is never part of a snapshot: a joiner then gets `run.finish` itself, or the error.
+    if (event.type !== "run.finish" && event.type !== "run.error") entry.view = applyAskEvent(entry.view, event);
+    if (replayBytes === 0) return;
+    let bytes: number;
+    try {
+      bytes = utf8Bytes(JSON.stringify(event));
+    } catch {
+      // Not JSON (an adapter put a BigInt in it): not kept, and nothing before it can be replayed whole.
+      entry.events = [];
+      entry.eventBytes = 0;
+      return;
+    }
+    entry.events.push({ event, bytes });
+    entry.eventBytes += bytes;
+    // The newest stay: an event larger than the room goes too, with every one before it.
+    while (entry.eventBytes > replayBytes && entry.events.length > 0) entry.eventBytes -= entry.events.shift()!.bytes;
+  };
+
+  /**
+   * What a caller that joins a running question missed (LOOP-11): the events after `afterSeq`, or
+   * every one when it gives none or names another run; one `run.snapshot` in their place when the
+   * oldest of them is no longer kept. None for the caller that starts the run.
+   */
+  const missedBy = (entry: Running, asked: QuestionAskOptions): AskEvent[] => {
+    const last = entry.view.seq;
+    if (last === 0) return [];
+    // The run's last event came, and its answer or its error is on its way: the end alone, as a kept answer gives.
+    const end = entry.finish ?? entry.failed;
+    if (end) return [copyOf(end)];
+    const sameRun = asked.afterRunId === undefined || asked.afterRunId === entry.view.runId;
+    const after = sameRun && asked.afterSeq !== undefined ? asked.afterSeq : 0;
+    if (after >= last) return [];
+    const first = entry.events[0]?.event.seq;
+    if (first !== undefined && first <= after + 1) return entry.events.flatMap(({ event }) => (event.seq > after ? [event] : []));
+    const { runId, questionId } = entry.view;
+    const snapshot: RunSnapshot = { type: "run.snapshot", seq: last, runId: runId!, ...(questionId !== undefined ? { questionId } : {}), time: now(), view: copyOf(entry.view) };
+    return [snapshot];
+  };
+
   /** Waits for the question as one more caller: its signal, its callbacks and its promise. */
   const attach = (entry: Running, asked: QuestionAskOptions): Promise<AskResult> => new Promise<AskResult>((resolve, reject) => {
     const signal = asked.signal;
@@ -243,6 +331,15 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
     if (entry.timer !== undefined) {
       clearTimeout(entry.timer);
       entry.timer = undefined;
+    }
+    // What it missed, at once and in order, before any event that comes later. A listener that
+    // throws is detached and rejects with what it threw, as for an event that comes later.
+    const listener = asked.onEvent;
+    if (!listener) return;
+    try {
+      for (const event of missedBy(entry, asked)) listener(event);
+    } catch (error) {
+      if (detach(entry, caller)) reject(error);
     }
   });
 
@@ -263,7 +360,7 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
   };
 
   const start = (asked: QuestionAskOptions, key: string, fingerprint: string): Promise<AskResult> => {
-    const entry: Running = { key, fingerprint, controller: new AbortController(), callers: [] };
+    const entry: Running = { key, fingerprint, controller: new AbortController(), callers: [], events: [], eventBytes: 0, view: createRunView() };
     running.set(key, entry);
     // The first caller is attached before the run starts: run.start is emitted at once.
     const answer = attach(entry, asked);
@@ -273,13 +370,17 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
       const listener = given.onEvent;
       return listener && ((event: AskEvent) => listener(event.type === "run.finish" ? copyOf(event) : event));
     });
+    // What only a joiner uses is not the question's.
+    const { afterSeq: _afterSeq, afterRunId: _afterRunId, ...question } = asked;
     void askWithFiles({
-      ...asked,
+      ...question,
       signal: entry.controller.signal,
       // As `askWithFiles` decides it for this caller: joiners do not change how the model is asked.
       streamText: asked.streamText ?? asked.onText !== undefined,
       onEvent: (event) => {
         if (event.type === "run.finish") entry.finish = copyOf(event);
+        if (event.type === "run.error") entry.failed = event;
+        record(entry, event);
         onEvent(event);
       },
       onText: fan<string>(entry, (given) => given.onText),
@@ -336,6 +437,7 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
    */
   const enter = (asked: QuestionAskOptions, known?: Identity): Promise<AskResult> => {
     const questionId = questionIdOf(asked, "registry.ask");
+    checkAfter(asked);
     if (asked.signal?.aborted) return Promise.reject(asked.signal.reason);
     const { key, fingerprint } = known ?? identified(asked, questionId);
     const run = running.get(key);
@@ -347,7 +449,10 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
     }
     evict(1);
     // Every place holds a running question: this one runs, unkept, as askWithFiles would run it.
-    if (running.size + kept.size >= maxQuestions) return askWithFiles(asked);
+    if (running.size + kept.size >= maxQuestions) {
+      const { afterSeq: _afterSeq, afterRunId: _afterRunId, ...question } = asked;
+      return askWithFiles(question);
+    }
     return start(asked, key, fingerprint);
   };
 
@@ -362,6 +467,7 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
     askStream(asked) {
       // At once, before any event: a request the route can still answer with a status.
       const identity = identified(asked, questionIdOf(asked, "registry.askStream"));
+      checkAfter(asked);
       return eventStream<AskEvent, AskResult>((onEvent, signal) => enter({
         ...asked,
         signal,
@@ -382,9 +488,20 @@ export function createQuestionRegistry(options: QuestionRegistryOptions = {}): Q
     },
     stats() {
       expire();
-      return { running: running.size, kept: kept.size, keptBytes };
+      let buffered = 0;
+      for (const entry of running.values()) buffered += entry.eventBytes;
+      return { running: running.size, kept: kept.size, keptBytes, replayBytes: buffered };
     },
   };
+}
+
+/** `afterSeq` and `afterRunId` of a request, checked: a whole number of 0 or more, and a string. */
+function checkAfter(asked: QuestionAskOptions): void {
+  const { afterSeq, afterRunId } = asked as { afterSeq?: unknown; afterRunId?: unknown };
+  if (afterSeq !== undefined && !(typeof afterSeq === "number" && Number.isInteger(afterSeq) && afterSeq >= 0)) {
+    throw new TypeError(`afterSeq must be a whole number of 0 or more, the seq of the last event the request has, and is ${typeof afterSeq === "number" ? String(afterSeq) : shown(afterSeq)}. Leave it out for every event.`);
+  }
+  if (afterRunId !== undefined && typeof afterRunId !== "string") throw new TypeError(`afterRunId must be a string, the runId of the events the request has, and is ${typeof afterRunId}.`);
 }
 
 /**

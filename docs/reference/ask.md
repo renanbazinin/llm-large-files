@@ -1063,6 +1063,7 @@ next to `createLargeFiles`: a registry made for each request holds nothing.
 | `detachedMs` | `number` | 30,000 | How long a running question goes on while no request waits for it, before it is stopped. 0 stops it as soon as its last request leaves. `Infinity` (or more than 2,147,483,647) runs it to its end, and keeps its answer. |
 | `maxQuestions` | `number` | 1,000 | The most questions held, running and kept. At least 1. |
 | `maxBytes` | `number` | 33,554,432 (32 MiB) | The most bytes of kept answers: the UTF-8 JSON of each result and its `run.finish` event. An answer larger than this is not kept. |
+| `replayBytes` | `number` | 262,144 (256 KiB) | The most bytes of events kept for each running question (their UTF-8 JSON), for a request that joins it. The newest are kept; a request that missed older ones gets a [`run.snapshot`](./events.md#runsnapshot) in their place. The default holds a long answer and its tool calls whole. 0 keeps none: every request that joins gets a snapshot. With `eventResults: true` the events hold document text, and fill the room sooner. New in 0.99.18. |
 | `now` | `() => number` | `Date.now` | The clock of `keepMs`, for tests. `detachedMs` runs on timers. |
 
 A value that is not a number is a `TypeError` ("keepMs must be a number, and is "600000"."). NaN
@@ -1081,10 +1082,22 @@ signal that already aborted rejects with its reason, and nothing starts. Then:
 2. **Another question under the ID** (other messages, documents, system text or models) is a
    `QuestionConflictError`, while the first one runs and while its answer is kept. Nothing is
    asked. Once the answer has expired, the ID may name a new question.
-3. **The same question, running:** the request joins it. It gets the events from the moment it
-   joined: no `run.start`, a `seq` above 1, and `run.finish` or `run.error` last. It gets the text
-   from then on (`onText`), and the same result. Its other options are not used: the running
-   question's apply, its `streamText` among them.
+3. **The same question, running:** the request joins it, and gets the same result. Since 0.99.18
+   its `onEvent` first gets the events it missed, at once and in order, then each event as it
+   comes, with `run.finish` or `run.error` last:
+   - with `afterSeq` (the `seq` of the last event it has), the events after that one;
+   - without it, every event from `run.start`;
+   - `afterRunId` (the `runId` of the events it has) guards `afterSeq`: when the question that is
+     running is another run, because the first one failed and the question ran again, the request
+     gets every event;
+   - when the registry no longer keeps the oldest event it missed (`replayBytes`), one
+     [`run.snapshot`](./events.md#runsnapshot) in their place, with the question so far.
+
+   `onText`, `onActivity` and `onStep` get only what comes from then on: replay is for `onEvent`.
+   Its other options are not used: the running question's apply, its `streamText` and
+   `eventResults` among them. `afterSeq` must be a whole number of 0 or more, and `afterRunId` a
+   string; another value is a `TypeError`. Before 0.99.18 a request that joined got the events from
+   the moment it joined: no `run.start`, and a `seq` above 1.
 4. **The same question, answered** within `keepMs`: the request gets a copy of the kept result at
    once. Its `onEvent` gets the run's `run.finish` event alone, with the same `seq`, `runId` and
    `questionId`; a throw from it rejects the request. No model request is made.
@@ -1120,13 +1133,15 @@ scope for every request that waits: each rejects with `reason`, or with an `Abor
 question was stopped.". It returns true when one was running. A kept answer stays. A request sent
 again after it runs the question again.
 
-**`registry.stats()`** gives `{ running, kept, keptBytes }`, after dropping the answers that
-expired. Expiry needs no timer: it is checked by `ask`, `askStream` and `stats`.
+**`registry.stats()`** gives `{ running, kept, keptBytes, replayBytes }`, after dropping the
+answers that expired. `replayBytes` (new in 0.99.18) is the bytes of the events kept for the
+running questions. Expiry needs no timer: it is checked by `ask`, `askStream` and `stats`.
 
 What to know:
 
 - **Memory.** A kept answer holds `toolTurns`, the text the tools read. `maxBytes` and
-  `maxQuestions` bound them; a question that runs is never kept past `maxQuestions`.
+  `maxQuestions` bound them; a question that runs is never kept past `maxQuestions`. A running
+  question holds up to `replayBytes` of its events (256 KiB by default), and the text it has shown.
 - **One process.** The registry is in memory. A request sent again that reaches another process
   runs the question again ([Deployment](../guides/deployment.md#streamed-answers-behind-proxies)).
 - **Owners.** With owners, an ID of one user never reaches another user's question. Without an

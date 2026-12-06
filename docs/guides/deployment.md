@@ -883,6 +883,17 @@ requests to the same process (sticky sessions by user, at the load balancer), or
 request sent again that lands on another server runs the question again. A restart loses the
 questions under way and the kept answers.
 
+Since 0.99.18 the request that joins gets the events it missed, so the page goes on from where its
+stream broke: it sends the `seq` of the last event it has (`afterSeq`, or the `Last-Event-ID`
+header), and gets the events after it, or a snapshot of the question so far
+([Web app](./web-app.md#when-the-stream-breaks-a-question-id)). This too holds only in the process
+that runs the question. **A question sent again to another pod runs again**, from its first
+request: the page gets a new `run.start` and a new `runId`, the model is asked and paid twice,
+and the first run goes on in its pod for `detachedMs` with nobody waiting, then stops. Nothing is
+replayed across pods: the events are in the memory of the one that made them. Each running
+question holds up to `replayBytes` of events there, 256 KiB by default
+([the registry's options](../reference/ask.md#question-ids)).
+
 ## Restarts and rolling upgrades
 
 ### Stopping a server

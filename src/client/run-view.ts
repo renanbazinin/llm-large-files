@@ -107,6 +107,8 @@ function withCall(view: RunView, callId: string, change: (call: RunViewCall) => 
  *   question) starts a view with `textComplete: false`.
  * - A notice with `discardText` takes text back: all of it, or what is past `keepChars`, with the
  *   chips placed there.
+ * - `run.snapshot` (what a request that joins a running question gets when the events it missed
+ *   are no longer kept) replaces the view with the question so far.
  * - After `run.finish` or `run.error` nothing more of that run is applied.
  *
  * It takes the events as `onEvent` gives them and as `sseMessageOf` sends them. New in 0.99.18.
@@ -128,8 +130,16 @@ export function applyAskEvent(view: RunView, event: SseAskEvent): RunView {
       return next;
     case "plan":
       return { ...next, plan: { inline: event.inline, searchable: event.searchable } };
-    case "text":
-      return { ...next, text: next.text + event.delta };
+    case "run.snapshot":
+      // The question so far, in place of the events this view missed: taken as it is.
+      return event.view !== null && typeof event.view === "object" ? { ...createRunView(), ...event.view, seq: event.seq } : next;
+    case "text": {
+      // `at` (0.99.18) says where the delta starts. Text this view does not hold before it was
+      // missed; text it holds past it is written over (the same delta again, from a replay).
+      const at = typeof event.at === "number" ? event.at : next.text.length;
+      if (at > next.text.length) return { ...next, text: next.text + event.delta, textComplete: false };
+      return { ...next, text: next.text.slice(0, at) + event.delta };
+    }
     case "citation":
       return { ...next, citations: [...next.citations, { anchor: event.anchor, sources: event.sources }] };
     case "tool.start": {

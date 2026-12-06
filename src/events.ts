@@ -1,6 +1,7 @@
 // What a question or an ingest does while it runs, as typed data in order. The callbacks of
 // earlier versions (onText, onActivity, onStep) still get the same strings, at the same moments.
 import type { AskResult } from "./ask.js";
+import type { RunView } from "./client/run-view.js";
 import { connectionFailure, type ConnectionFailure } from "./connection-failure.js";
 import { DocumentScopeError, DocumentStoreError, IngestError, isErrorCode, type DocumentScopeErrorCode, type IngestErrorCode } from "./errors.js";
 import type { Evidence } from "./evidence.js";
@@ -11,14 +12,20 @@ import type { DocumentFormat, DocumentMeta, DocumentSummary, ToolResult, ToolSum
 
 /** What every event carries. */
 export type EventBase = {
-  /** 1 for the first event of a run, then one more for each event after it: no gaps, no repeats. */
+  /**
+   * 1 for the first event of a run, then one more for each event after it: no gaps, no repeats.
+   * The one exception is `run.snapshot` (0.99.18), which a caller that joins a running question
+   * may get first: it carries the `seq` of the last event it stands for.
+   */
   seq: number;
   /** The run the event belongs to: the `runId` you gave, or one made for it ("run_…" for a question, "ing_…" for an ingest). */
   runId: string;
   /**
    * `AskOptions.questionId`, on every event of a question that has one. Never on the events of an
-   * ingest. A caller that joins a running question through `createQuestionRegistry()` gets its
-   * events from the moment it joined: no `run.start`, and a `seq` above 1. New in 0.99.9.
+   * ingest. New in 0.99.9. A caller that joins a running question through
+   * `createQuestionRegistry()` gets the events it missed first (since 0.99.18): those after its
+   * `afterSeq`, every one from `run.start` when it gives none, or one `run.snapshot` when the
+   * registry no longer keeps them. Before 0.99.18 it got the events from the moment it joined.
    */
   questionId?: string;
   /** When it was emitted, in milliseconds since 1970 (`Date.now()`). */
@@ -277,6 +284,12 @@ export type AskEvent =
       type: "text";
       requestId: string;
       delta: string;
+      /**
+       * Where the delta starts in the shown text: the length of the text shown before it, in
+       * UTF-16 units, after what notices with `discardText` took back. The first delta of a run is
+       * at 0. A page that holds less text than this missed some. New in 0.99.18.
+       */
+      at?: number;
       /** The purpose of the request the text came in, as its `request.start` says. New in 0.99.17. */
       purpose?: RequestPurpose;
     })
@@ -285,9 +298,9 @@ export type AskEvent =
    * text sent in `text` events so far) and the sources it opens, inline. Sent with
    * `citationMarkers: "remove"` or `"token"` and `sources` "on", after the `text` event that holds
    * its place, once its line is complete (the file of a citation may be named after it on the
-   * line). The sources carry no `quote` unless `eventResults` is true. A caller that joins a
-   * running question misses the chips sent before it joined: `run.finish` has them all in
-   * `result.anchors` and `result.sources`. New in 0.99.14.
+   * line). The sources carry no `quote` unless `eventResults` is true. `run.finish` has them all in
+   * `result.anchors` and `result.sources`. New in 0.99.14. (A caller that joins a running question
+   * gets the chips sent before it joined since 0.99.18, replayed or in its snapshot.)
    */
   | (EventBase & { type: "citation"; requestId: string; anchor: CitationAnchor; sources: CitedSource[] })
   /**
@@ -389,6 +402,15 @@ export type AskEvent =
       /** The request the notice is about ("remark"). New in 0.99.17. */
       requestId?: string;
     })
+  /**
+   * For a caller that joins a running question through `createQuestionRegistry()`, when the
+   * registry no longer keeps the events it missed (`replayBytes`): the question so far as a page
+   * shows it (`RunView`: the text, the tool calls, the notices, the chips), in place of those
+   * events. Its `seq` is that of the last event it stands for, so the events after it go on from
+   * there. Only such a caller gets it, as its first event; `askWithFiles` and `askStream` never
+   * emit it. `applyAskEvent` takes the view as it is. New in 0.99.18.
+   */
+  | (EventBase & { type: "run.snapshot"; view: RunView })
   /** Always last when the question returns. Nothing comes after it. */
   | (EventBase & { type: "run.finish"; result: EventResult })
   /**

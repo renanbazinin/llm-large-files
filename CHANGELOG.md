@@ -80,6 +80,15 @@ Integration, observability and the Node layer.
   and a view is plain data, so in React it is the state. The types of what a page receives are
   exported too: `SseAskEvent`, `SseFinishResult`, `SsePartialResult`
   ([the run view](docs/reference/events.md#the-run-view-createrunview-and-applyaskevent)).
+- **A request that joins a running question gets what it missed** (LOOP-11). A phone that
+  reconnects mid-answer, or a page that reloads, sends the question again under its `questionId`;
+  the question registry now sends it the events after `afterSeq` (the `seq` of the last event it
+  has; `afterSeqOf(request)` reads `Last-Event-ID`), or every event from `run.start` when it names
+  none. The registry keeps 256 KiB of events for each running question (`replayBytes`); past
+  that, the request gets one `run.snapshot` with the question so far. Each `text` event says where
+  its delta starts (`at`). Before, the answer stayed frozen, or blank after a reload, until
+  `run.finish`. A question sent again to another pod still runs again
+  ([when the stream breaks](docs/guides/web-app.md#when-the-stream-breaks-a-question-id)).
 
 ### Changed: what works differently
 
@@ -87,6 +96,12 @@ Integration, observability and the Node layer.
   call's summary now. A result your `onToolResult` hook wrote with words in `lines`, `pages` or
   `parts_with_relevant_content` no longer has them in its step: the range is left out, and the
   count reads 0. The results the tools return give the same steps as before.
+- **A request that joins a running question through the registry gets earlier events too.** Its
+  `onEvent` used to get the events from the moment it joined: no `run.start`, and a first `seq`
+  above 1. It now gets every event of the run from `run.start` first, so a page that showed the
+  text "only after a `run.start`" (the guide's old advice) now shows it as it streams. A listener
+  that counts or bills events sees the earlier ones again for each request that joins.
+- **`registry.stats()` has `replayBytes`**, the bytes of events kept for the running questions.
 
 ### Fixed
 

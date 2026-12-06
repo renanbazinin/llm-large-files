@@ -101,9 +101,9 @@ Every event is a plain object with a `type` and the fields of `EventBase`:
 
 | Field | Type | What it holds |
 |---|---|---|
-| `seq` | `number` | 1 for the first event of a run, then one more for each event: no gaps, no repeats. |
+| `seq` | `number` | 1 for the first event of a run, then one more for each event: no gaps, no repeats. The one exception is [`run.snapshot`](#runsnapshot) (0.99.18), which carries the `seq` of the last event it stands for. |
 | `runId` | `string` | The run the event belongs to: the `runId` you gave, or one made for it, `"run_…"` for a question and `"ing_…"` for an ingest. |
-| `questionId` | `string`, optional | `AskOptions.questionId`, on every event of a question that has one. Never on the events of an ingest. A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids) sees its events from the moment it joined. New in 0.99.9. |
+| `questionId` | `string`, optional | `AskOptions.questionId`, on every event of a question that has one. Never on the events of an ingest. A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids) gets the events it missed first, since 0.99.18: those after its `afterSeq`, every one from `run.start` when it gives none, or one [`run.snapshot`](#runsnapshot) in their place. New in 0.99.9. |
 | `time` | `number` | When it was emitted, in milliseconds since 1970 (`Date.now()`). |
 
 A run is one call of `askWithFiles` (or `askGemini`, or `askStream`) or of `files.ingest`. A
@@ -164,6 +164,7 @@ The events of `askWithFiles`, `askGemini` and `askStream`, by `type`:
 | [`tool.progress`](#toolprogress) | Progress of a long tool call: a whole-file read. |
 | [`tool.end`](#toolend) | The tool call ended. |
 | [`notice`](#notice) | Something the question did that is not a request or a tool call. |
+| [`run.snapshot`](#runsnapshot) | Only for a request that joins a running question: the question so far, in place of events no longer kept. New in 0.99.18. |
 | [`run.finish`](#runfinish) | Always last when the question returns. |
 | [`run.error`](#runerror) | Always last when the question throws, an abort included. |
 
@@ -249,6 +250,7 @@ for a connection that failed, the request is sent again as one that got no answe
 |---|---|---|
 | `requestId` | `string` | The request whose reply holds the text. |
 | `delta` | `string` | The text, as `onText` gets it. |
+| `at` | `number`, optional | Where the delta starts in the shown text: the length of the text shown before it, in UTF-16 units (JavaScript's `String` `length`), after what notices with `discardText` took back. The first delta of a run is at 0. A page that holds less text than this missed some, and one that holds more writes the delta over it. `askWithFiles` always sets it. New in 0.99.18. |
 | `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the `text` events of 0.99.15. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
 
 Joined, the deltas of a run are `AskResult.text`, less the text a notice with `discardText` took
@@ -343,6 +345,20 @@ outcome that says so.
 | `discardText` | `true`, optional | Text already sent (`text` events, `onText`) is to be taken back. With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: the answer is dropped, and the page takes away all the text it showed for the question and shows its own message; absent when no text was sent (new in 0.10.0). Since 0.99.17 also with `"remark"` under `AskOptions.remarks: "hide"`, with `keepChars`. See [taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). |
 | `keepChars` | `number`, optional | With `discardText`: how many characters of the text sent so far the page keeps (the length of the text before the request it takes back), in UTF-16 code units, as JavaScript's `String` `length` counts them: a page in another language counts them so, not code points or bytes. Absent: take it all away. The chips (`citation` events) of the request named by `requestId` go with the text: they all sit at or past `keepChars`. New in 0.99.17. |
 | `requestId` | `string`, optional | The request the notice is about: the one that wrote the remark (`"remark"`). New in 0.99.17. |
+
+#### `run.snapshot`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `view` | [`RunView`](#the-run-view-createrunview-and-applyaskevent) | The question so far as a page shows it: the text, the tool calls with their outcomes, the notices, the chips, the plan. Its `status` is `"running"`. No result is in it. |
+
+For a request that joins a running question through a
+[`QuestionRegistry`](./ask.md#question-ids), when the registry no longer keeps the events the
+request missed (`replayBytes`): one event in their place, the first the request gets. Its `seq` is
+that of the last event it stands for, so the events after it go on from there. `askWithFiles` and
+`askStream` never emit it, and the request that started the question never gets it.
+`applyAskEvent` replaces the view with it. A page with a reducer of its own sets its text and its
+list of calls from `view`. New in 0.99.18.
 
 #### `run.finish`
 
@@ -985,6 +1001,18 @@ await writeSseEvents(response, stream, {
 `examples/server.ts` is a whole server and page built this way, with a reader of the events in the
 browser. [Web app](../guides/web-app.md) has the rest of a chat page: uploads, cancelling,
 proxies.
+
+### afterSeqOf(request)
+
+```ts
+declare function afterSeqOf(request: { headers: Record<string, string | string[] | undefined> }): number | undefined;
+```
+
+The `seq` of the last event a request already has, from its `Last-Event-ID` header: what a page
+sends when it reads an event stream again (`writeSseEvents` gives each message its event's `seq` as
+`id:`). Pass it as `afterSeq` to [`registry.askStream`](./ask.md#question-ids), which then sends
+the events after it. `undefined` when the header is absent or is not a whole number of 0 or more.
+From `llm-large-files/node`. New in 0.99.18.
 
 ### sseMessageOf(event)
 

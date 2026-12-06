@@ -124,10 +124,12 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
   const tagged = options.remarks !== undefined;
   const show = (delta: string, requestId: string) => {
     if (!delta) return;
+    // Where the delta starts in the shown text (0.99.18): a page that missed events places it right.
+    const at = shownText.length;
     shownText += delta;
     options.onText?.(delta);
     const purpose = tagged ? purposeOf.get(requestId) : undefined;
-    events.emit({ type: "text", requestId, delta, ...(purpose ? { purpose } : {}) });
+    events.emit({ type: "text", requestId, delta, at, ...(purpose ? { purpose } : {}) });
   };
   /** The chips of the answer so far: the last one's number. */
   let labels = 0;

@@ -1254,6 +1254,11 @@ the question goes on for a while when its stream breaks.
   then stops. The request sent again joins it within that time, or gets its answer for 10 minutes
   after it ended (`keepMs`), with no model request. A question that failed is not kept: the
   request sent again asks again.
+- New in 0.99.18: the request that joins gets the events it missed. The page sends the `seq` of
+  the last event it has (`afterSeq`) and the `runId` of that event (`afterRunId`), and the answer
+  goes on from where it stopped. A page that reloaded sends neither, and gets every event from
+  `run.start`. Before 0.99.18 a request that joined got only the events from then on, so the
+  answer stayed frozen, or blank after a reload, until `run.finish`.
 
 ```ts
 // chat-route.ts, with a question ID.
@@ -1282,7 +1287,7 @@ export function chatRoute(chats: ChatStore) {
   return async (req: Request, res: Response): Promise<void> => {
     const userId = currentUserId(req);
     if (!userId) return void res.status(401).json({ error: "Sign in to ask." });
-    const { sessionId, question, questionId } = (req.body ?? {}) as { sessionId?: unknown; question?: unknown; questionId?: unknown };
+    const { sessionId, question, questionId, afterSeq, afterRunId } = (req.body ?? {}) as { sessionId?: unknown; question?: unknown; questionId?: unknown; afterSeq?: unknown; afterRunId?: unknown };
     if (typeof sessionId !== "string" || typeof question !== "string" || !question.trim()
       || typeof questionId !== "string" || !QUESTION_ID_PATTERN.test(questionId)) {
       return void res.status(400).json({ error: "Send a sessionId, a question and a questionId." });
@@ -1301,6 +1306,10 @@ export function chatRoute(chats: ChatStore) {
         questionId,
         documentIds: chat.documentIds,
         messages: [...chat.history, { role: "user", text: question }],
+        // What the page already has, when it sends the question again (0.99.18): a request that
+        // joins the running question gets the events after these. Checked here: a bad value is a 400.
+        ...(typeof afterSeq === "number" && Number.isInteger(afterSeq) && afterSeq >= 0 ? { afterSeq } : {}),
+        ...(typeof afterRunId === "string" ? { afterRunId } : {}),
       });
     } catch (error) {
       // Thrown at once, before any event: this questionId names another question (409).
@@ -1368,53 +1377,62 @@ What a request sent again receives depends on what it finds:
 
 | It finds | Its events |
 |---|---|
-| The question running | The events from the moment it joined: no `run.start`, a first `seq` above 1, the text from then on, and `run.finish` or `run.error` last. |
+| The question running | The events it missed, then each event as it comes, and `run.finish` or `run.error` last. With `afterSeq`, the events after that one; without it, every event from `run.start`. When the server no longer keeps them (256 KiB of events a question by default, `replayBytes` of the registry), one `run.snapshot` with the question so far in their place. |
 | The answer kept | `run.finish` alone. |
-| Neither: the question stopped, failed, or ran on another server, or its answer expired | Every event from `run.start`: the question runs again. |
+| Neither: the question stopped, failed, or ran on another server, or its answer expired | Every event from `run.start`: the question runs again, under a new `runId`. |
 
-So the page streams the text only after a `run.start`, and shows `result.text` of `run.finish` in
-place of the text it got. Every event carries the `questionId`. `readEvents` and `ChatEvent` are in
-the next section:
+A page that keeps a [run view](#reading-the-events-in-the-browser) needs no code for any of the
+three: `applyAskEvent` passes over an event it already has, takes a snapshot as it is, and starts
+a clean view when a new run starts. Every event carries the `questionId`. `readEvents` and the run
+view are in the next section:
 
 ```ts
-// chat-retry.ts: runs in the browser. readEvents and ChatEvent are below.
-import { readEvents, type ChatEvent } from "./chat-client.js";
+// chat-retry.ts: runs in the browser.
+import { applyAskEvent, createRunView, readEvents, type RunView, type SseAskEvent } from "llm-large-files/client";
 
 /**
  * Asks a question, and sends it again with the same questionId when the stream breaks before its
- * last event. `show` gets the answer as it grows. Returns run.finish or run.error, or undefined.
+ * last event, saying what it already has. `draw` gets the view each time it changes. Returns the
+ * view: its status is "finished" or "failed" when the question ended.
  */
-export async function askQuestion(sessionId: string, question: string, show: (text: string) => void): Promise<ChatEvent | undefined> {
+export async function askQuestion(sessionId: string, question: string, draw: (view: RunView) => void): Promise<RunView> {
   const questionId = crypto.randomUUID(); // one for each question, the same on each retry
+  let view = createRunView();
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
-    let streaming = false;
-    let text = "";
-    let last: ChatEvent | undefined;
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, question, questionId }),
+        // What the page has: the server sends the events after it, of that run.
+        body: JSON.stringify({ sessionId, question, questionId, ...(view.runId !== undefined ? { afterSeq: view.seq, afterRunId: view.runId } : {}) }),
       });
-      if (response.status >= 400 && response.status < 500) return undefined; // refused: the same request would be too
+      if (response.status >= 400 && response.status < 500) return view; // refused: the same request would be too
       if (!response.ok) continue;
       await readEvents(response, (data) => {
-        const event = data as ChatEvent;
-        // Only a run that starts here sends the whole text: a request that joined one missed its start.
-        if (event.type === "run.start") streaming = true;
-        if (event.type === "text" && streaming) show((text += event.delta));
-        if (event.type === "run.finish") show(event.result.text);
-        if (event.type === "run.finish" || event.type === "run.error") last = event;
+        view = applyAskEvent(view, data as SseAskEvent);
+        draw(view);
       });
     } catch (error) {
       console.error("The stream broke", error); // sent again, with the same questionId
     }
-    if (last) return last;
+    if (view.status === "finished" || view.status === "failed") return view;
   }
-  return undefined;
+  return view;
 }
 ```
+
+- **The text goes on.** The view keeps what arrived before the break, and the events after
+  `afterSeq` add to it. Each `text` event says where its delta starts (`at`), so text that
+  arrives twice is written once.
+- **A new run starts clean.** When the first run failed or stopped and the question runs again,
+  the events come under another `runId`, from `run.start`: the view starts over, and `afterRunId`
+  keeps the server from skipping the new run's first events.
+- **Another server.** A request sent again that reaches a server that does not run the question
+  runs it again there ([Deployment](./deployment.md#streamed-answers-behind-proxies)).
+- **A page with a reducer of its own** handles one more event type, `run.snapshot`: set the text
+  and the list of calls from its `view`. A page that does not, and sends no `afterSeq`, still gets
+  every event from `run.start` while the server keeps them, and needs no change.
 
 ### Reading the events in the browser
 
