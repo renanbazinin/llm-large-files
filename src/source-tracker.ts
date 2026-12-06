@@ -377,7 +377,42 @@ export class SourceTracker {
     return [...ids];
   }
 
+  /**
+   * A mark that names the file alone (0.99.19): one source for the file, with no place in it. The
+   * model was shown the file when a tool showed any of it, or it was sent whole.
+   */
+  private resolveFile({ mark, requestId, at, label }: Waiting, silent: boolean): void {
+    const documentId = mark.ids.length === 1 ? mark.ids[0]! : undefined;
+    const key = `${documentId ?? "?"}:0-0`;
+    if (!this.sources.has(key)) {
+      const meta = documentId ? this.metas.get(documentId) : undefined;
+      const seen: SourceSeen = documentId !== undefined && this.options.evidence.some((entry) => entry.documentId === documentId) ? "shown" : "not_shown";
+      this.sources.set(key, {
+        key,
+        ...(documentId ? { documentId } : {}),
+        ...(meta ? { name: meta.name, version: versionToken(meta), textVersion: meta.textVersion ?? 1 } : {}),
+        from: 0,
+        to: 0,
+        form: "line",
+        whole: true,
+        locators: [{ kind: "document" }],
+        basis: "none",
+        shown: seen === "shown",
+        seen,
+        reason: "file_alone",
+        ...(documentId !== undefined && this.redactedDocuments.has(documentId) ? { redacted: true as const } : {}),
+      });
+    }
+    const anchor: CitationAnchor = { at, requestId, sources: [key], status: documentId ? "resolved" : "unresolved", label, kind: "removed" };
+    this.anchors.push(anchor);
+    if (!silent) this.options.onCitation?.(anchor, [this.sources.get(key)!]);
+  }
+
   private resolve({ mark, requestId, at, label }: Waiting, silent: boolean, final: boolean): void {
+    if (mark.places.length === 0) {
+      this.resolveFile({ mark, requestId, at, label }, silent);
+      return;
+    }
     const ids = this.idsOf(mark);
     const claim = claimAround(this.raw, mark.span[0], mark.span[1], this.removedSpans.map(([rawStart, rawEnd]) => ({ rawStart, rawEnd })));
     // Each place as a mark writes it: "Row 7" is the row the workbook's text shows, "L7" a line.

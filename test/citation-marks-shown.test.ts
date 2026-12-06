@@ -3,8 +3,8 @@
 // words that look like a citation and are no mark; and for marks in parentheses of their own,
 // which two recorded answers of Flash-Lite hold; and for a mark with one bracket on each side
 // (0.99.19), as Flash-Lite writes one answer of five about a small file; and for the shapes of the
-// live probe of 2026-12-06 (0.99.19): a range written as two marks, and a mark alone in an inline
-// code span. The scanner itself is in
+// live probe of 2026-12-06 (0.99.19): a range written as two marks, a mark alone in an inline code
+// span, and the document ID of the file alone. The scanner itself is in
 // test/citation-marks.test.ts, the chips in test/sources.test.ts, and an answer shown without its
 // marks, however it is cut, in test/hidden-citations.test.ts.
 import { describe, expect, it } from "vitest";
@@ -131,6 +131,34 @@ describe("the marks of an answer, as shown", () => {
     const code = "Write `see [[יומן שרת.log:L3]]` to cite it.";
     const left = await ask(hebrew, code, { citationMarkers: "remove" });
     expect(left.text).toBe(code);
+    expect(left.anchors ?? []).toEqual([]);
+  });
+
+  it("the document ID of the file alone in double brackets is a citation of the file: its chip, and no ID left", async () => {
+    // As Gemini 3.5 Flash-Lite wrote it about a file with a Hebrew name, live on 2026-12-06.
+    const hebrew = { ...log, id: "doc_1ba7eba7f5d94ccba97826c8f1bce767", name: "יומן שרת.log" };
+    const answer = `על פי יומן השרת [[${hebrew.id}]]:\n\n* האירוע התשיעי נרשם [[${hebrew.id}:L9]].`;
+    const removed = await ask(hebrew, answer, { citationMarkers: "remove" });
+    expect(removed.text).toBe("על פי יומן השרת:\n\n* האירוע התשיעי נרשם.");
+    expect(removed.modelText).toBe(answer);
+    expect(removed.anchors).toMatchObject([
+      { at: "על פי יומן השרת".length, status: "resolved", sources: [`${hebrew.id}:0-0`] },
+      { status: "resolved", sources: [`${hebrew.id}:9-9`] },
+    ]);
+    expect(removed.sources?.[0]).toEqual({
+      key: `${hebrew.id}:0-0`, documentId: hebrew.id, name: "יומן שרת.log", version: expect.any(String), textVersion: expect.any(Number),
+      from: 0, to: 0, form: "line", whole: true, locators: [{ kind: "document" }], basis: "none", shown: true, seen: "shown", reason: "file_alone",
+    });
+    // The file has no line to check: only the mark with a line is counted.
+    expect(removed.citations).toMatchObject({ checked: 1, supported: 1 });
+    const token = await ask(hebrew, answer, { citationMarkers: "token" });
+    expect(token.text).toBe("על פי יומן השרת⟦1⟧:\n\n* האירוע התשיעי נרשם⟦2⟧.");
+    const kept = await ask(hebrew, answer);
+    expect(kept.text).toBe("על פי יומן השרת (יומן שרת.log):\n\n* האירוע התשיעי נרשם (יומן שרת.log L9).");
+    // A file's name alone, and the ID of no file of the question, stay as written.
+    const none = "See [[יומן שרת.log]] and [[doc_ffffffffffffffffffffffffffffffff]].";
+    const left = await ask(hebrew, none, { citationMarkers: "remove" });
+    expect(left.text).toBe(none);
     expect(left.anchors ?? []).toEqual([]);
   });
 });

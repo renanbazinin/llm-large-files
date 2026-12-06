@@ -19,6 +19,9 @@
 //   backticks go with it (every mark of one answer of Hydrogen about a file with a Hebrew name; the
 //   recordings of the evals hold 5 more). Code that holds anything beside the mark, and a fenced
 //   block, stay as written.
+// - the document ID of a file of the question, alone in double brackets,
+//   "[[doc_1ba7eba7f5d94ccba97826c8f1bce767]]", is a mark of the file with no place in it (one
+//   answer of Flash-Lite about a file with a Hebrew name). A file's name alone is no mark.
 
 /** A place a mark names: lines "L12", "L12-L15"; rows "Row 8", "Row 8-12". */
 export type MarkPlace = { from: number; to: number; form: "line" | "row" };
@@ -39,7 +42,10 @@ export type CitationMark = {
   inherited?: true;
   /** The sheet named before its rows. */
   sheet?: string;
-  /** Its places, in order: a list gives one each ("L4, L9"). All lines, or all rows. */
+  /**
+   * Its places, in order: a list gives one each ("L4, L9"). All lines, or all rows. None for a mark
+   * that names the file alone, by its document ID (0.99.19).
+   */
   places: MarkPlace[];
 };
 
@@ -106,6 +112,8 @@ export const MARK_CHARACTERS = 300;
  */
 export class MarkReader {
   private readonly byKey = new Map<string, string[]>();
+  /** Each document ID as a name is compared, to the ID. */
+  private readonly byId = new Map<string, string>();
   /** The sheets of each workbook, in the workbook's order, each as a name is compared. */
   private readonly sheetsOf = new Map<string, string[]>();
   private readonly all: string[];
@@ -119,7 +127,10 @@ export class MarkReader {
       if (!ids.includes(id)) this.byKey.set(key(name), [...ids, id]);
     };
     // An ID first: a file whose name is another file's ID is found after it.
-    for (const document of documents) add(document.id, document.id);
+    for (const document of documents) {
+      add(document.id, document.id);
+      if (key(document.id)) this.byId.set(key(document.id), document.id);
+    }
     for (const document of documents) {
       if (key(document.name)) add(document.name, document.id);
       if (document.sheets) this.sheetsOf.set(document.id, document.sheets.map(key));
@@ -152,8 +163,18 @@ export class MarkReader {
   parse(inside: string): ParsedMark | undefined {
     const text = inside.replace(DIRECTION_MARKS, "").trim();
     const read = this.list(text);
-    if (read || !/[[\]]/u.test(text)) return read;
+    if (read || !/[[\]]/u.test(text)) return read ?? this.alone(text);
     return this.list(text.replace(/[[\]]/gu, ""));
+  }
+
+  /**
+   * The mark that names a file and no place in it: the document ID of a file of the question,
+   * alone (0.99.19). A file's name alone, "[[app.log]]", is no mark: such words stand in double
+   * brackets in other text too.
+   */
+  private alone(text: string): ParsedMark | undefined {
+    const id = this.byId.get(key(text));
+    return id === undefined ? undefined : { file: text, ids: [id], places: [] };
   }
 
   /**
@@ -805,10 +826,12 @@ export const placeWritten = (place: MarkPlace): string => (place.form === "line"
 
 /**
  * A mark in the form answers had until 0.99.17, which `citationMarkers: "keep"` shows:
- * "(app.log L1203)", "(app.log L12, L15)", "(sales.xlsx, Sales, Row 8)", "(L12)". `file` is the
- * name to show for it; none for a mark that names no file.
+ * "(app.log L1203)", "(app.log L12, L15)", "(sales.xlsx, Sales, Row 8)", "(L12)"; and "(app.log)"
+ * for a mark of the file alone. `file` is the name to show for it; none for a mark that names no file.
  */
 export function markInBrackets(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
+  // The file alone (0.99.19): its name.
+  if (mark.places.length === 0 && file !== undefined) return `(${file})`;
   const places = mark.places.map(placeWritten).join(", ");
   if (mark.places[0]?.form === "row") return `(${[file, mark.sheet, places].filter((part) => part !== undefined).join(", ")})`;
   return `(${file !== undefined ? `${file} ` : ""}${places})`;
@@ -816,5 +839,5 @@ export function markInBrackets(mark: Pick<CitationMark, "sheet" | "places">, fil
 
 /** A mark as the model is asked to write it: "[[app.log:L12, L15]]", "[[sales.xlsx:Sales:Row 8]]", "[[L12]]". */
 export function markWritten(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
-  return `[[${[file, mark.sheet, mark.places.map(placeWritten).join(", ")].filter((part) => part !== undefined).join(":")}]]`;
+  return `[[${[file, mark.sheet, mark.places.length > 0 ? mark.places.map(placeWritten).join(", ") : undefined].filter((part) => part !== undefined).join(":")}]]`;
 }

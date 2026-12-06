@@ -10,7 +10,8 @@
 // Hydrogen at three thinking levels and 15 of Flash-Lite: a range written as two marks joined by a
 // dash (7 of the 9 follow-up answers of Hydrogen, 9 times), and a whole mark alone in an inline code
 // span (the 3 marks of one answer of Hydrogen about a file with a Hebrew name; the recordings of
-// the evals hold 5 more).
+// the evals hold 5 more), and the document ID of the file alone in double brackets (one answer of
+// Flash-Lite about that file).
 import { describe, expect, it } from "vitest";
 import { MARK_CHARACTERS, MarkReader, MarkScanner, OwnParentheses, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
 
@@ -423,6 +424,37 @@ describe("a whole mark alone in an inline code span, read as the mark it is (0.9
   });
 });
 
+describe("the document ID of a file alone in double brackets, read as a mark of the file (0.99.19)", () => {
+  const H = HEBREW.id;
+  it.each([
+    // As Gemini 3.5 Flash-Lite wrote it about a file with a Hebrew name (2026-12-06).
+    [`על פי יומן השרת [[${H}]]:`, `על פי יומן השרת{ }<${H}||>:`],
+    ["[[log-1]]", "<log-1||>"],
+    ["[[LOG-1]] and ( [[log-1]] )", "<log-1||> and ({ }<log-1||> )"],
+    ["`[[log-1]]`", "<log-1||>"],
+    // A mark with no file after it is of that file.
+    [`[[${S}]] [[Row 8]]`, `<${S}||>{ }<${S}^||R8>`],
+  ])("%s", (text, pieces) => {
+    const documents = [...BOTH, HEBREW];
+    expect(shown(scanMarks(text, documents))).toBe(pieces);
+    for (const size of [1, 2, 7]) expect(cut(text, documents, size)).toEqual(scanMarks(text, documents));
+  });
+
+  it("has no place, and is written out with the file's name", () => {
+    const [piece] = scanMarks("[[log-1]]", BOTH);
+    expect(piece).toEqual({ mark: { written: "[[log-1]]", file: "log-1", ids: ["log-1"], places: [] }, before: "", start: 0, end: 9 });
+    expect(markInBrackets({ places: [] }, "app.log")).toBe("(app.log)");
+    expect(markWritten({ places: [] }, "app.log")).toBe("[[app.log]]");
+  });
+
+  it("is no start of a range, and with no document in the question it is text", () => {
+    expect(shown(scanMarks("[[log-1]]–[[log-1:L9]]", BOTH))).toBe("<log-1||>–<log-1||L9>");
+    expect(shown(scanMarks("[[log-1]]", []))).toBe("[[log-1]]");
+    // The notes of a whole-file read name their file by no ID: empty brackets are text.
+    expect(shown(scanMarks("[[]] [[ ]]", [{ id: "", name: "contract.docx" }]))).toBe("[[]] [[ ]]");
+  });
+});
+
 describe("parentheses that hold marks alone, for the text shown", () => {
   /** The scanner's pieces of `text`, `size` characters at a time, through `OwnParentheses`. */
   const own = (text: string, size = text.length || 1): { pieces: string; most: number } => {
@@ -515,6 +547,10 @@ describe("what stays as written", () => {
     ["a link", "a link [text](http://x/[[y]])"],
     ["a mark across lines", "[[app.log:\nL3]]"],
     ["a wiki link", "[[Home page]] [[a|b]]"],
+    ["a file's name alone", "[[app.log]] [[sales.xlsx]]"],
+    ["a document ID that is no file of the question", "[[doc_ffffffffffffffffffffffffffffffff]]"],
+    ["a document ID alone in one bracket", "[log-1]"],
+    ["a document ID with a colon and no place, or twice", "[[log-1:]] [[log-1, log-1]]"],
     ["an inline code span that holds more than a mark", "run `x [[app.log:L3]]`, `[[app.log:L3]] x`, ` [[app.log:L3]]` and `[[app.log:L3]][[app.log:L4]]` here"],
     ["a mark of no file of the question, in a code span", "run `[[other.txt:L3]]` here"],
     ["one bracket on each side, in a code span", "run `[app.log:L3]` here"],

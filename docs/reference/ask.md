@@ -757,6 +757,12 @@ a model wrote that into a sentence.
   mark, and its backticks go with it. Gemini 4 Hydrogen wrote every mark of one answer so, about
   a file with a Hebrew name, and five marks of the recorded evals are written so. A code span that
   holds anything beside the mark stays code, and so does a fenced block.
+- **The document ID alone** (since 0.99.19), `[[doc_1ba7eba7f5d94ccba97826c8f1bce767]]`, is a mark
+  of the file with no place in it, when the ID is that of a document of the question. Its chip
+  opens the file: its source has `whole: true`, `from` and `to` 0 and the locator
+  `{ kind: "document" }`, and `checkCitations` has no line to check for it. With `"keep"` it is
+  shown as the file's name, "(app.log)". Gemini 3.5 Flash-Lite wrote it so about a file with a
+  Hebrew name. A file's name alone, `[[app.log]]`, is no mark.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -770,7 +776,7 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 | One square bracket around a place with no file, or around more than a mark | `[L12]`, `[Sales:Row 8]`, `[app.log:L8, Page 2 image]` |
 | The label of a Markdown link | `[app.log:L3](https://example.com)` |
 | Line numbers with no "L" | `[[app.log:141]]`, `[[app.log:7-158]]` |
-| A sheet with no row | `[[sales.xlsx:Sales]]` |
+| A sheet with no row, or a file's name alone | `[[sales.xlsx:Sales]]`, `[[app.log]]` |
 | A range written with a word | `[[sales.xlsx:Sales:Row 5 עד Row 50]]` |
 | A tool's field in the brackets | `[[log-1:L7-L53, total_matching_lines: 28]]` |
 
@@ -805,6 +811,13 @@ shapes that the rules above read since 0.99.19:
 - **A mark alone in an inline code span:** the 3 marks of the answer of Hydrogen at medium
   thinking about the file with a Hebrew name; its answers at low and high thinking have plain
   marks.
+- **The document ID alone in double brackets:** 1 of the 2 answers of Flash-Lite about the file
+  with a Hebrew name.
+
+Two things the user's own chat showed are in no answer of the probe, and have no rule: a mark
+whose ID is that of no document of the question, and a place written before a mark,
+`(L222 -[[app.log:L2519]])`. Lines told in words, "lines L1172 to L1186", came in 1 of 4
+follow-up answers of Flash-Lite and stay as written.
 
 #### `checkCitations`
 
