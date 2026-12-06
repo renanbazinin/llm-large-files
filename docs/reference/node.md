@@ -869,6 +869,12 @@ for a chip's hover card, through [`files.readLines`](./library.md#filesreadlines
 Route `GET` to it, such as `GET /api/documents/:id/lines?from=12&to=14&version=…`; `to` defaults to
 `from`, and `version` is the source's (`CitedSource.version`).
 
+`from` and `to` are lines of the document's stored text: send the source's `lines` (new in
+0.99.19), not its `from` and `to`, which for rows of a workbook are the rows' numbers. In the
+browser, `sourceLinesQuery(source)` of `llm-large-files/client` gives the query, and
+`fetchSourceLines(source, { url })` asks the route and gives each of its answers as a state
+([For a page that draws chips](./ask.md#for-a-page-that-draws-chips)).
+
 ```ts
 import { createDocumentHandlers } from "llm-large-files/node";
 

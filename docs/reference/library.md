@@ -244,7 +244,7 @@ and since 0.99.9 they are required on its type, [`CreatedLargeFiles`](#createdla
 |---|---|---|
 | `list` | `(access?: AccessOptions) => Promise<DocumentMeta[]>` | The documents of a scope the caller may use ([`files.list()`](#fileslistaccess)). |
 | `touch` | `(id: string, access?: AccessOptions) => Promise<DocumentMeta \| undefined>` | Counts a document's expiry again from now ([`files.touch()`](#filestouchid-access)). |
-| `readLines` | `(id: string, range: readonly [number, number], access?: AccessOptions, options?: ReadLinesOptions) => Promise<ReadLinesResult \| undefined>` | The lines a source cites, for a hover card, through `onPreview` ([`files.readLines()`](#filesreadlinesid-range-access-options)). New in 0.99.14. |
+| `readLines` | `(id: string, range: readonly [number, number], access?: AccessOptions, options?: ReadLinesOptions) => Promise<ReadLinesResult \| undefined>` | The lines a source cites (`CitedSource.lines`), for a hover card, through `onPreview` ([`files.readLines()`](#filesreadlinesid-range-access-options)). New in 0.99.14. |
 | `update` | `(id: string, changes: { appData?: object \| null }, access?: AccessOptions) => Promise<DocumentMeta \| undefined>` | Changes the application's own data about a document ([`files.update()`](#filesupdateid-changes-access)). |
 
 #### `files.access`
@@ -714,8 +714,15 @@ above instead.
 `readLines(id: string, range: readonly [number, number], access?: AccessOptions, options?: ReadLinesOptions): Promise<ReadLinesResult | undefined>`
 
 New in 0.99.14. Lines `range[0]` to `range[1]` of a document, as they are stored, for the hover
-card of a source ([`CitedSource`](./ask.md#citedsource)): its `documentId`, `from`, `to` and
+card of a source ([`CitedSource`](./ask.md#citedsource)): its `documentId`, `lines` and
 `version`. Optional on `LargeFiles`, there on what `createLargeFiles` returns.
+
+Give it the source's `lines` (new in 0.99.19): the lines of the stored text that hold what is
+cited. They are `from` and `to` for a citation of lines. For rows of a workbook they are not: a
+row's number is not its line's, and "Row 4" of a sheet may be line 6 of the text. Until 0.99.19
+this page read by `from` and `to`, and a card of a workbook row showed another row. A source has
+no `lines` when they are not known (rows the model was not sent, the file alone): show its card
+without lines.
 
 ```ts
 import type { CitedSource, CreatedLargeFiles, PreviewHook } from "llm-large-files";
@@ -724,11 +731,15 @@ declare const files: CreatedLargeFiles;
 declare const source: CitedSource;
 declare const maskIds: PreviewHook; // the function your questions pass to onToolResult
 
-const found = await files.readLines(source.documentId!, [source.from, source.to], { owner: "user-1", scope: ["user-1", "chat-1"] }, { version: source.version, onPreview: maskIds });
-if (found === undefined) console.log("file removed");
-else if ("changed" in found) console.log("the file was replaced since this answer");
-else if ("rejected" in found) console.log("not shown");
-else for (const line of found.lines) console.log(line.n, line.text);
+if (source.documentId === undefined || !source.lines) {
+  console.log("no lines to show"); // the file alone, no file decided, rows whose lines are not known
+} else {
+  const found = await files.readLines(source.documentId, source.lines, { owner: "user-1", scope: ["user-1", "chat-1"] }, { version: source.version, onPreview: maskIds });
+  if (found === undefined) console.log("file removed");
+  else if ("changed" in found) console.log("the file was replaced since this answer");
+  else if ("rejected" in found) console.log("not shown");
+  else for (const line of found.lines) console.log(line.n, line.text);
+}
 ```
 
 - **`undefined`, alike, for every document the caller may not read:** never stored, deleted,

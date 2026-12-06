@@ -39,6 +39,38 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
+## 0.99.20 — 2026-12-06
+
+Corrections to the docs that 0.99.19 shipped. The code is the same as 0.99.19's: only the pages
+and the version number change.
+
+### Upgrading: what you need to change
+
+Nothing: code written for 0.99.19 compiles as it is, and behaves the same. One thing to check if
+you wrote a hover card from the reference of `files.readLines`:
+
+- **Read a source's lines by `source.lines`, not by `from` and `to`.** The reference of
+  `files.readLines` still showed `[source.from, source.to]` in 0.99.19, the way that shows another
+  row for a row of a workbook, which 0.99.19 fixed everywhere else. **What to do:** pass
+  `source.lines`, and show no lines for a source without them
+  ([`files.readLines`](docs/reference/library.md#filesreadlinesid-range-access-options)).
+
+### Fixed
+
+- **Docs: the reference of `files.readLines` reads `source.lines`.** Its text and its sample read
+  a source's lines by `from` and `to`, which for rows of a workbook are the rows' numbers and not
+  their lines'. Both now use `lines`, and say what a source without them means.
+- **Docs: the reference of the preview route says which lines to send**
+  ([`preview`](docs/reference/node.md#previewrequest-response-id)): the source's `lines`, by
+  `sourceLinesQuery` or `fetchSourceLines` of `llm-large-files/client`.
+- **Docs: a troubleshooting entry for marks, IDs or line numbers left in an answer**
+  ([Troubleshooting](docs/troubleshooting.md#the-answer-shows-applogl12-a-document-id-or-line-numbers-as-text)):
+  the four causes (a history without `modelText`, a file that is not in the question, a place told
+  in words, a version before 0.99.19) and what to do about each.
+- **Docs: the web app guide and the reference of events point to the page with chips**
+  ([Chips and hover cards](docs/guides/chips.md)), and the reference of the `citation` event says
+  that it may come one `text` event later than in 0.99.18.
+
 ## 0.99.19 — 2026-12-06
 
 Citations that reach the screen as chips. Four ways of writing a citation that models use and the
