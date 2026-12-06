@@ -1,7 +1,7 @@
 // The helpers of `llm-large-files/client` for a page that draws chips (0.99.19): an answer cut
-// into text and chips, by its anchors or at its tokens.
+// into text and chips, by its anchors or at its tokens, and what a source's hover card says.
 import { describe, expect, it } from "vitest";
-import { answerPieces, citationsOf, insertCitationTokens, tokenPieces, type AnswerCitation, type AnswerPiece, type CitationAnchor, type CitedSource } from "llm-large-files/client";
+import { answerPieces, citationsOf, insertCitationTokens, sourceCard, tokenPieces, type AnswerCitation, type AnswerPiece, type CitationAnchor, type CitedSource } from "llm-large-files/client";
 
 const source = (key: string, more: Partial<CitedSource> = {}): CitedSource => ({
   key, documentId: key.split(":")[0]!, name: "app.log", version: "v1", textVersion: 1, from: 3, to: 3, form: "line",
@@ -86,5 +86,37 @@ describe("tokenPieces", () => {
       { anchor: anchor(2, "The fine is 30. It doubles".length, ["log:9-9"]), sources: [source("log:9-9")] },
     ];
     expect(tokenPieces(insertCitationTokens(text, placed.map((one) => one.anchor)), placed)).toEqual(answerPieces(text, placed));
+  });
+});
+
+describe("sourceCard", () => {
+  it("says the file and the place, in Hebrew or English", () => {
+    const row = source("sales:8-8@Customers", { name: "sales.xlsx", from: 8, to: 8, form: "row", locators: [{ kind: "row", sheetIndex: 2, sheet: "לקוחות", row: 8 }], quote: "שם: דנה | עיר: חיפה" });
+    expect(sourceCard(row, "he")).toEqual({ title: "sales.xlsx", place: "גיליון לקוחות · שורה 8", label: "sales.xlsx, גיליון לקוחות · שורה 8", state: "ok", shown: true, quote: "שם: דנה | עיר: חיפה" });
+    expect(sourceCard(row).place).toBe("Sheet לקוחות · row 8");
+    expect(sourceCard(source("log:3-3"), "en")).toEqual({ title: "app.log", place: "line 3", label: "app.log, line 3", state: "ok", shown: true });
+    expect(sourceCard(source("p:1-9", { name: "policy.pdf", locators: [{ kind: "page", page: 3, toPage: 4 }] }), "he").place).toBe("עמודים 3–4");
+  });
+
+  it("joins the parts of a range across sheets, and has no place for the file alone", () => {
+    const across = source("sales:2-40", { locators: [{ kind: "row", sheetIndex: 1, sheet: "Sales", row: 2, toRow: 9 }, { kind: "row", sheetIndex: 2, sheet: "Costs", row: 1, toRow: 4 }] });
+    expect(sourceCard(across).place).toBe("Sheet Sales · rows 2–9; Sheet Costs · rows 1–4");
+    const whole = source("log:0-0", { from: 0, to: 0, whole: true, locators: [{ kind: "document" }], basis: "none" });
+    expect(sourceCard(whole)).toEqual({ title: "app.log", place: "", label: "app.log", state: "ok", shown: true });
+  });
+
+  it("says how sure the place is: removed, ambiguous, unresolved", () => {
+    expect(sourceCard({ key: "log:3-3", documentId: "log", name: "app.log", from: 3, to: 3, removed: true } as unknown as CitedSource)).toEqual({ title: "app.log", place: "", label: "app.log", state: "removed", shown: false });
+    const candidates = [{ documentId: "a", locator: { kind: "row" as const, sheetIndex: 1, row: 4 } }, { documentId: "b", locator: { kind: "row" as const, sheetIndex: 1, row: 4 } }];
+    expect(sourceCard(source("?:4-4", { documentId: undefined, name: undefined, locators: [{ kind: "document" }], candidates } as Partial<CitedSource>))).toMatchObject({ title: "", place: "", label: "", state: "ambiguous" });
+    expect(sourceCard(source("?:4-4", { documentId: undefined, name: undefined, locators: [{ kind: "document" }] } as Partial<CitedSource>)).state).toBe("unresolved");
+    expect(sourceCard(source("log:9000-9000", { locators: [{ kind: "document" }], shown: false, seen: "past_end" }))).toMatchObject({ state: "unresolved", shown: false });
+    // The model cited lines it was not shown: the place is decided, and the card can say so.
+    expect(sourceCard(source("log:7-7", { shown: false, seen: "not_shown" }))).toMatchObject({ state: "ok", shown: false });
+  });
+
+  it("takes a source as a page gets it, without its quote", () => {
+    const { quote: _quote, ...sent } = source("log:3-3", { quote: "ERROR disk full" });
+    expect(sourceCard(sent)).toEqual({ title: "app.log", place: "line 3", label: "app.log, line 3", state: "ok", shown: true });
   });
 });

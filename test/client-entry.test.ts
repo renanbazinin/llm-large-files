@@ -57,7 +57,7 @@ describe("llm-large-files/client", () => {
   });
 
   it("exports what a page needs", () => {
-    expect(Object.keys(client).sort()).toEqual(["answerInfoOf", "answerPieces", "applyAskEvent", "citationsOf", "createRunView", "describeLocator", "errorInfoOf", "insertCitationTokens", "readEvents", "tokenPieces"]);
+    expect(Object.keys(client).sort()).toEqual(["answerInfoOf", "answerPieces", "applyAskEvent", "citationsOf", "createRunView", "describeLocator", "errorInfoOf", "insertCitationTokens", "readEvents", "sourceCard", "tokenPieces"]);
     expect(insertCitationTokens("הקנס 30 ש״ח.", [{ at: 11, label: 1 }])).toBe("הקנס 30 ש״ח⟦1⟧.");
     expect(describeLocator({ kind: "row", sheetIndex: 2, sheet: "לקוחות", row: 8 }, "he")).toBe("גיליון לקוחות · שורה 8");
     expect(answerInfoOf({ answered: true, finish: "cut" })).toMatchObject({ complete: false, reason: "cut" });
