@@ -747,6 +747,22 @@ a model wrote that into a sentence.
   Flash-Lite writes a citation so in some answers about a small file sent whole (the count is
   below). A place with no file in one bracket, `[L12]`, is no mark, and neither is the label of a
   Markdown link, `[app.log:L3](https://…)`.
+- **A range written as two marks** (since 0.99.19), `[[app.log:L1172]]–[[app.log:L1186]]`, is one
+  mark of lines 1172 to 1186, as `[[app.log:L1172-L1186]]` is: one chip, and no dash left in the
+  text. Each of the two names one line or one row of the same file (and the same sheet), the
+  second is after the first, and only a dash (`-`, `–` or `—`) stands between them, with at most
+  one space on either side. Gemini 4 Hydrogen writes a range so in follow-up answers (the probe is
+  below). Two marks joined by anything else, or of two files, stay two marks.
+- **A whole mark alone in an inline code span** (since 0.99.19), `` `[[app.log:L1187]]` ``, is the
+  mark, and its backticks go with it. Gemini 4 Hydrogen wrote every mark of one answer so, about
+  a file with a Hebrew name, and five marks of the recorded evals are written so. A code span that
+  holds anything beside the mark stays code, and so does a fenced block.
+- **The document ID alone** (since 0.99.19), `[[doc_1ba7eba7f5d94ccba97826c8f1bce767]]`, is a mark
+  of the file with no place in it, when the ID is that of a document of the question. Its chip
+  opens the file: its source has `whole: true`, `from` and `to` 0 and the locator
+  `{ kind: "document" }`, and `checkCitations` has no line to check for it. With `"keep"` it is
+  shown as the file's name, "(app.log)". Gemini 3.5 Flash-Lite wrote it so about a file with a
+  Hebrew name. A file's name alone, `[[app.log]]`, is no mark.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -755,12 +771,12 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 |---|---|
 | A file that is not a document of the question | `[[other.txt:L3]]` |
 | Other words in the brackets | `[[see app.log:L3]]` |
-| A mark inside code | `` `[[app.log:L3]]` ``, a fenced block |
+| A mark inside code that holds more than the mark | `` `see [[app.log:L3]]` ``, a fenced block |
 | A line or a row told in a sentence, or in parentheses | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
 | One square bracket around a place with no file, or around more than a mark | `[L12]`, `[Sales:Row 8]`, `[app.log:L8, Page 2 image]` |
 | The label of a Markdown link | `[app.log:L3](https://example.com)` |
 | Line numbers with no "L" | `[[app.log:141]]`, `[[app.log:7-158]]` |
-| A sheet with no row | `[[sales.xlsx:Sales]]` |
+| A sheet with no row, or a file's name alone | `[[sales.xlsx:Sales]]`, `[[app.log]]` |
 | A range written with a word | `[[sales.xlsx:Sales:Row 5 עד Row 50]]` |
 | A tool's field in the brackets | `[[log-1:L7-L53, total_matching_lines: 28]]` |
 
@@ -769,8 +785,8 @@ citations were written under this instruction: 1,647 are marks by the rules abov
 or a row in words in parentheses, and the last three rows of the table were written once each.
 The 118 recordings of the evals, made with it on 2026-12-02, hold 827 double brackets in their 158
 answers: 820 are marks, 16 of them by two rules these recordings added (the "L" before the first
-number only, and the sheet's heading); 5 are a mark alone in a code span, and 2 are line numbers
-with no "L".
+number only, and the sheet's heading); 5 are a mark alone in a code span, read as marks since
+0.99.19, and 2 are line numbers with no "L".
 
 None of those answers has a mark in one square bracket. A live count on 2026-12-06 found it in
 another kind of question: a small file sent whole with no tool, where the citation line is the
@@ -783,6 +799,25 @@ the eval cases asked again that day. The rule above reads the 31 such citations 
 more had words after the place, and stay as written. In the same count, a question that itself asks for line numbers
 ("Give the line numbers you used") was answered with the lines in words and no mark in 6 of 8
 answers: prose, which stays as written.
+
+A live probe on the same day asked about a log of 2,000 lines on the tool path, as a chat does: a
+first question, follow-ups with three kinds of history, a Hebrew file name. It has 15 answers of
+Gemini 4 Hydrogen (5 at each of the thinking levels low, medium and high) and 15 of Gemini 3.5
+Flash-Lite, one or two for each condition, so it shows which shapes exist and not how often. Its
+shapes that the rules above read since 0.99.19:
+
+- **A range as two marks joined by a dash:** 7 of the 9 follow-up answers of Hydrogen, at every
+  thinking level, 9 times in all. No answer of Flash-Lite has it.
+- **A mark alone in an inline code span:** the 3 marks of the answer of Hydrogen at medium
+  thinking about the file with a Hebrew name; its answers at low and high thinking have plain
+  marks.
+- **The document ID alone in double brackets:** 1 of the 2 answers of Flash-Lite about the file
+  with a Hebrew name.
+
+Two things the user's own chat showed are in no answer of the probe, and have no rule: a mark
+whose ID is that of no document of the question, and a place written before a mark,
+`(L222 -[[app.log:L2519]])`. Lines told in words, "lines L1172 to L1186", came in 1 of 4
+follow-up answers of Flash-Lite and stay as written.
 
 #### `checkCitations`
 
@@ -962,6 +997,8 @@ type SourceLocator =
 | `from`, `to`, `form` | `number`, `number`, `"line" \| "row"` | The citation as the model wrote it, as in `result.citations.cited`. |
 | `locators` | `SourceLocator[]` | Where the lines are: one part, or one per sheet for a range across sheets (at most 4). |
 | `basis` | `"text" \| "pages" \| "tool" \| "ingest" \| "outline" \| "none"` | What the place was decided from. |
+| `lines` | `[number, number]`, optional | The lines of the document's stored text that hold what is cited: what a preview reads. `from` and `to` for a citation of lines; for rows of a workbook, the text lines that show those rows. Absent when they are not known. New in 0.99.19. |
+| `whole` | `true`, optional | The citation names the file and no place in it (the document's ID alone in a mark): `from` and `to` are 0, and the locator is the document. New in 0.99.19. |
 | `shown`, `seen` | `boolean`, `"shown" \| "noted" \| "part_failed" \| "not_noted" \| "past_end" \| "not_shown"` | Whether the model was shown the lines: by a tool or a file sent whole; through a whole-file read's notes (`noted`), a read whose part with them failed, or whose notes do not cite them; past the end of the file; or not at all. |
 | `reason` | `string`, optional | How the locator was found, or why it is no finer: `row_prefix`, `computed_over_sheet`, `l_number_contradicts_claim`, `hebrew_row_tie`, `no_heading_no_number`… |
 | `candidates` | `Array<{ documentId?, locator }>`, optional | The places it may be, for an `ambiguous` chip. |
@@ -973,7 +1010,7 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Where its mark stood: never inside code, where no mark is read. With `"token"`, where its token starts. |
+| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Where its mark stood. A mark alone in an inline code span is read since 0.99.19, and its chip stands where the span was; no chip is inside other code. With `"token"`, where its token starts. |
 | `requestId` | `string` | The request whose text holds it. |
 | `sources` | `string[]` | The `key` of each source it opens, in the order cited. |
 | `status` | `"resolved" \| "ambiguous" \| "unresolved"` | `ambiguous`: see `candidates`; `unresolved`: past the end of the file, or not read in time. (`"pending"` is reserved.) |
@@ -1001,6 +1038,47 @@ A locator as a short label, `"he"` or `"en"`: "גיליון לקוחות · שו
 speaker notes", "4. Payments · clause 4.2". Since 0.99.17 a page with a printed label reads
 "page iv (PDF page 4)" ("עמוד iv (עמוד 4 בקובץ)"), and a range "pages iv–vi (PDF pages 4–6)". An empty string for `{ kind: "document" }`: show the
 file's name alone. Also in `llm-large-files/client`. New in 0.99.14.
+
+#### For a page that draws chips
+
+Six helpers of `llm-large-files/client`, new in 0.99.19, do the work between a result and a page
+with chips, a hover card and a list of sources. They hold no component and no CSS: a full page in
+React is in [Chips and hover cards](../guides/chips.md).
+
+```ts
+import type { CitationAnchor, CitedSource } from "llm-large-files/client";
+
+type AnswerCitation = { anchor: CitationAnchor; sources: CitedSource[] };
+type AnswerPiece = { text: string } | { label: number; citation?: AnswerCitation };
+type SourceCard = { title: string; place: string; label: string; state: "ok" | "removed" | "ambiguous" | "unresolved"; shown: boolean; quote?: string };
+type SourceLines =
+  | { state: "lines"; lines: Array<{ n: number; text: string }>; truncated: boolean }
+  | { state: "none" | "removed" | "changed" | "refused" }
+  | { state: "unavailable"; retryAfterMs?: number };
+type SourcesListFile = { documentId?: string; title: string; removed: boolean; places: Array<{ source: CitedSource; card: SourceCard; labels: number[] }> };
+
+declare function citationsOf(result: { anchors?: readonly CitationAnchor[]; sources?: ReadonlyArray<CitedSource | Omit<CitedSource, "quote">> }): AnswerCitation[];
+declare function answerPieces(text: string, citations: readonly AnswerCitation[]): AnswerPiece[];
+declare function tokenPieces(text: string, citations?: readonly AnswerCitation[]): AnswerPiece[];
+declare function sourceCard(source: CitedSource | Omit<CitedSource, "quote">, language?: "he" | "en"): SourceCard;
+declare function sourceLinesQuery(source: CitedSource | Omit<CitedSource, "quote">): string | undefined;
+declare function fetchSourceLines(source: CitedSource | Omit<CitedSource, "quote">, options: { url: (documentId: string) => string; init?: RequestInit; signal?: AbortSignal; fetch?: typeof fetch }): Promise<SourceLines>;
+declare function sourcesList(citations: readonly AnswerCitation[], language?: "he" | "en"): SourcesListFile[];
+```
+
+| Helper | What it gives |
+|---|---|
+| `citationsOf(result)` | Each anchor of a stored result with the sources it opens: what [`RunView.citations`](./events.md#the-run-view-createrunview-and-applyaskevent) holds while a question runs. For a chat opened again. |
+| `answerPieces(text, citations)` | The shown text cut at its chips, for a page that shows the text as it is (`citationMarkers: "remove"`, no Markdown). Chips at one place keep their order; a chip past the end of text that still streams goes at its end. |
+| `tokenPieces(text, citations)` | A text that holds `⟦1⟧` tokens cut at them, for a page that renders Markdown: ask with `"token"`, render, and pass each piece of rendered text through it. A token whose `citation` event has not come yet is a piece with its `label` and no `citation`. |
+| `sourceCard(source, language)` | What a hover card says: the file (`title`), the place in it as [`describeLocator`](#describelocatorlocator-language) words each part (`place`), both as one `label`, a `state`, whether the model was `shown` the lines, and the `quote` when the source has one. The page words the four states itself. |
+| `fetchSourceLines(source, { url })` | The cited lines from your [preview route](./node.md), each answer as a state: `"lines"`; `"none"` when the source has no lines to read (the file alone, a removed file, no file decided, rows whose lines are not known), with nothing asked; `"removed"` (404), `"changed"` (409), `"refused"` (401, 403), `"unavailable"` (anything else). `url` is where you mounted the route for a document. It rejects only when `signal` stopped it. |
+| `sourceLinesQuery(source)` | The query alone, `from=12&to=14&version=…`, for a page that sends the request itself. |
+| `sourcesList(citations, language)` | The list under an answer: the files in the order first cited, each with its places once, and the numbers of the chips that open each. |
+
+The lines a preview asks for are `source.lines`, not `from` and `to`: for rows of a workbook the
+row's number is not its line's. Until 0.99.19 a card that asked by `from` and `to` showed other
+rows; `fetchSourceLines` and `sourceLinesQuery` ask for the right ones.
 
 ### `AnswerInfo`
 

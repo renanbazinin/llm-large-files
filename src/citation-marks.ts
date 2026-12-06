@@ -10,6 +10,18 @@
 // it is when it names a file of the question: Gemini 3.5 Flash-Lite writes it so in one answer of
 // five about a small file sent whole (the live count of 2026-12-06). A place alone, "[L12]", stays
 // text, and so does the label of a Markdown link, "[app.log:L3](https://…)".
+//
+// Three more ways of writing a citation are read since 0.99.19, each from the live probe of
+// 2026-12-06 (Gemini 4 Hydrogen at three thinking levels, and Gemini 3.5 Flash-Lite):
+// - a range written as two marks joined by a dash, "[[app.log:L1172]]–[[app.log:L1186]]", is one
+//   mark of lines 1172 to 1186 (7 of 9 follow-up answers of Hydrogen).
+// - a whole mark alone in an inline code span, "`[[יומן שרת.log:L1187]]`", is the mark, and its
+//   backticks go with it (every mark of one answer of Hydrogen about a file with a Hebrew name; the
+//   recordings of the evals hold 5 more). Code that holds anything beside the mark, and a fenced
+//   block, stay as written.
+// - the document ID of a file of the question, alone in double brackets,
+//   "[[doc_1ba7eba7f5d94ccba97826c8f1bce767]]", is a mark of the file with no place in it (one
+//   answer of Flash-Lite about a file with a Hebrew name). A file's name alone is no mark.
 
 /** A place a mark names: lines "L12", "L12-L15"; rows "Row 8", "Row 8-12". */
 export type MarkPlace = { from: number; to: number; form: "line" | "row" };
@@ -30,7 +42,10 @@ export type CitationMark = {
   inherited?: true;
   /** The sheet named before its rows. */
   sheet?: string;
-  /** Its places, in order: a list gives one each ("L4, L9"). All lines, or all rows. */
+  /**
+   * Its places, in order: a list gives one each ("L4, L9"). All lines, or all rows. None for a mark
+   * that names the file alone, by its document ID (0.99.19).
+   */
   places: MarkPlace[];
 };
 
@@ -97,6 +112,8 @@ export const MARK_CHARACTERS = 300;
  */
 export class MarkReader {
   private readonly byKey = new Map<string, string[]>();
+  /** Each document ID as a name is compared, to the ID. */
+  private readonly byId = new Map<string, string>();
   /** The sheets of each workbook, in the workbook's order, each as a name is compared. */
   private readonly sheetsOf = new Map<string, string[]>();
   private readonly all: string[];
@@ -110,7 +127,10 @@ export class MarkReader {
       if (!ids.includes(id)) this.byKey.set(key(name), [...ids, id]);
     };
     // An ID first: a file whose name is another file's ID is found after it.
-    for (const document of documents) add(document.id, document.id);
+    for (const document of documents) {
+      add(document.id, document.id);
+      if (key(document.id)) this.byId.set(key(document.id), document.id);
+    }
     for (const document of documents) {
       if (key(document.name)) add(document.name, document.id);
       if (document.sheets) this.sheetsOf.set(document.id, document.sheets.map(key));
@@ -143,8 +163,18 @@ export class MarkReader {
   parse(inside: string): ParsedMark | undefined {
     const text = inside.replace(DIRECTION_MARKS, "").trim();
     const read = this.list(text);
-    if (read || !/[[\]]/u.test(text)) return read;
+    if (read || !/[[\]]/u.test(text)) return read ?? this.alone(text);
     return this.list(text.replace(/[[\]]/gu, ""));
+  }
+
+  /**
+   * The mark that names a file and no place in it: the document ID of a file of the question,
+   * alone (0.99.19). A file's name alone, "[[app.log]]", is no mark: such words stand in double
+   * brackets in other text too.
+   */
+  private alone(text: string): ParsedMark | undefined {
+    const id = this.byId.get(key(text));
+    return id === undefined ? undefined : { file: text, ids: [id], places: [] };
   }
 
   /**
@@ -232,6 +262,36 @@ export class MarkReader {
 
 const HORIZONTAL_SPACE = /^[ \t  ]$/u;
 
+/** A piece that is a mark. */
+type MarkOfPieces = Extract<MarkPiece, { mark: CitationMark }>;
+
+/** The text between two marks that are one range, before the second one's own spaces: a dash, with at most one space before it. */
+const DASH_AFTER = /^[ \t\u00a0\u202f]?[-–—]$/u;
+/** At most one space between that dash and the second mark. */
+const SPACE_AFTER_DASH = /^[ \t\u00a0\u202f]?$/u;
+
+/**
+ * The one mark that two marks joined by a dash are, or undefined when they are no range: each
+ * names one line or one row, of the same documents and the same sheet, and the second comes after
+ * the first. `between` is the text that stood between them, without the second one's spaces.
+ */
+function rangeOf(first: MarkOfPieces, between: string, second: MarkOfPieces): MarkOfPieces | undefined {
+  if (!DASH_AFTER.test(between) || !SPACE_AFTER_DASH.test(second.before)) return undefined;
+  const [from, ...more] = first.mark.places;
+  const [to, ...others] = second.mark.places;
+  if (!from || !to || more.length > 0 || others.length > 0) return undefined;
+  if (from.form !== to.form || from.from !== from.to || to.from !== to.to || to.from <= from.from) return undefined;
+  const ids = first.mark.ids;
+  if (ids.length === 0 || ids.length !== second.mark.ids.length || ids.some((id, index) => id !== second.mark.ids[index])) return undefined;
+  if (first.mark.sheet !== second.mark.sheet) return undefined;
+  return {
+    mark: { ...first.mark, written: first.mark.written + between + second.before + second.mark.written, places: [{ from: from.from, to: to.to, form: from.form }] },
+    before: first.before,
+    start: first.start,
+    end: second.end,
+  };
+}
+
 /** What a scanner keeps from one piece of an answer to the next: how much it read, and the documents of its last mark. */
 export type ScannerMemory = { position: number; ids: string[] };
 
@@ -239,12 +299,17 @@ export type ScannerMemory = { position: number; ids: string[] };
  * Finds the marks of an answer as it is written, a piece at a time. `push` gives what is settled,
  * and `flush` the rest at the end of a request. It holds back only what may still be a mark (from
  * "[[" to "]]", on one line, at most `MARK_CHARACTERS`) and the spaces right before it, so that
- * they can go with the mark. Code is left alone: a fenced block, and an inline span. A mark that
- * names no file, in a question with several, takes the documents of the mark before it.
+ * they can go with the mark. Code is left alone: a fenced block, and an inline span, but for a span
+ * that holds a whole mark and nothing else (0.99.19), which is the mark; such a span is held back
+ * from its first backtick while it may still be one. A mark that names no file, in a question with
+ * several, takes the documents of the mark before it.
  *
  * One bracket, "[note.txt:L2]" (0.99.19), is held only while what follows it may be the name or
  * the ID of a file of the question (`MarkReader.mayName`), and, once it closed on a mark, for one
  * character more: before "(" it is the label of a Markdown link, and stays text.
+ *
+ * A mark is given one character after it closed (0.99.19): a dash and a second mark after it make
+ * the two one range (`ranges`), and the end of a request gives it at once.
  */
 export class MarkScanner {
   private readonly reader: MarkReader;
@@ -266,8 +331,19 @@ export class MarkScanner {
   /** Only spaces so far on this line (at most 3): a fence may start here. */
   private lineStart = true;
   private indent = 0;
-  /** A run of backticks or tildes being counted, and whether it began at the start of its line. */
-  private run: { char: string; length: number; atStart: boolean } | undefined;
+  /**
+   * A run of backticks or tildes being counted, and whether it began at the start of its line. A
+   * run of backticks outside code may open a code span that holds a mark alone: it is `held`, with
+   * the spaces that stood before it, and written once it ended (`endRun`). Any other run is
+   * written as it comes.
+   */
+  private run: { char: string; length: number; atStart: boolean; held: boolean; before: string } | undefined;
+  /**
+   * An inline code span that may hold a mark alone, "`[[app.log:L3]]`" (0.99.19), held back while
+   * it may still be one: its text from its opening backticks, their number, the spaces that stood
+   * before it, and the mark once its brackets closed.
+   */
+  private code: { text: string; ticks: number; before: string; read?: ParsedMark } | undefined;
   /** The rest of the line is a fence's own (its info word): no mark there. */
   private fenceLine = false;
   /** The length of the backtick run that opened the inline code span the text is in; 0 outside. */
@@ -276,6 +352,11 @@ export class MarkScanner {
   private blank = false;
   private heldMost = 0;
   private heldTimes = 0;
+  /**
+   * A mark that is settled and not passed on yet, with the text that followed it so far: a dash
+   * and a second mark of the same file after it make the two one range (0.99.19).
+   */
+  private waiting: { piece: MarkOfPieces; between: string } | undefined;
 
   constructor(reader: MarkReader) {
     this.reader = reader;
@@ -285,7 +366,7 @@ export class MarkScanner {
     for (const char of delta) {
       this.step(char);
       this.position += char.length;
-      this.heldMost = Math.max(this.heldMost, this.space.length + this.held.length);
+      this.heldMost = Math.max(this.heldMost, this.space.length + this.held.length + (this.code ? this.code.before.length + this.code.text.length : 0));
     }
     return this.take();
   }
@@ -293,9 +374,10 @@ export class MarkScanner {
   /** The end of a request's text: what was held is text. The next request starts on a new line, outside code. */
   flush(): MarkPiece[] {
     this.endRun();
+    this.plain();
     this.settle();
     this.release();
-    const pieces = this.take();
+    const pieces = this.take(true);
     this.startLine();
     return pieces;
   }
@@ -312,7 +394,9 @@ export class MarkScanner {
     this.space = "";
     this.held = "";
     this.closed = undefined;
+    this.waiting = undefined;
     this.run = undefined;
+    this.code = undefined;
     this.position = memory.position;
     this.last = [...memory.ids];
     this.startLine();
@@ -332,12 +416,54 @@ export class MarkScanner {
     this.blank = false;
   }
 
-  private take(): MarkPiece[] {
+  /** What is settled, in order. `last`: at the end of a request, so nothing waits for what follows it. */
+  private take(last = false): MarkPiece[] {
     if (this.out) this.pieces.push({ text: this.out });
     this.out = "";
     const pieces = this.pieces;
     this.pieces = [];
-    return pieces;
+    return this.ranges(pieces, last);
+  }
+
+  /**
+   * The pieces with a range written as two marks made one mark (0.99.19):
+   * "[[app.log:L1172]]–[[app.log:L1186]]" is lines 1172 to 1186 of app.log, as "[[app.log:L1172-L1186]]"
+   * is. A mark waits here for what follows it: a dash and then a mark of the same file, each of one
+   * line or row, the second after the first, are joined; on anything else the mark is passed on as
+   * it was, with the text after it. So a mark is given one character later than it closed.
+   */
+  private ranges(pieces: MarkPiece[], last: boolean): MarkPiece[] {
+    const out: MarkPiece[] = [];
+    const pass = () => {
+      const waiting = this.waiting;
+      if (!waiting) return;
+      this.waiting = undefined;
+      out.push(waiting.piece);
+      if (waiting.between) out.push({ text: waiting.between });
+    };
+    for (const piece of pieces) {
+      const waiting = this.waiting;
+      if ("text" in piece) {
+        if (!waiting) out.push(piece);
+        // A dash, with the space before it: a second mark may follow.
+        else if (DASH_AFTER.test(waiting.between + piece.text)) waiting.between += piece.text;
+        else {
+          this.waiting = undefined;
+          out.push(waiting.piece, { text: waiting.between + piece.text });
+        }
+        continue;
+      }
+      const joined = waiting ? rangeOf(waiting.piece, waiting.between, piece) : undefined;
+      if (joined) {
+        this.waiting = undefined;
+        out.push(joined);
+        continue;
+      }
+      pass();
+      this.waiting = { piece, between: "" };
+    }
+    if (last) pass();
+    return out;
   }
 
   /** What was held is text after all. */
@@ -377,11 +503,61 @@ export class MarkScanner {
     else this.give(closed.read, closed.end);
   }
 
-  /** A run of fence characters ended: a fence opened or closed, or an inline span did. */
-  private endRun(): void {
+  /** A code span that was held back holds no mark alone: it is text, as it was written. */
+  private plain(): void {
+    const code = this.code;
+    if (!code) return;
+    this.code = undefined;
+    this.out += code.before + code.text;
+  }
+
+  /** One more character of a code span that may hold a mark alone. */
+  private stepCode(char: string): void {
+    const code = this.code!;
+    code.text += char;
+    const inside = code.text.slice(code.ticks);
+    // Something after the mark, no "[[" at the start, or more than a mark can be: code as any other.
+    if (code.read || !(inside === "[" || inside.startsWith("[[")) || inside.length - 2 > MARK_CHARACTERS) {
+      this.plain();
+      return;
+    }
+    if (inside === "[[") this.heldTimes++;
+    if (char !== "]" || !inside.endsWith("]]") || inside.length <= 4) return;
+    const read = this.reader.parse(inside.slice(2, -2));
+    if (read) code.read = read;
+    else this.plain();
+  }
+
+  /**
+   * A run of fence characters ended: a fence opened or closed, or an inline span did. `next` is
+   * the character after it, none at the end of a request.
+   */
+  private endRun(next?: string): void {
     const run = this.run;
     if (!run) return;
     this.run = undefined;
+    const text = run.char.repeat(run.length);
+    const code = this.code;
+    if (code) {
+      // In a span that may hold a mark alone: backticks of its text, or the ones that close it.
+      code.text += text;
+      if (run.length !== code.ticks) {
+        this.plain();
+        return;
+      }
+      this.ticks = 0;
+      if (!code.read) {
+        this.plain();
+        return;
+      }
+      // The mark, with its backticks: `position` is that of the character after them.
+      this.code = undefined;
+      this.space = code.before;
+      this.held = code.text;
+      this.give(code.read, this.position);
+      return;
+    }
+    if (run.held) this.out += run.before + text;
     if (this.fence) {
       if (run.atStart && run.char === this.fence.char && run.length >= this.fence.length) {
         this.fence = undefined;
@@ -395,8 +571,15 @@ export class MarkScanner {
       return;
     }
     if (run.char !== "`") return;
-    if (this.ticks === 0) this.ticks = run.length;
-    else if (this.ticks === run.length) this.ticks = 0;
+    if (this.ticks > 0) {
+      if (this.ticks === run.length) this.ticks = 0;
+      return;
+    }
+    this.ticks = run.length;
+    // A span that opens on "[" may hold a mark alone: it is held back from its first backtick.
+    if (next !== "[" || this.fenceLine) return;
+    this.out = this.out.slice(0, this.out.length - run.before.length - text.length);
+    this.code = { text, ticks: run.length, before: run.before };
   }
 
   private step(char: string): void {
@@ -404,22 +587,28 @@ export class MarkScanner {
     if (char === "`" || char === "~") {
       if (this.run?.char === char) {
         this.run.length++;
-        this.out += char;
+        if (!this.run.held) this.out += char;
         return;
       }
-      this.endRun();
+      this.endRun(char);
       // A tilde opens only a fence, at the start of a line.
       if (char === "`" || this.lineStart) {
+        // Held: backticks that may open a span with a mark alone, and those inside such a span.
+        const held = char === "`" && (this.code !== undefined || (!this.fence && this.ticks === 0));
+        const before = held ? this.space : "";
+        if (held) this.space = "";
         this.release();
-        this.run = { char, length: 1, atStart: this.lineStart };
+        this.run = { char, length: 1, atStart: this.lineStart, held, before };
         this.lineStart = false;
-        this.out += char;
+        if (!held) this.out += char;
         return;
       }
     } else {
-      this.endRun();
+      this.endRun(char);
     }
     if (char === "\n") {
+      // A mark is on one line: a code span held back for one is code.
+      this.plain();
       this.release();
       this.out += char;
       if (this.blank) this.ticks = 0;
@@ -435,7 +624,8 @@ export class MarkScanner {
       else this.lineStart = false;
     }
     if (this.fence || this.fenceLine || this.ticks > 0) {
-      this.out += char;
+      if (this.code) this.stepCode(char);
+      else this.out += char;
       return;
     }
     if (this.held) {
@@ -636,10 +826,12 @@ export const placeWritten = (place: MarkPlace): string => (place.form === "line"
 
 /**
  * A mark in the form answers had until 0.99.17, which `citationMarkers: "keep"` shows:
- * "(app.log L1203)", "(app.log L12, L15)", "(sales.xlsx, Sales, Row 8)", "(L12)". `file` is the
- * name to show for it; none for a mark that names no file.
+ * "(app.log L1203)", "(app.log L12, L15)", "(sales.xlsx, Sales, Row 8)", "(L12)"; and "(app.log)"
+ * for a mark of the file alone. `file` is the name to show for it; none for a mark that names no file.
  */
 export function markInBrackets(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
+  // The file alone (0.99.19): its name.
+  if (mark.places.length === 0 && file !== undefined) return `(${file})`;
   const places = mark.places.map(placeWritten).join(", ");
   if (mark.places[0]?.form === "row") return `(${[file, mark.sheet, places].filter((part) => part !== undefined).join(", ")})`;
   return `(${file !== undefined ? `${file} ` : ""}${places})`;
@@ -647,5 +839,5 @@ export function markInBrackets(mark: Pick<CitationMark, "sheet" | "places">, fil
 
 /** A mark as the model is asked to write it: "[[app.log:L12, L15]]", "[[sales.xlsx:Sales:Row 8]]", "[[L12]]". */
 export function markWritten(mark: Pick<CitationMark, "sheet" | "places">, file?: string): string {
-  return `[[${[file, mark.sheet, mark.places.map(placeWritten).join(", ")].filter((part) => part !== undefined).join(":")}]]`;
+  return `[[${[file, mark.sheet, mark.places.length > 0 ? mark.places.map(placeWritten).join(", ") : undefined].filter((part) => part !== undefined).join(":")}]]`;
 }

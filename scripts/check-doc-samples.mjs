@@ -73,13 +73,15 @@ function samplesOf(page) {
     const line = lines[index];
     if (!open) {
       const fence = /^\s*(`{3,}|~{3,})\s*([\w-]*)\s*$/.exec(line);
-      if (fence) open = { marker: fence[1], typescript: /^(ts|tsx|typescript)$/.test(fence[2]), start: index + 1, body: [] };
+      if (fence) open = { marker: fence[1], typescript: /^(ts|tsx|typescript)$/.test(fence[2]), jsx: fence[2] === "tsx", start: index + 1, body: [] };
       continue;
     }
     const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
     if (close && close[1][0] === open.marker[0] && close[1].length >= open.marker.length) {
       if (open.typescript) {
-        const name = `${posix(relative(checkout, page)).replace(/\.md$/, "").replaceAll("/", "__")}.L${open.start + 1}.ts`;
+        // A tsx block is JSX: React is no dev dependency here, so its elements are `any`, and what
+        // the block takes from this package is checked as in any sample.
+        const name = `${posix(relative(checkout, page)).replace(/\.md$/, "").replaceAll("/", "__")}.L${open.start + 1}.${open.jsx ? "tsx" : "ts"}`;
         samples.push({ page, line: open.start + 1, file: `${virtualRoot}/${name}`, text: `${"\n".repeat(open.start)}${open.body.join("\n")}\nexport {};\n` });
       }
       open = undefined;
@@ -99,6 +101,7 @@ function compilerOptions() {
   return {
     ...options,
     lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"], // some samples run in the browser
+    jsx: ts.JsxEmit.Preserve, // for the blocks fenced as tsx
     // A sample is a part of a program: a callback of a name it does not declare has parameters
     // without a type, and it may leave unused what the text around it uses.
     noImplicitAny: false,
@@ -160,8 +163,11 @@ const entryPoints = new Set(
 );
 
 const texts = new Map(samples.map((sample) => [sample.file, sample.text]));
+// What a tsx block needs of React's types, which are not installed here: any element, and `key`.
+const jsxTypes = `${virtualRoot}/jsx.d.ts`;
+texts.set(jsxTypes, "declare namespace JSX { type Element = any; interface IntrinsicElements { [name: string]: any } interface IntrinsicAttributes { key?: string | number | null } interface ElementChildrenAttribute { children: {} } }\n");
 const host = createHost(options, texts);
-const rootNames = samples.map((sample) => sample.file);
+const rootNames = [...samples.map((sample) => sample.file), jsxTypes];
 
 /** The names an import declaration binds: its default, its namespace, and each named import. */
 function bindingsOf(declaration) {

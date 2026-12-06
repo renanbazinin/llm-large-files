@@ -62,7 +62,8 @@ export type SourceSeen = "shown" | "noted" | "part_failed" | "not_noted" | "past
  */
 export type CitedSource = {
   /**
-   * `${documentId}:${from}-${to}`, the same in every event and in the result; "?:from-to" when the
+   * `${documentId}:${from}-${to}`, the same in every event and in the result ("doc:0-0" for a
+   * citation of the file alone, since 0.99.19); "?:from-to" when the
    * citation names no file and the question has several. A citation that names a sheet of a
    * workbook ("(sales.xlsx, Costs, Row 2)") adds "@" and the sheet's name ("doc:2-2@Costs"), so that
    * the same row number of two sheets is two sources (since 0.99.17).
@@ -80,10 +81,27 @@ export type CitedSource = {
   version?: string;
   /** The version of the extractor that wrote the document's text (`DocumentMeta.textVersion`, 1 when absent). */
   textVersion?: number;
-  /** The lines the model cited, as `AskResult.citations.cited` has them: text lines, or the row number of a "Row N" form. */
+  /**
+   * The lines the model cited, as `AskResult.citations.cited` has them: text lines, or the row
+   * number of a "Row N" form. Both 0 for a citation of the file alone (`whole`).
+   */
   from: number;
   to: number;
   form: "line" | "row";
+  /**
+   * True when the citation names the file and no place in it: the model wrote the document's ID
+   * alone in a mark, "[[doc_1ba7…]]". `from` and `to` are 0, the locator is the document, and there
+   * are no lines to preview: show the file's name. New in 0.99.19.
+   */
+  whole?: true;
+  /**
+   * The lines of the document's stored text that hold what is cited: what to ask `files.readLines`
+   * or the preview route for. `from` and `to` for a citation of lines. For rows of a workbook the
+   * text lines that show those rows, since a row's number is not its line's (until 0.99.19 a
+   * preview by `from` and `to` showed other rows). Absent when they are not known: rows the model
+   * was not sent, a range across sheets, the file alone, no file decided. New in 0.99.19.
+   */
+  lines?: [number, number];
   /** Where they are in the original file: one part, or one per sheet for a range across sheets (at most 4). */
   locators: SourceLocator[];
   /** What the place was decided from. */
@@ -124,7 +142,8 @@ export type CitationAnchor = {
    * The place in `AskResult.text`, in UTF-16 units: the text of the question's `text` events
    * joined, from `run.start` or the last notice with `discardText`, less what such a notice took
    * back past its `keepChars` (since 0.99.17). Always at most `text.length`. Where its mark stood
-   * (since 0.99.17): after the claim it follows, and never inside code, where no mark is read.
+   * (since 0.99.17): after the claim it follows. A mark alone in an inline code span is read
+   * since 0.99.19, and its chip stands where the span was; no chip is inside other code.
    */
   at: number;
   /** The request whose text holds it. */

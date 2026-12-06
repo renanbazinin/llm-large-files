@@ -41,23 +41,75 @@ matter.
 
 ## 0.99.19 — not released yet
 
-A citation written with one square bracket on each side, `[note.txt:L2]`, is read as the mark it
-is. Gemini 3.5 Flash-Lite writes it so in some answers about a small file, and such an answer had
-no chip. No request to a model changes.
+Citations that reach the screen as chips. Four ways of writing a citation that models use and the
+library left as text are read as the marks they are, each from a live count: one square bracket on
+each side, a range written as two marks, a mark alone in an inline code span, and the document's
+ID alone. A page that draws chips gets helpers for the work between a result and the screen, with
+a full page in React, and the hover card of a workbook row reads the right row. No request to a
+model changes.
 
 ### Upgrading: what you need to change
 
-Code written for 0.99.18 compiles as it is. One change in behavior may show in an application:
+Code written for 0.99.18 compiles as it is. What may show in an application:
 
-- **`[note.txt:L2]` in an answer is a citation mark,** as `[[note.txt:L2]]` is, when the brackets
-  hold the name or the document ID of one of the question's documents, a `:`, and lines or rows
-  (`[app.log:L4, L9]`, `[sales.xlsx:Sales:Row 8]`). Until now such text was shown as the model
-  wrote it. It is now shown as `(note.txt L2)`, or taken out and given a chip with
-  `citationMarkers: "remove"` or `showCitations: false`; `result.citations` counts and checks it,
-  and `checkCitations` and the history of a chat read it in a stored answer too. `modelText`
-  keeps it as written. **Who:** an application whose answers quote such brackets from a file as
-  text to show. **What to do:** nothing in most applications; text inside a code span or a fenced
-  block is never read as a mark.
+- **Four shapes in an answer are citation marks now.** Until this version each was shown as the
+  model wrote it, with no chip. Each is now shown as a mark is: "(app.log L12)" with the default
+  `citationMarkers: "keep"`, taken out and given a chip with `"remove"` or `showCitations: false`,
+  a token with `"token"`. `result.citations` counts and checks them, `checkCitations` and the
+  history of a chat read them in a stored answer, and `modelText` keeps them as written.
+  - `[note.txt:L2]`: one square bracket on each side, when it names a document of the question.
+  - `[[app.log:L1172]]–[[app.log:L1186]]`: two marks joined by a dash are one mark of lines 1172
+    to 1186.
+  - `` `[[app.log:L1187]]` ``: a whole mark alone in an inline code span. The backticks go with
+    it.
+  - `[[doc_1ba7eba7f5d94ccba97826c8f1bce767]]`: the document's ID alone is a citation of the file,
+    shown as its name, "(app.log)".
+
+  **Who:** an application whose answers quote such text from a file to show it as text, and a
+  test that expects such an answer unchanged. **What to do:** nothing in most applications. A code
+  span that holds anything beside the mark, a fenced block, a file that is not in the question and
+  a file's name alone (`[[app.log]]`) stay as written
+  ([The citation mark](docs/reference/ask.md#the-citation-mark)).
+- **A source has two more optional keys,** `lines` and `whole`. **Who:** a test that compares a
+  whole source with `toEqual`. **What to do:** add them, or compare the fields you mean.
+- **A hover card asks the preview route for `source.lines`,** not for `from` and `to`. **Who:**
+  every page that shows the cited lines of a source. For a row of a workbook, `from` is the
+  row's number and not its line's, so a card that asked by `from` and `to` showed another row.
+  **What to do:** use `fetchSourceLines(source, { url })` or `sourceLinesQuery(source)`
+  (`llm-large-files/client`), or send `source.lines[0]` and `source.lines[1]` yourself, and show
+  no lines for a source without `lines`.
+- **A chip's `citation` event may come one `text` event later.** A mark is given one character
+  after it closed, since a dash and a second mark after it make a range. The text and the chips of
+  the result are the same. **Who:** a test that pins the order of events. A page that draws from
+  the run view, or places chips by `anchor.at`, needs nothing.
+- **The notes of a whole-file read** that cite with a mark in a code span or with a range as two
+  marks are now given to the question's model as the marks they are, with the file's name, as
+  every mark of the notes is.
+
+### New: what you can add
+
+- **Helpers for a page that draws chips,** in `llm-large-files/client`, with no component and no
+  CSS ([Chips and hover cards](docs/guides/chips.md), a full page in React;
+  [the reference](docs/reference/ask.md#for-a-page-that-draws-chips)):
+  - `citationsOf(result)`: the chips of a stored answer, as `RunView.citations` holds them.
+  - `answerPieces(text, citations)` and `tokenPieces(text, citations)`: the answer cut into text
+    and chips, by its anchors or at its `⟦1⟧` tokens (for a page that renders Markdown).
+  - `sourceCard(source, language)`: what a hover card says: the file, the place in Hebrew or
+    English, a state, and whether the model was shown the lines.
+  - `fetchSourceLines(source, { url })` and `sourceLinesQuery(source)`: the cited lines from your
+    preview route, each answer of the route as a state.
+  - `sourcesList(citations, language)`: the list under an answer, each file once.
+
+  ```tsx
+  import Markdown from "react-markdown";
+  import { tokenPieces } from "llm-large-files/client";
+
+  // In a rehype plugin: each ⟦n⟧ of the rendered text becomes an element your page draws as a chip.
+  const pieces = tokenPieces("The fine is 30⟦1⟧.");
+  // [{ text: "The fine is 30" }, { label: 1 }, { text: "." }]
+  ```
+- **`CitedSource.lines`:** the lines of the document's stored text that hold what is cited, for a
+  preview. **`CitedSource.whole`:** true for a citation of the file alone.
 
 ### Changed: what works differently
 
@@ -73,6 +125,30 @@ Code written for 0.99.18 compiles as it is. One change in behavior may show in a
   it is the start of the name or the ID of one of the question's documents, and for one character
   after the mark closes (a `(` there makes it a link's label). A link, a checkbox or a list in
   brackets is shown as it comes, as before.
+- **Three more shapes are read as marks,** from a live probe on 2026-12-06: 15 answers of Gemini
+  4 Hydrogen (5 at each of the thinking levels low, medium and high) and 15 of Gemini 3.5
+  Flash-Lite, about a log of 2,000 lines on the tool path. The probe has one or two answers for
+  each condition, so it shows which shapes exist and not how often.
+  - A range as two marks joined by a dash: 7 of the 9 follow-up answers of Hydrogen, at every
+    thinking level.
+  - A mark alone in an inline code span: the 3 marks of one answer of Hydrogen (medium thinking)
+    about a file with a Hebrew name. The recorded evals hold 5 more, in 2 answers, which now have
+    their chips: the fingerprint moves in 1 of 118 cassettes, `gemini-3.5-flash-lite/chat-log-orders`.
+  - The document's ID alone in double brackets: 1 of the 2 answers of Flash-Lite about that file.
+- **A streamed answer holds a backtick outside code back** until the character after its run: a
+  code span that opens on `[[` may hold a mark alone, and is held while it may. Backticks inside
+  code, and those that close a span or a fence, are shown as they come.
+- **Not read, and why.** Two things an application's chat showed are in no answer of the probe,
+  so they have no rule: a mark whose ID is that of no document of the question
+  (`[[doc_…:L2519]]`), and a place written before a mark (`(L222 -[[app.log:L2519]])`). A line
+  told in words ("lines L1172 to L1186") is prose, and stays as written.
+
+### Fixed
+
+- **The hover card of a workbook row showed another row.** A source of rows had no field for
+  the text lines that show them, and the guides told a page to ask the preview route for its
+  `from` and `to`: for "Row 4" of a sheet that is text line 4, which is Row 2. A source now has
+  `lines`, and the guides and `fetchSourceLines` ask for those.
 
 ## 0.99.18 — 2026-12-06
 

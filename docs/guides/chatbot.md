@@ -458,9 +458,15 @@ function chip(anchor: CitationAnchor, sources: Map<string, CitedSource>): HTMLEl
   `anchor.label`, 1 for the first chip of the answer.
 - `user-select: none` keeps the chips out of a copy; a copy handler can add the sources as
   footnotes.
-- The hover card fetches the cited lines from the preview route of step 4, with the source's
-  `documentId`, `from`, `to` and `version`. Show them with `dir="auto"`. A `404` reads "file
-  removed", and a `409` "the file was replaced since this answer".
+- The hover card reads the cited lines from the preview route of step 4 with
+  `fetchSourceLines(source, { url })` (new in 0.99.19), which asks for the source's `lines` and
+  `version` and gives each answer as a state: the lines, `"removed"` for a `404`, `"changed"` for
+  a `409`. Ask for `source.lines`, not `from` and `to`: for a row of a workbook the row's number
+  is not its line's, and a card that asked by `from` and `to` showed another row. Show the lines
+  with `dir="auto"`.
+- The whole page in React (a chip inside rendered Markdown, the card, the list of sources) is in
+  [Chips and hover cards](./chips.md), with the helpers that cut the answer into text and chips
+  (`tokenPieces`, `answerPieces`), word a card (`sourceCard`) and list the sources (`sourcesList`).
 - A source of a whole-file read may name lines the model saw only through the read's notes
   (`seen: "noted"`): the preview shows the lines themselves.
 - For a page that renders Markdown, `citationMarkers: "token"` puts `⟦1⟧` at each chip's place in

@@ -7,6 +7,18 @@ export type { ReadEventsOptions } from "./read-events.js";
 export { applyAskEvent, createRunView } from "./run-view.js";
 export type { RunView, RunViewCall, RunViewNotice } from "./run-view.js";
 export type { SseAskEvent, SseFinishResult, SsePartialResult } from "../event-visibility.js";
+// An answer cut into text and chips, for a page that draws them (0.99.19).
+export { answerPieces, citationsOf, tokenPieces } from "./answer-pieces.js";
+export type { AnswerCitation, AnswerPiece } from "./answer-pieces.js";
+// What a source's hover card says (0.99.19).
+export { sourceCard } from "./source-card.js";
+export type { SourceCard, SourceCardState } from "./source-card.js";
+// The cited lines, from the application's preview route (0.99.19).
+export { fetchSourceLines, sourceLinesQuery } from "./source-lines.js";
+export type { FetchSourceLinesOptions, SourceLines } from "./source-lines.js";
+// The list of sources under an answer (0.99.19).
+export { sourcesList } from "./sources-list.js";
+export type { SourcesListFile } from "./sources-list.js";
 export { insertCitationTokens } from "../citation-tokens.js";
 export { describeLocator } from "../describe-locator.js";
 export { answerInfoOf } from "../answer-info.js";

@@ -319,6 +319,7 @@ Guides, one task each:
 - [Claude](docs/guides/anthropic.md): setup, thinking, streaming, conversations that may only grow, gateways.
 - [An explorer model](docs/guides/explorer-model.md): a cheaper model that explores the files while another answers.
 - [Web app](docs/guides/web-app.md): uploads, answers and progress streamed over Server-Sent Events, cancelling.
+- [Chips and hover cards](docs/guides/chips.md): an answer with a chip after each claim and a card with the cited lines, in React.
 - [Conversations](docs/guides/conversations.md): the history you keep, tool turns included, across requests and servers.
 - [Storage](docs/guides/storage.md): the store contract, owners, a layout per user and per chat session, retention.
 - [Deployment](docs/guides/deployment.md): several servers, memory, sweeps, proxies and timeouts for streams, upgrades.

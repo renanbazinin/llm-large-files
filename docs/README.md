@@ -257,6 +257,9 @@ One task each, with samples:
 - [Web app](./guides/web-app.md): uploads (`createDocumentHandlers`, its hooks, saving each upload
   in the chat's folder, spooling to disk, direct `ingest`, the browser), answers and progress
   streamed over server-sent events, cancelling, a question ID for a request sent again.
+- [Chips and hover cards](./guides/chips.md): an answer with a chip after each claim, a card with
+  the file, the place and the cited lines, and a list of sources, as a React page that renders
+  Markdown (new in 0.99.19).
 - [Conversations](./guides/conversations.md): the message format, keeping tool turns, history
   across requests and servers, staying inside the window, converters, pointers for repeated calls,
   mixing providers.
@@ -296,7 +299,7 @@ import from.
 | `llm-large-files/anthropic` | [Claude](./reference/anthropic.md) | `anthropic()` and the other Anthropic exports |
 | `llm-large-files/node` | [Node HTTP handlers](./reference/node.md) | `createDocumentHandlers`: routes, requests, responses and statuses, `prepareUpload` and `uploadSpool`; `createIsolatedExtractors`, files read in child processes; `fileOriginals`, the uploads your application keeps, read back by their ref; `writeSseEvents` and `sseMessageOf`, events as Server-Sent Events |
 | `llm-large-files/testing` | [Testing](./reference/testing.md) | New in 0.9.0. `fakeModel`, a scripted model; `fakeFetch`, a `fetch` for the real adapters; test documents; `documentStoreChecks`, the checks of a store of your own |
-| `llm-large-files/client` | [Sources and chips](./reference/ask.md#sources-and-chips) | New in 0.99.14. For the browser, with no Node import: `readEvents`, `createRunView` and `applyAskEvent` ([the run view](./reference/events.md#the-run-view-createrunview-and-applyaskevent), 0.99.18), `insertCitationTokens`, `describeLocator`, `answerInfoOf`, `errorInfoOf`, and the types of sources, anchors and the events a page receives |
+| `llm-large-files/client` | [Sources and chips](./reference/ask.md#sources-and-chips) | New in 0.99.14. For the browser, with no Node import: `readEvents`, `createRunView` and `applyAskEvent` ([the run view](./reference/events.md#the-run-view-createrunview-and-applyaskevent), 0.99.18), `insertCitationTokens`, `describeLocator`, the helpers of a page that draws chips (`citationsOf`, `answerPieces`, `tokenPieces`, `sourceCard`, `fetchSourceLines`, `sourcesList`, 0.99.19; [Chips and hover cards](./guides/chips.md)), `answerInfoOf`, `errorInfoOf`, and the types of sources, anchors and the events a page receives |
 | `llm-large-files/otel` | [Tracing](./reference/otel.md) | New in 0.99.18. `otelSpans(api)`: OpenTelemetry spans for a question, each model request and each tool call, from the OpenTelemetry API you pass in. No dependency and no peer. `AskOptions.withSpan`, the seam it fills, for another tracer |
 
 ## Internals and measurements
