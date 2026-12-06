@@ -2,20 +2,27 @@
 
 New in 0.9.0. This page lists every export of `llm-large-files/testing`: the fakes that the
 library's own tests use, for the tests of your application. A scripted model, a `fetch` for the
-real adapters, test documents, and the checks of a store of your own. How to write the tests is in
-the guide [Testing an integration](../guides/testing.md).
+real adapters, test documents, the checks of a store of your own, and, since 0.99.18, the record
+and replay of what a real model answered. How to write the tests is in the guide
+[Testing an integration](../guides/testing.md).
 
 ```ts
-import { calls, documentStoreChecks, fakeFetch, fakeModel, httpError, says, serviceLog, sse, utf8 } from "llm-large-files/testing";
+import {
+  calls, CassetteMissError, documentStoreChecks, fakeFetch, fakeModel, httpError, readCassette, recordingFetch, recordingModel, replayFetch, replayModel,
+  says, serviceLog, sse, utf8,
+} from "llm-large-files/testing";
 import type {
-  DocumentStoreCheck, DocumentStoreChecksOptions, FakeFetch, FakeModel, FakeReply, Scripted, Sent, StoreCheckEnvironment, StoreCheckPart,
+  CassetteEntry, CassetteSink, Chunk, DocumentStoreCheck, DocumentStoreChecksOptions, FakeFetch, FakeModel, FakeReply, ModelEntry, Outline, RecordedModel,
+  RecordedResponse, RecordingFetchOptions, RecordingOptions, ReplayOptions, ReplayReport, Scripted, Sent, StoreCheckEnvironment, StoreCheckPart,
 } from "llm-large-files/testing";
 // What the signatures below use from the main entry:
-import type { DocumentScope, DocumentStore, GenerateText, ModelAdapter, ModelCapabilities, ModelReply, ModelRequest, SendHooks, ToolCall } from "llm-large-files";
+import type { DocumentScope, DocumentStore, GenerateText, GenerateUsage, ModelAdapter, ModelCapabilities, ModelReply, ModelRequest, SendHooks, ToolCall } from "llm-large-files";
 ```
 
-The entry point depends on no test framework: it works with Vitest, Jest or `node:test`. It is
-code to import in tests, not in your server, but it does nothing when it is loaded.
+The entry point depends on no test framework and no other package: it works with Vitest, Jest or
+`node:test`. It does nothing when it is loaded. The fakes are code to import in tests, not in your
+server. The recorders are the one part a server may import: to keep what its model answered
+([Record and replay](#record-and-replay)).
 
 An [`AskResult`](./ask.md#askresult) you build by hand for a test needs `modelText` since 0.99.13,
 where the field is required: give it the same text as `text`.
@@ -31,6 +38,13 @@ where the field is required: give it the same text as `text`.
 - [Checking a store](#checking-a-store): [`documentStoreChecks()`](#documentstorechecksoptions),
   [`DocumentStoreChecksOptions`](#documentstorechecksoptions-1), [`StoreCheckEnvironment`](#storecheckenvironment),
   [`DocumentStoreCheck`](#documentstorecheck)
+- [Record and replay](#record-and-replay) (new in 0.99.18):
+  [`recordingFetch()`](#recordingfetchtarget-options), [`replayFetch()`](#replayfetchsource-options),
+  [`recordingModel()`](#recordingmodeladapter-target-options), [`replayModel()`](#replaymodelsource-options),
+  [`readCassette()`](#readcassettedirectory), [`CassetteMissError`](#cassettemisserror),
+  [`CassetteSink`](#cassettesink), [`RecordingOptions`](#recordingoptions),
+  [`ReplayOptions`](#replayoptions), [`ReplayReport`](#replayreport),
+  [`CassetteEntry`](#cassetteentry), [`ModelEntry` and `RecordedModel`](#modelentry-and-recordedmodel)
 
 ## A scripted model
 
@@ -322,3 +336,269 @@ type DocumentStoreCheck = {
 How the library's own tests run them on `MemoryDocumentStore` and `FileDocumentStore`, and what to
 check by hand besides (a database that is down, writes that fail), is in
 [Storage](../guides/storage.md#checking-your-store).
+
+## Record and replay
+
+New in 0.99.18. The recorder of the library's own evals: it writes what a real model answered to a
+cassette, and answers from the cassette later, with no network. A cassette is a folder with one
+JSON file for each request, or the entries a sink of yours was given. Two layers:
+
+| Layer | Record | Replay | What an entry holds |
+|---|---|---|---|
+| The network: the `fetch` of `gemini()`, `openAiCompatible()`, `openAiResponses()` or `anthropic()` | `recordingFetch` | `replayFetch` | The provider's response: its status, a few headers, its JSON body or the pieces of its stream as they arrived. |
+| The model: any `ModelAdapter`, one of your own included | `recordingModel` | `replayModel` | The reply as the library reads it (`ModelReply`), the text as it was streamed, and the text of each part read. |
+
+In both, an entry holds no body of a request: its hash (what a replay matches by), its size, and
+an outline of its fields with each long text as its length and a hash ("412 chars #5f0c21aa"). So
+a cassette holds no document text as it was sent, no system text and no question. It holds no key
+or token either: of a `fetch` request, the URL is written without its `key` parameter, with the
+values of its other parameters redacted (but `alt` and `api-version`), without a user and
+password, and with the project of a Vertex AI path replaced by `<project>`; the headers are
+written with their values redacted, but those of `content-type`, `accept`, `anthropic-version` and
+`anthropic-beta`. The hash is of the normalized request, so a replay with another key, token or
+project finds the same recording.
+
+What a cassette does hold is each reply, whole: what the model wrote, the arguments of its tool
+calls, and the notes of the parts of a whole-file read. Those can quote a document.
+[`redact`](#recordingoptions) sees each entry before it is written.
+
+The guide has the worked samples: [Recorded replies](../guides/testing.md#recorded-replies) for
+tests, and
+[Recording what a model answered, in your server](../guides/testing.md#recording-what-a-model-answered-in-your-server).
+
+### recordingFetch(target, options?)
+
+```ts
+declare function recordingFetch(target: string | CassetteSink<CassetteEntry>, options?: RecordingFetchOptions): typeof fetch;
+
+type RecordingFetchOptions = RecordingOptions<CassetteEntry> & { fetch?: typeof fetch };
+```
+
+A `fetch` that sends each request on, and writes it with its response: to the folder `target`
+(made when it is not there) as `001-<hash>.json`, `002-<hash>.json`…, or to a
+[`CassetteSink`](#cassettesink). Pass it as the `fetch` of an adapter.
+
+- A stream is handed on piece by piece as it arrives, and written when it ends, when it fails
+  (with its error, which a replay gives back at the same place), or when the reader cancels it.
+- Any other body is read whole, written, and then handed on.
+- A request that got no answer is written as its error, and the error is thrown again.
+- An abort of the request is not written as an error of the body: a replay that aborts at the
+  same place ends the same way.
+
+| Option | Default | What it does |
+|---|---|---|
+| `fetch` | The global `fetch` | The `fetch` that reaches the provider. |
+| `redact`, `maxEntryBytes`, `onError` | None | See [`RecordingOptions`](#recordingoptions). |
+
+It throws a `TypeError` at once when `target` is neither a path nor an object with a `write`
+function, or when `redact` or `onError` is given and is not a function, and a `RangeError` when
+`maxEntryBytes` is not a number above 0.
+
+### replayFetch(source, options?)
+
+```ts
+declare function replayFetch(source: string | readonly CassetteEntry[], options?: ReplayOptions): typeof fetch & ReplayReport;
+```
+
+A `fetch` that answers from a cassette: the folder `source`, or the entries a sink was given, in
+any order. Each request is normalized and hashed as when it was recorded, and answered with the
+recording of that hash; two requests of the same hash get its recordings in the order they were
+recorded. A recorded stream comes back in the pieces it arrived in, and one that failed partway
+fails at the same place. A request with no recording throws
+[`CassetteMissError`](#cassettemisserror). An adapter throws that as a request that failed (it
+may be the `cause` of its own error), so read [`misses`](#replayreport) after the run. A folder
+that does not exist is a cassette with no entry.
+
+### recordingModel(adapter, target, options?)
+
+```ts
+declare function recordingModel(
+  adapter: ModelAdapter,
+  target: string | CassetteSink<ModelEntry | RecordedModel>,
+  options?: RecordingOptions<ModelEntry>,
+): ModelAdapter;
+```
+
+An adapter that passes each call to `adapter`, and writes it: to the folder `target`, or to a
+[`CassetteSink`](#cassettesink). It writes `model.json` when it is made (the adapter's `id`, its
+capabilities, and whether it has `generateText`: the plan of a question depends on them), then one
+entry for each `send` and each part read (`generateText`), `001-<hash>.json`…, with the reply or
+the error. `redact` gets the entries of the calls, not `model.json`.
+
+It numbers its entries from 1: to keep one cassette per question, wrap the adapter for each
+question. Each request is turned to JSON to be hashed, which takes time in proportion to its
+size; a request that holds the bytes of a file (pages of a PDF) takes the longest.
+
+### replayModel(source, options?)
+
+```ts
+declare function replayModel(source: string | ReadonlyArray<ModelEntry | RecordedModel>, options?: ReplayOptions): ModelAdapter & ReplayReport;
+```
+
+An adapter that answers from a model cassette: the folder `source`, or the entries a sink was
+given, `model.json` among them, in any order. It has the recorded `id` and capabilities, and a
+`generateText` when the recorded adapter had one. `send` gives the recorded reply, after passing
+its text to `hooks.onText` in the pieces it was streamed in; a recorded error is thrown again,
+with its `name`, `status`, `kind`, `retryAfterMs` and `code`. A call with no recording throws
+[`CassetteMissError`](#cassettemisserror).
+
+It throws a `TypeError` when the entries hold no `model.json`, and what `readFileSync` throws
+when the folder has none.
+
+### readCassette(directory)
+
+```ts
+declare function readCassette(directory: string): CassetteEntry[];
+```
+
+The entries of a fetch cassette's folder, in the order they were recorded. An empty list when the
+folder is not there.
+
+### `CassetteMissError`
+
+```ts
+declare class CassetteMissError extends Error {
+  readonly cassette: string;
+  readonly request: number;
+  readonly field: string;
+}
+```
+
+A replay found no recording for a request. What was sent differs from what was recorded: other
+documents or IDs, another question or system text, other options, another version of the library,
+or an entry that was not written.
+
+| Field | What it holds |
+|---|---|
+| `cassette` | The cassette's name: [`label`](#replayoptions), else the folder's name, else `"cassette"`. |
+| `request` | Which request of the replay, from 1. |
+| `field` | The first field that differs from the recording expected there: `"method"`, `"url"`, a path into the body such as `"systemInstruction.parts[0].text"`, or `"request"` when the cassette has no recording left. |
+
+Its message starts "prompt changed: re-record." and says what the field held and holds, in the
+outline's terms: `Case "payments", request 2: contents[1].parts[0].text differs from recording 2
+(was 412 chars #5f0c21aa, now 398 chars #c07d11e4). Record the cassette again.` Its `name` is
+`"CassetteMissError"`.
+
+### `CassetteSink`
+
+```ts
+type CassetteSink<E> = {
+  write(name: string, entry: E): void | Promise<void>;
+};
+```
+
+Where a recorder writes in place of a folder: a database, a bucket, a list in memory. `write` is
+called once for each entry, with the name its file would have in a folder
+(`"003-1f9a52c07be4d6a8.json"`, and `"model.json"` for the first entry of a model cassette) and
+the entry, which is plain JSON. With a sink the recorder touches no file.
+
+A promise that `write` returns is not waited for. A `write` that throws, or whose promise rejects,
+is told to [`onError`](#recordingoptions) and fails nothing: recording into a sink never fails or
+delays a model request.
+
+### `RecordingOptions`
+
+```ts
+type RecordingOptions<E> = {
+  redact?: (entry: E) => E | undefined;
+  maxEntryBytes?: number;
+  onError?: (error: unknown, name: string) => void;
+};
+```
+
+The options of both recorders. `E` is [`CassetteEntry`](#cassetteentry) for `recordingFetch` and
+[`ModelEntry`](#modelentry-and-recordedmodel) for `recordingModel`.
+
+| Option | Default | What it does |
+|---|---|---|
+| `redact` | None: an entry is written as it is | Called with each entry before it is written. What it returns is written in the entry's place; it may change the entry it is given and return it. `undefined` writes nothing of the entry. The entry's `n`, its `request.hash`, and a model entry's `kind` are written as they were, whatever it returns: a replay matches by them. When it throws, nothing of the entry is written. It runs before the reply is handed on: keep it quick. |
+| `maxEntryBytes` | No limit | The most UTF-8 bytes of one entry as JSON without indentation, after `redact`. A larger entry is not written, and a replay stops at its request with a `CassetteMissError`. |
+| `onError` | None | Told of an entry that was not written, with the error and the entry's name: `redact` threw, the sink threw or rejected, the file could not be written, or the entry is over `maxEntryBytes` (a `RangeError`). What it throws itself is dropped. |
+
+Without `onError`, a recorder that writes to a folder throws the failure from the model request
+(a `fetch` that rejects, a `send` that throws), as a recording for tests always did: a recording
+that could not be written should fail its run. One that writes to a sink drops it.
+
+An entry that `redact` changed replays as it was written. When it changed the arguments of a tool
+call, the replayed call returns another result, the next request is no longer the recorded one,
+and the replay stops there.
+
+### `ReplayOptions`
+
+```ts
+type ReplayOptions = {
+  match?: "hash" | "order";
+  label?: string;
+  onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
+};
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `match` | `"hash"` | `"hash"`: each request takes a recording of its hash, in recorded order among those of the same hash. `"order"`: each request takes the next recording, which must have its hash: a run that makes the right requests in another order fails. |
+| `label` | The folder's name, or `"cassette"` for entries in memory | The name [`CassetteMissError`](#cassettemisserror) gives the cassette. |
+| `onRequest` | None | `replayFetch` only: called with each request as it is sent, its normalized body, its hash and the bytes of its body. |
+
+### `ReplayReport`
+
+```ts
+type ReplayReport = {
+  readonly misses: CassetteMissError[];
+  unused(): number[];
+};
+```
+
+What a replay can say after a run. `misses` holds every `CassetteMissError` it threw, in order.
+`unused()` gives the numbers (`n`) of the recordings no request took: a run that made fewer
+requests than were recorded.
+
+### `CassetteEntry`
+
+```ts
+type CassetteEntry = {
+  n: number;
+  request: { method: string; url: string; headers: Record<string, string>; hash: string; bytes: number; outline: Outline };
+  response: RecordedResponse;
+};
+
+type RecordedResponse =
+  | { status: number; statusText?: string; headers: Record<string, string>; json?: unknown; text?: string; base64?: string; chunks?: Chunk[]; streamError?: { name: string; message: string } }
+  | { error: { name: string; message: string } };
+
+type Chunk = string | { base64: string };
+type Outline = null | boolean | number | string | Outline[] | { [key: string]: Outline };
+```
+
+One request of a fetch cassette, and what came back.
+
+| Field | What it holds |
+|---|---|
+| `n` | Its number in the recording, from 1. |
+| `request.method`, `request.url`, `request.headers` | As they are written: the URL normalized, the header names in lower case with their values redacted but for the four above. |
+| `request.hash` | 16 hex digits of the SHA-256 of the method, the normalized URL and the normalized body (the tool-call IDs an adapter makes itself replaced by placeholders). |
+| `request.bytes`, `request.outline` | The UTF-8 bytes of the body, and its outline: its fields down to 6 levels, a short plain value as it is, a longer text as `"412 chars #5f0c21aa"`, a deeper part as its size and a hash. |
+| `response` | The status, the headers an adapter reads (`content-type`, `retry-after`, `retry-after-ms`, the two `x-ratelimit-reset-*`), and the body: `json` when it parsed as JSON, else `text`, else `base64`; for a stream, `chunks`, each piece as text, or as base64 when the piece ends inside a character. `streamError` when the body failed after its pieces. `{ error }` when the request got no answer. |
+
+### `ModelEntry` and `RecordedModel`
+
+```ts
+type RecordedModel = { id: string; capabilities: ModelCapabilities; generateText: boolean };
+
+type ModelEntry = {
+  n: number;
+  kind: "send" | "generateText";
+  request: { hash: string; outline: Outline };
+  reply?: { deltas?: string[]; reply?: ModelReply; text?: string; truncated?: boolean; usage?: GenerateUsage[] };
+  error?: { name: string; message: string; status?: number; kind?: string; retryAfterMs?: number; code?: string };
+};
+```
+
+`RecordedModel` is `model.json`: the first entry of a model cassette. `ModelEntry` is one call.
+
+| Field | What it holds |
+|---|---|
+| `kind` | `"send"` for a chat request, `"generateText"` for a part read of a whole-file read. |
+| `request` | The hash of the request (the `ModelRequest` as JSON; for a part read, its `system`, `prompt` and `maxOutputTokens`) under the adapter's `id`, and its outline. |
+| `reply` | For a `send`: `deltas`, the text as it was given to `onText`, and `reply`, the [`ModelReply`](./ask.md#modelreply) as JSON, with the provider's own form of the turn in `raw`. For a part read: `text`, `truncated` when the reply was cut off, and each `usage` it told. |
+| `error` | In place of `reply` when the call threw: the error's name and message, and the fields the loop reads. A provider's message is kept as it came. |
+

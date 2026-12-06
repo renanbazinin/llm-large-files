@@ -1,4 +1,4 @@
-// The record and replay of evals/lib/record.ts, the eval runner over it, the eval cassettes, and
+// The record and replay of src/testing/record.ts (in evals/lib until 0.99.18), the eval runner over it, the eval cassettes, and
 // the workflows that run them: the evals-replay job of CI, the weekly live evals, and the dry run of
 // the release workflow.
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -14,7 +14,7 @@ import { calls, fakeFetch, fakeModel, says, serviceLog, sse, utf8 } from "llm-la
 import { evalCases, type EvalCase } from "../evals/cases.js";
 import { buildFixtures, type EvalLibrary } from "../evals/fixtures.js";
 import { checkFact, describeFact, hebrewShare, numbersIn } from "../evals/lib/facts.js";
-import { CassetteMissError, normalizeUrl, readCassette, recordingFetch, recordingModel, replayFetch, replayModel, runRecorder } from "../evals/lib/record.js";
+import { CassetteMissError, normalizeUrl, readCassette, recordingFetch, recordingModel, replayFetch, replayModel, runRecorder } from "../src/testing/record.js";
 import { gateProblems, judgeLive, lostFacts } from "../evals/lib/gate.js";
 import { gatesOf, markdown, summarize } from "../evals/lib/report.js";
 import { runCase, type CaseRun, type QuestionRun } from "../evals/lib/runner.js";
@@ -110,7 +110,7 @@ const STREAMS: Array<{ name: string; events: unknown[]; adapter: (fetch: typeof 
   },
 ];
 
-describe("record and replay of a stream (evals/lib/record.ts)", () => {
+describe("record and replay of a stream (src/testing/record.ts)", () => {
   for (const { name, events, adapter } of STREAMS) {
     it(`gives back a ${name} stream in the pieces it arrived in, and the same reply`, async () => {
       const dir = folder();

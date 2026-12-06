@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { askWithFiles, type ChatMessage } from "llm-large-files";
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
-import { lenientFetch } from "../evals/lib/record.js";
+import { lenientFetch } from "../src/testing/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 

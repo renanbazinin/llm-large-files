@@ -136,6 +136,17 @@ Integration, observability and the Node layer.
   default in 0.99.x, and the default at 1.0: turn it on, and check your install layout before
   then. It does not close the network, and it is not a sandbox against a bug in Node itself
   ([The permission model](docs/reference/node.md#the-permission-model)).
+- **Record and replay are public in `llm-large-files/testing`** (M12). `recordingFetch` writes
+  what a real model answered to a folder, and `replayFetch` answers from it with no network;
+  `recordingModel` and `replayModel` do the same for any `ModelAdapter`. A request that changed
+  fails with `CassetteMissError`, which names the first field that differs. A cassette holds no
+  request text and no key ([Recorded replies](docs/guides/testing.md#recorded-replies)).
+- **A server can keep what its model answered.** The recorders write to a sink of yours
+  (`{ write(name, entry) }`) in place of a folder, `redact` sees each entry before it is written,
+  `maxEntryBytes` leaves out a large one, and `onError` is told of an entry that was not written.
+  Recording into a sink never fails or delays a question. The replies hold what the model wrote,
+  which can quote a document: redact them before you keep them
+  ([the guide](docs/guides/testing.md#recording-what-a-model-answered-in-your-server)).
 
 ### Changed: what works differently
 

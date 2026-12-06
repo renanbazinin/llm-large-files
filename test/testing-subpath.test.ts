@@ -14,7 +14,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("llm-large-files/testing", () => {
   it("exports the fakes, and test/fake-model.ts gives the same ones", () => {
-    expect(Object.keys(testing).sort()).toEqual(["calls", "documentStoreChecks", "fakeFetch", "fakeModel", "httpError", "says", "serviceLog", "sse", "utf8"]);
+    // Since 0.99.18 also the record and replay of the library's evals (M12): six names, and no other of record.ts.
+    expect(Object.keys(testing).sort()).toEqual([
+      "CassetteMissError", "calls", "documentStoreChecks", "fakeFetch", "fakeModel", "httpError", "readCassette", "recordingFetch", "recordingModel",
+      "replayFetch", "replayModel", "says", "serviceLog", "sse", "utf8",
+    ]);
     for (const name of ["calls", "fakeModel", "httpError", "says", "serviceLog", "utf8"] as const) expect(local[name]).toBe(testing[name]);
   });
 
@@ -36,7 +40,16 @@ describe("llm-large-files/testing", () => {
       const code = await readFile(path.join(folder, file), "utf8");
       for (const match of code.matchAll(/(?:from\s+|import\s*\(\s*)["']([^"']+)["']/g)) imported.push(match[1]!);
     }
-    expect(imported.filter((specifier) => !specifier.startsWith("."))).toEqual([]);
+    // Node's own modules only (record.ts reads and writes a cassette's folder, and hashes requests): no package.
+    expect([...new Set(imported.filter((specifier) => !specifier.startsWith(".")))].sort()).toEqual(["node:crypto", "node:fs", "node:path"]);
+  });
+
+  it("does nothing when it is loaded: no folder made, no file read, by the recorder either", async () => {
+    const code = await readFile(path.join(ROOT, "src/testing/record.ts"), "utf8");
+    // Every call of the file system is inside a function: none at the top level of the module.
+    const topLevel = code.split("\n").filter((line) => /^(?:mkdirSync|writeFileSync|readFileSync|readdirSync|existsSync)\(/.test(line));
+    expect(topLevel).toEqual([]);
+    expect(typeof testing.recordingFetch).toBe("function");
   });
 
   it("runs the tool loop with a scripted model", async () => {

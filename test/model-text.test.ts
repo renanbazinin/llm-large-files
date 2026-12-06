@@ -15,7 +15,7 @@ import { askWithFiles, createLargeFiles, MemoryDocumentStore, partialResultOf, t
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
 import { fakeModel, says, utf8 } from "llm-large-files/testing";
-import { lenientFetch } from "../evals/lib/record.js";
+import { lenientFetch } from "../src/testing/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 

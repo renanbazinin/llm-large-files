@@ -1,10 +1,20 @@
-// Record and replay, for the evals. Internal to evals/ in 0.10.0: the public API in
-// llm-large-files/testing comes in 0.10.x, once the evals have used this for a release.
+// Record and replay of what a model answered (M12). Public in llm-large-files/testing since
+// 0.99.18: `recordingFetch`, `replayFetch`, `recordingModel`, `replayModel`, `readCassette` and
+// `CassetteMissError`, with the types of a cassette. The evals have recorded and replayed their
+// cases with it since 0.10.0, when it was internal to evals/.
 //
-// A cassette is a folder. Recording writes one file for each request, `<n>-<hash>.json`: the
-// request as a hash of its normalized bytes, with a short outline of its fields for finding what
-// changed, and the response (its status, a few headers, and its body, or the chunks of a stream as
-// they arrived). No request body is kept: the text of the documents stays out of the files.
+// Internal still: everything else this module exports (`lenientFetch`, `runRecorder`, the
+// normalizing, hashing and outline helpers). The evals and the library's own tests import those
+// from this file; the entry point does not export them, an application cannot import them, and
+// they may change in any version.
+//
+// A cassette is a folder, or the entries a sink of the application's was given (0.99.18).
+// Recording writes one entry for each request, `<n>-<hash>.json` in a folder: the request as a
+// hash of its normalized bytes, with a short outline of its fields for finding what changed, and
+// the response (its status, a few headers, and its body, or the chunks of a stream as they
+// arrived). No request body is kept: the text of the documents stays out of the entries. The
+// responses are kept whole: what the model wrote, and the arguments of its tool calls, which can
+// quote a document. A `redact` function sees each entry before it is written.
 //
 // Normalized: the `key` parameter leaves the URL, the value of every other parameter but `alt` and
 // `api-version` is redacted (api_key, access_token, sig…), so are the user and password of a URL,
@@ -23,9 +33,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { AskEvent, GenerateText, GenerateUsage, ModelAdapter, ModelCapabilities, ModelReply, ModelRequest, ModelUsage, SendHooks } from "../../src/index.js";
+import type { AskEvent } from "../events.js";
+import type { ModelAdapter, ModelCapabilities, ModelReply, ModelRequest, ModelUsage, SendHooks } from "../model.js";
+import type { GenerateText, GenerateUsage } from "../types.js";
 
-/** A request as it is written: what a `redact` function gets and gives back. */
+/** A request normalized for its hash and its outline. Internal: an entry keeps its hash and outline, not its body. */
 export type RecordedRequest = {
   method: string;
   /** Without the `key` parameter, other parameters but `alt` and `api-version` redacted, with `projects/<project>/`. */
@@ -44,11 +56,53 @@ export type RecordedResponse =
   | { status: number; statusText?: string; headers: Record<string, string>; json?: unknown; text?: string; base64?: string; chunks?: Chunk[]; streamError?: { name: string; message: string } }
   | { error: { name: string; message: string } };
 
-/** One file of a cassette. */
+/**
+ * One request of a fetch cassette, and what came back: one file of a folder, or one entry a sink is
+ * given. `n` is its number in the recording, from 1; `request.hash` is what a replay matches by.
+ * The request's body is not kept: `bytes` is its size, `outline` its fields with each long text as
+ * its length and a hash. The response is kept whole.
+ */
 export type CassetteEntry = {
   n: number;
   request: { method: string; url: string; headers: Record<string, string>; hash: string; bytes: number; outline: Outline };
   response: RecordedResponse;
+};
+
+/**
+ * Where a recorder writes, in place of a folder: `write` is called once for each entry, with the
+ * name a folder would give its file ("003-1f9a52c07be4d6a8.json"; "model.json" for the first entry
+ * of a model cassette) and the entry, which is plain JSON. It may return a promise, which is not
+ * waited for: a sink that is slow, throws or rejects never delays or fails the model request (see
+ * `RecordingOptions.onError`). For recording in a server, into a database or a bucket. New in 0.99.18.
+ */
+export type CassetteSink<E> = {
+  write(name: string, entry: E): void | Promise<void>;
+};
+
+/** What the recorders take besides where they write. New in 0.99.18. */
+export type RecordingOptions<E> = {
+  /**
+   * Called with each entry before it is written. Return the entry, changed or as it is, to write
+   * it; return `undefined` to write nothing of it. A model's reply holds what the model wrote and
+   * the arguments of its tool calls, which can quote a document: take out here what your records
+   * may not hold. The entry's number, and the hash a replay matches by, are written as they were
+   * whatever it returns. A function that throws writes nothing of that entry (see `onError`).
+   * It runs inside the model request: keep it quick.
+   */
+  redact?: (entry: E) => E | undefined;
+  /**
+   * The most UTF-8 bytes of one entry, as JSON without indentation, after `redact`. A larger entry
+   * is not written (see `onError`), and a replay then stops at its request. No limit by default.
+   */
+  maxEntryBytes?: number;
+  /**
+   * Told of an entry that was not written, with the name it would have had: `redact` threw, the
+   * sink threw or its promise rejected, or the entry is larger than `maxEntryBytes`. Without it, a
+   * folder's failure is thrown from the model request, as a recording for tests always did, and a
+   * sink's is dropped: recording into a sink never fails or delays a question. What it throws
+   * itself is dropped.
+   */
+  onError?: (error: unknown, name: string) => void;
 };
 
 /** The fields of a body down to a few levels, each long text or deeper part as its length and a hash. */
@@ -72,7 +126,11 @@ const MADE_ID = /^(call|toolu)_[0-9a-f]{24}$/;
 /** How deep the outline of a body goes: Gemini's contents[i].parts[j].functionCall.name is at 6. */
 const OUTLINE_DEPTH = 6;
 
-/** A replay that found no recording for a request: the prompt, or what the library sends, changed. */
+/**
+ * A replay that found no recording for a request: the prompt, or what the library sends, changed
+ * (other documents, another question, another version of the library), or the cassette lacks an
+ * entry. Public since 0.99.18; its message no longer names the scripts of this repository.
+ */
 export class CassetteMissError extends Error {
   /** The first field of the request that differs from the one recorded at its place ("systemInstruction.parts[0].text"), or "request" when the recording has no more. */
   readonly field: string;
@@ -82,7 +140,7 @@ export class CassetteMissError extends Error {
   readonly request: number;
 
   constructor(cassette: string, request: number, field: string, detail: string) {
-    super(`prompt changed: re-record. Case "${cassette}", request ${request}: ${detail} Record the cassettes again (npm run eval:record, see CONTRIBUTING.md).`);
+    super(`prompt changed: re-record. Case "${cassette}", request ${request}: ${detail} Record the cassette again.`);
     this.name = "CassetteMissError";
     this.field = field;
     this.cassette = cassette;
@@ -333,42 +391,120 @@ export function readCassette(directory: string): CassetteEntry[] {
 
 const writeJson = (file: string, value: unknown) => writeFileSync(file, `${JSON.stringify(value, null, 1)}\n`);
 
+/** What a recorder writes with: `entry` for each request (through `redact` and the size limit), `head` for what is written as it is. */
+type Writer<E, H> = { entry(name: string, entry: E): void; head(name: string, value: H): void };
+
+/**
+ * The writer of a recorder, to its folder or its sink (`RecordingOptions`). To a folder with no
+ * option it writes each file as it always did, and a write that fails is thrown. `key` puts back
+ * what a replay matches an entry by, whatever `redact` returned.
+ */
+function writerOf<E, H>(target: string | CassetteSink<E | H>, options: RecordingOptions<E>, key: (written: E, entry: E) => E): Writer<E, H> {
+  const folder = typeof target === "string" ? target : undefined;
+  const sink = typeof target === "string" ? undefined : target;
+  if (folder === undefined && typeof (sink as { write?: unknown } | null | undefined)?.write !== "function") {
+    throw new TypeError("A recorder needs a folder to write to, or a sink: an object with a write(name, entry) function.");
+  }
+  const { redact, maxEntryBytes, onError } = options;
+  if (redact !== undefined && typeof redact !== "function") throw new TypeError("redact must be a function that returns the entry to write, or undefined to write nothing.");
+  if (onError !== undefined && typeof onError !== "function") throw new TypeError("onError must be a function.");
+  if (maxEntryBytes !== undefined && !(typeof maxEntryBytes === "number" && maxEntryBytes > 0)) {
+    throw new RangeError(`maxEntryBytes must be a number above 0, and is ${typeof maxEntryBytes === "number" ? maxEntryBytes : typeof maxEntryBytes}. Leave it out for no limit.`);
+  }
+  if (folder !== undefined) mkdirSync(folder, { recursive: true });
+  /**
+   * An entry that was not written. `onError` is told; without it a folder's failure is the call's,
+   * as a recording for tests always was, and a sink's is dropped: recording into a sink never
+   * fails a question.
+   */
+  const failed = (error: unknown, name: string): void => {
+    if (onError) {
+      try {
+        onError(error, name);
+      } catch {
+        // What the application's own callback throws is not the model request's failure.
+      }
+      return;
+    }
+    if (folder !== undefined) throw error;
+  };
+  const put = (name: string, value: E | H): void => {
+    if (folder !== undefined) {
+      writeJson(path.join(folder, name), value);
+      return;
+    }
+    // Not waited for: a sink that is slow does not delay the reply. Its rejection is told later.
+    const done: unknown = sink!.write(name, value);
+    if (done !== null && typeof done === "object" && typeof (done as { then?: unknown }).then === "function") {
+      (done as Promise<void>).then(undefined, (error: unknown) => failed(error, name));
+    }
+  };
+  return {
+    head(name, value) {
+      try {
+        put(name, value);
+      } catch (error) {
+        failed(error, name);
+      }
+    },
+    entry(name, entry) {
+      try {
+        let written = entry;
+        if (redact) {
+          const kept = redact(entry);
+          // Nothing returned: nothing written. A function that forgot its return leaves no
+          // entry, rather than one it did not redact.
+          if (kept === undefined || kept === null) return;
+          written = key(kept, entry);
+        }
+        if (maxEntryBytes !== undefined) {
+          const bytes = Buffer.byteLength(JSON.stringify(written) ?? "");
+          if (bytes > maxEntryBytes) throw new RangeError(`The entry ${name} is ${bytes.toLocaleString("en-US")} bytes, more than maxEntryBytes (${maxEntryBytes.toLocaleString("en-US")}): it was not written.`);
+        }
+        put(name, written);
+      } catch (error) {
+        failed(error, name);
+      }
+    },
+  };
+}
+
 // Fetch.
 
-export type RecordingFetchOptions = {
+/** The options of `recordingFetch`. `redact`, `maxEntryBytes` and `onError` are new in 0.99.18. */
+export type RecordingFetchOptions = RecordingOptions<CassetteEntry> & {
   /** The fetch that reaches the provider. Defaults to the global one. */
   fetch?: typeof fetch;
-  /**
-   * More redaction, after the default: it changes what is written (headers, URL, the outline), never
-   * the hash, which comes from the normalized request.
-   */
-  redact?: (request: RecordedRequest) => RecordedRequest;
 };
 
 /**
- * A fetch that sends each request on and writes it, with its response, to `directory` as
- * `<n>-<hash>.json`. A stream is handed on piece by piece as it arrives, and written when it ends,
- * fails (with its error, which a replay gives back at the same place) or is cancelled. Another body
- * is read whole before it is handed on. A request that fails to connect is written as its error,
- * and thrown again.
+ * A fetch that sends each request on and writes it, with its response, to the folder `target` as
+ * `<n>-<hash>.json`, or to a sink (0.99.18: `CassetteSink`). A stream is handed on piece by piece
+ * as it arrives, and written when it ends, fails (with its error, which a replay gives back at the
+ * same place) or is cancelled. Another body is read whole before it is handed on. A request that
+ * fails to connect is written as its error, and thrown again.
+ *
+ * No key or token is written, and no request body: an entry holds the request's hash, its size
+ * and an outline of its fields. It holds the provider's response whole, with what the model wrote
+ * and the arguments of its tool calls, which can quote a document: `options.redact` sees each
+ * entry before it is written. Public since 0.99.18.
  */
-export function recordingFetch(directory: string, options: RecordingFetchOptions = {}): typeof fetch {
+export function recordingFetch(target: string | CassetteSink<CassetteEntry>, options: RecordingFetchOptions = {}): typeof fetch {
   const upstream = options.fetch ?? globalThis.fetch;
   let count = 0;
-  mkdirSync(directory, { recursive: true });
+  const out = writerOf<CassetteEntry, never>(target, options, (written, entry) => ({ ...written, n: entry.n, request: { ...written.request, hash: entry.request.hash } }));
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const n = ++count;
     const normalized = await recordedRequestOf(input, init);
     const hash = requestHash(normalized);
-    const kept = options.redact ? options.redact(normalized) : normalized;
-    const request = { method: kept.method, url: normalizeUrl(kept.url), headers: redactHeaders(kept.headers), hash, bytes: Buffer.byteLength(bodyText(normalized.body)), outline: outlineOf(kept.body) };
-    const file = path.join(directory, fileName(n, hash));
+    const request = { method: normalized.method, url: normalizeUrl(normalized.url), headers: redactHeaders(normalized.headers), hash, bytes: Buffer.byteLength(bodyText(normalized.body)), outline: outlineOf(normalized.body) };
+    const file = fileName(n, hash);
     const signal = init?.signal ?? (typeof input === "object" && !(input instanceof URL) ? input.signal : undefined);
     let response: Response;
     try {
       response = await upstream(input, init);
     } catch (error) {
-      writeJson(file, { n, request, response: { error: failureOf(error) } } satisfies CassetteEntry);
+      out.entry(file, { n, request, response: { error: failureOf(error) } });
       throw error;
     }
     const head = headOf(response);
@@ -379,7 +515,7 @@ export function recordingFetch(directory: string, options: RecordingFetchOptions
     const written = (error: unknown) => (error === undefined || signal?.aborted ? undefined : error);
     if (NO_BODY.includes(response.status) || !response.body || !/event-stream/i.test(head.headers["content-type"] ?? "")) {
       const { pieces, error } = await piecesOf(response);
-      writeJson(file, { n, request, response: recordedBodyOf(head, pieces, written(error)) } satisfies CassetteEntry);
+      out.entry(file, { n, request, response: recordedBodyOf(head, pieces, written(error)) });
       return new Response(NO_BODY.includes(response.status) ? null : streamOf(pieces, signal, error), handedOn);
     }
     // A stream: each piece goes on as it arrives, and the file is written when the stream ends.
@@ -389,7 +525,7 @@ export function recordingFetch(directory: string, options: RecordingFetchOptions
     const finish = (error?: unknown) => {
       if (done) return;
       done = true;
-      writeJson(file, { n, request, response: recordedBodyOf(head, pieces, written(error)) } satisfies CassetteEntry);
+      out.entry(file, { n, request, response: recordedBodyOf(head, pieces, written(error)) });
     };
     return new Response(new ReadableStream<Uint8Array>({
       async pull(controller) {
@@ -420,10 +556,19 @@ export function recordingFetch(directory: string, options: RecordingFetchOptions
   }) as typeof fetch;
 }
 
+/** The name errors give a cassette that is no folder, when `label` gives none. */
+const MEMORY_LABEL = "cassette";
+
+/** The entries of a cassette held in memory, in the order they were recorded: a copy, since a sink may be given them in any order. */
+function inOrder<T extends { n: number }>(entries: readonly T[], what: string): T[] {
+  if (!Array.isArray(entries)) throw new TypeError(`${what} needs a cassette: the path of its folder, or the list of its entries.`);
+  return entries.filter((entry) => typeof (entry as { n?: unknown } | null)?.n === "number").sort((left, right) => left.n - right.n);
+}
+
 export type ReplayOptions = {
   /** "hash" (the default): each request takes a recording with its hash, in recorded order. "order": the next recording, which must have its hash. */
   match?: "hash" | "order";
-  /** The name errors give the cassette. Defaults to the folder's name. */
+  /** The name errors give the cassette. Defaults to the folder's name, or "cassette" for entries in memory. */
   label?: string;
   /** Each request as it is sent: its normalized body, its hash and its bytes (0.99.16, the size and hybrid modes). */
   onRequest?: (request: { body: unknown; hash: string; bytes: number }) => void;
@@ -469,13 +614,14 @@ function matcher<T extends { n: number; request: { hash: string; outline: Outlin
 }
 
 /**
- * A fetch that answers from the cassette in `directory`, without the network. A request that has no
- * recording throws CassetteMissError (kept in `misses` too, since an adapter may wrap what fetch
- * throws). A recorded stream comes in the pieces it arrived in.
+ * A fetch that answers from a cassette, without the network: the folder `source`, or the entries a
+ * sink was given, in any order (0.99.18). A request that has no recording throws CassetteMissError
+ * (kept in `misses` too, since an adapter may wrap what fetch throws). A recorded stream comes in
+ * the pieces it arrived in. Public since 0.99.18.
  */
-export function replayFetch(directory: string, options: ReplayOptions = {}): typeof fetch & ReplayReport {
-  const label = options.label ?? path.basename(directory);
-  const entries = readCassette(directory);
+export function replayFetch(source: string | readonly CassetteEntry[], options: ReplayOptions = {}): typeof fetch & ReplayReport {
+  const label = options.label ?? (typeof source === "string" ? path.basename(source) : MEMORY_LABEL);
+  const entries = typeof source === "string" ? readCassette(source) : inOrder(source, "replayFetch");
   const { take, misses, unused } = matcher(entries, label, options.match ?? "hash");
   const replay = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const signal = init?.signal ?? (typeof input === "object" && !(input instanceof URL) ? input.signal : undefined);
@@ -568,15 +714,23 @@ type ReadRequest = Parameters<GenerateText>[0];
 const readBody = (request: ReadRequest) => ({ system: request.system, prompt: request.prompt, maxOutputTokens: request.maxOutputTokens });
 
 /**
- * A model adapter that passes each call to `adapter` and writes it to `directory`: `model.json` with
- * the adapter's id, its capabilities and whether it has generateText (planning depends on them), and
- * `<n>-<hash>.json` for each send and part read, with the request's hash and outline and the reply.
+ * A model adapter that passes each call to `adapter` and writes it to the folder `target`, or to a
+ * sink (0.99.18: `CassetteSink`): first `model.json` with the adapter's id, its capabilities and
+ * whether it has generateText (planning depends on them), then `<n>-<hash>.json` for each send and
+ * part read, with the request's hash and outline and the reply.
+ *
+ * It works with any adapter, one of your own included, and keeps no request: no document text
+ * that was sent, no key. It keeps each reply whole: what the model wrote, the arguments of its tool
+ * calls, the provider's own form of the turn (`raw`), and the notes of each part read, all of which
+ * can quote a document. `options.redact` sees each entry before it is written; `model.json` is
+ * written as it is. Each request is turned to JSON to be hashed, which takes time in proportion
+ * to its size. Public since 0.99.18.
  */
-export function recordingModel(adapter: ModelAdapter, directory: string): ModelAdapter {
-  mkdirSync(directory, { recursive: true });
-  writeJson(path.join(directory, MODEL_FILE), { id: adapter.id, capabilities: adapter.capabilities, generateText: Boolean(adapter.generateText) } satisfies RecordedModel);
+export function recordingModel(adapter: ModelAdapter, target: string | CassetteSink<ModelEntry | RecordedModel>, options: RecordingOptions<ModelEntry> = {}): ModelAdapter {
+  const out = writerOf<ModelEntry, RecordedModel>(target, options, (written, entry) => ({ ...written, n: entry.n, kind: entry.kind, request: { ...written.request, hash: entry.request.hash } }));
+  out.head(MODEL_FILE, { id: adapter.id, capabilities: adapter.capabilities, generateText: Boolean(adapter.generateText) });
   let count = 0;
-  const write = (entry: ModelEntry) => writeJson(path.join(directory, fileName(entry.n, entry.request.hash)), entry);
+  const write = (entry: ModelEntry) => out.entry(fileName(entry.n, entry.request.hash), entry);
   const keyed = (kind: ModelEntry["kind"], body: unknown) => {
     const normalized = normalizeBody(body);
     return { hash: requestHash({ method: kind, url: adapter.id, body: normalized }), outline: outlineOf(normalized) };
@@ -622,18 +776,33 @@ export function recordingModel(adapter: ModelAdapter, directory: string): ModelA
   };
 }
 
-/**
- * A model adapter that answers from the cassette in `directory`: the recorded id, capabilities and
- * generateText, and each reply, its streamed text given to `onText` again. A call with no recording
- * throws CassetteMissError (kept in `misses` too).
- */
-export function replayModel(directory: string, options: ReplayOptions = {}): ModelAdapter & ReplayReport {
-  const label = options.label ?? path.basename(directory);
+/** A model cassette read from its folder: `model.json`, and the calls in the order they were recorded. */
+function readModelCassette(directory: string): { model: RecordedModel; entries: ModelEntry[] } {
   const model = JSON.parse(readFileSync(path.join(directory, MODEL_FILE), "utf8")) as RecordedModel;
   const entries = readdirSync(directory)
     .filter((name) => FILE.test(name))
     .map((name) => JSON.parse(readFileSync(path.join(directory, name), "utf8")) as ModelEntry)
     .sort((left, right) => left.n - right.n);
+  return { model, entries };
+}
+
+/** A model cassette from what a sink was given: the entry without a number is its `model.json`. */
+function modelCassetteOf(given: ReadonlyArray<ModelEntry | RecordedModel>): { model: RecordedModel; entries: ModelEntry[] } {
+  if (!Array.isArray(given)) throw new TypeError("replayModel needs a cassette: the path of its folder, or the list of its entries.");
+  const model = given.find((entry): entry is RecordedModel => entry !== null && typeof entry === "object" && !("n" in entry) && typeof (entry as { id?: unknown }).id === "string" && typeof (entry as { capabilities?: unknown }).capabilities === "object");
+  if (!model) throw new TypeError("replayModel needs the cassette's model.json among its entries: the first entry the sink was given, with the model's id and capabilities.");
+  return { model, entries: inOrder(given.filter((entry): entry is ModelEntry => entry !== model), "replayModel") };
+}
+
+/**
+ * A model adapter that answers from a model cassette: the folder `source`, or the entries a sink
+ * was given, `model.json` among them, in any order (0.99.18). It has the recorded id, capabilities
+ * and generateText, and gives each reply, its streamed text given to `onText` again. A call with no
+ * recording throws CassetteMissError (kept in `misses` too). Public since 0.99.18.
+ */
+export function replayModel(source: string | ReadonlyArray<ModelEntry | RecordedModel>, options: ReplayOptions = {}): ModelAdapter & ReplayReport {
+  const label = options.label ?? (typeof source === "string" ? path.basename(source) : MEMORY_LABEL);
+  const { model, entries } = typeof source === "string" ? readModelCassette(source) : modelCassetteOf(source);
   const { take, misses, unused } = matcher(entries, label, options.match ?? "hash");
   const keyed = (kind: ModelEntry["kind"], body: unknown) => {
     const normalized = normalizeBody(body);
