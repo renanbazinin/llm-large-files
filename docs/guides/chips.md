@@ -109,16 +109,18 @@ function SourceView({ source, language }: { source: CitedSource; language: Langu
 
 /** A chip: its number, and a card with each source it opens, on hover, focus or tap. */
 function Chip({ label, citation, language }: { label: number; citation: AnswerCitation | undefined; language: Language }) {
-  const [open, setOpen] = useState(false);
+  // The side the card opens to: away from the nearer edge of the window, so it is never cut.
+  const [open, setOpen] = useState<false | "left" | "right">(false);
+  const sideOf = (element: HTMLElement) => (element.getBoundingClientRect().left > window.innerWidth / 2 ? "right" : "left");
   const names = citation?.sources.map((source) => sourceCard(source, language).label).filter(Boolean).join("; ");
   return (
-    <span className="chip-wrap" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" className="chip" aria-expanded={open} aria-label={`${WORDS[language].sources}: ${names || label}`} onClick={() => setOpen((was) => !was)} onBlur={() => setOpen(false)}>
+    <span className="chip-wrap" onMouseEnter={(event) => setOpen(sideOf(event.currentTarget))} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="chip" aria-expanded={open !== false} aria-label={`${WORDS[language].sources}: ${names || label}`} onClick={(event) => { const side = sideOf(event.currentTarget); setOpen((was) => (was ? false : side)); }} onBlur={() => setOpen(false)}>
         <bdi>{label}</bdi>
       </button>
       {/* While an answer streams, a token comes before its chip's event: the number shows, and the card once the chip is known. */}
       {open && citation ? (
-        <span className="chip-card" role="tooltip">
+        <span className={`chip-card chip-card-${open}`} role="tooltip">
           {citation.sources.map((source) => <SourceView key={source.key} source={source} language={language} />)}
         </span>
       ) : null}
@@ -217,7 +219,9 @@ The styles are the page's own. What matters in them:
 ```css
 .chip { user-select: none; font-size: 0.75em; vertical-align: super; border-radius: 999px; padding: 0 0.4em; cursor: pointer; }
 .chip-wrap { position: relative; display: inline-block; }
-.chip-card { position: absolute; inset-inline-start: 0; top: 1.6em; z-index: 10; width: max-content; max-width: min(28rem, 80vw); }
+.chip-card { position: absolute; top: 1.6em; z-index: 10; width: max-content; max-width: min(28rem, 80vw); }
+.chip-card-left { left: 0; }
+.chip-card-right { right: 0; }
 .source, .place, .note, .lines, .line { display: block; }
 .lines { white-space: pre-wrap; unicode-bidi: plaintext; }
 ```
@@ -226,6 +230,12 @@ The styles are the page's own. What matters in them:
 - The chip's number is in a `<bdi>`, and file names, places and lines have `dir="auto"`: a Hebrew
   sentence keeps its order around them.
 - The card's elements are `span`s made blocks by CSS, since a chip stands inside a paragraph.
+- The card opens to the side that has room: a chip in the right half of the window opens its card
+  leftwards.
+
+This page's components ran as they are in a chat application (React 19.2, react-markdown 10.1,
+rehype-sanitize 6, Vite) against a log of 2,000 lines on 2026-12-06: three chips, each card with
+its line from the preview route, and the list of sources.
 
 ## 3. A page that shows plain text
 
