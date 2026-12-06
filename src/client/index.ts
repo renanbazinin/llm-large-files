@@ -13,6 +13,9 @@ export type { AnswerCitation, AnswerPiece } from "./answer-pieces.js";
 // What a source's hover card says (0.99.19).
 export { sourceCard } from "./source-card.js";
 export type { SourceCard, SourceCardState } from "./source-card.js";
+// The cited lines, from the application's preview route (0.99.19).
+export { fetchSourceLines, sourceLinesQuery } from "./source-lines.js";
+export type { FetchSourceLinesOptions, SourceLines } from "./source-lines.js";
 export { insertCitationTokens } from "../citation-tokens.js";
 export { describeLocator } from "../describe-locator.js";
 export { answerInfoOf } from "../answer-info.js";

@@ -94,6 +94,14 @@ export type CitedSource = {
    * are no lines to preview: show the file's name. New in 0.99.19.
    */
   whole?: true;
+  /**
+   * The lines of the document's stored text that hold what is cited: what to ask `files.readLines`
+   * or the preview route for. `from` and `to` for a citation of lines. For rows of a workbook the
+   * text lines that show those rows, since a row's number is not its line's (until 0.99.19 a
+   * preview by `from` and `to` showed other rows). Absent when they are not known: rows the model
+   * was not sent, a range across sheets, the file alone, no file decided. New in 0.99.19.
+   */
+  lines?: [number, number];
   /** Where they are in the original file: one part, or one per sheet for a range across sheets (at most 4). */
   locators: SourceLocator[];
   /** What the place was decided from. */

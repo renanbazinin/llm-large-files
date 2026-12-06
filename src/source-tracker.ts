@@ -434,6 +434,7 @@ export class SourceTracker {
       const meta = documentId ? this.metas.get(documentId) : undefined;
       const seen = this.seenOf(documentId, citation.from, citation.to, citation.form, resolved);
       const quote = documentId ? this.quoteFor(documentId, citation, resolved) : undefined;
+      const lines = documentId ? this.linesFor(documentId, citation, resolved) : undefined;
       const source: CitedSource = {
         key,
         ...(documentId ? { documentId } : {}),
@@ -441,6 +442,7 @@ export class SourceTracker {
         from: citation.from,
         to: citation.to,
         form: citation.form,
+        ...(lines ? { lines } : {}),
         locators: resolved.locators,
         basis: resolved.basis,
         shown: seen === "shown",
@@ -536,6 +538,32 @@ export class SourceTracker {
       return this.quoteOf(documentId, line, line);
     }
     return undefined;
+  }
+
+  /**
+   * The lines of the document's stored text that hold what a citation names: what a preview of
+   * the source reads (0.99.19). The cited lines themselves, but for rows of a workbook, whose
+   * number is not the line's: the lines sent to the model that show those rows, in the sheet the
+   * locator names, when every row of the range was sent. None otherwise: a preview of some other
+   * lines would show them as the cited ones. It reads the place as `quoteFor` does.
+   */
+  private linesFor(documentId: string, citation: { from: number; to: number; form: "line" | "row" }, resolved: ResolvedLocation): [number, number] | undefined {
+    const format = this.metas.get(documentId)?.format;
+    if (format !== "xlsx" || citation.form === "line") {
+      const asRow = format === "xlsx" && resolved.locators.length === 1 && resolved.locators[0]!.kind === "row" && resolved.reason.startsWith("hebrew_row_cells_match_excel_row");
+      if (!asRow) return [citation.from, citation.to];
+    }
+    const locator = resolved.locators.length === 1 ? resolved.locators[0]! : undefined;
+    if (!locator || locator.kind !== "row") return undefined;
+    const last = locator.toRow ?? locator.row;
+    const inSheet = (line: number) => locator.sheetIndex === undefined || !this.lines.has(documentId) || !this.tables.has(documentId) || sameSheet(this.lineSheet(documentId, line), locator.sheetIndex);
+    const found = new Map<number, number>();
+    for (const [line, sent] of this.sent.get(documentId) ?? []) {
+      const row = rowNumberOf(sent.text);
+      if (row !== undefined && row >= locator.row && row <= last && !found.has(row) && inSheet(line)) found.set(row, line);
+    }
+    if (found.size !== last - locator.row + 1) return undefined;
+    return [Math.min(...found.values()), Math.max(...found.values())];
   }
 
   /** The sheet of a text line of a workbook, by the nearest "## Sheet N:" heading above it in the stored text. */
