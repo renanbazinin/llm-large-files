@@ -102,7 +102,7 @@ describe("AskResult.citations", () => {
     const result = await askWithFiles({ files, model, documentIds: [log.id, note.id], messages: [{ role: "user", text: "When?" }] });
     // The file sent whole first, with every line (since 0.10.0), then the whole-file read.
     expect(result.evidence).toEqual([
-      { tool: "inline", documentId: note.id, document: "notes.md", lines: [[1, note.lines]], whole: true },
+      { tool: "inline", documentId: note.id, document: "notes.md", lines: [[1, note.lines]], whole: true, time: expect.any(Number) },
       expect.objectContaining({ tool: "analyze_whole_document", whole: true }),
     ]);
     // Since 0.99.14 the evidence of the read says it read every line (CIT-9), so checkCitations given

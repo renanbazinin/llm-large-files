@@ -318,7 +318,7 @@ The options of `askWithFiles`.
 | `sources` | `"on" \| "off"` | `"on"` | `"off"` for a chat that shows no chips and no previews, such as a group chat with files as knowledge: the text is as with `citationMarkers: "remove"`, no `citation` event is sent, and `result.anchors` and `result.sources` are empty, so no event, `run.finish`, `run.error` or SSE message carries a file name, locator or quote of a source. `result.citations` keeps its meaning, and the model is asked as always. With `"off"`, `citationMarkers` defaults to `"remove"`; `"keep"`, `"token"` or `showCitations: true` is a `TypeError` before any request. New in 0.99.14. |
 | `onText` | `(delta: string) => void` | none | The answer's text as it arrives. With it, `streamText` defaults to `true`, and the adapter streams when it can; otherwise the text of each reply comes once the reply is in: in one piece, or from `gemini()`, one piece for each text part. A remark the model wrote before a tool call comes too, and the text of a later reply then starts with `"\n\n"`. With an explorer, only the answering model's text comes. It is never taken back: where text is (`remarks: "hide"`, `filteredAnswer: "drop"`), only a `notice` event with `discardText` says so ([Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext)). |
 | `streamText` | `boolean` | `true` with `onText`, and in [`askStream`](#askstreamoptions); `false` otherwise | Whether to ask the model for the answer as it is written: the loop then passes `onText` to the adapter's `send` ([`SendHooks`](#sendhooks)), and an adapter that can stream does. A reply that fails after its first piece of text is not sent again: that text was shown. With `false`, the text of each reply comes once the reply is in, to `onText` and as `text` events, and a reply that fails can be sent again. A listener of the events alone (`onEvent` without `onText`) does not change how the model is asked. New in 0.7.0. |
-| `onActivity` | `(text: string) => void` | none | Short-lived status in English: each tool call as it starts ("Search app.log (exact) for “timeout”…"), "Too large to read at once: app.log. Searching instead…", the progress of a whole-file read, a retry of a chat request ("The model did not answer (HTTP 503). Trying again in 2 s…", "The model could not be reached. Trying again…", or, for a reply that began and was cut off on its way, "The model's reply was cut off on its way. Trying again…"), and "Writing the answer…" before the request for the answer. Show it as plain text: a tool call's line can quote the model's words. The retries of a whole-file read's requests are not told here: they come only as `retry` events. |
+| `onActivity` | `(text: string) => void` | none | Short-lived status, in English unless `texts` says otherwise: each tool call as it starts ("Search app.log (exact) for “timeout”…"), "Too large to read at once: app.log. Searching instead…", the progress of a whole-file read, a retry of a chat request ("The model did not answer (HTTP 503). Trying again in 2 s…", "The model could not be reached. Trying again…", or, for a reply that began and was cut off on its way, "The model's reply was cut off on its way. Trying again…"), and "Writing the answer…" before the request for the answer. Show it as plain text: a tool call's line can quote the model's words. The retries of a whole-file read's requests are not told here: they come only as `retry` events. |
 | `onStep` | `(text: string) => void` | none | Each finished step, the same lines as `result.steps`, as they happen. |
 | `onEvent` | `(event: AskEvent) => void` | none | Everything the question does, as typed events in order: `run.start`, the `plan`, each model request (`request.start`, `retry`, `request.end`), each tool call (`tool.start`, `tool.progress`, `tool.end`), the text, the notices, and last `run.finish` or `run.error`. See [events](./events.md). `onText`, `onActivity` and `onStep` still get the same strings, at the same moments. A model error in an event is told by its kind and status, never in the provider's words ([`EventError`](./errors-and-retries.md#errors-in-events-eventerror)). Tool results are left out unless `eventResults` is set. A throw from it ends the question with that error ([a listener that throws](./events.md#a-listener-that-throws)). New in 0.7.0. |
 | `runId` | `string` | `"run_"` and 16 hex digits | The `runId` of every event of the question. Pass your own to find the events in your logs. New in 0.7.0. |
@@ -327,9 +327,12 @@ The options of `askWithFiles`.
 | `storeRounds` | `"full" \| "compact"` | `"full"` | How `result.toolTurns` holds the results of the question's calls. `"full"`: as the model had them. `"compact"`: each large result replaced by its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), as [`compactToolTurns`](#compacttoolturnsturns) makes it, so a stored question takes a few hundred bytes for most calls instead of up to 24,000 characters (the stand-in of a whole-file read keeps its notes, up to 6,000 characters). A later question sends the stand-ins, and the model reads again what it needs, at the price of a tool call. The requests of this question are the same either way. Another value is a `TypeError`. New in 0.10.2. |
 | `history` | [`HistoryOptions`](#historyoptions) | none | How much of the stored tool rounds goes back to the model whole. `{ fullQuestions: 2, wholeReads: 2 }`: the rounds of the last 2 earlier questions as stored, and the newest 2 whole-file read results of the chat whole; every other result of an older question as its stand-in ([`stubResult`](#stubresultcall-result-hadfiles)), so a long chat's requests stop growing with it. Worked out from `messages` alone on every question; what you store stays full. Left out (or with neither count), every stored round goes back as stored. Its `unplanned` says what becomes of the history of a document this question does not plan: by default its stored calls go as a "removed" stand-in, and an assistant turn whose `usedDocumentIds` name it goes as a stand-in too. See [`HistoryOptions`](#historyoptions). New in 0.99.17. |
 | `remarks` | `"show" \| "hide"` | `"show"` | Text the model writes in a request that goes on to call tools (or whose tool call could not be read, or a draft answer asked for again) is a remark: a `remark` notice names its request, and `result.remarks` lists it. `"show"` keeps it in `text` and `modelText`, as before. `"hide"` takes it out of both once its request ends: the notice then has `discardText: true` and `keepChars` (keep that many characters of the shown text, in UTF-16 code units), and the remark's chips and the sources only they open are dropped. Given (either value), `text` events carry their request's `purpose` and `result.remarks` is there even when empty. What is sent to the model does not change. The take-back is told only in events: a page that hides remarks listens to them (`onEvent`, `askStream`), since `onText` cannot take text back. White space alone is not a remark. A `TypeError` for another value. See [Taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). New in 0.99.17. |
+| `texts` | [`UiTexts`](./events.md#the-words-of-events-uitexts) | `englishTexts` | The words the question shows a user while it runs: the `label` of each tool call, its `step`, the messages of notices, retries and whole-file read progress, what `onActivity` and `onStep` get, and `result.steps`. `hebrewTexts` ships with the package; a pack of your own spreads one of them. An application with several languages passes the pack of each question's user. The error of a tool call stays as the model was sent it, in English. None of these words is sent to a model. A value that is not a pack is a `TypeError` before any request. New in 0.99.18. |
 | `touchOnUse` | `boolean` | `false` | Touch the documents the question plans ([`files.touch`](./library.md#filestouchid-access)) once less than half of their time to live is left, so that a chat that still uses its files keeps them. With the default `ttlMs` of 72 hours, a file used 47 hours after its upload is kept 72 hours from then, and one used at 10 hours is not touched, with no store call. Each touched document costs 2 store calls (its metadata read, then written), 8 documents at a time, before the first model request; what is sent to the model does not change. A document found gone meanwhile is left alone. The touches are best effort: one that the store fails leaves that document's expiry as it was, and the question goes on. A library that `createLargeFiles` did not make is taken to have the default 72 hours, by `Date.now()`, and its `touch` is called; one without `touch` is a `TypeError`, and so is a store without `patchMeta`. A document that never expires (`ttlMs: Infinity`) is never touched. Another value is a `TypeError` before any request. Off by default: how long files are kept is the application's to say ([missing documents](#missing-documents)). New in 0.99.13. |
 | `filteredAnswer` | `"keep" \| "drop"` | `"keep"` | What to do with an answer that a filter of the provider stopped (`result.finish` `"filtered"`). `"keep"` keeps its text, as in 0.9, with `answered: true` when it has some. `"drop"` gives `answered: false` and `text: ""`. Text that was already sent (`onText`, `text` events) cannot be taken back: the `answer_filtered` notice then has `discardText: true`, before `run.finish`, and the page takes the text away. Text of a reply that was not streamed is not sent at all. Any other value (`"Drop"`, `true`) is a `TypeError` before any request: it would keep an answer that was meant to be dropped. See [filtered and cut answers](../guides/errors-and-reliability.md#filtered-and-cut-answers). New in 0.10.0. |
 | `onToolResult` | `(context: ToolResultContext) => ToolResultVerdict \| undefined \| Promise<ToolResultVerdict \| undefined>` | none | Called with the result of every tool call that ran, as soon as it is in (the hooks of one turn may run at the same time), before the model, the evidence, the steps and the events get it ([`ToolResultContext` and `ToolResultVerdict`](#toolresultcontext-and-toolresultverdict)). A call that was refused, not run, or answered with a pointer is not passed to it. What it throws, or a value of another shape, ends the question. For data loss prevention: [security](../security.md#tool-results-ontoolresult). Since 0.99.17 the card of each searched file goes through it too, with `card: true`: return undefined for `context.card` to send a card as it is ([`CardContext`](#cardcontext)). New in 0.10.0. |
+| `onPartRead` | `(context: PartReadContext) => PartReadVerdict \| undefined \| Promise<PartReadVerdict \| undefined>` | none | Your say on each model request of a whole-file read (`analyze_whole_document`), which `onToolResult` does not see. Called twice a request: before it is sent (`context.stage` `"request"`, `text` the prompt with the part's lines, or the notes) and when its reply came (`"reply"`). The context also has `documentId`, `document`, `callId`, `purpose` (`"part"`, `"merge"`, `"final"`), `detail` and, for a part, `lines`. Return `{ text }` to put another text in its place, `{ reject: "why" }` to refuse the request, or nothing. A part refused counts as a part that could not be read: the model is told so with your reason, and the read's evidence lists its lines in `failedParts`. A hook that throws fails the question with what it threw. Guide: [the parts of a whole-file read](../security.md#the-parts-of-a-whole-file-read-onpartread). New in 0.99.18. |
+| `withSpan` | [`WithSpan`](./otel.md#askoptionswithspan-for-another-tracer) | none | Tracing: a function of yours that the library runs its work inside. It is called for the question, for each model request (with its retries) and for each tool call that runs, with what the span is of; it starts a span, calls `run`, and ends the span when `run` settles, so the spans your own instrumentation opens meanwhile are children of the right one. [`otelSpans(api)`](./otel.md) of `llm-large-files/otel` makes it from the OpenTelemetry API you pass in. It is given no text of a document, and changes no request. New in 0.99.18. |
 | `signal` | `AbortSignal` | none | Stops the question: the request under way is aborted through the adapter, tool calls stop, and nothing is sent again. `askWithFiles` then throws the signal's reason, at once: the loop does not wait for an adapter, or a part reader, that does not look at the signal. A request left running that way may be billed by the provider, and is not counted in the usage. Since 0.10.0 the loop does not wait either for `files.prepare`, a tool call or `onToolResult` once it aborts, and it passes the signal on with the access of the question (`PrepareOptions.signal`, `ToolOptions.access.signal`), for a library that ends its own waits for the store with it. |
 
 `inlineTables` and `numberInline` were removed in 0.99.9: a table sent whole always gets the tools
@@ -410,6 +413,7 @@ question that failed.
 | `anchors` | [`CitationAnchor[]`](#citationanchor), optional | Where each chip goes in `text`, in order: one for each citation mark `citationMarkers` `"remove"` or `"token"` took out. Empty with `sources: "off"`, absent with `"keep"`. In `run.finish`, in the `partial` of `run.error` for `onEvent`, and in what `sseMessageOf` sends for `run.finish` (not for `run.error`). New in 0.99.14. |
 | `sources` | [`CitedSource[]`](#citedsource), optional | What the chips open, one per distinct citation (a file and its lines), in the order first cited: the file, where the lines are in it ([`SourceLocator`](#sourcelocator)), its `version`, and a `quote` cut from what the model was sent. Empty with `sources: "off"`, absent with `"keep"`. In events without quotes unless `eventResults` is true; never with quotes in what `sseMessageOf` sends. New in 0.99.14. |
 | `remarks` | `Array<{ requestId: string; text: string }>`, optional | The remarks of the answer (see `AskOptions.remarks`): the request each was written in, and its text as it was shown, without the `"\n\n"` before it. Present when there is one, and always when `remarks` was given. In `run.finish` and in what `sseMessageOf` sends: model text the page was already sent in `text` events. New in 0.99.17. |
+| `refusedReads` | [`RefusedRead`](#refusedread)`[]`, optional | The tool calls that showed the model less than they asked for, or nothing, in call order: refused, replaced by your `onToolResult` (`"redacted"`), failed, or not run. Each names the tool, the document, the call and the time: no text of a document. Absent when there is none. In `run.finish` and `run.error` for `onEvent`; `sseMessageOf` does not send it to a browser. With `evidence`, it is what an [audit record](#auditrecordofresult) holds. New in 0.99.18. |
 | `usedDocumentIds` | `string[]`, optional (always set by `askWithFiles`) | The documents the answer used: those of `evidence` (files sent whole included) and of `sources`, in that order. Store it with the answer and pass it back as the assistant turn's [`usedDocumentIds`](#chatturn): when one of them is removed, the answer is not sent again (decision 3). IDs only, in `run.finish` and SSE. New in 0.99.17. |
 | `lineTalk` | [`LineTalk`](#linetalk), optional | What talk of lines is left in `text` once the citations were taken out: counts and hashes, for your logs. With `"remove"` or `"token"`. In `run.finish` and the `partial` of `run.error` for `onEvent`; never in what `sseMessageOf` sends. New in 0.99.14. |
 
@@ -1062,6 +1066,7 @@ next to `createLargeFiles`: a registry made for each request holds nothing.
 | `detachedMs` | `number` | 30,000 | How long a running question goes on while no request waits for it, before it is stopped. 0 stops it as soon as its last request leaves. `Infinity` (or more than 2,147,483,647) runs it to its end, and keeps its answer. |
 | `maxQuestions` | `number` | 1,000 | The most questions held, running and kept. At least 1. |
 | `maxBytes` | `number` | 33,554,432 (32 MiB) | The most bytes of kept answers: the UTF-8 JSON of each result and its `run.finish` event. An answer larger than this is not kept. |
+| `replayBytes` | `number` | 262,144 (256 KiB) | The most bytes of events kept for each running question (their UTF-8 JSON), for a request that joins it. The newest are kept; a request that missed older ones gets a [`run.snapshot`](./events.md#runsnapshot) in their place. The default holds a long answer and its tool calls whole. 0 keeps none: every request that joins gets a snapshot. With `eventResults: true` the events hold document text, and fill the room sooner. New in 0.99.18. |
 | `now` | `() => number` | `Date.now` | The clock of `keepMs`, for tests. `detachedMs` runs on timers. |
 
 A value that is not a number is a `TypeError` ("keepMs must be a number, and is "600000"."). NaN
@@ -1080,10 +1085,22 @@ signal that already aborted rejects with its reason, and nothing starts. Then:
 2. **Another question under the ID** (other messages, documents, system text or models) is a
    `QuestionConflictError`, while the first one runs and while its answer is kept. Nothing is
    asked. Once the answer has expired, the ID may name a new question.
-3. **The same question, running:** the request joins it. It gets the events from the moment it
-   joined: no `run.start`, a `seq` above 1, and `run.finish` or `run.error` last. It gets the text
-   from then on (`onText`), and the same result. Its other options are not used: the running
-   question's apply, its `streamText` among them.
+3. **The same question, running:** the request joins it, and gets the same result. Since 0.99.18
+   its `onEvent` first gets the events it missed, at once and in order, then each event as it
+   comes, with `run.finish` or `run.error` last:
+   - with `afterSeq` (the `seq` of the last event it has), the events after that one;
+   - without it, every event from `run.start`;
+   - `afterRunId` (the `runId` of the events it has) guards `afterSeq`: when the question that is
+     running is another run, because the first one failed and the question ran again, the request
+     gets every event;
+   - when the registry no longer keeps the oldest event it missed (`replayBytes`), one
+     [`run.snapshot`](./events.md#runsnapshot) in their place, with the question so far.
+
+   `onText`, `onActivity` and `onStep` get only what comes from then on: replay is for `onEvent`.
+   Its other options are not used: the running question's apply, its `streamText` and
+   `eventResults` among them. `afterSeq` must be a whole number of 0 or more, and `afterRunId` a
+   string; another value is a `TypeError`. Before 0.99.18 a request that joined got the events from
+   the moment it joined: no `run.start`, and a `seq` above 1.
 4. **The same question, answered** within `keepMs`: the request gets a copy of the kept result at
    once. Its `onEvent` gets the run's `run.finish` event alone, with the same `seq`, `runId` and
    `questionId`; a throw from it rejects the request. No model request is made.
@@ -1119,13 +1136,15 @@ scope for every request that waits: each rejects with `reason`, or with an `Abor
 question was stopped.". It returns true when one was running. A kept answer stays. A request sent
 again after it runs the question again.
 
-**`registry.stats()`** gives `{ running, kept, keptBytes }`, after dropping the answers that
-expired. Expiry needs no timer: it is checked by `ask`, `askStream` and `stats`.
+**`registry.stats()`** gives `{ running, kept, keptBytes, replayBytes }`, after dropping the
+answers that expired. `replayBytes` (new in 0.99.18) is the bytes of the events kept for the
+running questions. Expiry needs no timer: it is checked by `ask`, `askStream` and `stats`.
 
 What to know:
 
 - **Memory.** A kept answer holds `toolTurns`, the text the tools read. `maxBytes` and
-  `maxQuestions` bound them; a question that runs is never kept past `maxQuestions`.
+  `maxQuestions` bound them; a question that runs is never kept past `maxQuestions`. A running
+  question holds up to `replayBytes` of its events (256 KiB by default), and the text it has shown.
 - **One process.** The registry is in memory. A request sent again that reaches another process
   runs the question again ([Deployment](../guides/deployment.md#streamed-answers-behind-proxies)).
 - **Owners.** With owners, an ID of one user never reaches another user's question. Without an
@@ -1726,6 +1745,7 @@ type Evidence = {
   callId?: string;
   failedParts?: NumberRange[]; // new in 0.99.17
   skippedParts?: NumberRange[]; // new in 0.99.17
+  time?: number; // new in 0.99.18
 };
 ```
 
@@ -1748,6 +1768,7 @@ true }`, with no `callId`, since no tool call showed it.
 | `callId` | The tool call it came from, as its events name it (`"call_3"`): the `callId` of its `tool.start` and `tool.end`, whose `evidence` is this entry. `askWithFiles` sets it on every entry but those of the files sent whole (`tool: "inline"`), which no tool call showed: code that matches evidence to `tool.end` skips entries without it. [`evidenceOf`](#evidenceofcall-result) does not set it. New in 0.7.0. |
 | `failedParts` | For a whole-file read that could not read some parts: their line ranges. New in 0.99.17. |
 | `skippedParts` | For a whole-file read stopped at the question's cut-off (`limits.answerWithinMs`): the line ranges of the parts it did not read. Never counted in `failedParts`: nothing failed. New in 0.99.17. |
+| `time` | When the model was shown it, in milliseconds since 1970: the end of its tool call, or, for a file sent whole (`"inline"`, `"original"`), when the question was planned. `askWithFiles` sets it on every entry, in the result and in `tool.end`; `evidenceOf` gives none. For an audit record. A test that compares an entry whole must expect it. New in 0.99.18. |
 
 "Whole" and "the whole file" mean the whole stored text. For a workbook read in part (since 0.99.15)
 that is the part read: `whole` and `totalMatchingLines` do not say so, the document's
@@ -1778,6 +1799,94 @@ type NumberRange = [from: number, to: number];
 ```
 
 A range of lines or pages, 1-based, both ends included: `[12, 14]` is 12, 13 and 14.
+
+### `RefusedRead`
+
+```ts
+type RefusedRead = {
+  tool: string;
+  documentId?: string;
+  document?: string;
+  callId: string;
+  outcome: "refused" | "redacted" | "error" | "not_run";
+  time: number;
+};
+```
+
+A tool call that showed the model less than it asked for, or nothing: an entry of
+`AskResult.refusedReads`. New in 0.99.18.
+
+| Field | What it holds |
+|---|---|
+| `tool` | The tool that was called. |
+| `documentId`, `document` | The document the call names, when it names one, and its name when it is one of the question's. |
+| `callId` | The call, as its events name it (`"call_3"`). |
+| `outcome` | `"refused"`: not run, for a limit of the question (cost, room, whole-file reads), for a tool the question does not have, or by a `{ reject }` of `onToolResult`. `"redacted"`: it ran, and `onToolResult` replaced its result; the model got the replacement, which `evidence` describes. `"error"`: it ran, or was checked, and returned an error (bad arguments, a document it cannot read). `"not_run"`: its turn had more calls than `limits.callsPerTurn`. The same words as [`ToolOutcome`](./events.md#tooloutcome). |
+| `time` | When the call ended, in milliseconds since 1970. |
+
+A call answered with a pointer to a result already shown (`"already_shown"`) is not listed: the
+model had the result.
+
+### auditRecordOf(result)
+
+```ts
+declare function auditRecordOf(result: AskResult): AuditRecord;
+```
+
+The audit record of an answer: one plain object for your log or your database that says which
+question it was, which models answered, what they were shown of which documents and when, what
+was asked for and not shown, what the answer cites and whether the model saw it, and what it
+cost. It holds no text of a document and no text of the answer. New in 0.99.18.
+
+```ts
+import { askWithFiles, auditRecordOf } from "llm-large-files";
+
+// files, model, documentIds, messages, userId and auditLog come from your application.
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, questionId, citationMarkers: "remove" });
+await auditLog.insertOne({ userId, at: new Date(), ...auditRecordOf(result) });
+```
+
+```ts
+type AuditRecord = {
+  questionId?: string;
+  models: string[];
+  answered: boolean;
+  finish?: AskResult["finish"];
+  finishReason?: string;
+  blockReason?: string;
+  read: Evidence[];
+  refused: RefusedRead[];
+  sources: AuditSource[]; // CitedSource without its quote
+  citations?: CitationCheck;
+  usedDocumentIds?: string[];
+  missing?: string[];
+  turns: number;
+  usage: UsageTotals;
+};
+```
+
+| Field | What it holds |
+|---|---|
+| `questionId` | [`AskOptions.questionId`](#askoptions), when the question had one. |
+| `models` | The adapter ids of the models that were asked: the keys of `usage.byModel`. |
+| `answered`, `finish`, `finishReason`, `blockReason` | Whether the answer is one, and how it ended. |
+| `read` | What the model was shown, in order: [`result.evidence`](#evidence). Each file sent whole, then what each tool call showed: the document, its lines or pages, the call (`callId`) and when (`time`). |
+| `refused` | The calls that showed less than they asked for, or nothing: [`result.refusedReads`](#refusedread). |
+| `sources` | Each place the answer cites, without its quote: the file, the lines, where a person finds them (`locators`), and how far the model was shown them (`seen`, `shown`, `redacted`). With `citationMarkers` `"remove"` or `"token"`; empty when the question kept its citation marks, and `citations` then says what was cited. |
+| `citations` | The citations checked against what was shown ([`CitationCheck`](#citationcheck)): how many are supported, and each one's file, lines and status. |
+| `usedDocumentIds`, `missing` | The documents the answer used, and those of the question that were missing. |
+| `turns`, `usage` | The model requests of the chat, and the tokens and requests of the whole question, per model. |
+
+What it leaves out, because it holds text: `text`, `modelText`, `remarks`, `steps` (which quote
+the model's words), `toolTurns`, the `plan` (document metadata) and each source's `quote`. Two
+fields hold words that are not a document's: `read[].query`, what the model searched for or the
+task of a whole-file read, and the file names. Drop `query` if your log may not hold what a user
+asked about.
+
+It reads the result `askWithFiles` returns, the `result` of `run.finish`, or what
+[`partialResultOf(error)`](#partialresultoferror) gives for a question that failed. The record is a
+copy, and is plain JSON. It has no user and no time of its own: add those, as above. The times of
+`read` and `refused` are the server's clock.
 
 ### evidenceOf(call, result)
 

@@ -246,7 +246,12 @@ adapters with a fake `fetch`, recorded replies, timers, live tests that cost lit
 `askWithFiles` with Gemini as the company chatbot asks them. `evals/cassettes` keeps a recording of
 each case on each model, and `evals/baseline/0.99.15.json` the runs of 0.99.15, which a recording
 or a live run is compared with by default. It is not published, and the tests do not run it: it
-has its own Vitest config, `vitest.evals.config.ts`.
+has its own Vitest config, `vitest.evals.config.ts`. The recorder under it is published: it is
+`src/testing/record.ts` (in `evals/lib/` until 0.99.18), and `llm-large-files/testing` exports
+`recordingFetch`, `replayFetch`, `recordingModel`, `replayModel`, `readCassette` and
+`CassetteMissError` from it. What a cassette file holds is therefore public: a change to it needs
+a line in the changelog, and every cassette recorded again. The file's other exports
+(`lenientFetch`, `runRecorder`, the outline helpers) are for `evals/` and the tests only.
 [Testing](docs/guides/testing.md#the-librarys-own-evals) lists every option of `evals/cli.mjs`.
 
 ```bash

@@ -19,6 +19,7 @@ describe("view_pages without the PDF library", () => {
     expect(await tools.executeWithFiles("view_pages", { document_id: meta.id, from_page: 1 })).toEqual({
       result: { error: "report.pdf: Showing PDF pages needs the optional dependency \"@cantoo/pdf-lib\"." },
       files: [],
+      structured: { failed: true },
     });
     expect(await tools.execute("read_document", { document_id: meta.id, start_line: 1, end_line: 2 })).toMatchObject({ text: "1| --- Page 1 ---\n2| Page 1 of the test file." });
   });

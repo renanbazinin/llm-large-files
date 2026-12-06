@@ -115,7 +115,7 @@ describe("view_pages: when it is declared", () => {
     // The same one level down: a list of PDFs to show is worth nothing without a way to load them.
     const direct = createDocumentTools({ load: async () => undefined, documentIds: [meta.id], viewableIds: [meta.id], budget: files.budget });
     expect(names(direct)).toEqual(BASE_TOOLS);
-    expect(await direct.executeWithFiles("view_pages", { document_id: meta.id, from_page: 1 })).toEqual({ result: { error: "Unknown tool “view_pages”." }, files: [] });
+    expect(await direct.executeWithFiles("view_pages", { document_id: meta.id, from_page: 1 })).toEqual({ result: { error: "Unknown tool “view_pages”." }, files: [], structured: { failed: true } });
   });
 });
 
@@ -193,7 +193,7 @@ describe("view_pages: the pages it returns", () => {
     });
     expect(await pageTexts(few.files[0]!.bytes)).toEqual([pageLine(3), pageLine(4)]);
     const none = await view({ from_page: 3 }, { maxPages: 0 });
-    expect(none).toEqual({ result: { error: "No more pages can be looked at for this question. Answer from the pages and the text you already have." }, files: [] });
+    expect(none).toEqual({ result: { error: "No more pages can be looked at for this question. Answer from the pages and the text you already have." }, files: [], structured: { failed: true } });
     // A limit that is not a number is ignored, not obeyed as zero.
     expect((await view({ from_page: 3, to_page: 4 }, { maxPages: Number.NaN, maxFileBytes: Number.NaN })).result).toMatchObject({ pages: "3-4" });
   });
@@ -296,7 +296,7 @@ describe("view_pages: when pages cannot be shown", () => {
     const other = await files.ingest({ name: "secret.pdf", bytes: numberedPdf(2) });
     const tools = files.tools([mine], { viewPages: true });
     expect(await tools.executeWithFiles("view_pages", { document_id: other.id, from_page: 1 })).toEqual({
-      result: { error: `Unknown document_id ${other.id}. Use the document_id of an attached PDF.` }, files: [],
+      result: { error: `Unknown document_id ${other.id}. Use the document_id of an attached PDF.` }, files: [], structured: { failed: true },
     });
     expect((await tools.executeWithFiles("view_pages", { document_id: mine.id, from_page: 1 })).files).toHaveLength(1);
   });
@@ -308,8 +308,8 @@ describe("view_pages: when pages cannot be shown", () => {
     });
     // The other tools return the same through either method, and no files.
     const read = await tools.execute("read_document", { document_id: meta.id, start_line: 1 });
-    expect(await tools.executeWithFiles("read_document", { document_id: meta.id, start_line: 1 })).toEqual({ result: read, files: [] });
-    expect(await tools.executeWithFiles("nope", {})).toEqual({ result: { error: "Unknown tool “nope”." }, files: [] });
+    expect(await tools.executeWithFiles("read_document", { document_id: meta.id, start_line: 1 })).toEqual({ result: read, files: [], structured: { lines: [1, 5], totalLines: 5, rangeDiffers: true } });
+    expect(await tools.executeWithFiles("nope", {})).toEqual({ result: { error: "Unknown tool “nope”." }, files: [], structured: { failed: true } });
   });
 
   it("says so when the original file is gone, damaged, or has too many objects", async () => {

@@ -39,10 +39,11 @@ import type { DocumentFormat, DocumentMeta, DocumentScope, Extractor, IngestErro
 - [How errors are answered](#how-errors-are-answered): [`ErrorBody`](#errorbody),
   [`uploadAnswerOf()`](#uploadansweroferror), [`UploadAnswer`](#uploadanswer)
 - [Isolated ingest](#isolated-ingest): [`createIsolatedExtractors()`](#createisolatedextractorsoptions),
+  [the permission model](#the-permission-model) (new in 0.99.18),
   [`IsolatedExtractorOptions`](#isolatedextractoroptions), [`IsolatedExtractors`](#isolatedextractors)
 - [Uploads your application keeps](#uploads-your-application-keeps): [`fileOriginals()`](#fileoriginalsroot)
 - [Server-Sent Events](#server-sent-events): [`writeSseEvents()`](#writesseeventsresponse-events-options),
-  [`sseMessageOf()`](#ssemessageofevent), [`SseMessage`](#ssemessage),
+  [`sseMessageOf()`](#ssemessageofevent), [`afterSeqOf()`](#afterseqofrequest), [`SseMessage`](#ssemessage),
   [`SseWriteOptions`](#ssewriteoptions)
 
 ### createDocumentHandlers(files, options?)
@@ -413,7 +414,10 @@ With a `path`:
   library never removes it, even when the document is deleted or expires. Remove it yourself, in
   `onRemoved` or with its chat. A document that expires (`ttlMs`) is removed without a call to
   `onRemoved`, and leaves its file: keep the documents as long as their chat (`ttlMs: Infinity`, as
-  above), or remove the files with the chat.
+  above), or remove the files with the chat. Since 0.99.18 there is a third way: `files.sweep()`
+  returns the metadata of each expired document it removed, its `id` and `scope` among it, so the
+  job that sweeps can remove the file and your record of it
+  ([Sweeping expired documents](../guides/deployment.md#sweeping-expired-documents)).
 - **It is removed when the upload fails,** whatever the reason: too large, a body that stops, a
   client that leaves while the body arrives or while it is ingested, a full disk, a file the ingest
   refuses, an ID that is taken, or `onUploaded` throwing. After a call to the disk that did not
@@ -671,7 +675,8 @@ What it does, in order:
    `owner` and `scope` only when there are any, and the `id` and `original` of `prepareUpload`. A
    body in a file is given as `source: { path }` in place of `bytes` (new in 0.9.0): a file of the
    spool is removed when the ingest ends, and the file of `prepareUpload` when it fails. The ingest may first wait its turn
-   (`maxConcurrentIngests` of `createLargeFiles`, 2 by default). The `signal` aborts when the
+   (`maxConcurrentIngests` of `createLargeFiles`, 2 by default), for at most `ingestWaitMs` when the
+   library has one (new in 0.99.18): past it, the answer is the `503` below. The `signal` aborts when the
    client closes the connection before the answer is sent: the ingest stops between two pages or
    pieces (or leaves the queue), and nothing is stored. The answer then goes to no one.
 8. Gives back the upload's room, then calls `onUploaded` with the stored document
@@ -697,7 +702,7 @@ The responses (each error body is an [`ErrorBody`](#errorbody) since 0.99.13: th
 | `422` | `{ "error": <the message of files.ingest> }` | The file cannot be read: `files.ingest` threw an [`IngestError`](./library.md#ingesterror), whose `status` is 422. The message says why and is meant for the user: "app.log is empty.", "app.log did not contain any text.", "This file looks binary, not text. Attach a text, log, PDF, Word, PowerPoint, Excel or HTML file.", "This file is gzip-compressed. Decompress it, then attach the text file inside.", "This file is a ZIP archive. Extract it, then attach the text file you need.", an Office file of before 2007 or with a password, a PDF with a password or with no text layer, and a PDF, DOCX, PPTX or XLSX while the optional dependency that reads it is missing ("Reading PDF files needs the optional dependency "unpdf".") or, for a PDF, would stop the server on this Node ("The unpdf installed would stop the whole server at the first PDF file on Node 22, so PDF files are not read. Install unpdf 1.6.1 or later, or run Node 24 or later.", see [defaultExtractors](./library.md#defaultextractors)). A text file is never refused for its encoding. A file past the limits of `createLargeFiles`: more text than `maxTextBytes`, more pages than `maxPdfPages`, longer to read than `ingestTimeoutMs` ("report.pdf took too long to read (more than 2 min). Split it, or save it as plain text, and attach that."), or built to exhaust the server ([every message](../guides/pdfs.md#what-is-refused)). With [`createIsolatedExtractors`](#createisolatedextractorsoptions), also a file whose reader ran out of memory or time. A file of code `"unreadable"`, damaged or not of the type its name says, is answered with fixed words: "This file could not be read. It may be damaged, or not of the type its name says." Its own message is a parser's ("Invalid PDF structure."), or that of an extractor of your own that threw an `Error` (an OCR service's, which may name its host): it stays on the error, for your log. New in 0.9.0: that message was sent. |
 | `408` | `{ "error": "The upload stopped arriving: nothing came for 30 s. Send it again." }`, with `Connection: close` | The body stopped arriving for `uploadIdleTimeoutMs`. The connection is closed. New in 0.8.2. |
 | `503` | `{ "error": "The server is receiving other files right now. Try again in a moment." }`, with `Retry-After: 5` | Uploads are already held, and this one would bring them past `maxPendingUploadBytes`, or, for a body that is spooled, past `maxSpooledUploadBytes` (new in 0.9.0). Answered before the body is read, also to a request with `Accept: text/event-stream`. New in 0.8.2. |
-| `503` | `{ "error": "The server is reading other files right now. Try again in a moment." }`, with `Retry-After: 5` | The isolated readers of [`createIsolatedExtractors`](#createisolatedextractorsoptions) are all busy and their queue is full: an `IngestError` of code `"busy"`. The header is its `retryAfterMs` in seconds, rounded up, at least 1. While they shut down (`close()`): "The server is shutting down. Try again in a moment." New in 0.8.0. |
+| `503` | `{ "error": "The server is reading other files right now. Try again in a moment." }`, with `Retry-After: 5` | The isolated readers of [`createIsolatedExtractors`](#createisolatedextractorsoptions) are all busy and their queue is full: an `IngestError` of code `"busy"`. The header is its `retryAfterMs` in seconds, rounded up, at least 1. While they shut down (`close()`): "The server is shutting down. Try again in a moment." New in 0.8.0. Since 0.99.18 the same answer, with `Retry-After: 5`, for an ingest that waited longer than [`ingestWaitMs`](./library.md#createlargefilesoptions) for its turn: the body had arrived, nothing of it was read, and the upload is to be sent again. |
 | `409` | `{ "error": "report.pdf: a document with this ID already exists." }` | `files.ingest` threw an `IngestError` of code `"exists"`: a document of the ID the upload was given (`prepareUpload`'s `id`) is there. New in 0.9.0. |
 | `409` | `{ "error": "A file is already saved for this upload." }` | A file or a link is already at the `path` of `prepareUpload`. It is not written through, nor removed. The body is not read. It is not an `IngestError`, and has no `code`: `"exists"` is the code of a taken ID (the row above). New in 0.9.0. |
 | `503` | `{ "error": "The server has no room for this file right now. Try again later." }`, with `Retry-After: 30` | The disk the body was written to is full (`ENOSPC`, `EDQUOT`): the `path` of `prepareUpload`, or the spool. The file is removed. New in 0.9.0. |
@@ -763,6 +768,7 @@ of [`IngestEvent`](./events.md#ingestevent), stamped with `seq` (1, 2, 3… with
 | Event | `data` besides `type`, `seq`, `runId` and `time` | When |
 |---|---|---|
 | `ingest.start` | `name` (cleaned), `format` (what the name and the type say: a text file can still become a log), `bytes` | First. |
+| `ingest.queued` | `position`: the upload's place in the line of ingests waiting their turn, 1 for the next to start | After `ingest.start`, once, and only when the ingest has to wait (`maxConcurrentIngests`). With `ingestWaitMs`, an upload that waits longer ends with `ingest.error` of code `"busy"`. New in 0.99.18. |
 | `ingest.progress` | `stage` (`"decode"`, `"extract"`, `"check"`, `"pictures"`, `"prepare"`, `"index"` or `"store"`), `done`, `total` (absent when not known), `unit` (`"pages"`, `"parts"`, `"bytes"` or `"characters"`) | At most about every 12 ms for a stage, and once more when the stage ends. A stage with nothing to report may send none ([stages and units](./events.md#stages-and-units)). |
 | `ingest.finish` | `document`: the [`DocumentSummary`](./library.md#documentsummary), the same fields as the body of a `201`. `app`: the `answer` of `onUploaded`, when it returned one (new in 0.9.0) | Last, when the document is stored and `onUploaded`, when there is one, is done. |
 | `ingest.error` | `error`: `{ "message": …, "status": … }`, the message and status the JSON answer would have, and for a file that could not be read `"code"`, the [`IngestError`](./library.md#ingesterror) code (new in 0.8.0). For a store that failed, `"name": "DocumentStoreError"`; for a scope error, `"name": "DocumentScopeError"` and its `"code"`; for documents that are gone, `"name": "DocumentsNotFoundError"`; for a model's error, its `"kind"` (new in 0.9.0) | Last, when the ingest fails. |
@@ -1088,7 +1094,9 @@ What happens to a file of one of its formats:
    a link at its name, and sends back its size and SHA-256 with the text. The server reads none of
    the file, and holds none of it while it waits for a child. When the store keeps a copy of the
    file (`keepOriginals` without `IngestInput.original`), the server reads it, and the bytes are
-   sent as before.
+   sent as before. So it is with `permissions: true` (new in 0.99.18): a child under the permission
+   model reads no file of a user, the extractors have no `readsPath`, and the server reads the
+   file, within `maxUploadBytes`, and sends its bytes ([The permission model](#the-permission-model)).
 3. The rest of the ingest runs in your server, as without it: the text is normalized, profiled,
    indexed and stored. A file costs its bytes copied to the child (none from a path) and its text
    copied back.
@@ -1123,7 +1131,11 @@ trouble, not the file's: a `childScript` that is not there, an `execArgv` that N
 Such a file is refused with an `Error` that is not an `IngestError`, with `status` 500:
 `The server could not start a reader for report.pdf (exit code 1).` The upload handler answers it
 `500` with that message. The end of the child's standard error, which names paths of the server, is
-its `cause` only. The upload handler answers the error itself, so to log the cause there, wrap the
+its `cause` only. A child that Node's permission model refused (`permissions`, new in 0.99.18), at
+its start or while it read a file, is told the same way, with its own words: `The server could not
+read report.pdf: Node's permission model (permissions of createIsolatedExtractors) refused its
+reader something it needs. The error's cause names it.` Its `cause` says what was refused, and of
+which path ([The permission model](#the-permission-model)). The upload handler answers the error itself, so to log the cause there, wrap the
 extractors before you hand them to `createLargeFiles`:
 
 ```ts
@@ -1174,6 +1186,69 @@ environment) gets it from `env`, which adds to the list: `env: { MY_SETTING: "1"
 list. `NODE_OPTIONS` is never passed, from `env` either: give Node's options in `execArgv`. The
 environment is read when a child starts.
 
+#### The permission model
+
+New in 0.99.18, and off by default: `permissions: true` turns it on. It becomes the default at 1.0.
+
+Without it, a child runs with the rights of the server's user. Its environment holds no key
+(above), but a parser that a file takes over can still read every file that user reads: the
+documents and uploads of every user of the server, a `.env`, the token of a service account on the
+disk. It can write files and start programs too.
+
+With `permissions: true` each child starts under
+[Node's permission model](https://nodejs.org/api/permissions.html#permission-model): `--permission`,
+or `--experimental-permission` on Node 22.12, where the model has only that name. A child then:
+
+- **reads only what it must load:** the package's own modules, and the top-most `node_modules`
+  folder that they and the optional dependencies (`unpdf`, `jszip`, `@cantoo/pdf-lib`) are
+  installed in. Outside any `node_modules` (a checkout, a linked package), the package.json above
+  the modules too, that one file. With `childScript`, the folder of that script in place of the
+  package's modules. All of it is worked out from the child script, as real paths, when
+  `createIsolatedExtractors` is called;
+- **writes no file, starts no process and no worker, and loads no native add-on;**
+- **is never told a path.** A file ingested from a path is read by the server (once, within
+  `maxUploadBytes`, hashed as it is read) and its bytes are sent to the child, as the bytes of any
+  upload are. Without `permissions`, the child reads the path itself and the server reads none of
+  the file: with it, the server holds that file's bytes while it hands them over, as it does for an
+  upload given as bytes.
+
+```ts
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+import { createIsolatedExtractors } from "llm-large-files/node";
+
+const isolated = createIsolatedExtractors({ permissions: true });
+export const files = createLargeFiles({ store: new FileDocumentStore(process.env.DOCUMENTS_DIR!), extractors: isolated.extractors });
+```
+
+What it does not do:
+
+- **It is not a sandbox.** Node's permission model stops code that runs as JavaScript in the child
+  from reaching what it was not given. It is not built to hold code that breaks out of the
+  JavaScript engine itself. For files from people you do not trust at all, it comes on top of a
+  container or a sandbox of the operating system for the ingest, not in place of one.
+- **It does not close the network.** On the versions of Node this was run on (24), a child under
+  the model can still open a connection. What it holds is the file it is reading, not other
+  users' files and not the server's keys: limit what the server may connect to at the network, if
+  that matters to you.
+- **It follows links.** A link inside an allowed folder to a file outside it is read: keep
+  `node_modules` free of links to folders that hold anything but code.
+- **It bounds no memory and no time:** those are `maxHeapMb` and `timeoutMs`, as before.
+
+A child that the model refuses fails its file, not the server. When a module the child must load
+is in a folder the model does not allow (an install layout this does not know, or a `childScript`
+that imports from elsewhere), no file can be read: each one fails with a `500` whose `cause`
+names what was refused, "Node's permission model refused the reader FileSystemRead of
+/srv/app/vendor/reader.js." Allow that folder yourself, in `execArgv`, which is passed after the
+library's own flags: `execArgv: ["--allow-fs-read=/srv/app/vendor"]`. Try an upload of each format
+after you turn it on. When `execArgv` already holds `--permission` (you set the model up
+yourself), the flag is not added twice, and the folders above still are. Allow there only what is
+outside those folders: one inside them is allowed already, and on Node 22.12 a folder allowed
+inside another one makes the outer one itself unreadable, so that a dependency in that
+`node_modules` no longer loads its own (DOCX, PPTX and XLSX files then fail). The library passes
+none of its own inside another, nor inside one of yours. A refusal that comes
+while a file is read (a parser that reaches for another file) is told the same way, and is worth a
+look in your log: the file may have asked for it.
+
 ### `IsolatedExtractorOptions`
 
 ```ts
@@ -1187,6 +1262,7 @@ type IsolatedExtractorOptions = {
   maxFilesPerChild?: number;
   idleMs?: number;
   execArgv?: string[];
+  permissions?: boolean; // new in 0.99.18
   env?: Record<string, string | undefined>; // new in 0.99.10
   childScript?: string | URL;
 };
@@ -1202,7 +1278,8 @@ type IsolatedExtractorOptions = {
 | `pdf` | [`PdfExtractorOptions`](./library.md#pdfextractoroptions) | `{}` | Options of the built-in PDF extractor in the children, as for [`createPdfExtractor`](./library.md#createpdfextractoroptions). |
 | `maxFilesPerChild` | `number` | 50 | How many files one child reads before it is replaced by a new one. At least 1. |
 | `idleMs` | `number` | 30,000 | A child with nothing to read is stopped after this many milliseconds. 0, or a value past what a timer can wait (`Infinity` included), keeps the children until `close()`. Either way an idle child does not keep your process alive. |
-| `execArgv` | `string[]` | `[]` | Further Node options for the children, after the heap limit. |
+| `execArgv` | `string[]` | `[]` | Further Node options for the children, after the heap limit and, with `permissions`, after the flags of the permission model: an `--allow-fs-read` here adds a folder to those a child may read. |
+| `permissions` | `boolean` | `false` (it becomes `true` at 1.0) | Runs each child under Node's permission model: it reads only the modules it must load, writes nothing, and starts no process, worker or native add-on; a file ingested from a path is read by the server and sent as bytes. A parser that a file takes over then reads no other user's files and no secret on the disk. Anything but `true` or `false` throws a `TypeError`. See [The permission model](#the-permission-model) for what it covers, what it does not, and what to do when a child cannot start under it. New in 0.99.18. |
 | `env` | `Record<string, string \| undefined>` | none | Environment variables for the children, added to the short list of the server's own they are given ([The environment](#createisolatedextractorsoptions)): a variable here is added or replaces the server's, and `undefined` takes one out. `process.env` passes the whole environment, as before 0.99.10. `NODE_OPTIONS` is never passed. Anything but an object throws a `TypeError`. New in 0.99.10. |
 | `childScript` | `string \| URL` | The `ingest-child.js` shipped next to the module | The script the children run: a path, a `file:` URL, or a string of one. For a bundler that moves files: `import.meta.resolve("llm-large-files/node/ingest-child.js")` gives the one in the installed package ([Bundlers](../guides/deployment.md#nodejs-esm-and-require)). |
 
@@ -1402,6 +1479,27 @@ export async function sendWithoutRequests(res: ServerResponse, options: AskOptio
     map: (event) => (event.type.startsWith("request.") ? undefined : sseMessageOf(event)),
   });
 }
+```
+
+### afterSeqOf(request)
+
+```ts
+declare function afterSeqOf(request: { headers: Record<string, string | string[] | undefined> }): number | undefined;
+```
+
+The `seq` of the last event a request already has, read from its `Last-Event-ID` header.
+`writeSseEvents` gives each message its event's `seq` as `id:`, so a page that reads the stream
+again can say where it stopped. Pass the number as `afterSeq` to
+[`registry.askStream`](./ask.md#question-ids): the request then gets the events after it.
+`undefined` when the header is absent or is not a whole number of 0 or more. New in 0.99.18.
+
+```ts
+import { afterSeqOf, writeSseEvents } from "llm-large-files/node";
+
+// In your chat route: `questions` is your question registry, `options` what the question asks.
+// A page that sends POST with fetch puts the number in the body instead: take whichever came.
+const stream = questions.askStream({ ...options, afterSeq: afterSeqOf(request) ?? body.afterSeq });
+await writeSseEvents(response, stream);
 ```
 
 ### sseMessageOf(event)

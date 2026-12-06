@@ -102,6 +102,9 @@ jobs:
       # No install scripts, as in the release workflow: nothing in the tree needs one.
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # llm-large-files/client is for a page: it must bundle for the browser, with no Node import
+      # anywhere in what it loads (scripts/check-client-bundle.mjs, with esbuild; since 0.99.18).
+      - run: npm run check:client
       - run: npm pack
       - run: node scripts/check-tarball.mjs llm-large-files-*.tgz
 

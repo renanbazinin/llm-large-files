@@ -9,7 +9,7 @@ import { createLargeFiles, MemoryDocumentStore } from "llm-large-files";
 import { fakeFetch, sse, utf8 } from "llm-large-files/testing";
 import type { EvalCase } from "../evals/cases.js";
 import type { EvalLibrary } from "../evals/fixtures.js";
-import { lenientFetch } from "../evals/lib/record.js";
+import { lenientFetch } from "../src/testing/record.js";
 import { runCase } from "../evals/lib/runner.js";
 import { compareArms, sizeMarkdown, sizeOf, sizeProblems, type ArmRun } from "../evals/lib/size.js";
 

@@ -18,6 +18,7 @@ import { inlineInstruction } from "./plan.js";
 import { preparedHere } from "./prepare.js";
 import { checkQuestionId } from "./question-id.js";
 import { checkRemarks } from "./remarks.js";
+import { checkTexts } from "./ui-texts.js";
 import { fileBytes, RequestMeter, textSize } from "./request-meter.js";
 import { atStandInSize } from "./room.js";
 import type { CitationMarkers } from "./sources.js";
@@ -340,6 +341,8 @@ export async function planQuestion(options: AskOptions, carried: Carried | undef
   // The history policy (E1, since 0.99.17): checked before any request; undefined bounds nothing.
   const historyBound = checkedHistory(options.history);
   checkRemarks(options.remarks);
+  // The words the question shows (0.99.18): the English ones unless a pack was given.
+  const texts = checkTexts(options.texts);
   // Q (0.99.17): the library's turns for model requests (E18-E20), and the question's soft
   // deadline, counted from its first try (E23).
   const modelSlot = modelSlotOf(files);
@@ -549,6 +552,7 @@ export async function planQuestion(options: AskOptions, carried: Carried | undef
   }
 
   return {
+    texts,
     limits,
     modelSlot,
     deadline,

@@ -339,8 +339,9 @@ Reference, one page per module:
 - [`llm-large-files/openai`](docs/reference/openai.md): `openAiCompatible()`, `openAiResponses()` (new in 0.99.9) and their options.
 - [`llm-large-files/anthropic`](docs/reference/anthropic.md): `anthropic()` and its options.
 - [`llm-large-files/node`](docs/reference/node.md): `createDocumentHandlers`, its routes and responses, `createIsolatedExtractors`.
-- [`llm-large-files/testing`](docs/reference/testing.md): `fakeModel` and `fakeFetch`, for your tests (new in 0.9.0).
-- `llm-large-files/client`: what a page in the browser needs, with no Node import: `readEvents`, `insertCitationTokens`, `describeLocator`, `answerInfoOf`, `errorInfoOf` (new in 0.99.14, [sources and chips](docs/reference/ask.md#sources-and-chips)).
+- [`llm-large-files/testing`](docs/reference/testing.md): `fakeModel` and `fakeFetch`, for your tests (new in 0.9.0), and `recordingFetch` and `replayFetch`, which record what a real model answered and replay it (new in 0.99.18).
+- `llm-large-files/client`: what a page in the browser needs, with no Node import: `readEvents`, `createRunView` and `applyAskEvent` (the state of a running question, built from its events; new in 0.99.18), `insertCitationTokens`, `describeLocator`, `answerInfoOf`, `errorInfoOf` (new in 0.99.14, [sources and chips](docs/reference/ask.md#sources-and-chips)).
+- [`llm-large-files/otel`](docs/reference/otel.md): `otelSpans(api)`, OpenTelemetry spans for a question, its model requests and its tool calls, made with the OpenTelemetry API you pass in (new in 0.99.18). The package still has no dependency.
 
 [Changelog](CHANGELOG.md): what each version changed, and what to change in your code when you upgrade.
 [Upgrading to 0.99](docs/upgrading-0.99.md) takes an application from 0.10.x step by step, and

@@ -5,7 +5,7 @@ says what you need to change when you upgrade, what you can add, what works diff
 was fixed. Versions follow [semantic versioning](https://semver.org). While the version is 0.x, a
 minor version (0.5 to 0.6) may need changes in your code or settings, and a patch (0.6.0 to 0.6.1)
 does not. Versions 0.99.x, the candidates for 1.0, are the exception: any of them may need changes
-(0.99.13, 0.99.14, 0.99.15 and 0.99.17 each did), so pin the exact version
+(0.99.13, 0.99.14, 0.99.15, 0.99.17 and 0.99.18 each did), so pin the exact version
 (`npm install --save-exact llm-large-files@0.99.17`) and read **Upgrading** before you raise it.
 The **Upgrading** part of each version says what to change, and it is there even when the answer
 is "nothing".
@@ -38,6 +38,230 @@ One or two lines each.
 Grouped by area. One or two lines each, written for an app developer, with the numbers that
 matter.
 -->
+
+## 0.99.18 — not released yet
+
+Integration, observability and the Node layer. A page gets what it needs to show a running
+question in its users' language: what each tool call found as numbers, the library's words as a
+pack with a Hebrew one, a run view for the browser, and the events a request that reconnects
+missed. A server gets an audit record of each answer with no document text, a hook on the parts
+of a whole-file read, tracing through OpenTelemetry with no dependency, and record and replay of
+what its model answered. The Node layer says which expired documents a sweep removed, refuses an
+ingest that waits too long, and can run its reader processes under Node's permission model. No
+request to a model changes: the 470 requests of the recorded questions are byte for byte those of
+0.99.17, and every recorded event and result is the one of 0.99.17 with the new fields added.
+
+### Upgrading: what you need to change
+
+This version needs changes in some applications, though its number is a patch: versions 0.99.x may
+each need one ([Versioning](docs/publishing.md#versioning)). An application whose package.json
+says `^0.99.17` takes it on its next install.
+
+Code written for 0.99.17 compiles, with four exceptions. No export was removed. Of the 566
+TypeScript samples of the 0.99.17 docs, one no longer compiles: the store with a `sweep` of its
+own.
+
+- **Breaking: `files.sweep()` and `DocumentStore.sweep` return the documents they removed, not a
+  count** (STORE-1). Both resolve to `DocumentMeta[]`: the metadata of each expired document the
+  sweep removed, as it was stored. **Who:** code that reads the count, a store of your own that
+  has `sweep`, and a `LargeFiles` of your own. **What to do:** read `.length` for the count. In a
+  store of your own, return the metadata of each expired document the sweep removed (`[]` for
+  none): it fails to compile with TS2416 until it does, and one that still returns a number makes
+  `files.sweep()` throw a `TypeError` that says what to return, after it has swept
+  ([`DocumentStore`](docs/reference/library.md#documentstore)).
+- **`AskEvent` has one more member, `run.snapshot`, and `IngestEvent` has `ingest.queued`.** A
+  `switch` over every event that ends in a `never` check fails with TS2322 until it has the case.
+  `run.snapshot` reaches only a request that joins a running question through a question
+  registry; `ingest.queued` is sent by an ingest that waits for its turn.
+- **`QuestionRegistryStats` has `replayBytes`,** a required key: a value of that type built by
+  hand (a registry of your own in a test) fails with TS2741 until it has it.
+- **Some types have more optional keys:** `AskOptions` has `texts`, `onPartRead` and `withSpan`;
+  `AskResult` has `refusedReads`; `Evidence` has `time`; `ToolOutput` has `structured`;
+  `ToolCallHooks` has `onPartRead`; `ToolSet` has `label`; `ProgressEvent` has `detail`; a `text`
+  event has `at` and a `tool.end` event has `summary`; the library options have `ingestWaitMs`,
+  the registry's `replayBytes`, a registry request `afterSeq` and `afterRunId`, and
+  `createIsolatedExtractors` `permissions`. A value built by hand needs none of them. A
+  `Record<keyof AskOptions, …>` fails with TS2739, and one of a type with one key more with
+  TS2741. `GeminiRequestError` has `code`, `details`, `reason`, `domain` and `metadata`: a
+  subclass of yours that declares one of those names with another type fails with TS2416.
+
+These changes in behavior may need a line in an application:
+
+- **The built-in stores no longer remove an expired document when it is read.** It reads as
+  missing, as before, and its files stay until a sweep removes them, so that each expired document
+  is in the list of exactly one sweep. **Who:** an application that never sweeps and counted on
+  reads to free the space. **What to do:** run `files.sweep()` on a schedule
+  ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)). A store of
+  your own that removes at read fails `documentStoreChecks` now: leave the document for the sweep.
+- **A request that joins a running question gets the run's earlier events first.** Through
+  `createQuestionRegistry()`, its `onEvent` used to get the events from the moment it joined: no
+  `run.start`, and a first `seq` above 1. It now gets every event from `run.start`, or those
+  after its `afterSeq`. **Who:** a page that showed streamed text only after a `run.start` (the
+  guide's old advice) now shows it as it streams, which is the point; a listener that counts or
+  bills events sees the earlier ones again for each request that joins. **What to do:** nothing
+  for a page; in a listener that counts, count by `runId` and `seq`
+  ([when the stream breaks](docs/guides/web-app.md#when-the-stream-breaks-a-question-id)).
+- **Tests that compare a whole value must expect the new fields.** `askWithFiles` sets `time` on
+  every evidence entry, so two results of the same question no longer compare equal as they are
+  (`time: expect.any(Number)`); `executeWithFiles` returns `structured` next to `result` and
+  `files`; every `text` event has `at`, and a `tool.end` with a step has `summary`.
+- **An ingest that waits sends one more event.** `ingest.queued` comes after `ingest.start`, so
+  the `seq` of the later events of such an ingest is one higher than before.
+- **`openAiCompatible()` on an endpoint that bills thinking it does not report** (Gemini's OpenAI
+  layer) now counts it: `usage.outputTokens` and `thoughtTokens` are higher by those tokens, and
+  so is what `limits` and your own cost figures see.
+
+### New: what you can add
+
+- **What Google says of a Gemini error stays on the error.** `GeminiRequestError` has `code` (the
+  `google.rpc` name, `"RESOURCE_EXHAUSTED"`), `details`, and the `reason`, `domain` and `metadata`
+  of its `google.rpc.ErrorInfo`: which quota ran out, which API is disabled in which project. For
+  your logs only: no event and no `errorInfoOf` result carries them
+  ([`GeminiRequestError`](docs/reference/gemini.md#geminirequesterror)).
+
+- **What a tool call found, as numbers.** Each `tool.end` event has a `summary` with no text of
+  the document: `{ matchingLines: 1203 }`, `{ rows: 1250, groups: 5 }`, `{ parts: 9,
+  relevantParts: 3, coverage: "incomplete" }`, `{ failed: true }`. A page writes its own words
+  from it, in its own language, with `eventResults` off. `toolSummaryOf(label, result)` gives the
+  same for a loop of your own, `executeWithFiles` returns it as `ToolOutput.structured`, and
+  `outputSchemaFor(name)` gives its JSON Schema per tool, which is never sent to a model
+  ([`ToolSummary`](docs/reference/tools.md#toolsummary)).
+- **The words a question shows, in your users' language.** `askWithFiles({ texts: hebrewTexts })`
+  writes the label of each tool call, its step, the notices, the retries, the progress of a
+  whole-file read, `onActivity`, `onStep` and `result.steps` in Hebrew. A pack is seven functions
+  that turn data into a sentence (`UiTexts`): spread `englishTexts` or `hebrewTexts` and replace
+  what you need. English stays the default, with the same strings as before, and nothing a pack
+  returns is sent to a model ([the words of events](docs/reference/events.md#the-words-of-events-uitexts)).
+
+  ```ts
+  import { askWithFiles, hebrewTexts } from "llm-large-files";
+
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, texts: hebrewTexts });
+  // result.steps: ["חיפוש ב-app.log (מדויק): ״timeout״ — 1,203 שורות תואמות"]
+  ```
+- **The state of a running question, for a page.** `llm-large-files/client` has `createRunView()`
+  and `applyAskEvent(view, event)`: the answer so far, the tool calls with their outcome and
+  progress, a status line, the notices, the chips and how the question ended, built from the
+  events. Text that a notice takes back leaves the view, an event applied twice changes nothing,
+  and a view is plain data, so in React it is the state. The types of what a page receives are
+  exported too: `SseAskEvent`, `SseFinishResult`, `SsePartialResult`
+  ([the run view](docs/reference/events.md#the-run-view-createrunview-and-applyaskevent)).
+- **A request that joins a running question gets what it missed** (LOOP-11). A phone that
+  reconnects mid-answer, or a page that reloads, sends the question again under its `questionId`;
+  the question registry now sends it the events after `afterSeq` (the `seq` of the last event it
+  has; `afterSeqOf(request)` reads `Last-Event-ID`), or every event from `run.start` when it names
+  none. The registry keeps 256 KiB of events for each running question (`replayBytes`); past
+  that, the request gets one `run.snapshot` with the question so far. Each `text` event says where
+  its delta starts (`at`). Before, the answer stayed frozen, or blank after a reload, until
+  `run.finish`. A question sent again to another pod still runs again
+  ([when the stream breaks](docs/guides/web-app.md#when-the-stream-breaks-a-question-id)).
+- **A sweep says which documents it removed.** `files.sweep()` gives the metadata of each one
+  (`id`, `owner`, `scope`, `name`, `appData`), the oldest first, each document in exactly one
+  sweep, also when two servers sweep at once. The job that sweeps can now delete the uploads and
+  the database records your application keeps of expired documents, where the docs used to say to
+  turn expiry off ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)).
+
+  ```ts
+  for (const document of await files.sweep()) {
+    await uploads.remove(document.scope, document.id); // your own files and records
+  }
+  ```
+- **An ingest that waits too long is refused, and one that waits says so** (INGEST-1).
+  `createLargeFiles({ ingestWaitMs })`: past it, an ingest still waiting for its turn
+  (`maxConcurrentIngests`) fails as `"busy"` with `retryAfterMs` 5,000, which the upload handlers
+  answer with 503 and `Retry-After: 5`, so the page or the load balancer tries another server.
+  `Infinity`, the default, waits without limit as before; 0 does not wait. An ingest that has to
+  wait sends `{ type: "ingest.queued", position }` once, after `ingest.start`: its place in the
+  line, 1 for the next to start ([`ingest.queued`](docs/reference/events.md#ingestevent)).
+- **Reader child processes under Node's permission model** (SEC-2).
+  `createIsolatedExtractors({ permissions: true })` starts each child with `--permission`
+  (`--experimental-permission` on Node 22.12): it reads only the package's code and the
+  `node_modules` folder its dependencies are in, writes no file, and starts no process, worker or
+  native add-on. A parser that a hostile file takes over then reads no other user's documents, no
+  `.env` and no token on the disk; without the option the child reads whatever the server's user
+  reads. A file ingested from a path is read by the server and sent to the child as bytes. Off by
+  default in 0.99.x, and the default at 1.0: turn it on, and check your install layout before
+  then. It does not close the network, and it is not a sandbox against a bug in Node itself
+  ([The permission model](docs/reference/node.md#the-permission-model)).
+- **Record and replay are public in `llm-large-files/testing`** (M12). `recordingFetch` writes
+  what a real model answered to a folder, and `replayFetch` answers from it with no network;
+  `recordingModel` and `replayModel` do the same for any `ModelAdapter`. A request that changed
+  fails with `CassetteMissError`, which names the first field that differs. A cassette holds no
+  request text and no key ([Recorded replies](docs/guides/testing.md#recorded-replies)).
+- **A server can keep what its model answered.** The recorders write to a sink of yours
+  (`{ write(name, entry) }`) in place of a folder, `redact` sees each entry before it is written,
+  `maxEntryBytes` leaves out a large one, and `onError` is told of an entry that was not written.
+  Recording into a sink never fails or delays a question. The replies hold what the model wrote,
+  which can quote a document: redact them before you keep them
+  ([the guide](docs/guides/testing.md#recording-what-a-model-answered-in-your-server)).
+- **An audit record of each answer.** `auditRecordOf(result)` gives one plain object for your log:
+  the question's ID, the models that were asked, what they were shown of which documents and when
+  (`read`), the calls that were refused, replaced by your hook, failed or not run (`refused`), each
+  place the answer cites and whether the model was shown it (`sources`), and the usage. It holds
+  no text of a document and no text of the answer, and it reads a partial result too
+  ([auditRecordOf](docs/reference/ask.md#auditrecordofresult)).
+- **Evidence says when, and the reads that were refused are listed.** Each entry of
+  `result.evidence` has `time`, when the model was shown it. `result.refusedReads` lists the tool
+  calls that showed the model less than they asked for, or nothing, with the tool, the document,
+  the call and the time ([`RefusedRead`](docs/reference/ask.md#refusedread)). It is in `run.finish`
+  for `onEvent`, and is not sent to a browser.
+- **A hook on the parts of a whole-file read** (AL-8). `askWithFiles({ onPartRead })` is called
+  for each model request of `analyze_whole_document`, before it is sent and when its reply came,
+  with the document, the part's lines and the text. Return `{ text }` to mask what a part sends,
+  `{ reject: "why" }` to refuse it (it then counts as a part that could not be read), or nothing
+  to only log it. Until now the parts of a whole-file read reached the model with no hook:
+  `onToolResult` sees only the read's answer
+  ([the parts of a whole-file read](docs/security.md#the-parts-of-a-whole-file-read-onpartread)).
+- **Tracing, with OpenTelemetry or another tracer.** `askWithFiles({ withSpan })` runs the
+  question, each model request and each tool call inside a function of yours, so the spans your
+  own instrumentation opens (the HTTP request of an adapter, a store's call) nest under the right
+  one. A new entry point, `llm-large-files/otel`, makes that function from the OpenTelemetry API
+  you pass in: `otelSpans(api, { provider: "gcp.vertex_ai" })`. Spans follow the GenAI semantic
+  conventions (`invoke_agent`, `chat <model>`, `execute_tool <tool>`), with token usage, and never
+  hold text of a document or of the answer. The package still has no dependency and no new peer
+  ([Tracing](docs/reference/otel.md)).
+
+  ```ts
+  import * as api from "@opentelemetry/api";
+  import { otelSpans } from "llm-large-files/otel";
+
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, withSpan: otelSpans(api) });
+  ```
+
+### Changed: what works differently
+
+- **A step quotes no text from a field that should hold a number.** Steps are written from the
+  call's summary now. A result your `onToolResult` hook wrote with words in `lines`, `pages` or
+  `parts_with_relevant_content` no longer has them in its step: the range is left out, and the
+  count reads 0. The results the tools return give the same steps as before.
+- **A request that joins a running question through the registry gets earlier events too.** Its
+  `onEvent` used to get the events from the moment it joined: no `run.start`, and a first `seq`
+  above 1. It now gets every event of the run from `run.start` first, so a page that showed the
+  text "only after a `run.start`" (the guide's old advice) now shows it as it streams. A listener
+  that counts or bills events sees the earlier ones again for each request that joins.
+- **`registry.stats()` has `replayBytes`**, the bytes of events kept for the running questions.
+- **Writing under the ID of an expired document removes that document first.** `put`,
+  `putOriginal` and `putIndex` of the built-in stores clear an expired leftover, so a new document
+  under an application's own ID never inherits its original or its index. No sweep reports the
+  one removed so.
+- **What a sweep removes that is no document is not in its list:** the files of an unfinished
+  upload, metadata that cannot be read, and metadata whose text is gone. The last two were counted
+  before.
+
+### Fixed
+
+**Adapters**
+
+- **A Gemini error body that is a list is read by its first entry that holds an error.** The first
+  entry alone was read, so an error a gateway put after another entry lost its message, its kind
+  and its wait.
+- **A Gemini error code written as text is read as its number.** An error inside a reply of HTTP
+  200 with `"code": "503"` and no `google.rpc` name was told as HTTP 500.
+- **`openAiCompatible()` counts thinking that an endpoint bills and does not report.** When a
+  reply has no `reasoning_tokens` and its `total_tokens` is more than the prompt and the completion
+  together, the difference is counted in `usage.thoughtTokens` and `usage.outputTokens`. Gemini's
+  OpenAI layer answers so, about 46 tokens a question on 3.8 Flash
+  ([the guide](docs/guides/openai-compatible.md#what-the-adapter-does-with-a-reply)).
 
 ## 0.99.17 — 2026-12-05
 

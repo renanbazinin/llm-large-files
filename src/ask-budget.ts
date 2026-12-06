@@ -13,6 +13,7 @@ import type { ModelAdapter, ModelMessage, ModelToolRound, ToolCall } from "./mod
 import { canBeReadWhole, estimateParts } from "./plan.js";
 import { MAX_WHOLE_DOCUMENT_READS, TOOL_NAMES } from "./tools.js";
 import type { DocumentMeta, ToolResult, ToolSet } from "./types.js";
+import { textsOf } from "./ui-texts.js";
 import { wholeReadCost } from "./whole-cost.js";
 
 /** How many whole-file reads one question may make, over all its documents, by default (`limits.wholeReadsPerQuestion`). */
@@ -23,11 +24,6 @@ const DEFAULT_CALLS_PER_TURN = 8;
 
 /** How the error of a whole-file read that sent its parts, and could read none of them, begins (`NothingReadError`). */
 const NOTHING_READ = "Could not read any part of ";
-
-/** Said, once, when a ceiling of `limits` stops the tools. */
-const BUDGET_REACHED = "No more tools: the question reached its limit of input tokens or requests.";
-/** Said, once, in its place when the deadline does (`limits.answerWithinMs`, E23). New in 0.99.17. */
-const TIME_REACHED = "No more tools: the question is near its time limit, so the answer is written from what was found.";
 
 /**
  * The limits of one question, and what it has spent of them. `tools` is the question's tool set,
@@ -201,7 +197,8 @@ export function questionBudget(options: AskOptions, state: RunState, plan: Quest
   const budgetReached = () => {
     if (state.budgetSaid) return;
     state.budgetSaid = true;
-    notice("budget_reached", stoppedByTime ? TIME_REACHED : BUDGET_REACHED);
+    // Said once: a ceiling of `limits` stopped the tools, or the deadline did (`limits.answerWithinMs`, E23).
+    notice("budget_reached", textsOf(options).notice({ code: "budget_reached", why: stoppedByTime ? "time" : "budget" }));
   };
 
   return { maxTurns, maxCalls, ceiling, lookAhead, spentTokens, spent, budgetReached, readsSent, sentParts, tooCostly, wholeReadRequests };

@@ -134,3 +134,70 @@ describe("a Gemini part read whose body of HTTP 200 is a list of chunks, since 0
     await expect(read({ system: "s", prompt: "p", maxOutputTokens: 100 })).rejects.toMatchObject({ status: 503, kind: "server", message: "The model is overloaded." });
   });
 });
+
+describe("what Google says of a Gemini error, kept on the error since 0.99.18", () => {
+  const disabled = {
+    error: {
+      code: 403,
+      message: "Vertex AI API has not been used in project 123456 before or it is disabled.",
+      status: "PERMISSION_DENIED",
+      details: [
+        { "@type": "type.googleapis.com/google.rpc.Help", links: [{ description: "Google developers console API activation", url: "https://console.developers.google.com/apis/api/aiplatform.googleapis.com/overview?project=123456" }] },
+        { "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "SERVICE_DISABLED", domain: "googleapis.com", metadata: { service: "aiplatform.googleapis.com", consumer: "projects/123456", attempts: 3 } },
+      ],
+    },
+  };
+
+  it("keeps the code, the details, and the reason, domain and metadata of the ErrorInfo", async () => {
+    const error = await failure([Response.json(disabled, { status: 403 })]);
+    expect(error).toMatchObject({ status: 403, kind: "auth", code: "PERMISSION_DENIED", reason: "SERVICE_DISABLED", domain: "googleapis.com" });
+    // The text values of the metadata: one that is not text is left out.
+    expect(error.metadata).toEqual({ service: "aiplatform.googleapis.com", consumer: "projects/123456" });
+    expect(error.details).toEqual(disabled.error.details);
+  });
+
+  it("keeps them for an error inside a reply of HTTP 200, and for a part read", async () => {
+    const inStream = await failure([sse([{ error: { message: "Quota exceeded.", status: "RESOURCE_EXHAUSTED", details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "RATE_LIMIT_EXCEEDED", domain: "googleapis.com", metadata: { quota_limit: "GenerateContentRequestsPerMinutePerProjectPerRegion" } }] } }])]);
+    expect(inStream).toMatchObject({ status: 429, code: "RESOURCE_EXHAUSTED", reason: "RATE_LIMIT_EXCEEDED", metadata: { quota_limit: "GenerateContentRequestsPerMinutePerProjectPerRegion" } });
+
+    const read = createGeminiGenerateText({ url: "https://gemini.example/v1/models/rpc-details:generateContent", headers: {}, fetchImpl: fakeFetch([Response.json(disabled, { status: 403 })]).fetch });
+    await expect(read({ system: "s", prompt: "p", maxOutputTokens: 100 })).rejects.toMatchObject({ code: "PERMISSION_DENIED", reason: "SERVICE_DISABLED" });
+  });
+
+  it("has none of them when Google sent none, and never passes them to an event or to errorInfoOf", async () => {
+    const plain = await failure([Response.json({ error: { message: "Busy." } }, { status: 503 })]);
+    for (const key of ["code", "details", "reason", "domain", "metadata"] as const) expect(key in plain).toBe(false);
+    // Details that are not a list (a gateway's own) are not kept as Google's.
+    const odd = await failure([Response.json({ error: { message: "Busy.", details: "see the console" } }, { status: 503 })]);
+    expect("details" in odd).toBe(false);
+
+    const error = await failure([Response.json(disabled, { status: 403 })]);
+    const info = JSON.stringify(errorInfoOf(error));
+    expect(info).not.toContain("123456");
+    expect(info).not.toContain("SERVICE_DISABLED");
+  });
+});
+
+describe("Gemini error bodies a gateway reshaped, since 0.99.18", () => {
+  it("reads a list body by its first entry that holds an error", async () => {
+    // Before, the first entry alone was read: the message, the code and the details were lost.
+    const error = await failure([Response.json([{ note: "from the gateway" }, dailyQuota], { status: 429 })]);
+    expect(error).toMatchObject({ status: 429, kind: "quota", message: dailyQuota.error.message, code: "RESOURCE_EXHAUSTED" });
+
+    const read = createGeminiGenerateText({ url: "https://gemini.example/v1/models/list-later:generateContent", headers: {}, fetchImpl: fakeFetch([Response.json([null, dailyQuota], { status: 429 })]).fetch });
+    await expect(read({ system: "s", prompt: "p", maxOutputTokens: 100 })).rejects.toMatchObject({ status: 429, kind: "quota", message: dailyQuota.error.message });
+
+    // A list with no error in it: its first entry, as before, and the fallback message.
+    const none = await failure([Response.json([{ note: "nothing here" }], { status: 502 })]);
+    expect(none).toMatchObject({ status: 502, message: "Gemini returned HTTP 502." });
+  });
+
+  it("reads a code written as text as its number", async () => {
+    // "503" was passed over: with no google.rpc name, the error was told as HTTP 500.
+    expect((await failure([sse([{ error: { code: "503", message: "Busy." } }])])).status).toBe(503);
+    expect((await failure([sse([{ error: { code: " 429 ", message: "Slow down." } }])]))).toMatchObject({ status: 429, kind: "rate_limit" });
+    // Text that is no status keeps the name's status, or 500.
+    expect((await failure([sse([{ error: { code: "UNAVAILABLE", message: "Busy.", status: "UNAVAILABLE" } }])])).status).toBe(503);
+    expect((await failure([sse([{ error: { code: "200", message: "Odd." } }])])).status).toBe(500);
+  });
+});

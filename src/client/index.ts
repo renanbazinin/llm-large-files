@@ -3,6 +3,10 @@
 // question loop) are not here. New in 0.99.14.
 export { readEvents } from "./read-events.js";
 export type { ReadEventsOptions } from "./read-events.js";
+// The state of a running question, built from its events (0.99.18).
+export { applyAskEvent, createRunView } from "./run-view.js";
+export type { RunView, RunViewCall, RunViewNotice } from "./run-view.js";
+export type { SseAskEvent, SseFinishResult, SsePartialResult } from "../event-visibility.js";
 export { insertCitationTokens } from "../citation-tokens.js";
 export { describeLocator } from "../describe-locator.js";
 export { answerInfoOf } from "../answer-info.js";

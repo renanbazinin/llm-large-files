@@ -322,10 +322,12 @@ describe("the review of 0.10.2", () => {
     const meta = await files.ingest({ name: "a.txt", bytes: utf8("alpha") });
     await rm(path.join(directory!, `${meta.id}.txt`));
     // Young: left, as an upload of an older version may be writing it.
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     time.advance(5_000);
     const later = new FileDocumentStore(directory!, { now: time.now, orphanAgeMs: 1_000, scopes: { depth: 2, createScopeFolders: true, unscoped: "root" } });
-    expect(await later.sweep(time.now())).toBe(1);
+    // Removed, and not told of (since 0.99.18 a sweep gives the metadata of the expired documents
+    // it removed): metadata without its text has not expired, and is no document.
+    expect(await later.sweep(time.now())).toEqual([]);
     expect((await readdir(directory!)).filter((name) => name.startsWith(meta.id))).toEqual([]);
   });
 });
@@ -478,7 +480,7 @@ describe("the third review of 0.10.2", () => {
     const hourAgo = new Date(Date.now() - 2 * HOUR);
     await utimes(path.join(directory, "plan.json"), hourAgo, hourAgo);
     const store = new FileDocumentStore(directory, { orphanAgeMs: 1_000 });
-    expect(await store.sweep()).toBe(0);
+    expect(await store.sweep()).toHaveLength(0);
     expect(await readdir(directory)).toEqual(["plan.json"]);
   });
 

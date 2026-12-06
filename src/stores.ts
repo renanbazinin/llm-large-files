@@ -63,6 +63,10 @@ type Shelf = { scope: DocumentScope | undefined; documents: Map<string, StoredDo
  *
  * The documents of each scope (`DocumentContext.scope`) are kept apart: one ID in two scopes is two
  * documents. Calls without a scope share the documents of no scope, as every call did before 0.9.0.
+ *
+ * An expired document reads as missing and stays in memory until `sweep` removes it and gives its
+ * metadata back, or until `delete`, or until a document is stored under its ID again. Since
+ * 0.99.18: before, a read of it removed it, and no sweep could tell of it.
  */
 export class MemoryDocumentStore implements DocumentStore {
   /** The documents of no scope, by ID, as all documents were kept before 0.9.0. */
@@ -97,16 +101,28 @@ export class MemoryDocumentStore implements DocumentStore {
   // does: an app that changes the metadata it was handed (deletes its owner before sending it to a
   // browser) must not change the document's owner or expiry.
   async put(document: StoredDocument, context?: DocumentContext): Promise<void> {
-    this.#shelf(context, true).documents.set(document.meta.id, { meta: structuredClone(document.meta), text: document.text });
+    const shelf = this.#shelf(context, true);
+    this.#clearExpired(shelf, document.meta.id);
+    shelf.documents.set(document.meta.id, { meta: structuredClone(document.meta), text: document.text });
+  }
+
+  /**
+   * Takes away an expired document that is still kept under `id`, before a new one is written
+   * there (0.99.18): a read no longer removes it, and its original must not become the new
+   * document's. No sweep tells of it: the ID names the new document now.
+   */
+  #clearExpired(shelf: Shelf, id: string): void {
+    const kept = shelf.documents.get(id);
+    if (!kept || !expired(kept.meta, this.now())) return;
+    shelf.documents.delete(id);
+    shelf.originals.delete(id);
   }
 
   async get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined> {
     const document = this.#shelf(context)?.documents.get(id);
-    if (document && expired(document.meta, this.now())) {
-      await this.delete(id, context);
-      return undefined;
-    }
-    return document && { meta: structuredClone(document.meta), text: document.text };
+    // Expired is missing. It is not removed here (since 0.99.18): `sweep` removes it, and tells of it.
+    if (!document || expired(document.meta, this.now())) return undefined;
+    return { meta: structuredClone(document.meta), text: document.text };
   }
 
   async getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined> {
@@ -123,17 +139,19 @@ export class MemoryDocumentStore implements DocumentStore {
     return existed;
   }
 
-  /** Removes expired documents: those of the scope of `context`, or those of every scope when it has none. */
-  async sweep(now = this.now(), context?: DocumentContext): Promise<number> {
+  /**
+   * Removes expired documents, those of the scope of `context`, or those of every scope when it
+   * has none, and gives the metadata of each one it removed (since 0.99.18: it gave their number).
+   */
+  async sweep(now = this.now(), context?: DocumentContext): Promise<DocumentMeta[]> {
     const shelves = context?.scope === undefined ? [this.#unscoped, ...this.#scoped.values()] : [this.#shelf(context)];
-    let removed = 0;
+    const removed: DocumentMeta[] = [];
     for (const shelf of shelves) {
       if (!shelf) continue;
       for (const [id, document] of shelf.documents) {
-        if (expired(document.meta, now)) {
-          await this.delete(id, shelf.scope === undefined ? undefined : { scope: shelf.scope });
-          removed++;
-        }
+        if (!expired(document.meta, now)) continue;
+        const meta = structuredClone(document.meta);
+        if (await this.delete(id, shelf.scope === undefined ? undefined : { scope: shelf.scope })) removed.push(meta);
       }
     }
     return removed;
@@ -156,8 +174,10 @@ export class MemoryDocumentStore implements DocumentStore {
   }
 
   async putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void> {
+    const shelf = this.#shelf(context, true);
+    this.#clearExpired(shelf, id);
     // A copy: the caller may reuse its buffer after the upload.
-    this.#shelf(context, true).originals.set(id, bytes.slice());
+    shelf.originals.set(id, bytes.slice());
   }
 
   async getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined> {
@@ -625,6 +645,7 @@ export class FileDocumentStore implements DocumentStore {
     if (!fileId(document.meta.id)) throw new Error("Invalid document ID.");
     const place = await this.#make(context);
     const files = filesOf(place.folder, document.meta.id);
+    await this.#clearExpired(place, document.meta.id);
     // In the turn of the document's changes (since 0.10.2): a patchMeta of this store never writes
     // the metadata of the document it read over this one.
     await this.#inTurn(files.meta, async () => {
@@ -634,7 +655,10 @@ export class FileDocumentStore implements DocumentStore {
     });
   }
 
-  /** The metadata of a document in `place`, or undefined. An expired one is removed, as far as that works. */
+  /**
+   * The metadata of a document in `place`, or undefined. An expired one is missing, and its files
+   * stay (since 0.99.18: a read removed them): `sweep` removes them, and tells of the document.
+   */
   async #meta(place: Place, id: string): Promise<DocumentMeta | undefined> {
     let raw: string;
     try {
@@ -649,15 +673,23 @@ export class FileDocumentStore implements DocumentStore {
     // Metadata that cannot be parsed is an upload being written by a server of 0.3.x, or damaged: absent.
     const meta = parseMeta(raw);
     if (!meta) return undefined;
-    if (expired(meta, this.now())) {
-      // Expired is missing, whether or not its files could be removed now: sweep tries again. The
-      // folder is checked again first: a read may have taken it as checked a moment ago.
-      await (place.scoped ? this.#checkReal(place.folder) : Promise.resolve())
-        .then(() => this.#remove(place, id))
-        .catch(() => undefined);
-      return undefined;
-    }
-    return meta;
+    return expired(meta, this.now()) ? undefined : meta;
+  }
+
+  /**
+   * Removes an expired document that is still kept under `id`, before a file of a new one is
+   * written there (0.99.18). A read no longer removes it, so without this its original or its
+   * index would become the new document's when that one brings none. In the turn of the document's
+   * changes. No sweep tells of it: the ID names the new document now. A document that is not
+   * expired, or whose metadata cannot be read, is left as it is.
+   */
+  async #clearExpired(place: Place, id: string): Promise<void> {
+    const files = filesOf(place.folder, id);
+    await this.#inTurn(files.meta, async () => {
+      const raw = await readFile(files.meta, { encoding: "utf8", flag: READ_FLAGS }).catch(() => undefined);
+      const meta = raw === undefined ? undefined : parseMeta(raw);
+      if (meta && expired(meta, this.now())) await this.#remove(place, id);
+    });
   }
 
   async getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined> {
@@ -708,6 +740,7 @@ export class FileDocumentStore implements DocumentStore {
   async putIndex(id: string, index: Uint8Array, context?: DocumentContext): Promise<void> {
     if (!fileId(id)) throw new Error("Invalid document ID.");
     const place = await this.#make(context);
+    await this.#clearExpired(place, id);
     await this.#write(place, filesOf(place.folder, id).index, index);
   }
 
@@ -872,6 +905,7 @@ export class FileDocumentStore implements DocumentStore {
   async putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void> {
     if (!fileId(id)) throw new Error("Invalid document ID.");
     const place = await this.#make(context);
+    await this.#clearExpired(place, id);
     // Written before the metadata (see put): until that exists, the document is treated as absent.
     await this.#write(place, filesOf(place.folder, id).original, bytes);
   }
@@ -879,7 +913,7 @@ export class FileDocumentStore implements DocumentStore {
   async getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined> {
     if (!fileId(id)) return undefined;
     const place = await this.#find(context);
-    // The metadata decides whether the document is still there, and removes an expired one.
+    // The metadata decides whether the document is still there: an expired one has no original to give.
     if (!place || !await this.#meta(place, id)) return undefined;
     try {
       const file = await readFile(filesOf(place.folder, id).original, { flag: READ_FLAGS });
@@ -891,11 +925,14 @@ export class FileDocumentStore implements DocumentStore {
   }
 
   /**
-   * Removes expired documents and returns how many: those whose metadata this sweep removed, so
-   * that two sweeps at once count each document once. Also removes files that belong to no
-   * document, and temporary files, once they are older than `orphanAgeMs`. A document whose
-   * metadata is not valid is removed only when that file is that old too: it may be being
-   * written by a server of an older version, which does not write whole files.
+   * Removes expired documents and returns the metadata of each one, as it was stored (since
+   * 0.99.18: it returned their number): those whose metadata this sweep removed, so that two
+   * sweeps at once tell of each document once. Also removes files that belong to no document, and
+   * temporary files, once they are older than `orphanAgeMs`. A document whose metadata is not
+   * valid is removed only when that file is that old too: it may be being written by a server of
+   * an older version, which does not write whole files. What is removed without metadata that can
+   * be read (those files, and metadata whose text is gone) is not in the list: there is no
+   * document to tell of.
    *
    * A document whose metadata could not be read at all (the volume did not answer, too many files
    * were open) is left alone, whatever its age: the next sweep looks at it again. A document that
@@ -906,7 +943,7 @@ export class FileDocumentStore implements DocumentStore {
    * `isSafeScopeSegment` only, and follows no link. With `unscoped: "root"`, the directory itself too.
    * Without `scopes`, the context is not used.
    */
-  async sweep(now = this.now(), context?: DocumentContext): Promise<number> {
+  async sweep(now = this.now(), context?: DocumentContext): Promise<DocumentMeta[]> {
     const slots = new Limiter(this.#sweepConcurrency);
     const pool: Pool = async (task) => {
       const release = await slots.acquire();
@@ -921,14 +958,14 @@ export class FileDocumentStore implements DocumentStore {
     const scope = this.#scopeOf(context);
     if (scope !== undefined) {
       const place = await this.#find({ scope }, true);
-      return place ? this.#sweepFolder(place, now, pool) : 0;
+      return place ? this.#sweepFolder(place, now, pool) : [];
     }
-    let removed = scopes.unscoped === "root" ? await this.#sweepFolder({ folder: this.directory, shared: true, scoped: false }, now, pool) : 0;
+    const removed = scopes.unscoped === "root" ? await this.#sweepFolder({ folder: this.directory, shared: true, scoped: false }, now, pool) : [];
     // The folders of the scopes, a few at a time: one pool bounds the file system calls of all of them.
     const running = new Set<Promise<void>>();
     for await (const folder of this.#scopeFolders(pool)) {
       const sweeping: Promise<void> = this.#sweepFolder({ folder, shared: scopes.folder === "", scoped: true }, now, pool)
-        .then((count) => { removed += count; }, () => undefined)
+        .then((found) => { removed.push(...found); }, () => undefined)
         .finally(() => running.delete(sweeping));
       running.add(sweeping);
       if (running.size >= this.#sweepConcurrency) await Promise.race(running);
@@ -968,13 +1005,13 @@ export class FileDocumentStore implements DocumentStore {
     yield* walk(this.directory, 0);
   }
 
-  /** Sweeps one folder. Never throws: a folder that cannot be listed gives 0. */
-  async #sweepFolder(place: Place, now: Date, pool: Pool): Promise<number> {
+  /** Sweeps one folder: the metadata of the expired documents it removed. Never throws: a folder that cannot be listed gives none. */
+  async #sweepFolder(place: Place, now: Date, pool: Pool): Promise<DocumentMeta[]> {
     let entries: Dirent[];
     try {
       entries = await pool(() => readdir(place.folder, { withFileTypes: true }));
     } catch {
-      return 0;
+      return [];
     }
     const files = new Map<string, string[]>();
     for (const entry of entries) {
@@ -984,12 +1021,16 @@ export class FileDocumentStore implements DocumentStore {
       list.push(entry.name);
       files.set(match[1]!, list);
     }
-    const counts = await Promise.all([...files].map(([id, names]) => this.#sweepDocument(place, id, names, now, pool)));
-    return counts.reduce((sum, count) => sum + count, 0);
+    const found = await Promise.all([...files].map(([id, names]) => this.#sweepDocument(place, id, names, now, pool)));
+    return found.filter((meta): meta is DocumentMeta => meta !== undefined);
   }
 
-  /** Sweeps the files of one ID in a folder: 1 when it removed an expired or broken document. */
-  async #sweepDocument(place: Place, id: string, names: string[], now: Date, pool: Pool): Promise<number> {
+  /**
+   * Sweeps the files of one ID in a folder: the metadata of the expired document it removed, or
+   * undefined when it removed none, or one that is no document to tell of (metadata that is not
+   * valid, or whose text is gone).
+   */
+  async #sweepDocument(place: Place, id: string, names: string[], now: Date, pool: Pool): Promise<DocumentMeta | undefined> {
     const metaFile = `${id}.json`;
     const old = async (entry: string) => {
       const info = await pool(() => stat(path.join(place.folder, entry))).catch(() => undefined);
@@ -1011,7 +1052,7 @@ export class FileDocumentStore implements DocumentStore {
         raw = await pool(() => readFile(path.join(place.folder, metaFile), { encoding: "utf8", flag: READ_FLAGS }));
       } catch (error) {
         // Not read is not the same as not valid: nothing of this document is touched.
-        if (!missing(error)) return 0;
+        if (!missing(error)) return undefined;
       }
       if (raw !== undefined) {
         const meta = parseMeta(raw);
@@ -1020,8 +1061,10 @@ export class FileDocumentStore implements DocumentStore {
         // changed on one server while another deleted it can be left so, and reads take it as missing.
         const textless = known && ours && !names.includes(`${id}.txt`) && await old(metaFile);
         if (known ? expired(meta!, now) || textless : ours && await old(metaFile)) {
-          // 1 only when this sweep removed the metadata: another sweep at the same time may have.
-          return await pool(() => this.#remove(place, id)).then((existed) => (existed ? 1 : 0), () => 0);
+          // Told only when this sweep removed the metadata (another sweep at the same time may
+          // have), and only of a document that expired.
+          const told = known && expired(meta!, now) ? meta : undefined;
+          return await pool(() => this.#remove(place, id)).then((existed) => (existed ? told : undefined), () => undefined);
         }
       }
     }
@@ -1031,7 +1074,7 @@ export class FileDocumentStore implements DocumentStore {
       if (entry === metaFile || (!entry.endsWith(".tmp") && (hasMeta || !ours))) continue;
       if (await old(entry)) await pool(() => rm(path.join(place.folder, entry), { force: true })).catch(() => undefined);
     }
-    return 0;
+    return undefined;
   }
 }
 

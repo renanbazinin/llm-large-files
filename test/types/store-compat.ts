@@ -1,6 +1,7 @@
 // Checked by `tsc --noEmit` (npm run typecheck), not run: code written for 0.8 still compiles
 // against the types of 0.9. Every method of DocumentStore takes a last, optional context since
-// 0.9.0, and a method with fewer parameters still implements it.
+// 0.9.0, and a method with fewer parameters still implements it. One exception since 0.99.18:
+// `sweep` returns the metadata of the documents it removed, so a store's own `sweep` changes.
 import {
   createLargeFiles,
   MemoryDocumentStore,
@@ -39,10 +40,12 @@ export class StoreOf08 implements DocumentStore {
     return this.documents.delete(id);
   }
 
-  async sweep(now?: Date): Promise<number> {
-    let removed = 0;
+  // The one method a store of 0.8 must change, since 0.99.18: it returns the metadata of the
+  // documents it removed, where it returned how many (a `Promise<number>` no longer compiles).
+  async sweep(now?: Date): Promise<DocumentMeta[]> {
+    const removed: DocumentMeta[] = [];
     for (const [id, { meta }] of this.documents) {
-      if (Date.parse(meta.expiresAt) <= (now ?? new Date()).getTime() && await this.delete(id)) removed++;
+      if (Date.parse(meta.expiresAt) <= (now ?? new Date()).getTime() && await this.delete(id)) removed.push(meta);
     }
     return removed;
   }
@@ -108,7 +111,7 @@ export const forwarding = (inner: DocumentStore): DocumentStore => ({
   get: (id, context) => inner.get(id, context),
   getMeta: (id, context) => inner.getMeta(id, context),
   delete: (id, context) => inner.delete(id, context),
-  sweep: (now, context) => inner.sweep?.(now, context) ?? Promise.resolve(0),
+  sweep: (now, context) => inner.sweep?.(now, context) ?? Promise.resolve([]),
 });
 
 /** Metadata, input, options and rounds as 0.8 wrote them: none of the fields new in 0.9 is needed. */

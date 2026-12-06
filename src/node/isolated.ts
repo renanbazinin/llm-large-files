@@ -1,4 +1,6 @@
 import { fork, type ChildProcess } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { IngestError } from "../errors.js";
 import type { PdfExtractorOptions } from "../extract.js";
@@ -47,6 +49,26 @@ export type IsolatedExtractorOptions = {
   idleMs?: number;
   /** Further Node options for the children, beside the heap limit. */
   execArgv?: string[];
+  /**
+   * Run each child under Node's permission model (`--permission`; `--experimental-permission` on
+   * Node 22.12). A child may then read only what it must load: the package's own modules (with
+   * `childScript`, the folder of that script), and the `node_modules` folder they and the optional
+   * dependencies (`unpdf`, `jszip`, `@cantoo/pdf-lib`) are installed in. It cannot write a file,
+   * start a process or a worker, or load a native add-on. So a parser that a hostile file takes
+   * over reads no other user's files, no `.env` and no token on the disk, where without it the
+   * child reads whatever the server's user reads. A file ingested from a path is then read by the
+   * server, within the upload limit, and its bytes are sent to the child, which is never told the
+   * path (without it the child reads the path itself, and the server reads none of the file).
+   *
+   * Defaults to false in 0.99.x, and becomes the default at 1.0. A child that cannot start under
+   * the model (an install layout whose modules are somewhere else) fails its file with an error
+   * that says so, and whose `cause` names what it was refused: allow that folder with `execArgv`
+   * (`"--allow-fs-read=/that/folder"`). When `execArgv` already holds a permission flag, none is
+   * added, and only the folders are. A folder inside the ones the library allows is allowed
+   * already: leave it out, since on Node 22.12 a folder allowed inside another one keeps a
+   * dependency from loading its own (DOCX, PPTX and XLSX files then fail). New in 0.99.18.
+   */
+  permissions?: boolean;
   /**
    * Environment variables for the children, besides the short list they are given of the server's
    * own: where programs, libraries and temporary files are (`PATH`, `TMPDIR`…), the time zone and
@@ -132,6 +154,177 @@ function childEnvironment(more: Record<string, string | undefined> | undefined):
     if (name.toUpperCase() === "NODE_OPTIONS") delete env[name];
   }
   return env;
+}
+
+/** The flags that turn Node's permission model on: the stable one, and its name before Node 22.13. */
+const PERMISSION_FLAGS = ["--permission", "--experimental-permission"];
+
+/**
+ * The flag that turns the permission model on, on this Node: `--permission` where Node knows it
+ * (22.13 and later), `--experimental-permission` before (22.12, which this package still runs on).
+ * `known` is the flags Node takes, `process.allowedNodeEnvironmentFlags`. New in 0.99.18.
+ */
+export function permissionFlag(known: { has(flag: string): boolean } = process.allowedNodeEnvironmentFlags): string {
+  return known.has(PERMISSION_FLAGS[0]!) ? PERMISSION_FLAGS[0]! : PERMISSION_FLAGS[1]!;
+}
+
+/** The optional dependencies a child loads: under the permission model it must be let to read them. */
+const CHILD_DEPENDENCIES = ["unpdf", "jszip", "@cantoo/pdf-lib"];
+
+/** A path as the file system has it, links followed: Node loads a module by that path, and the permission model checks that one. */
+function realPath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * The top-most `node_modules` folder of a path, or undefined when it is in none. Whatever a module
+ * in it can load is under it: its own dependencies, hoisted or nested, and pnpm's store (`.pnpm`).
+ */
+function topNodeModules(file: string): string | undefined {
+  const parts = file.split(path.sep);
+  const at = parts.indexOf("node_modules");
+  return at === -1 ? undefined : parts.slice(0, at + 1).join(path.sep);
+}
+
+/** The folder of the package that holds `file`: the nearest one above it with a package.json. Undefined when there is none. */
+function packageFolder(file: string): string | undefined {
+  for (let folder = path.dirname(file); ; folder = path.dirname(folder)) {
+    if (existsSync(path.join(folder, "package.json"))) return folder;
+    if (path.dirname(folder) === folder) return undefined;
+  }
+}
+
+/**
+ * The folder `name` is installed in, as a module in `from` finds it: the first `node_modules/<name>`
+ * in `from` or a folder above it, which is how Node looks a package up. Undefined when there is
+ * none. By folders, not by `require.resolve`: a package that exports only an `import` entry has
+ * nothing to resolve there, and this module may be inside a bundle, far from the package.
+ */
+function installedFolder(name: string, from: string): string | undefined {
+  for (let folder = from; ; folder = path.dirname(folder)) {
+    const candidate = path.join(folder, "node_modules", name);
+    if (existsSync(candidate)) return candidate;
+    if (path.dirname(folder) === folder) return undefined;
+  }
+}
+
+/**
+ * What a child may read under the permission model (`permissions`, 0.99.18): what it must load,
+ * and nothing else. All of it is worked out from the child script, never from where this module
+ * is: in a bundle of the application, that is the application's own folder.
+ * - The package's own modules: for the script shipped with the package, the folder above its own
+ *   (`dist`, where everything `ingest-child.js` imports is). For a script of the application's
+ *   (`custom`: `childScript`), the folder of that script.
+ * - The top-most `node_modules` folder the script is in. Outside any (a checkout, a linked
+ *   package), the package.json above it, the file alone: it says how the modules are read.
+ * - For each optional dependency, as the script finds it: the top-most `node_modules` folder it is
+ *   installed in, or, when it is linked from outside any, its own folder.
+ *
+ * Each as its real path. A folder is allowed with everything below it, so one that lies inside
+ * another of the list is left out (`withoutNested`): for a package installed in `node_modules`,
+ * the list is that one folder.
+ */
+export function childReadRoots(scriptPath: string, custom = false): string[] {
+  const roots = new Set<string>();
+  const given = path.resolve(scriptPath);
+  const script = realPath(given);
+  const own = (file: string) => (custom ? path.dirname(file) : path.dirname(path.dirname(file)));
+  roots.add(own(script));
+  // Also by the path it was given by, when that is a link or another spelling of the same folder
+  // (a short name on Windows): Node is started with that one.
+  if (given !== script) roots.add(own(given));
+  const modules = topNodeModules(script);
+  if (modules !== undefined) roots.add(modules);
+  else {
+    const folder = packageFolder(script);
+    if (folder !== undefined) roots.add(path.join(folder, "package.json"));
+  }
+  for (const name of CHILD_DEPENDENCIES) {
+    // Looked up from where the script really is, as Node does, then from the path it was given by.
+    const found = installedFolder(name, path.dirname(script)) ?? installedFolder(name, path.dirname(given));
+    if (found === undefined) continue;
+    const real = realPath(found);
+    roots.add(topNodeModules(real) ?? real);
+  }
+  return withoutNested([...roots]);
+}
+
+/**
+ * Whether `inner` is `outer` or lies below it, as the two are written: Node keeps the folders it
+ * allows as text, so another spelling of a folder (a link, a letter in the other case) is another
+ * folder to it, and to this.
+ */
+function isInside(inner: string, outer: string): boolean {
+  return inner === outer || inner.startsWith(outer.endsWith(path.sep) ? outer : outer + path.sep);
+}
+
+/**
+ * `folders`, each once, without those that lie inside another of them or inside one of `others`.
+ * A folder is allowed with everything below it, so such a one adds nothing. And it does harm on
+ * Node 22.12: given a folder and one inside it, its permission model lets every file of the outer
+ * folder be read but refuses the folder itself, and its CommonJS loader skips a `node_modules` it
+ * may not read. A `require()` inside a dependency then finds nothing: jszip's of "setimmediate"
+ * failed so, and with it every DOCX, PPTX and XLSX, for a package installed the usual way (its
+ * `dist` is inside the `node_modules` its dependencies are in).
+ */
+export function withoutNested(folders: readonly string[], others: readonly string[] = []): string[] {
+  const distinct = [...new Set(folders)];
+  return distinct.filter((folder) => !others.some((other) => isInside(folder, other)) && !distinct.some((other) => other !== folder && isInside(folder, other)));
+}
+
+/** The option that lets a child read a folder, and everything below it. */
+const ALLOW_READ = "--allow-fs-read";
+
+/** What `given`, a list of Node options, allows to be read: `--allow-fs-read=/a`, or the two as an argument each. */
+function allowedBy(given: readonly string[]): string[] {
+  return given.flatMap((argument, index) => {
+    if (argument.startsWith(`${ALLOW_READ}=`)) return [argument.slice(ALLOW_READ.length + 1)];
+    return argument === ALLOW_READ && index + 1 < given.length ? [given[index + 1]!] : [];
+  });
+}
+
+/** The folder a caller allowed, as a path: written "/a/*", it is "/a" with everything below it, as "/a" is. */
+function folderOf(written: string): string {
+  return path.resolve(/[\\/]\*$/.test(written) ? written.slice(0, -1) : written);
+}
+
+/**
+ * The Node options that put a child under the permission model: the flag, unless `given` (the
+ * caller's `execArgv`) already has one, and one `--allow-fs-read` for each folder of
+ * `childReadRoots` that is not inside a folder the caller allows. A caller that allows every read
+ * ("*") gets none of ours.
+ */
+export function permissionArgs(scriptPath: string, custom = false, given: readonly string[] = []): string[] {
+  const flagged = given.some((argument) => PERMISSION_FLAGS.includes(argument));
+  const theirs = allowedBy(given);
+  const ours = theirs.includes("*") ? [] : withoutNested(childReadRoots(scriptPath, custom), theirs.map(folderOf));
+  return [...(flagged ? [] : [permissionFlag()]), ...ours.map((folder) => `${ALLOW_READ}=${folder}`)];
+}
+
+/** What a child wrote when the permission model refused it: Node's code, and what it was refused. */
+const ACCESS_DENIED = /ERR_ACCESS_DENIED/;
+const DENIED_RESOURCE = /resource: '((?:[^'\\]|\\.)*)'/;
+const DENIED_PERMISSION = /permission: '([A-Za-z]+)'/;
+
+/**
+ * What the standard error of a child says it was refused. Node prints the error there as
+ * `util.inspect` does: a backslash as two, which a path of Windows is full of.
+ */
+export function deniedIn(stderr: string): { permission?: string | undefined; resource?: string | undefined } {
+  return { permission: DENIED_PERMISSION.exec(stderr)?.[1], resource: DENIED_RESOURCE.exec(stderr)?.[1]?.replace(/\\([\\'])/g, "$1") };
+}
+
+/**
+ * A path as a person writes it, from how Node names what it refused. On Windows Node names it in
+ * the path's long form, `\\?\C:\srv\app\reader.js` (`\\?\UNC\server\share\reader.js` on a share).
+ * The path is what follows that, and it is what the folder to allow is read from.
+ */
+export function plainPath(resource: string): string {
+  return resource.replace(/^\\\\\?\\UNC\\/, "\\\\").replace(/^\\\\\?\\/, "");
 }
 
 type Job = {
@@ -220,7 +413,9 @@ const MAX_HEAP_MB = 1_048_576;
  *
  * A file costs its bytes copied to the child and its text copied back. A file ingested from a path
  * (`IngestFromSource`) is read by its child instead (`readsPath`, 0.9.0): the server reads none of
- * it, and holds none of it while it waits for a child. The children load the same
+ * it, and holds none of it while it waits for a child. With `permissions: true` (0.99.18) the
+ * children run under Node's permission model and read no file of a user: the server reads such a
+ * file, and sends its bytes. The children load the same
  * optional dependencies (`unpdf`, `jszip`, `@cantoo/pdf-lib`) the server would. They are given a
  * short list of the server's environment variables, without its keys and passwords (0.99.10; `env`
  * adds to it).
@@ -241,6 +436,13 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
   if (options.env !== undefined && (typeof options.env !== "object" || options.env === null)) {
     throw new TypeError(`env must be an object of environment variables, such as { TZ: "UTC" } or process.env, and is ${options.env === null ? "null" : typeof options.env}.`);
   }
+  if (options.permissions !== undefined && typeof options.permissions !== "boolean") {
+    throw new TypeError(`permissions must be true or false, and is ${typeof options.permissions === "string" ? JSON.stringify(options.permissions) : typeof options.permissions}.`);
+  }
+  /** Whether the children run under Node's permission model (0.99.18). */
+  const permissions = options.permissions === true;
+  /** Their flags for it, worked out once: the folders do not move while the server runs. */
+  const permissionOptions = permissions ? permissionArgs(scriptPath, options.childScript !== undefined, options.execArgv) : [];
   const children: Child[] = [];
   /** Every child not yet gone, those stopped and not yet exited included: close() waits for them. */
   const alive = new Set<Child>();
@@ -250,7 +452,8 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
 
   function spawn(): Child {
     const child = fork(scriptPath, [], {
-      execArgv: [`--max-old-space-size=${maxHeapMb}`, ...(options.execArgv ?? [])],
+      // The caller's own options last, as before: an `--allow-fs-read` of theirs adds to the folders.
+      execArgv: [`--max-old-space-size=${maxHeapMb}`, ...permissionOptions, ...(options.execArgv ?? [])],
       env: childEnvironment(options.env),
       serialization: "advanced",
       stdio: ["ignore", "ignore", "pipe", "ipc"],
@@ -287,7 +490,7 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
         }
         return;
       }
-      finish(entry, () => (message.type === "done" ? job.resolve(message.result) : job.reject(childError(message))));
+      finish(entry, () => (message.type === "done" ? job.resolve(message.result) : job.reject(childError(message, job))));
     });
     // A child that dies ends with "exit"; one that could not start (EAGAIN, EMFILE, ENOENT) only
     // with "error". Either way it is gone once, and its file is refused.
@@ -333,8 +536,22 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
     return new IngestError("busy", `${job.input.name} could not be read now: a reader could not be started${typeof code === "string" ? ` (${code})` : ""}. Try again in a moment.`, { cause: error, retryAfterMs: BUSY_RETRY_MS });
   }
 
+  /**
+   * The error of a file whose reader was refused by Node's permission model (0.99.18): before it
+   * was ready (a module it must load is in a folder it may not read), or while it read the file (a
+   * dependency loaded then, or a file that made its parser reach for another). The server's
+   * trouble, not the file's: status 500, as for a reader that could not start. What it was refused
+   * is a path of the server, so it is in the `cause` only, with what the child wrote.
+   */
+  function refused(job: Job, what: { permission?: string | undefined; resource?: string | undefined }, detail: string): Error {
+    const named = what.resource !== undefined ? `${what.permission ?? "access"} of ${plainPath(what.resource)}` : what.permission ?? "an access";
+    const cause = new Error(`Node's permission model refused the reader ${named}.${permissions ? " With permissions: true a reader reads only the package's modules and the node_modules folders they are installed in." : ""} Allow a folder it must read with execArgv: ["--allow-fs-read=<folder>"].${detail ? `\n${detail}` : ""}`);
+    return Object.assign(new Error(`The server could not read ${job.input.name}: Node's permission model (permissions of createIsolatedExtractors) refused its reader something it needs. The error's cause names it.`, { cause }), { status: 500 });
+  }
+
   /** The error a child sent back: a system error keeps its code, so it is not told to a user as a file that cannot be read. */
-  function childError(message: Extract<ChildMessage, { type: "error" }>): Error {
+  function childError(message: Extract<ChildMessage, { type: "error" }>, job: Job): Error {
+    if (message.code === "ERR_ACCESS_DENIED") return refused(job, message, message.message);
     const error = new Error(message.message);
     if (message.code !== undefined) Object.assign(error, { code: message.code, ...(message.syscall !== undefined ? { syscall: message.syscall } : {}) });
     return error;
@@ -348,6 +565,10 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
    */
   function notStarted(entry: Child, job: Job, code: number | null, signal: NodeJS.Signals | null): Error {
     const stderr = entry.stderr.trim();
+    // Refused by the permission model before it was ready: told as that, with what it was refused.
+    if (ACCESS_DENIED.test(stderr)) {
+      return refused(job, deniedIn(stderr), `The end of its standard error:\n${stderr}`);
+    }
     const cause = new Error(stderr ? `The reader stopped before it was ready. The end of its standard error:\n${stderr}` : "The reader stopped before it was ready, and wrote nothing on its standard error.");
     return Object.assign(new Error(`The server could not start a reader for ${job.input.name} (${signal ?? `exit code ${code}`}).`, { cause }), { status: 500 });
   }
@@ -463,7 +684,9 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
     }
     const { name, mimeType, format, scannedPages, maxTextBytes, maxPages, path, maxUploadBytes } = job.input;
     // A file at a path (0.9.0) goes as its path: the child reads it, and its bytes never wait here.
-    const fromPath = typeof path === "string" && job.bytes.byteLength === 0;
+    // Never under the permission model (0.99.18): such a child reads no file of a user, so the
+    // library read the file (`readsPath` is false) and its bytes are sent.
+    const fromPath = !permissions && typeof path === "string" && job.bytes.byteLength === 0;
     const message: ChildJob = {
       type: "extract",
       id: job.id,
@@ -488,6 +711,7 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
   }
 
   // Reads a file ingested from a path in the child (`readsPath`): the server does not read it.
+  // Under the permission model the child may not: the library reads the file, and gives its bytes.
   const extract: Extractor = Object.assign((bytes: Uint8Array, input: ExtractInput) => new Promise<ExtractedText>((resolve, reject) => {
     if (closed) {
       reject(new IngestError("busy", "The server is shutting down. Try again in a moment.", { retryAfterMs: BUSY_RETRY_MS }));
@@ -515,7 +739,7 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
     }
     queue.push(job);
     pump();
-  }), { readsPath: true });
+  }), { readsPath: !permissions });
 
   const formats = options.formats ?? DEFAULT_FORMATS;
   return {

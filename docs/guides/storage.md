@@ -53,8 +53,9 @@ export const scratch = createLargeFiles({ store: new MemoryDocumentStore() });
 
 - It has no `readTextRange`: every document is loaded whole, whatever its size.
 - It keeps originals, as a copy of the uploaded bytes.
-- `get` and `getMeta` remove a document that has expired when they are asked for it. `sweep`
-  removes every one that has.
+- An expired document reads as missing, and stays in memory until `sweep` removes it and gives its
+  metadata back (since 0.99.18: `get` and `getMeta` removed it when they were asked for it, and no
+  sweep could tell of it). A document stored under its ID takes its place, without its original.
 - It copies the metadata it is given and the metadata it hands out, as a store that writes it
   somewhere does: changing the `meta` that `ingest` or `getMeta` returned (deleting its `owner`
   before you send it to a browser, say) changes nothing stored. Each call returns a new object.
@@ -127,20 +128,24 @@ With `scopes` (new in 0.9.0), the files of each scope are in a folder of their o
   There are two exceptions: an index file that cannot be read is built again from the text, and
   `sweep` counts a folder it cannot list as empty. A failed write or delete is thrown as it came,
   and the library wraps it ([Errors](#errors)). Metadata that cannot be parsed counts as absent.
-- `getMeta` removes a document that has expired, by the store's own clock (`now`), and returns
-  undefined. Since 0.9.0 it does so also when the removal fails: the next `sweep` tries again.
+- `getMeta` returns undefined for a document that has expired, by the store's own clock (`now`),
+  and leaves its files where they are (since 0.99.18: it removed them): `sweep` removes them, and
+  tells of the document. A document stored under the same ID meanwhile takes its place: the files
+  of the expired one are removed first, so its original never becomes the new document's.
 - `readTextRange` reads only the bytes asked for, so a tool call never loads a large file whole.
   The whole text is read only when the plan sends it in the prompt.
 - A volume that stops answering (a hung NFS mount) is given up on after `storeTimeoutMs`, 30 s by
   default (new in 0.10.0): see [Time limits](#time-limits) and
   [Deployment](./deployment.md#a-store-that-stops-answering) for the thread pool.
-- `sweep` removes expired documents and returns how many: those whose metadata it removed itself,
-  so two sweeps at once count each document once. Since 0.10.0 the metadata is first renamed to a
+- `sweep` removes expired documents and returns the metadata of each one, as it was stored (since
+  0.99.18: it returned how many): those whose metadata it removed itself, so two sweeps at once
+  tell of each document once. Since 0.10.0 the metadata is first renamed to a
   name of the sweep's own, then removed, so this holds on Windows too, where two removals of one
   file at the same moment can both succeed. `delete` does the same. It also removes files that
   belong to no document (an upload that failed, a server that stopped while writing) and temporary files, once
   they are `orphanAgeMs` old, one hour by default: a younger one may be an upload in progress on
-  another server. A temporary name of a document's metadata is also young for `orphanAgeMs` after
+  another server. Those are not in the list, nor is metadata that cannot be read or whose text is
+  gone: there is no document to tell of. A temporary name of a document's metadata is also young for `orphanAgeMs` after
   it was renamed (its ctime): it may be a delete's, under way on another server. In a folder that may hold files of yours too (`directory` without `scopes`), it
   removes such a file only when its name is an ID the library makes, or a temporary file:
   `notes.txt` may be yours, not the text of a document `notes`. A document whose metadata could not
@@ -591,7 +596,7 @@ export const files = createLargeFiles({
 // Nothing runs the sweep for you. With several servers, one place is enough: see the Deployment guide.
 setInterval(() => {
   files.sweep().then(
-    (removed) => console.log(`sweep: ${removed} expired documents removed`),
+    (removed) => console.log(`sweep: ${removed.length} expired documents removed`),
     (error: unknown) => console.error("sweep failed", error),
   );
 }, 60 * 60 * 1000).unref();
@@ -609,9 +614,14 @@ setInterval(() => {
   `NEVER_EXPIRES`: `"9999-12-31T23:59:59.999Z"`. It is a date like any other, so every comparison,
   and a server of an older version, reads it without a special case. `meta.expiresAt ===
   NEVER_EXPIRES` tells you a document never expires.
-- `files.sweep()` calls the store's `sweep` with the library's clock and returns how many documents
-  it removed: 0 when the store has no `sweep`. Run it on a schedule. The built-in stores also remove
-  an expired document when they are asked for it.
+- `files.sweep()` calls the store's `sweep` with the library's clock and returns the metadata of
+  the documents it removed, the oldest first: an empty list when none had expired, or when the store
+  has no `sweep`. Each entry has the document's `id`, `owner`, `scope`, `name` and `appData`: what
+  you need to delete the upload and the record you keep of it
+  ([Deployment](./deployment.md#sweeping-expired-documents) has the job). Since 0.99.18: before, it
+  returned how many, and the built-in stores also removed an expired document when they were asked
+  for it, so a sweep could not tell of that one. Now only a sweep removes it, and tells of it once.
+  Run it on a schedule.
 - `files.delete(id, { owner })` removes a document at once, with its index and its original. It
   returns true when the document was there, and false when it was missing, had expired, or belongs to
   another owner. Every server that shares the store sees the delete from its next call, since every
@@ -884,7 +894,7 @@ Which context a call carries:
 | `getMeta(id)` | Yes | Before every use of a document: `getMeta`, `getOriginal`, `delete`, `prepare` (once a document), and every tool call that reads one. Once more after a document is read by range, or its original file is read. | Return the metadata, or undefined when there is no such document. Keep it cheap: one look-up by key, without reading the text. Return a field that was left out (`owner`, `scope`) absent, not `null`. |
 | `get(id)` | Yes | To load a document whole: one whose text is at most `wholeDocumentBytes`, or any document when the store has no `readTextRange`. Once a library while the document stays in the cache. | Return `{ meta, text }` with the text exactly as `put` got it, or undefined. |
 | `delete(id)` | Yes | `files.delete`, after the owner check. And `ingest`: to clean up after a write that failed, or a listener that threw on `ingest.finish`, only while the document under the ID is that ingest's own; and with `ifExists: "replace"`, to remove the document it replaces. | Remove the metadata first, then the text, the index and the original. When the metadata cannot be removed, throw, and leave the rest. Return true when the document was there. Cope with a document that was only partly written. |
-| `sweep(now?)` | No | `files.sweep()`, with the library's clock. | Remove the documents whose `expiresAt` is at or before `now`, with all their parts. Return how many. |
+| `sweep(now?)` | No | `files.sweep()`, with the library's clock. | Remove the documents whose `expiresAt` is at or before `now`, with all their parts. Return the metadata of each one you removed, as it was stored, or `[]` (since 0.99.18: how many). Of two sweeps at once, only the one that removed a document returns it. |
 | `putOriginal(id, bytes)` | No | `ingest`, first, when `keepOriginals` lists the format. | Keep the bytes as they are now: the caller may reuse its buffer afterwards. |
 | `getOriginal(id)` | No | `files.getOriginal` and `view_pages`, for a document whose `meta.originalKept` is true. | Return the bytes, or undefined. |
 | `readTextRange(id, start, end)` | No | To read a document larger than `wholeDocumentBytes`, and to build its index. Only after `getMeta` found the document. | Return the bytes of the text from `start` (inclusive) to `end` (exclusive). See [Reading by range](#reading-by-range). |
@@ -894,9 +904,11 @@ Which context a call carries:
 | `patchMeta(id, patch)` | No | `files.touch`, `files.update`, and `ingest({ dedupe: true })` for the document it gives back. New in 0.10.2. | Change only the fields of `patch` (the later `expiresAt`; `appData` set, or removed when `null`), only in the document of that `id` whose `createdAt`, owner and scope are `patch`'s (absent is none), applied to what is stored at the time of the write; return the metadata after the change, or undefined, writing nothing, when there is no such document. In MongoDB: `findOneAndUpdate({ _id: id, "meta.createdAt": patch.createdAt, "meta.owner": patch.owner ?? null, "meta.scope": patch.scope ?? null }, { $max: { "meta.expiresAt": patch.expiresAt }, $set: { "meta.appData": … } }, { returnDocument: "after" })` (`null` matches a field left out), and `$unset` for `null`. In a store that keeps `expiresAt` in a field of its own for a TTL index, change that field too. |
 
 The library checks `expiresAt` itself, with its own clock, before every use. Your `getMeta` and
-`get` may return a document that has expired; your `sweep` must remove it. If they remove an expired
-document when they meet one, as the built-in stores do, they return undefined even when the removal
-fails: an error there reaches the user as "try again" for a document that is gone, on every try.
+`get` may return a document that has expired, or undefined; your `sweep` must remove it, and return
+its metadata. So a read must not remove it (since 0.99.18; the built-in stores did, until then):
+the sweep would have nothing to tell, and your application could not delete what it keeps of the
+document. A store that expires its records itself (a TTL index) has no `sweep` to write, and
+nothing tells of those documents: see [below](#example-object-storage-and-a-database).
 
 Keep every field of `meta`, including those your store does not know. Later versions add optional
 fields: 0.4.1 added `jsonBytes`, 0.6.0 `encoding` and `replacedCharacters`, which say how a
@@ -915,7 +927,7 @@ What a missing optional method changes:
 
 | Without | What happens |
 |---|---|
-| `sweep` | `files.sweep()` returns 0. Expired documents stay in storage until you remove them, although they are never served. |
+| `sweep` | `files.sweep()` returns `[]`. Expired documents stay in storage until you remove them, although they are never served. |
 | `putOriginal` | No original is kept, whatever `keepOriginals` says, and `meta.originalKept` is never set. No `view_pages`, and a PDF without text (a scan) is refused. |
 | `getOriginal` | `files.getOriginal` returns undefined, and `view_pages` is never offered. |
 | `readTextRange` | Every document is loaded whole with `get`, whatever its size, so memory grows with the size of the files in use and the number of users. `wholeDocumentBytes`, `scanChunkBytes` and `maxConcurrentScans` change nothing. |
@@ -1201,12 +1213,14 @@ export class BlobDocumentStore implements DocumentStore {
     return deletedCount > 0;
   }
 
-  async sweep(now = new Date()): Promise<number> {
-    const expired = await this.records.find({ expiresAt: { $lte: now } }, { projection: { _id: 1 } }).toArray();
-    let removed = 0;
-    for (const { _id } of expired) {
-      // One that cannot be removed now waits for the next sweep, and does not stop this one.
-      if (await this.delete(_id).catch(() => false)) removed++;
+  /** The metadata of each expired document it removed (since 0.99.18: how many), for the application to delete what it keeps of them. */
+  async sweep(now = new Date()): Promise<DocumentMeta[]> {
+    const expired = await this.records.find({ expiresAt: { $lte: now } }, { projection: { _id: 1, meta: 1 } }).toArray();
+    const removed: DocumentMeta[] = [];
+    for (const { _id, meta } of expired) {
+      // One that cannot be removed now waits for the next sweep, and does not stop this one. Only
+      // the delete that removed the record tells of the document: of two sweeps at once, one does.
+      if (await this.delete(_id).catch(() => false)) removed.push(meta);
     }
     return removed;
   }
@@ -1255,7 +1269,9 @@ export const files = createLargeFiles({
 - Index the collection on `expiresAt` for the sweep, and on `owner` to find a user's documents:
   `records.find({ owner: userId })` gives the IDs to pass to `files.delete(id, { owner: userId })`.
 - A MongoDB TTL index on `expiresAt` (`expireAfterSeconds: 0`) removes the records without a sweep,
-  but not the objects. It needs a lifecycle rule on the bucket as well.
+  but not the objects. It needs a lifecycle rule on the bucket as well. Nothing then tells your
+  application which documents went: `files.sweep()` returns only what the store's `sweep` removed.
+  Keep the sweep, without the index, when you delete uploads or records of your own from its list.
 
 ### Checking your store
 
@@ -1300,7 +1316,7 @@ What the checks cannot do for you, by hand:
 - A text file that is not UTF-8, such as a CSV saved by Excel in windows-1255, is ingested, and
   `files.getMeta(id)` gives back its `encoding`. A schema of your database may refuse fields the
   checks' metadata does not have.
-- An expired document whose removal fails is still read as missing.
+- An expired document that your `sweep` could not remove is still read as missing.
 
 ## The cache
 

@@ -141,13 +141,24 @@ const contentText = (content: unknown): string => {
 
 const asFunction = (declaration: ToolDeclaration) => ({ type: "function", function: declaration });
 
+/**
+ * The usage of a Chat Completions reply. Since 0.99.18 it counts thinking that an endpoint bills
+ * and does not report: when the reply has no `reasoning_tokens` and its `total_tokens` is more than
+ * the prompt and the completion together, the difference is thought tokens, and part of the output.
+ * Gemini's OpenAI layer answers so (about 46 tokens a question on 3.8 Flash): they were in no total.
+ * An endpoint that reports its reasoning, or whose total is the sum, is counted as before.
+ */
 function usageOf(usage: Json | undefined): GenerateUsage {
   const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  const inputTokens = number(usage?.prompt_tokens);
+  const completionTokens = number(usage?.completion_tokens);
+  const reported = usage?.completion_tokens_details?.reasoning_tokens;
+  const unreported = typeof reported === "number" ? 0 : Math.max(0, number(usage?.total_tokens) - inputTokens - completionTokens);
   return {
-    inputTokens: number(usage?.prompt_tokens),
+    inputTokens,
     cachedInputTokens: number(usage?.prompt_tokens_details?.cached_tokens ?? usage?.prompt_cache_hit_tokens),
-    outputTokens: number(usage?.completion_tokens),
-    thoughtTokens: number(usage?.completion_tokens_details?.reasoning_tokens),
+    outputTokens: completionTokens + unreported,
+    thoughtTokens: number(reported) + unreported,
   };
 }
 

@@ -53,7 +53,7 @@ describe("ToolOptions.declare", () => {
     const viewing = files.tools([log], { declare: ["search_document", "view_pages"] });
     expect(names(viewing.declarations)).toEqual(["search_document", "view_pages"]);
     const look = await viewing.executeWithFiles(TOOL_NAMES.view, { document_id: log.id, from_page: 1 });
-    expect(look).toEqual({ result: { error: "No attached file has pages to look at: view_pages needs a PDF whose original file is kept. Answer from the text." }, files: [] });
+    expect(look).toEqual({ result: { error: "No attached file has pages to look at: view_pages needs a PDF whose original file is kept. Answer from the text." }, files: [], structured: { failed: true } });
     // The tools that can run still do.
     expect(await tools.execute(TOOL_NAMES.read, { document_id: log.id, start_line: 1, end_line: 2 })).toMatchObject({ lines: "1-2" });
   });

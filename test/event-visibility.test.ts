@@ -47,6 +47,7 @@ const FULL: Required<AskResult> = {
   lineTalk: { verdict: "none", left: { mentions: 0, numbers: 0, harmfulMentions: 0, harmless: { logLine: 0, excelRow: 0, csvRow: 0 }, harmful: { wrongWorkbookRow: 0, workbookTextLine: 0, documentLine: 0, csvShifted: 0, outOfRange: 0, unattributed: 0 }, hashes: [] }, kept: { count: 0 }, held: { characters: 0, times: 0 }, ambiguous: { count: 0 } },
   usedDocumentIds: ["upload-1"],
   remarks: [{ requestId: "req_1", text: "אבדוק שוב." }],
+  refusedReads: [{ tool: "read_document", documentId: "upload-1", document: "salaries.txt", callId: "call_2", outcome: "refused", time: 1 }],
 };
 const NO_QUOTES = FULL.sources.map(({ quote: _quote, ...rest }) => rest);
 
@@ -54,11 +55,11 @@ const finishOf = (result: AskResult, withResults: boolean) => ({ type: "run.fini
 const errorOf = (result: AskResult, withResults: boolean) => ({ type: "run.error", seq: 9, runId: "run_0", time: 0, error: { message: "x" }, partial: eventResultOf(result, withResults) }) as AskEvent;
 
 describe("every AskResult key has an event-visibility decision", () => {
-  it("the table and AskResult name the same 22 keys", () => {
+  it("the table and AskResult name the same 23 keys", () => {
     expect(noneMissing).toBe(true);
     expect(noneExtra).toBe(true);
     expect(Object.keys(RESULT_VISIBILITY).sort()).toEqual(Object.keys(FULL).sort());
-    expect(Object.keys(RESULT_VISIBILITY)).toHaveLength(22);
+    expect(Object.keys(RESULT_VISIBILITY)).toHaveLength(23);
   });
 
   for (const [key, rule] of Object.entries(RESULT_VISIBILITY) as Array<[keyof AskResult, ResultVisibility]>) {
@@ -113,7 +114,7 @@ describe("every AskResult key has an event-visibility decision", () => {
   });
 
   it("keeps the order of 0.99.12: the result's keys, then the tool rounds, then the plan; SSE byte for byte without the new keys", () => {
-    expect(Object.keys(eventResultOf(FULL, false))).toEqual(["text", "modelText", "answered", "blockReason", "steps", "evidence", "missing", "budget", "turns", "finishReason", "usage", "lastUsage", "finish", "citations", "questionId", "anchors", "sources", "lineTalk", "usedDocumentIds", "remarks", "plan"]);
+    expect(Object.keys(eventResultOf(FULL, false))).toEqual(["text", "modelText", "answered", "blockReason", "steps", "evidence", "missing", "budget", "turns", "finishReason", "usage", "lastUsage", "finish", "citations", "questionId", "anchors", "sources", "lineTalk", "usedDocumentIds", "remarks", "refusedReads", "plan"]);
     expect(Object.keys(eventResultOf(FULL, true)).slice(-2)).toEqual(["toolTurns", "plan"]);
     // What 0.99.12's sseMessageOf wrote for this event, by its fixed lists.
     const { answered, text, finish, finishReason, blockReason, citations, steps, evidence, turns, usage, missing, questionId } = FULL;
@@ -122,6 +123,10 @@ describe("every AskResult key has an event-visibility decision", () => {
     expect(JSON.stringify(sseMessageOf(finishOf(old as AskResult, true)).data)).toBe(JSON.stringify(finished));
     // The keys of 0.99.14 come after questionId, sources without their quotes; those of 0.99.17 after them.
     expect(JSON.stringify(sseMessageOf(finishOf(FULL, true)).data)).toBe(JSON.stringify({ ...finished, result: { ...finished.result, anchors: FULL.anchors, sources: NO_QUOTES, usedDocumentIds: FULL.usedDocumentIds, remarks: FULL.remarks } }));
+    // refusedReads (0.99.18) is for the server's log: never in what a browser gets, as modelText is not.
+    expect(JSON.stringify(sseMessageOf(finishOf(FULL, true)).data)).not.toContain("refusedReads");
+    expect(JSON.stringify(sseMessageOf(errorOf(FULL, true)).data)).not.toContain("refusedReads");
+    expect(eventResultOf(FULL, false).refusedReads).toEqual(FULL.refusedReads);
     // A result of 0.99.16, without them, is sent as 0.99.16 sent it.
     const { usedDocumentIds: _used16, remarks: _remarks16, ...of16 } = FULL;
     expect(JSON.stringify(sseMessageOf(finishOf(of16 as AskResult, true)).data)).toBe(JSON.stringify({ ...finished, result: { ...finished.result, anchors: FULL.anchors, sources: NO_QUOTES } }));
@@ -133,13 +138,13 @@ describe("every AskResult key has an event-visibility decision", () => {
 
   it("sends each evidence entry whole, the fields of 0.99.16 and 0.99.17 included: they hold line ranges, never document text", () => {
     // Every key of Evidence, by name: a key added to Evidence does not compile here until it is named.
-    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, failedParts: 1, skippedParts: 1 } as const satisfies Record<keyof Evidence, 1>;
+    const keys = { tool: 1, documentId: 1, document: 1, lines: 1, pages: 1, query: 1, mode: 1, totalMatchingLines: 1, whole: 1, callId: 1, failedParts: 1, skippedParts: 1, time: 1 } as const satisfies Record<keyof Evidence, 1>;
     type Unnamed = Exclude<keyof Evidence, keyof typeof keys>;
     const noneUnnamed: [Unnamed] extends [never] ? true : Unnamed = true;
     expect(noneUnnamed).toBe(true);
     const evidence: Required<Evidence> = {
       tool: "analyze_whole_document", documentId: "upload-1", document: "salaries.txt", lines: [[1, 40]], pages: [[1, 2]], query: "List the salaries.", mode: "exact", totalMatchingLines: 3, whole: true, callId: "call_1",
-      failedParts: [[21, 30]], skippedParts: [[31, 40]],
+      failedParts: [[21, 30]], skippedParts: [[31, 40]], time: 1_796_000_000_000,
     };
     expect(Object.keys(evidence).sort()).toEqual(Object.keys(keys).sort());
     const result = { ...FULL, evidence: [evidence] };

@@ -124,6 +124,7 @@ type LargeFilesOptions = {
   scanChunkBytes?: number;
   maxConcurrentScans?: number;
   maxConcurrentIngests?: number;
+  ingestWaitMs?: number; // new in 0.99.18
   maxConcurrentPageLooks?: number; // new in 0.9.0
   pageLookWaitMs?: number; // new in 0.9.0
   maxConcurrentModelRequests?: number; // new in 0.99.17
@@ -157,6 +158,7 @@ type LargeFilesOptions = {
 | `scanChunkBytes` | `number` | 1 MB (1,048,576) | Reading by range: about how many bytes of text are read and searched at a time. At least 1. |
 | `maxConcurrentScans` | `number` | 4 | Reading by range: how many scans of whole documents (searches, counting the parts of a file) run at once in this library (each `createLargeFiles` call has its own queue). The others wait their turn. At least 1. |
 | `maxConcurrentIngests` | `number` | 2 | How many ingests do their work at once in this library. The others wait their turn, in the order they came; their `ingestTimeoutMs` starts when their turn comes, and a caller that aborts its `signal` while it waits gets its own reason, with nothing stored. An empty file, or one over `maxUploadBytes`, is refused without waiting. An ingest holds about five times its file in memory while it works, and the steps it runs in your server's thread share that thread with the others: more of them at once do not finish sooner (100 logs of 2 MB: all answered in 28 to 42 s all at once, 28 to 33 s two at a time, with a peak of 817 to 830 MB of memory against 329 to 356 MB). An ingest keeps its turn until its work ends: when its time is up or its caller left while an extractor goes on (one that does not stop on the signal, such as the parse of a PDF by `@cantoo/pdf-lib`), until that extractor ends; such an extractor that never ends gives the turn back after `ingestTimeoutMs` more (2 minutes when that is 0), and a store write that never ends fails the ingest after `ingestTimeoutMs` (above). An extractor of your own must not wait on an ingest of the same library (to store the parts of an archive, say): that ingest waits for a turn like any other, and with every turn held by such extractors, each waits on itself until its time is up. With [`createIsolatedExtractors`](./node.md#createisolatedextractorsoptions), at most this many files reach its readers at once from this library. `Infinity` for no limit, as before 0.8.2. At least 1. New in 0.8.2. |
+| `ingestWaitMs` | `number` | `Infinity` (no limit) | How long an ingest waits for its turn (`maxConcurrentIngests`), in milliseconds. Past it, the ingest leaves the line and fails with an [`IngestError`](#ingesterror) of code `"busy"`, "The server is reading other files right now. Try again in a moment.", with a `retryAfterMs` of 5,000: the upload handler answers `503` with `Retry-After: 5`, and the client, or a load balancer, sends the upload again, to a server that may have a turn free. Nothing of the file was read, and nothing is stored. `Infinity` waits without end, as before 0.99.18; 0 does not wait: an ingest that finds every turn taken fails at once. A time past what a timer can wait (2,147,483,647 ms) is no limit; below 0 is 0. The time an ingest works once its turn has come is `ingestTimeoutMs`'s, not this one's. Either way an ingest that has to wait first sends an [`ingest.queued`](./events.md#ingestevent) event with its place in the line. New in 0.99.18. |
 | `maxConcurrentPageLooks` | `number` | 1 | How many looks at pages (`view_pages`) run at once in this library, over all its questions. The others wait their turn, in order, before their PDF is loaded: a look that waits holds none of its bytes. A look parses the whole PDF on the thread your server shares: more at once do not finish sooner, they only hold more memory (six at once held 352 MB more than one, and each took four times as long). A look holds its turn while it reads its PDF from the store for at most `ingestTimeoutMs` (2 minutes when that is 0), the time the library gives its store writes. Past it, the turn goes back and the model reads "The original file of ‹file› could not be read in time, so its pages cannot be shown. Answer from the text." The read goes on, so give your store's `getOriginal` a time limit of its own. A question stopped while its PDF is read gives the turn back at once. `Infinity` for no limit, as before 0.9.0. At least 1. New in 0.9.0. |
 | `pageLookWaitMs` | `number` | 30,000 | How long a look at pages waits for its turn, in milliseconds. Past it, the look is not run: the model reads "‹file›: The pages cannot be looked at right now; the server is busy. Answer from the text, or look again later.", and `askWithFiles` gives a `"page_looks_busy"` notice. A question that is stopped stops waiting at once. In `askWithFiles` a wait that ends busy comes once in a tool turn: after a look of the turn was told the server is busy, its other looks run only when a turn is free at once ([`ToolCallLimits.maxWaitMs`](./tools.md#toolcalllimits)). Each look that gets its turn may still have waited up to `pageLookWaitMs`: see [PDFs](../guides/pdfs.md). `Infinity` waits without end; 0 does not wait. New in 0.9.0. |
 | `maxConcurrentModelRequests` | `number` | none (no limit) | How many model requests run at once in this library, over all its questions: every chat request of `askWithFiles` (`askStream`, `askGemini`) and every part read of their whole-file reads waits for a turn. Each question has its own queue, and a turn given back goes to the questions in turn (round-robin), so a light question does not wait behind every part of a heavy one. A turn is taken for each attempt of a request: a request waiting out a retry holds none. A question stopped while it waits leaves the queue; with `limits.answerWithinMs`, a part read still waiting at the question's cut-off gives up and is reported as not read. Calls of `files.tools()` outside `askWithFiles` and model calls of your own are not counted. Set it to your provider's requests-at-once quota divided by your servers. At least 1; `Infinity` for no limit. NaN throws a `RangeError`, and a value that is not a number a `TypeError`. New in 0.99.17. [Deployment](../guides/deployment.md#model-requests-at-once). |
@@ -199,7 +201,7 @@ interface LargeFiles {
   getMeta(id: string, access?: AccessOptions): Promise<DocumentMeta | undefined>;
   getOriginal(id: string, access?: AccessOptions): Promise<Uint8Array | undefined>;
   delete(id: string, access?: AccessOptions): Promise<boolean>;
-  sweep(options?: { scope?: DocumentScope }): Promise<number>;
+  sweep(options?: { scope?: DocumentScope }): Promise<DocumentMeta[]>; // the removed documents since 0.99.18: it was their number
   prepare(ids: string[], base: { tokens: number; bytes: number }, options?: PrepareOptions): Promise<PreparedContext>;
   tools(documents: DocumentMeta[], options?: ToolOptions): ToolSet;
   stats?(): LargeFilesStats; // new in 0.10.0
@@ -331,7 +333,9 @@ read without a pause, and the signal is looked at only between pages.
 
 **Events.** New in 0.7.0. With `IngestInput.onEvent`, the ingest tells what it does as typed
 [`IngestEvent`](./events.md#ingestevent)s, in order: `ingest.start` first (the cleaned name, the
-format the name and type say, the size), even for a file that is then refused; `ingest.progress` for
+format the name and type say, the size), even for a file that is then refused; `ingest.queued`,
+once, when the ingest has to wait for its turn, with its place in the line (new in 0.99.18);
+`ingest.progress` for
 each stage that reports; and last `ingest.finish`, with the document's
 [`DocumentSummary`](#documentsummary), or `ingest.error`. The stages, in the order they run:
 `decode` (a text file that is not UTF-8, once, when it is decoded), `check` (the pages of a PDF
@@ -468,10 +472,44 @@ the wait.
 
 #### `files.sweep(options?)`
 
-`sweep(options?: { scope?: DocumentScope }): Promise<number>`
+`sweep(options?: { scope?: DocumentScope }): Promise<DocumentMeta[]>`
 
-Calls the store's `sweep` with the library's clock and returns how many expired documents it
-removed: 0 when the store has no `sweep`. With `scope` (new in 0.9.0), the store is asked to sweep
+Calls the store's `sweep` with the library's clock and returns the metadata of the expired
+documents it removed, each as it was stored ([`DocumentMeta`](#documentmeta): its `id`, `owner`,
+`scope`, `name`, `appData`…), the oldest first, then by ID. An empty list when none had expired,
+and when the store has no `sweep`.
+
+**Changed in 0.99.18:** it returned how many were removed. Read `.length` for the number. The list
+is what an application needs to delete what it keeps of an expired document: an upload beside the
+store, a record in its database
+([Sweeping expired documents](../guides/deployment.md#sweeping-expired-documents)). Three things
+follow from it:
+
+- A document is in the list of the sweep that removed it, and of no other: two sweeps at once
+  share the documents between them.
+- The built-in stores no longer remove an expired document when it is read. It reads as missing, as
+  before, and stays in the store until a sweep removes it, so that a sweep can tell of every one.
+  `files.delete` of an expired document returns `false`, as before, and leaves it for the sweep.
+- What a sweep removes that is no document is not in the list: with `FileDocumentStore`, the files
+  of an upload that never finished, metadata that cannot be read, and metadata whose text is gone.
+
+A store of your own whose `sweep` still returns a number is a `TypeError`: "The store's sweep()
+must resolve to the metadata of the documents it removed (DocumentMeta[]) since 0.99.18, …". It is
+thrown after the store has swept. An entry of its list that is not metadata (no `id`) is left out,
+and an `owner` or `scope` of `null` is read as none.
+
+```ts
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+const files = createLargeFiles({ store: new FileDocumentStore(process.env.DOCUMENTS_DIR!) });
+
+for (const document of await files.sweep()) {
+  // document.id, document.owner, document.scope, document.name, document.appData
+  console.log(`expired: ${document.id} (${document.name})`);
+}
+```
+
+With `scope` (new in 0.9.0), the store is asked to sweep
 that scope only (`store.sweep(now, { scope })`); without one, every scope (`store.sweep(now, {})`).
 It needs no scope under `requireScope`, and takes no owner, under `requireOwner` too: it is upkeep,
 and removes the expired documents of every owner, those without one included. A scope that is not
@@ -790,7 +828,7 @@ What `files.stats()` gives. New in 0.10.0.
 
 | Field | Type | What it holds |
 |---|---|---|
-| `ingests` | `{ active: number; waiting: number }` | Ingests doing their work, and those waiting their turn (`maxConcurrentIngests`). |
+| `ingests` | `{ active: number; waiting: number }` | Ingests doing their work, and those waiting their turn (`maxConcurrentIngests`). An ingest that gave up waiting (`ingestWaitMs`, new in 0.99.18) is in neither. |
 | `scans` | `{ active: number; waiting: number }` | Scans of whole documents read by range, and those waiting their turn (`maxConcurrentScans`). |
 | `pageLooks` | `{ active: number; waiting: number }` | Looks at pages, and those waiting their turn (`maxConcurrentPageLooks`). |
 | `modelRequests` | `{ active: number; waiting: number; waitedMs: number }` | Model requests holding a turn, those waiting for one (`maxConcurrentModelRequests`), and the milliseconds requests waited in all. Counted only with that limit set: zeros without it. Always there on what `createLargeFiles` returns; optional in the type, so a `LargeFilesStats` of your own still compiles. New in 0.99.17. |
@@ -957,7 +995,7 @@ that it can tell the user in its own words or language. Until 0.8.0 the same ref
 | `message` | `string` | The reason, written for a user: "app.log is empty.", "This PDF has no text layer (it may be scanned). …". |
 | `code` | `IngestErrorCode` | Why, as one of the codes below. |
 | `status` | `number` | The HTTP status the upload handler of [`llm-large-files/node`](./node.md#uploadrequest-response) answers with: 413 for `"too_large"`, 409 for `"exists"`, 503 for `"busy"`, 422 for every other code. |
-| `retryAfterMs` | `number \| undefined` | For `"busy"`: how long to wait before trying again, in milliseconds (5,000 from `createIsolatedExtractors`). The upload handler sends it as `Retry-After`, in seconds. |
+| `retryAfterMs` | `number \| undefined` | For `"busy"`: how long to wait before trying again, in milliseconds (5,000 from `createIsolatedExtractors`, and from an ingest that gave up waiting for its turn, `ingestWaitMs`). The upload handler sends it as `Retry-After`, in seconds. |
 | `cause` | `unknown` | The error of the extractor, the parser or the isolated reader, when there is one. Its message is in `message`. |
 
 | `code` | What the file is |
@@ -974,7 +1012,7 @@ that it can tell the user in its own words or language. Until 0.8.0 the same ref
 | `"hostile"` | A file built the way files that exhaust a server are: a zip bomb, a PDF that draws far more text than its size or lists a page twice, pages that would hold the server, a structure no program writes. Most of these messages say "it may be built to exhaust the server" or "it may be a zip bomb". |
 | `"timeout"` | Reading it took longer than `ingestTimeoutMs`, or the kill timer of an isolated reader ([`createIsolatedExtractors`](./node.md#createisolatedextractorsoptions)). |
 | `"out_of_memory"` | An isolated reader ran out of the memory it is given (`maxHeapMb`). |
-| `"busy"` | Every isolated reader is busy and its queue is full, it is shutting down, or a reader process could not be started for want of process slots or file handles: try again in a moment (`retryAfterMs`). |
+| `"busy"` | Every isolated reader is busy and its queue is full, it is shutting down, or a reader process could not be started for want of process slots or file handles: try again in a moment (`retryAfterMs`). Since 0.99.18 also an ingest that waited longer than `ingestWaitMs` for its turn. |
 | `"missing_dependency"` | The optional dependency for the format is not installed, is installed and could not be loaded, or (unpdf) cannot run on this version of Node. |
 | `"unreadable"` | Any other error of reading the file: it is damaged, or not of the type its name says. |
 | `"exists"` | Not the file: a document with the ID the application gave (`IngestInput.id`) is already stored. Status 409. New in 0.9.0: a `switch` over every code needs a case for it. |
@@ -1443,7 +1481,7 @@ interface DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep?(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep?(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>; // since 0.99.18: Promise<number> before
   putOriginal?(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal?(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   readTextRange?(id: string, start: number, end: number, context?: DocumentContext): Promise<Uint8Array | undefined>;
@@ -1473,7 +1511,7 @@ A store that wraps another one, or a subclass that overrides a method, passes th
 | `get(id)` | yes | The whole document, or `undefined` when there is no such document. It may return an expired one: the library checks `expiresAt` itself. Called to load a document whole: its text is at most `wholeDocumentBytes`, or the store has no `readTextRange`. |
 | `getMeta(id)` | yes | The metadata, or `undefined` when there is no such document (an expired one may be returned; the library checks `expiresAt`). Called by every `prepare`, `getMeta`, `getOriginal` and `delete`, by every tool call (once more after a read by range), and by `ingest` with an application's `id`: keep it cheap, apart from the text. Return the owner absent, not `null` (the library reads `null` as none). |
 | `delete(id)` | yes | Remove the metadata first, then the text, the original and the index, and return whether the document existed. When the metadata cannot be removed, throw and leave the rest. Once it is gone, the document is gone: a part that cannot be removed then may be left for `sweep`. Also called by `ingest` after a failed write, so it must cope with a document that was written only in part, and before a document that `ifExists: "replace"` replaces. |
-| `sweep(now?)` | no | Remove the documents expired at `now` (with their originals and indexes) and return how many. Without it, `files.sweep()` returns 0; expire the data another way, such as a TTL index of your database. |
+| `sweep(now?)` | no | Remove the documents expired at `now` (with their originals and indexes) and return the metadata of each one removed, as it was stored, in any order: `[]` when none had expired. Of two sweeps at once, only the one that removed a document returns it. **Changed in 0.99.18:** it returned how many; a store that still does makes `files.sweep()` throw a `TypeError`. Without it, `files.sweep()` returns `[]`; expire the data another way, such as a TTL index of your database, which tells your application of nothing. |
 | `putOriginal(id, bytes)` | no | Keep the uploaded file. Called at ingest, before `putIndex` and `put`, for the formats in `keepOriginals`. Without it, no original is kept, whatever `keepOriginals` says. |
 | `getOriginal(id)` | no | The kept file, or `undefined` when none was kept or there is no such document. Without it, `view_pages` is never offered. A look at pages holds its turn of the library while it waits for this call (`maxConcurrentPageLooks`), and gives it back after `ingestTimeoutMs` (since 0.9.0). Give a read over a network a time limit of its own, shorter than that. |
 | `readTextRange(id, start, end)` | no | Bytes `start` (inclusive) to `end` (exclusive) of the text exactly as given to `put`, as UTF-8: the line index is built from those bytes. Return fewer bytes at the end of the text, and `undefined` when the document is gone. Called only after `getMeta` found the document. Without it, every document is loaded whole. |
@@ -1498,9 +1536,11 @@ Errors:
 - Keep fields of `meta` you do not know, `metaVersion` included
   ([`DOCUMENT_META_VERSION`](#document_meta_version)): a newer version of the package may add some.
 - The library compares `expiresAt` with its clock itself, so an expired document is never used. The
-  store must still remove it, in `sweep` or by its own expiry. A store that removes an expired
-  document when it reads it returns `undefined` even when that removal fails: an error there would
-  reach the user as "try again" for a document that is gone.
+  store must still remove it, in `sweep` or by its own expiry. A store with `sweep` must not remove
+  an expired document when it reads it (since 0.99.18): `get` and `getMeta` return it as it was, or
+  `undefined`, and leave it for the sweep, which returns its metadata. The built-in stores did
+  remove it at a read until 0.99.18; a store of your own that does gives its sweep nothing to tell,
+  and fails `documentStoreChecks`.
 - [`documentStoreChecks`](./testing.md#documentstorechecksoptions) from `llm-large-files/testing`
   checks a store against these rules, in your tests.
 
@@ -1575,7 +1615,7 @@ declare class MemoryDocumentStore implements DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   list(context?: DocumentContext): Promise<DocumentMeta[]>; // new in 0.10.2
@@ -1591,7 +1631,9 @@ ones would go past its own. Give it its own to use `files.list`, `files.touch`, 
 Keeps documents, and kept originals, in the memory of the process: for tests, scripts and
 one-process demos. They are lost on restart and not shared between processes. It has no
 `readTextRange`, so every document is loaded whole, whatever `wholeDocumentBytes` says. `get` and
-`getMeta` remove an expired document and return `undefined`. `putOriginal` keeps a copy of the
+`getMeta` return `undefined` for an expired document, and leave it where it is until `sweep`
+removes it and returns its metadata (since 0.99.18: they removed it). A `put` or `putOriginal`
+under the ID of an expired document removes that one first, with its original. `putOriginal` keeps a copy of the
 bytes, so the caller may reuse its buffer. The metadata is copied too, on the way in (`put`) and
 on the way out (`get`, `getMeta`), as a store that writes it somewhere does: changing the metadata
 that `ingest` or `getMeta` returned (deleting its `owner` before it goes to a browser, say) changes
@@ -1619,7 +1661,7 @@ declare class FileDocumentStore implements DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   readTextRange(id: string, start: number, end: number, context?: DocumentContext): Promise<Uint8Array | undefined>;
@@ -1665,8 +1707,11 @@ documents of each scope are in a folder of their own:
   of 0.8 still reads them. A server of 0.8 does not read documents under an application's ID.
 - `put` writes the text, then the metadata.
 - `getMeta` returns `undefined` when the metadata file is missing or cannot be parsed (damaged, or
-  being written by a server of 0.3.x). It removes an expired document, as far as it can, and
-  returns `undefined`: since 0.9.0 also when the removal fails, which `sweep` then tries again.
+  being written by a server of 0.3.x), and for an expired document, whose files it leaves for
+  `sweep` (since 0.99.18: it removed them, as far as it could, and a sweep could not tell of that
+  document). `put`, `putOriginal` and `putIndex` under the ID of an expired document remove its
+  files first, so its original and its index never become those of the new document; no sweep
+  returns the expired one then.
   `get`, `readTextRange` and `getOriginal` return `undefined` for a missing file. Any other failure
   of a read is thrown. `getIndex` returns `undefined` for any failure.
 - Since 0.9.0, a read does not follow a link at a file name (`O_NOFOLLOW`): a document file that is
@@ -1681,14 +1726,17 @@ documents of each scope are in a folder of their own:
   one returns `true`, on Windows too. The rename keeps the time the metadata was written, so
   `sweep` reads the age of such a name from its last change (ctime), which the rename sets: a sweep
   on another server meanwhile leaves it to the delete.
-- `sweep(now?)` removes expired documents and returns how many, counting a document whose metadata
-  is not valid and is older than `orphanAgeMs`. It counts only the documents whose metadata it
+- `sweep(now?)` removes expired documents and returns the metadata of each one, as it was stored
+  (since 0.99.18: it returned how many). It returns only the documents whose metadata it
   removed itself, as `delete` does: of two sweeps at once, on one server or two, each document is
-  counted once (since 0.9.0; on Windows too since 0.10.0). It also
-  removes files that belong to no document, and temporary files, once they are older than
-  `orphanAgeMs` (these are not counted). Since 0.10.2 it also removes, and counts, a document whose
+  returned once (since 0.9.0; on Windows too since 0.10.0). It also removes a document whose
+  metadata is not valid and is older than `orphanAgeMs`,
+  files that belong to no document, and temporary files, once they are older than
+  `orphanAgeMs`. Since 0.10.2 it also removes a document whose
   metadata is there and whose text is gone, once the metadata is older than `orphanAgeMs` (only a
   file of the store's own: in a folder the application shares, one of a name the library makes).
+  None of these is in the list (until 0.99.18 the first and the last were counted): the list holds
+  expired documents only.
   Where files
   of your own may sit beside the documents (`directory` without `scopes`, or `scopes.folder` `""`),
   a file of no document is removed only when its name is an ID the library makes, or a temporary
@@ -2584,6 +2632,7 @@ type ToolCallHooks = {
   onDocumentGone?: (documentId: string) => void; // new in 0.9.0
   onPagesBusy?: (documentId: string) => void; // new in 0.9.0
   signal?: AbortSignal; // new in 0.10.0
+  onPartRead?: PartReadHook; // new in 0.99.18
 };
 ```
 
@@ -2600,6 +2649,7 @@ and `"document_gone"` and `"page_looks_busy"` notices ([events in your own loop]
 | `onRequest` | `(request: ToolRequestStart) => ToolRequestHandle`, optional | Called as each model request of this call starts ([`ToolRequestStart`](#toolrequeststart)). Return a [`ToolRequestHandle`](#toolrequesthandle): the read tells it of each retry of that request, and once when the request ends. |
 | `onDocumentGone` | `(documentId: string) => void`, optional | Called by any tool when the document the call names is no longer in the store: deleted or expired since it was planned, or not readable by the caller, which looks the same. The model gets "‹id› is no longer available on the server. Ask the user to attach the file again." New in 0.9.0. |
 | `onPagesBusy` | `(documentId: string) => void`, optional | Called by `view_pages` when the look waited longer than `pageLookWaitMs` for its turn (`maxConcurrentPageLooks`) and was not run. New in 0.9.0. |
+| `onPartRead` | `PartReadHook`, optional | Your say on each model request of a whole-file read: called before it is sent (`stage` `"request"`) and when its reply came (`"reply"`), with the document, the purpose, the part's lines and the text. `{ text }` replaces the text, `{ reject: "why" }` refuses the request (a part refused counts as one that could not be read), nothing leaves it. A hook that throws stops the read, which throws what it threw. `askWithFiles` passes its [`onPartRead`](./ask.md#askoptions), with the call's `callId`. Guide: [the parts of a whole-file read](../security.md#the-parts-of-a-whole-file-read-onpartread). New in 0.99.18. |
 | `signal` | `AbortSignal`, optional | Ends this call alone: its scans, regex searches, whole-file read, look at pages and loads. Joined with `ToolOptions.signal`. New in 0.10.0. |
 
 Do not let them throw. The read takes a throw from `onRequest` or from a handle for a failure of

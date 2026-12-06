@@ -133,7 +133,7 @@ describe("AskOptions.questionId", () => {
     await expect(registry.ask(without)).rejects.toThrow(new TypeError("registry.ask needs options.questionId: the client's ID for this question, such as a UUID."));
     expect(() => registry.askStream(without)).toThrow(new TypeError("registry.askStream needs options.questionId: the client's ID for this question, such as a UUID."));
     expect(model.requests).toHaveLength(0);
-    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0 });
+    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0, replayBytes: 0 });
   });
 
   it("sends the same requests with and without a question ID", async () => {
@@ -183,7 +183,7 @@ describe("createQuestionRegistry", () => {
     const first = recorder();
     const one = registry.ask({ ...asked(), onEvent: first.onEvent });
     await gate.started;
-    expect(registry.stats()).toEqual({ running: 1, kept: 0, keptBytes: 0 });
+    expect(registry.stats()).toEqual({ running: 1, kept: 0, keptBytes: 0, replayBytes: expect.any(Number) });
     const second = recorder();
     const two = registry.ask({ ...asked(), onEvent: second.onEvent });
     gate.open();
@@ -193,11 +193,12 @@ describe("createQuestionRegistry", () => {
     expect(r1).not.toBe(r2);
     expect(r1).toMatchObject({ answered: true, text: "On Tuesday.", questionId: "q-1" });
     expect(first.events[0]).toMatchObject({ type: "run.start", seq: 1 });
-    expect(second.events[0]!.seq).toBeGreaterThan(1);
-    expect(second.events.map((event) => event.type)).not.toContain("run.start");
+    // Since 0.99.18 the request that joined gets the events it missed too: every event of the run
+    // (before, those from when it joined, with no run.start).
+    expect(second.events[0]).toMatchObject({ type: "run.start", seq: 1 });
     expect(second.events.at(-1)).toEqual(first.events.at(-1));
     expect(second.events.at(-1)?.type).toBe("run.finish");
-    expect(first.events.slice(-second.events.length)).toEqual(second.events);
+    expect(second.events).toEqual(first.events);
   });
 
   it("a retry after the answer gets the kept answer, and the run's run.finish event, without a model request", async () => {
@@ -300,7 +301,7 @@ describe("createQuestionRegistry", () => {
     expect(model.requests).toHaveLength(1);
     await expect(registry.ask(asked("Where is it?"))).rejects.toBeInstanceOf(QuestionConflictError);
     clock += 1;
-    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0 });
+    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0, replayBytes: 0 });
     // Expired: the ID may name a new question.
     await registry.ask(asked("Where is it?"));
     expect(model.requests).toHaveLength(2);
@@ -483,7 +484,7 @@ describe("createQuestionRegistry", () => {
     expect(e2).toBe(e1);
     expect(partialResultOf(e1)).toMatchObject({ answered: false, questionId: "q-1", steps: [expect.stringContaining("Search app.log")] });
     expect(first.events.at(-1)).toMatchObject({ type: "run.error", questionId: "q-1" });
-    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0 });
+    expect(registry.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0, replayBytes: 0 });
     // Asked again: it runs again (the last entry of the script repeats: the model fails again).
     await expect(registry.ask(asked())).rejects.toThrow("The model broke.");
     expect(model.requests).toHaveLength(3);
@@ -566,7 +567,7 @@ describe("createQuestionRegistry", () => {
     const bounded = createQuestionRegistry({ maxBytes: Math.floor(one * 1.5) });
     await bounded.ask(asked("q-1"));
     await bounded.ask(asked("q-2"));
-    expect(bounded.stats()).toEqual({ running: 0, kept: 1, keptBytes: one });
+    expect(bounded.stats()).toEqual({ running: 0, kept: 1, keptBytes: one, replayBytes: 0 });
     const before = model.requests.length;
     await bounded.ask(asked("q-2"));
     expect(model.requests).toHaveLength(before);
@@ -575,7 +576,7 @@ describe("createQuestionRegistry", () => {
 
     const tiny = createQuestionRegistry({ maxBytes: one - 1 });
     await tiny.ask(asked("q-1"));
-    expect(tiny.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0 });
+    expect(tiny.stats()).toEqual({ running: 0, kept: 0, keptBytes: 0, replayBytes: 0 });
   });
 
   it("when every slot runs a question, a new one runs unkept", async () => {
@@ -590,7 +591,7 @@ describe("createQuestionRegistry", () => {
     const { events, onEvent } = recorder();
     await expect(registry.ask({ ...asked("q-2", "Another"), onEvent })).resolves.toMatchObject({ text: "Now.", questionId: "q-2" });
     expect(events[0]).toMatchObject({ type: "run.start", questionId: "q-2" });
-    expect(registry.stats()).toEqual({ running: 1, kept: 0, keptBytes: 0 });
+    expect(registry.stats()).toEqual({ running: 1, kept: 0, keptBytes: 0, replayBytes: expect.any(Number) });
     await registry.ask(asked("q-2", "Another"));
     expect(model.requests).toHaveLength(3);
     gate.open();
@@ -603,7 +604,7 @@ describe("createQuestionRegistry", () => {
     expect(model.requests).toHaveLength(4);
   });
 
-  it("askStream gives a joiner the events from when it joined, then run.finish", async () => {
+  it("askStream gives a joiner the events it missed, then the ones that come, then run.finish", async () => {
     const { files, meta } = await smallNote();
     const gate = held();
     const model = fakeModel([gate.scripted]);
@@ -627,9 +628,11 @@ describe("createQuestionRegistry", () => {
     const [a, b] = await Promise.all([reading, joined]);
     expect(a[0]).toMatchObject({ type: "run.start", seq: 1, questionId: "q-1" });
     expect(a.map((event) => event.type)).toContain("text");
-    expect(b[0]!.seq).toBeGreaterThan(1);
+    // Since 0.99.18 the joiner gets the events it missed first: here, every one from run.start
+    // (before, the events from when it joined: a seq above 1).
+    expect(b[0]).toMatchObject({ type: "run.start", seq: 1 });
     expect(b.at(-1)).toMatchObject({ type: "run.finish", questionId: "q-1" });
-    expect(a.slice(-b.length)).toEqual(b);
+    expect(b).toEqual(a);
     const r1: AskResult = await first.result;
     const r2: AskResult = await second.result;
     expect(r2).toEqual(r1);
@@ -649,7 +652,7 @@ describe("createQuestionRegistry", () => {
     expect(() => createQuestionRegistry({ maxQuestions: -3 })).toThrow(new RangeError("maxQuestions must be 1 or more, and is -3."));
     expect(() => createQuestionRegistry({ maxQuestions: null as unknown as number })).toThrow(new TypeError("maxQuestions must be a number, and is object."));
     expect(() => createQuestionRegistry({ now: 5 as unknown as () => number })).toThrow(new TypeError("now must be a function, such as Date.now, and is number."));
-    expect(createQuestionRegistry({ keepMs: Number.POSITIVE_INFINITY, maxQuestions: Number.POSITIVE_INFINITY, maxBytes: 0, detachedMs: 0 }).stats()).toEqual({ running: 0, kept: 0, keptBytes: 0 });
+    expect(createQuestionRegistry({ keepMs: Number.POSITIVE_INFINITY, maxQuestions: Number.POSITIVE_INFINITY, maxBytes: 0, detachedMs: 0 }).stats()).toEqual({ running: 0, kept: 0, keptBytes: 0, replayBytes: 0 });
 
     // What the question is made of must be JSON, to tell a request sent again from another question.
     const { files, meta } = await smallNote();

@@ -341,7 +341,7 @@ describe("FileDocumentStore.sweep counts a document once", () => {
       }
       return real.apply(this, args);
     });
-    expect(await store.sweep(new Date(START))).toBe(0);
+    expect(await store.sweep(new Date(START))).toHaveLength(0);
     expect(await readdir(root)).toEqual([]);
   });
 
@@ -353,8 +353,10 @@ describe("FileDocumentStore.sweep counts a document once", () => {
     const writer = new FileDocumentStore(root, { now, scopes: { depth: 2, createScopeFolders: true } });
     for (let chat = 0; chat < 25; chat++) await writer.put(documentOf("a", "alpha", START - DAY), { scope: ["u1", `s${chat}`] });
     const sweeps = [new FileDocumentStore(root, { now, scopes: { depth: 2 } }), new FileDocumentStore(root, { now, scopes: { depth: 2 } })];
-    const counts = await Promise.all(sweeps.map((store) => store.sweep(new Date(START))));
-    expect(counts[0]! + counts[1]!).toBe(25);
+    const lists = await Promise.all(sweeps.map((store) => store.sweep(new Date(START))));
+    // Each document is told of once, by the sweep that removed it: 25 chats, one document "a" in each
+    // (since 0.99.18 a sweep gives the metadata of what it removed, where it gave their number).
+    expect(lists.flat().map((meta) => meta.id)).toEqual(Array.from({ length: 25 }, () => "a"));
     expect(await tree(root)).toEqual([]);
   });
 });

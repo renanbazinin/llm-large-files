@@ -32,7 +32,7 @@ describe("looks at pages", () => {
     const busy: string[] = [];
     const first = look();
     const second = await look(undefined, (id) => busy.push(id));
-    expect(second).toEqual({ result: { error: BUSY }, files: [] });
+    expect(second).toEqual({ result: { error: BUSY }, files: [], structured: { failed: true } });
     expect(busy).toEqual([meta.id]);
     expect(loads.started).toBe(1);
     expect((await first).files).toHaveLength(1);
@@ -85,7 +85,7 @@ describe("looks at pages", () => {
     const stuck = look();
     const next = look();
     expect((await next).files).toHaveLength(1);
-    expect(await stuck).toEqual({ result: { error: LATE }, files: [] });
+    expect(await stuck).toEqual({ result: { error: LATE }, files: [], structured: { failed: true } });
     expect(loads.started).toBe(2);
   });
 
@@ -96,7 +96,7 @@ describe("looks at pages", () => {
     const waiting = look(undefined, { onDocumentGone: (id) => gone.push(id) });
     await sleep(20);
     await files.delete(meta.id);
-    expect(await waiting).toEqual({ result: { error: `${meta.id} is no longer available on the server. Ask the user to attach the file again.` }, files: [] });
+    expect(await waiting).toEqual({ result: { error: `${meta.id} is no longer available on the server. Ask the user to attach the file again.` }, files: [], structured: { failed: true } });
     expect(gone).toEqual([meta.id]);
     await first;
   });
@@ -108,6 +108,7 @@ describe("looks at pages", () => {
     expect(await look(undefined, { onDocumentGone: (id) => gone.push(id) })).toEqual({
       result: { error: "The original file of report.pdf is no longer on the server, so its pages cannot be shown. Answer from the text." },
       files: [],
+      structured: { failed: true },
     });
     expect(gone).toEqual([]);
   });

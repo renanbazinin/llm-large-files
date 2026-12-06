@@ -11,10 +11,11 @@ import { checkCitations, type CitationCheck, type LineCitation } from "./citatio
 import { hebrewWords, linesInWords, showsNothing } from "./citations-only.js";
 import { withoutQuotes } from "./event-visibility.js";
 import type { NoticeCode, RequestPurpose } from "./events.js";
-import type { Evidence } from "./evidence.js";
+import type { Evidence, RefusedRead } from "./evidence.js";
 import { sheetNamesOf } from "./locators.js";
 import type { ChatTurn, ModelToolRound } from "./model.js";
-import { REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
+import { shownRemark, type TextMark } from "./remarks.js";
+import { textsOf } from "./ui-texts.js";
 import { isRound } from "./request-meter.js";
 import { SourceTracker, type CitedMark } from "./source-tracker.js";
 import type { CitationAnchor, CitedSource } from "./sources.js";
@@ -27,23 +28,25 @@ import { showsRows } from "./workbook-view.js";
  * page of it. No lines and no `whole`: `checkCitations` reads an entry with `whole` and no lines as
  * every line shown, and the lines are the text's, shown by the entry before it.
  */
-const sentAsFile = (meta: DocumentMeta): Evidence => ({
+const sentAsFile = (meta: DocumentMeta, time: number): Evidence => ({
   tool: "original",
   documentId: meta.id,
   document: meta.name,
   ...(typeof meta.pages === "number" && Number.isFinite(meta.pages) && meta.pages >= 1 ? { pages: [[1, Math.trunc(meta.pages)]] } : {}),
+  time,
 });
 
 /**
  * The evidence of a document sent whole (since 0.10.0): every line of it was shown. It comes from
  * no tool call, so it has no `callId`.
  */
-const sentWhole = (meta: DocumentMeta): Evidence => ({
+const sentWhole = (meta: DocumentMeta, time: number): Evidence => ({
   tool: "inline",
   documentId: meta.id,
   document: meta.name,
   ...(Number.isFinite(meta.lines) && meta.lines >= 1 ? { lines: [[1, Math.trunc(meta.lines)]] } : {}),
   whole: true,
+  time,
 });
 
 /**
@@ -54,6 +57,7 @@ const sentWhole = (meta: DocumentMeta): Evidence => ({
 export function answerText(options: AskOptions, state: RunState, plan: QuestionPlan) {
   const { signal } = options;
   const { events } = state;
+  const texts = textsOf(options);
   const { prepared, documentIds, numbered, sentFiles, messages } = plan;
   let text = "";
   /**
@@ -72,13 +76,17 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
    * cells, not as a text line (decision 61).
    */
   const shownAsRows = new Set<string>();
+  /** When the question was planned: the time of the evidence of its files sent whole (0.99.18). */
+  const planned = Date.now();
   const evidence: Evidence[] = [...new Set(documentIds)].flatMap((id) => {
     const meta = inlineById.get(id);
     if (!meta) return [];
     // A workbook sent whole by this package's prepare: its rows without "N|" (decision 61).
     if (numbered && showsRows(meta)) shownAsRows.add(id);
-    return [sentWhole(meta), ...(sentById.has(id) ? [sentAsFile(meta)] : [])];
+    return [sentWhole(meta, planned), ...(sentById.has(id) ? [sentAsFile(meta, planned)] : [])];
   });
+  /** The tool calls that showed the model less than they asked for, or nothing, for an audit (0.99.18). */
+  const refusedReads: RefusedRead[] = [];
   // The citations of the answer are the marks the model writes ("[[app.log:L1203]]", since 0.99.17),
   // found by one scanner as the text comes. `text` is what the model wrote, and `shownText` what the
   // user saw: with `citationMarkers` "keep", each mark in the form answers had until 0.99.17
@@ -122,10 +130,12 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
   const tagged = options.remarks !== undefined;
   const show = (delta: string, requestId: string) => {
     if (!delta) return;
+    // Where the delta starts in the shown text (0.99.18): a page that missed events places it right.
+    const at = shownText.length;
     shownText += delta;
     options.onText?.(delta);
     const purpose = tagged ? purposeOf.get(requestId) : undefined;
-    events.emit({ type: "text", requestId, delta, ...(purpose ? { purpose } : {}) });
+    events.emit({ type: "text", requestId, delta, at, ...(purpose ? { purpose } : {}) });
   };
   /** The chips of the answer so far: the last one's number. */
   let labels = 0;
@@ -212,10 +222,10 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
   const remark = (requestId: string, mark: TextMark) => {
     remarks.push({ requestId, text: shownRemark(shownText.slice(mark.shown), mark.text > 0) });
     if (options.remarks !== "hide") {
-      events.emit({ type: "notice", code: "remark", message: REMARK_SHOWN, display: "none", requestId });
+      events.emit({ type: "notice", code: "remark", message: texts.notice({ code: "remark", hidden: false }), display: "none", requestId });
       return;
     }
-    events.emit({ type: "notice", code: "remark", message: REMARK_HIDDEN, display: "none", requestId, discardText: true, keepChars: mark.shown });
+    events.emit({ type: "notice", code: "remark", message: texts.notice({ code: "remark", hidden: true }), display: "none", requestId, discardText: true, keepChars: mark.shown });
     takeBack(mark, requestId);
   };
   /**
@@ -262,7 +272,7 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
     show(shown, requestId);
     if (citationsOnlySaid) return;
     citationsOnlySaid = true;
-    notice("citations_only", "The answer was only line citations, which are not shown: the lines it cited are shown in words.");
+    notice("citations_only", texts.notice({ code: "citations_only" }));
   };
   /** The documents of the question, by ID: their names and formats, for the citations of the answer. */
   const documents = [...prepared.plan.inline, ...prepared.plan.searchable];
@@ -305,6 +315,7 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
   return {
     steps,
     evidence,
+    refusedReads,
     shownAsRows,
     remarks,
     tracker,

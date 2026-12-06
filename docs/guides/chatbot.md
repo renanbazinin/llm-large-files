@@ -419,9 +419,12 @@ The page reads the events and shows them:
 - With `citationMarkers: "remove"`, an answer made only of citations comes as the lines in
   words ("line 8", "שורה 8") in the `text` events, with a `citations_only` notice (new in 0.99.13):
   the page needs nothing more.
-- The model answers in the language of the question. The labels, the steps and the error messages
-  are English: for a page in another language, show your own words for each event and each kind of
-  error. The messages of a chatbot for Hebrew speakers are in
+- The model answers in the language of the question. The labels, the steps and the notices are
+  English unless the question is given a pack: `texts: hebrewTexts` writes them in Hebrew (new in
+  0.99.18), and a pack of your own writes them in any language
+  ([the words of events](../reference/events.md#the-words-of-events-uitexts)). The error messages
+  are not part of the pack: show your own words for each kind of error. The messages of a chatbot
+  for Hebrew speakers are in
   [Errors and reliability](./errors-and-reliability.md#your-users-words-errorinfoof).
 
 ### Chips
@@ -513,9 +516,15 @@ const result = await askGemini({ files, endpoint, owner, scope, documentIds, mes
 // sweep.ts: run every hour by a scheduled job.
 import { files } from "./large-files.js";
 
+// The metadata of each document it removed (since 0.99.18: how many), with its scope, [userId, sessionId].
 const removed = await files.sweep();
-console.log(`Removed ${removed} expired documents.`);
+console.log(`Removed ${removed.length} expired documents.`);
 ```
+
+The list is there for what your application keeps of a file: with it the job can mark the file
+removed in the chat (`markRemoved(document.scope[1], [document.id])`) before a question finds it
+missing, and delete an upload you keep beside the store
+([Sweeping expired documents](./deployment.md#sweeping-expired-documents)).
 
 ## When the model has tools of your own
 

@@ -142,7 +142,8 @@ describe("maxConcurrentIngests (0.8.2)", () => {
     const reason = new Error("The user left.");
     cancel.abort(reason);
     await expect(waiting).rejects.toBe(reason);
-    expect(events).toEqual(["ingest.start", "ingest.error"]);
+    // Since 0.99.18 an ingest that has to wait says so, once, before it waits.
+    expect(events).toEqual(["ingest.start", "ingest.queued", "ingest.error"]);
     state.releaseAll();
     await first;
     expect(state.calls).toBe(1);

@@ -379,7 +379,7 @@ describe("FileDocumentStore", () => {
     const store = new FileDocumentStore(directory, { now });
     expect((await store.get(meta.id))?.text).toBe("# A\n\nhello");
     clock = new Date("2026-01-01T00:02:00Z");
-    expect(await store.sweep(clock)).toBe(1);
+    expect(await store.sweep(clock)).toHaveLength(1);
     expect(await readdir(directory)).toEqual([]);
   });
 });

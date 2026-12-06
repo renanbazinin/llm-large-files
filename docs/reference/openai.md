@@ -142,7 +142,10 @@ requests are never streamed. Each piece of text goes to `onText` as it arrives.
 - `usage`: `inputTokens` is `prompt_tokens`; `cachedInputTokens` is
   `prompt_tokens_details.cached_tokens`, or DeepSeek's `prompt_cache_hit_tokens`; `outputTokens` is
   `completion_tokens`; `thoughtTokens` is `completion_tokens_details.reasoning_tokens`. A missing
-  number counts 0. `providerUsage` is the `usage` object as it came. A stream reports usage only
+  number counts 0. Since 0.99.18, when the reply has no `reasoning_tokens` and its `total_tokens`
+  is more than `prompt_tokens` and `completion_tokens` together, the difference is thinking the
+  endpoint billed and did not report (Gemini's OpenAI layer): it is added to `thoughtTokens` and
+  to `outputTokens`. `providerUsage` is the `usage` object as it came. A stream reports usage only
   when the server sends it.
 - `responseId` and `responseModel` are the reply's `id` and `model`, when the server gives them
   (new in 0.10.0).

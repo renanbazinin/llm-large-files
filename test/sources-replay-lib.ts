@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { askWithFiles, type AskEvent, type ChatMessage, type CitationMarkers } from "llm-large-files";
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
 import { sseMessageOf } from "llm-large-files/node";
-import { lenientFetch } from "../evals/lib/record.js";
+import { lenientFetch } from "../src/testing/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 

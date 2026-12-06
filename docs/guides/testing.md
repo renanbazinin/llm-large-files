@@ -17,9 +17,12 @@ Fake the layer below the code you test, and nothing above it.
 | Your upload and answer routes | Nothing for uploads, the model for answers: a real server on a free port, called with `fetch` | [Your routes](#your-routes) |
 | Whether a real model finds the answer in a real file | Nothing: a few live tests | [Live tests, few and cheap](#live-tests-few-and-cheap) |
 | A `DocumentStore` of your own | Nothing: `documentStoreChecks` runs the store against the contract | [Checking your store](./storage.md#checking-your-store) |
+| A question with the real shapes of a provider's replies, without the provider | The network, with what a real model answered once: `replayFetch` | [Recorded replies](#recorded-replies) |
 
 The library's own tests work the same way, with the same fakes. Since 0.9.0 they ship in the
-package as `llm-large-files/testing`: import them instead of copying them.
+package as `llm-large-files/testing`: import them instead of copying them. Since 0.99.18 so does
+the recorder of the library's evals, which a server can also use to keep what its model answered
+([Recording what a model answered, in your server](#recording-what-a-model-answered-in-your-server)).
 
 ## Test documents
 
@@ -897,81 +900,155 @@ in any order, or at the same time as the others.
 ### Recorded replies
 
 Writing a provider's JSON by hand is fine for a few replies. For the real shapes (thought
-signatures, finish reasons, usage), record what a real model sends once, and replay it. Save this as
-`test/record.ts`:
+signatures, finish reasons, usage), record what a real model sends once, and replay it. Since
+0.99.18 the recorder of the library's own evals is in `llm-large-files/testing`
+([reference](../reference/testing.md#record-and-replay)); before, this section had a recorder to
+copy. `recordingFetch` is a `fetch` that sends each request on and writes it, with its response,
+to a folder: a cassette. `replayFetch` is a `fetch` that answers from the cassette, with no
+network.
 
 ```ts
-// test/record.ts: save the replies of a real model once, and replay them in tests.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { askWithFiles, createLargeFiles, MemoryDocumentStore } from "llm-large-files";
+import { gemini, vertexAi } from "llm-large-files/gemini";
+import { recordingFetch, replayFetch, utf8 } from "llm-large-files/testing";
 
-type Recording = { status: number; contentType: string; body: string };
+// The same document under the same ID in both runs: an ingest makes a new ID each time, the ID is
+// in what the model is sent, and a replay finds a recording by what is sent.
+const files = createLargeFiles({ store: new MemoryDocumentStore(), requireOwner: false, budget: { inlineTokens: 1_000 } });
+const meta = await files.ingest({ id: "payments-log", name: "app.log", bytes: utf8(appLog(4_000)) });
+const question = [{ role: "user" as const, text: "How many payments failed?" }];
+const cassette = "test/cassettes/payments";
 
-/** A fetch that calls the real one and saves each reply to `${prefix}-1.json`, `${prefix}-2.json`, … */
-export function recordingFetch(prefix: string, real: typeof fetch = fetch): typeof fetch {
-  let count = 0;
-  return (async (input: string | URL | Request, init?: RequestInit) => {
-    const response = await real(input, init);
-    const file = `${prefix}-${++count}.json`;
-    // Waits for the whole body: a stream is recorded whole, and passed on once it is.
-    const recording: Recording = { status: response.status, contentType: response.headers.get("content-type") ?? "", body: await response.clone().text() };
-    // An error thrown here would reach the adapter as a failed connection, and the request would be
-    // sent again: make the folder first.
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, JSON.stringify(recording, null, 2));
-    return response;
-  }) as typeof fetch;
-}
+// Once, in a live run: the real model, with each reply written to the folder. `endpoint` is
+// vertexAi() with your credentials.
+const live = gemini(endpoint, { fetch: recordingFetch(cassette) });
+await askWithFiles({ files, model: live, documentIds: [meta.id], messages: question });
 
-/**
- * A recorded reply as a Response for `fakeFetch`. Document IDs are new on every ingest, so the
- * IDs in a recorded tool call are replaced with `documentId`, the one the test ingested.
- */
-export async function replay(file: string, documentId?: string): Promise<Response> {
-  const recording = JSON.parse(await readFile(file, "utf8")) as Recording;
-  const body = documentId ? recording.body.replace(/doc_[a-f0-9]{32}/g, documentId) : recording.body;
-  return new Response(body, { status: recording.status, headers: { "Content-Type": recording.contentType } });
-}
+// In the test: the same replies from the folder. A fixed token, so the test needs no
+// credentials: any project and any token find the recordings. The model and the location are in
+// the URL, so use those of the live run.
+const replay = replayFetch(cassette);
+const testEndpoint = vertexAi({ project: "test-project", model: "gemini-3.5-flash-lite", accessToken: "test-token" });
+const result = await askWithFiles({
+  files, model: gemini(testEndpoint, { fetch: replay }), documentIds: [meta.id], messages: question,
+  retry: { sleep: async () => undefined }, // a request sent again waits for nothing
+});
+console.log(result.text, replay.misses, replay.unused()); // both [] when the test made the recorded requests
 ```
 
-Record in a live run, then replay in the test:
+- **A replay finds a recording by the request.** Each request is normalized (the key, the token
+  and the project taken out) and hashed, and the replay answers it with the recording of that
+  hash. So a whole-file read, whose part reads go out in an order that is not fixed, replays
+  right, and so does a request that was sent again. A stream comes back in the pieces it arrived
+  in.
+- **A request with no recording fails**, with a `CassetteMissError` that names the first field
+  that differs: "prompt changed: re-record. Case "payments", request 2:
+  contents[1].parts[0].text differs from recording 2 (was 412 chars #5f0c21aa, now 398 chars
+  #c07d11e4)." To an adapter, a `fetch` that throws is a model that could not be reached: it
+  throws its own error with the miss as its `cause`, and the loop sends the request again, three
+  times by default, with waits (hence `retry.sleep` above). So read `replay.misses` after the
+  run: it has every miss, the first one first. This is the point of a replay: a change to what
+  your code sends (the system text, the documents, the options, a version of the library that
+  words a prompt differently) is found, not answered with a reply to another question. Record
+  again when the change is meant.
+- **Use the same documents, IDs, messages and options in both runs.** Give `ingest` an `id`, and
+  give the library a fixed clock (`now`) when a test's documents may expire.
+- **What a cassette holds.** For each request: its method, its URL without key or project, the
+  names of its headers with their values redacted (but `content-type`, `accept` and Claude's
+  version headers), the hash and size of its body, and an outline of the body's fields, each long
+  text as its length and a hash. No key, no token, and no text of a request, so no text of your
+  documents as they were sent. It holds each response whole: what the model wrote, and the
+  arguments of its tool calls. Record with test documents, and read a cassette before you commit
+  it.
+
+`recordingModel(adapter, folder)` and `replayModel(folder)` do the same one layer up, for any
+`ModelAdapter`, one of your own included: each `send` and each part read is an entry, and the
+replay is an adapter with the recorded `id` and capabilities.
+
+### Recording what a model answered, in your server
+
+The recorders also write to a sink of yours in place of a folder (new in 0.99.18), so that a
+server can keep what its model answered to a question, and you can look at a bad answer later.
+It is off unless you wrap your adapter, and what it keeps is your users' data: decide what may
+be kept before you turn it on.
+
+```ts
+import { askWithFiles, type ModelAdapter } from "llm-large-files";
+import { recordingModel, type ModelEntry, type RecordedModel } from "llm-large-files/testing";
+
+/** The adapter for one question, recorded under its ID when the user's chat is one you may keep. */
+function recorded(model: ModelAdapter, questionId: string): ModelAdapter {
+  return recordingModel(model, {
+    // Not waited for: a slow or failing write never delays or fails the answer.
+    write: (name, entry) => traces.insertOne({ questionId, name, entry, at: new Date() }),
+  }, {
+    redact: maskEntry,
+    maxEntryBytes: 1_000_000, // an entry larger than this is left out
+    onError: (error, name) => console.error("an answer's trace was not kept", questionId, name, error),
+  });
+}
+
+/** What your records may not hold is taken out before an entry is written. */
+function maskEntry(entry: ModelEntry): ModelEntry | undefined {
+  const reply = entry.reply?.reply;
+  if (!reply) return entry; // a part read, or a request that failed
+  // The provider's own form of the turn repeats its text and its calls: it is not kept.
+  const { raw: _raw, ...kept } = reply;
+  return { ...entry, reply: { deltas: [maskNames(reply.text)], reply: { ...kept, text: maskNames(reply.text) } } };
+}
+
+const result = await askWithFiles({ files, model: recorded(model, questionId), questionId, documentIds, messages, owner: userId });
+
+// Later, with the entries of that question: `replayModel(entries)`, as below.
+declare const entries: Array<ModelEntry | RecordedModel>;
+```
+
+- **Wrap the adapter for each question you record.** A recorder numbers its entries from 1, so
+  one wrapper per question gives one cassette per question. `recordingModel` writes `model.json`
+  first (the model's `id` and capabilities), then an entry for each request.
+- **What an entry holds, and does not.** No request: no system text, no message, no document
+  text that was sent, no key. Only the request's hash and an outline of its fields. It does hold
+  each reply whole: the model's text, the arguments of its tool calls (a search for a customer's
+  name is one), the provider's own form of the turn (`raw`), and, for a whole-file read, the
+  notes of each part, which quote the file. That is why `redact` is there: it gets each entry
+  before it is written, and what it returns is written. Return `undefined` to write nothing of
+  an entry. A `redact` that throws writes nothing of that entry either.
+- **Nothing here can fail a question.** A sink that throws, a promise of it that rejects, a
+  `redact` that throws, an entry over `maxEntryBytes`: `onError` is told, and the model's reply
+  goes on to the question as it came. Each request is turned to JSON to be hashed, and `redact`
+  runs before the reply is handed on: both take time in proportion to the request and the reply.
+- **`recordingFetch(sink, options)`** records one layer down, with the provider's own response
+  bodies and streams, for the three adapters of the package. Its entries are larger.
+
+To replay a recorded question, give the entries the sink kept to `replayModel` (or `replayFetch`),
+in any order, and ask the question again:
 
 ```ts
 import { askWithFiles } from "llm-large-files";
-import { gemini, vertexAi } from "llm-large-files/gemini";
-import { fakeFetch } from "llm-large-files/testing";
-import { recordingFetch, replay } from "./record.js";
+import { replayModel, type ModelEntry, type RecordedModel } from "llm-large-files/testing";
 
-// Assumes `files` and `meta` (a test document, as in largeLog()), and a real `endpoint`
-// (vertexAi() with your credentials) for the live run.
-const question = [{ role: "user" as const, text: "How many payments failed?" }];
-
-// Once, in a live run: the real model, with each reply saved.
-const live = gemini(endpoint, { fetch: recordingFetch("test/recordings/payments") });
-await askWithFiles({ files, model: live, documentIds: [meta.id], messages: question, wholeDocumentAnalysis: false });
-
-// In the test: the same replies from the files, with the document ID of this run.
-const api = fakeFetch([
-  await replay("test/recordings/payments-1.json", meta.id),
-  await replay("test/recordings/payments-2.json", meta.id),
-]);
-// A fixed token, so the test needs no credentials. Use the live run's model name, so that
-// usage.byModel keeps its key.
-const testEndpoint = vertexAi({ project: "test-project", model: "gemini-3.5-flash-lite", accessToken: "test-token" });
-const model = gemini(testEndpoint, { fetch: api.fetch });
-const result = await askWithFiles({ files, model, documentIds: [meta.id], messages: question, wholeDocumentAnalysis: false });
+const kept = await traces.find({ questionId }).toArray() as Array<{ entry: ModelEntry | RecordedModel }>;
+const replay = replayModel(kept.map((one) => one.entry), { label: questionId });
+const again = await askWithFiles({ files, model: replay, questionId, documentIds, messages, owner: userId });
+console.log(again.text, again.steps, replay.misses, replay.unused());
 ```
 
-- Give `fakeFetch` one `replay` for each file the live run wrote (`payments-1.json`,
-  `payments-2.json`, …), in order: a request that was sent again is a file too. With fewer, the
-  last reply repeats for the rest, and the run differs from the recorded one without an error.
-- Replay with the same options you recorded with. With `onText`, a Gemini request goes to the
-  stream URL and needs a recorded stream; with whole-file reads on, their part reads take replies
-  of their own, in an order that is not fixed.
-- The replay swaps every document ID in the recording for the one ID given: it suits a test of one
-  document.
-- A recording holds what the model wrote, and only the replies: no request, no token. Record with
-  test documents, not your users' files.
+- **A replay needs the question as it was asked:** the same documents under the same IDs, the
+  same messages and system text, the same options, and the same version of the library. With
+  them, every request finds its recording, the tools run again on the documents, and you get the
+  same result, with its steps, evidence and events, to step through. Documents expire (72 hours
+  by default), and an ingest makes a new ID: to replay later, keep the uploaded files of the
+  chats you record, and ingest them again under their IDs (`ingest({ id })`).
+- **When something differs, the replay stops there** with a `CassetteMissError` that names the
+  request and the first field that differs, in the outline's terms (a length and a hash, never
+  the text). After an upgrade of the library that changed a prompt, that is every recorded
+  question.
+- **A redacted entry replays as it was written.** When `redact` changed the arguments of a tool
+  call, the replayed call returns another result, and the next request is not the recorded one:
+  the replay stops at it. Redact the text of answers freely; what you take out of tool calls, you
+  take out of the replay.
+- **Not built yet:** a bundle of one question's trace with what it needs to replay, and a way to
+  turn one into an eval case.
 
 ### Timers
 
@@ -1021,8 +1098,8 @@ describe("documents that expire", () => {
 ```
 
 - A document expires at `expiresAt` exactly: at 10:00 it is gone.
-- `files.sweep()` passes the library's clock to the store's `sweep`, and returns how many documents
-  it removed.
+- `files.sweep()` passes the library's clock to the store's `sweep`, and returns the metadata of
+  the documents it removed (since 0.99.18: how many).
 - Owners need no clock: ingest with `owner`, then ask with another one, as in
   [Errors](#errors). The question fails with `DocumentsNotFoundError` before any model request, the
   same error as for a document that expired. This test keeps the default, owner checks on (since
@@ -1282,14 +1359,18 @@ language: a Hebrew question is answered with at least 60% Hebrew letters, once c
 names, numbers, code, identifiers, names and Latin glosses are left out. Facts read the answer
 without its markdown emphasis.
 
-The record and replay under it is internal to `evals/` for now. It becomes public in
-`llm-large-files/testing` in 0.10.x, for recording the questions of your own app the same way;
-until then, [Recorded replies](#recorded-replies) shows a small version to copy.
+The record and replay under it is public in `llm-large-files/testing` since 0.99.18
+(`recordingFetch`, `replayFetch`), for recording the questions of your own app the same way:
+[Recorded replies](#recorded-replies). The evals' other modes (the lenient replay of the
+fingerprint and the size mode, the facts, the gates) stay in `evals/`.
 
 ## Reference
 
 - `fakeModel`, `says`, `calls`, `httpError`, `fakeFetch`, `sse`, `utf8`, `serviceLog` and
   `documentStoreChecks`: [`llm-large-files/testing`](../reference/testing.md).
+- `recordingFetch`, `replayFetch`, `recordingModel`, `replayModel`, `readCassette`,
+  `CassetteMissError` and the options of a recording (`redact`, `maxEntryBytes`, `onError`, a
+  sink): [Record and replay](../reference/testing.md#record-and-replay).
 - [`ModelAdapter`](../reference/ask.md#modeladapter), [`ModelRequest`](../reference/ask.md#modelrequest),
   [`AskResult`](../reference/ask.md#askresult), [`AskLimits`](../reference/ask.md#asklimits) and
   `partialResultOf`: [the tool loop and the adapter contract](../reference/ask.md).

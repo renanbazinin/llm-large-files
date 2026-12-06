@@ -77,7 +77,7 @@ import { evalLibrary } from "./fixtures.js";
 import { compareMarkdown, compareResults } from "./lib/compare.js";
 import { ABOUT, fingerprintDiff, fingerprintText, questionDigest, questionLines, type Fingerprint } from "./lib/fingerprint.js";
 import { gateProblems, judgeLive, lostFacts, withEarlier, type LostFact } from "./lib/gate.js";
-import { readCassette } from "./lib/record.js";
+import { readCassette } from "../src/testing/record.js";
 import { markdown, summarize, type Results } from "./lib/report.js";
 import { recheckRun, runCase, type CallRun, type CaseRun, type RunMode } from "./lib/runner.js";
 import { compareArms, sizeMarkdown, sizeOf, sizeProblems, type ArmRun, type SizedRequest } from "./lib/size.js";

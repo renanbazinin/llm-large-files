@@ -1,5 +1,6 @@
 import type { AskResult } from "./ask.js";
-import type { DocumentRef, EventResult } from "./events.js";
+import type { AskEvent, DocumentRef, EventResult } from "./events.js";
+import type { CitedSource } from "./sources.js";
 import type { DocumentMeta } from "./types.js";
 
 /**
@@ -43,6 +44,10 @@ export type ResultVisibility = {
  * goes, but not in `run.error`'s partial for SSE (the answer it describes is not there).
  * `remarks` holds model text as it was shown (the characters of its `text` events, citations
  * taken out), never document text: it goes where `text` goes.
+ *
+ * 0.99.18 adds `refusedReads`: tools, document IDs and names, call IDs, outcomes and times, for an
+ * audit record. No document text, so it is in the events `onEvent` gets; it is for the server's
+ * log, so `sseMessageOf` does not send it (as `lineTalk`). `Evidence` gains `time` the same way.
  */
 export const RESULT_VISIBILITY = {
   answered: { event: "yes", sse: "yes", ssePartial: "no" },
@@ -62,6 +67,7 @@ export const RESULT_VISIBILITY = {
   lineTalk: { event: "yes", sse: "no", ssePartial: "no" },
   usedDocumentIds: { event: "yes", sse: "yes", ssePartial: "no" },
   remarks: { event: "yes", sse: "yes", ssePartial: "no" },
+  refusedReads: { event: "yes", sse: "no", ssePartial: "no" },
   modelText: { event: "yes", sse: "no", ssePartial: "no" },
   budget: { event: "yes", sse: "no", ssePartial: "no" },
   lastUsage: { event: "yes", sse: "no", ssePartial: "no" },
@@ -77,6 +83,30 @@ function visibilityOf(key: string): ResultVisibility | undefined {
 /** The keys `sseMessageOf` sends of a result, in the order it sends them: those of `run.finish`, or of `run.error`'s partial. */
 export const SSE_RESULT_KEYS: readonly string[] = Object.entries(RESULT_VISIBILITY).flatMap(([key, rule]) => (rule.sse !== "no" ? [key] : []));
 export const SSE_PARTIAL_KEYS: readonly string[] = Object.entries(RESULT_VISIBILITY).flatMap(([key, rule]) => (rule.ssePartial === "yes" ? [key] : []));
+
+type Visibility = typeof RESULT_VISIBILITY;
+/** The keys of a result that `sseMessageOf` sends in `run.finish`, and in the partial of `run.error`. */
+type SseResultKey = { [K in keyof Visibility]: Visibility[K]["sse"] extends "no" ? never : K }[keyof Visibility];
+type SsePartialKey = { [K in keyof Visibility]: Visibility[K]["ssePartial"] extends "yes" ? K : never }[keyof Visibility];
+
+/**
+ * The result of `run.finish` as `sseMessageOf` sends it to a browser: the keys of `AskResult` that
+ * `RESULT_VISIBILITY` lets through, each source without its `quote`. The type follows the table: a
+ * key that starts to reach a browser appears here by itself. New in 0.99.18 (until then a type
+ * each page wrote by hand, from the web-app guide).
+ */
+export type SseFinishResult = Omit<Pick<EventResult, SseResultKey>, "sources"> & { sources?: Array<Omit<CitedSource, "quote">> };
+/** The partial result of `run.error` as `sseMessageOf` sends it: what the question found before it failed. New in 0.99.18. */
+export type SsePartialResult = Pick<EventResult, SsePartialKey>;
+/**
+ * An event of a question as a page receives it: the data of each message `writeSseEvents` sends
+ * (`sseMessageOf`). Every event as it is, with `run.finish` and `run.error` made smaller. An
+ * `AskEvent`, as `onEvent` gets it, is one too. New in 0.99.18.
+ */
+export type SseAskEvent =
+  | Exclude<AskEvent, { type: "run.finish" | "run.error" }>
+  | (Omit<Extract<AskEvent, { type: "run.finish" }>, "result"> & { result: SseFinishResult })
+  | (Omit<Extract<AskEvent, { type: "run.error" }>, "partial"> & { partial?: SsePartialResult });
 
 /** A document as an event names it. */
 export const documentRef = (meta: DocumentMeta): DocumentRef => ({

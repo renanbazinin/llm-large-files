@@ -1,6 +1,8 @@
 // The child process of `createIsolatedExtractors` (isolated.ts): it reads the files it is sent with
 // the built-in extractors, one at a time, and answers over the IPC channel. It runs with a heap
-// limit of its own: a file that would exhaust the memory kills this process, not the server.
+// limit of its own: a file that would exhaust the memory kills this process, not the server. With
+// `permissions` (0.99.18) it also runs under Node's permission model: it reads only what it must
+// load, writes nothing and starts nothing, and is sent the bytes of every file, never a path.
 import { createPdfExtractor, extractText, type PdfExtractorOptions } from "../extract.js";
 import { EXTRACTED_META_FIELDS } from "../meta-fields.js";
 import { formatBytes } from "../plan.js";
@@ -26,7 +28,17 @@ export type ChildMessage =
   | { type: "ready" }
   | { type: "progress"; id: number; progress: ExtractProgress }
   | { type: "done"; id: number; result: ExtractedText }
-  | { type: "error"; id: number; message: string; name: string; code?: string; syscall?: string };
+  | {
+      type: "error";
+      id: number;
+      message: string;
+      name: string;
+      code?: string;
+      syscall?: string;
+      /** For a refusal of Node's permission model (`code` "ERR_ACCESS_DENIED"): what was refused ("FileSystemRead") and of what. New in 0.99.18. */
+      permission?: string;
+      resource?: string;
+    };
 
 const send = (message: ChildMessage) => {
   process.send?.(message);
@@ -69,7 +81,8 @@ async function run(job: ChildJob): Promise<void> {
     send({ type: "done", id: job.id, result: { text, ...(pages !== undefined ? { pages } : {}), ...(encoding !== undefined ? { encoding } : {}), ...(replacedCharacters !== undefined ? { replacedCharacters } : {}), ...(file ? { file } : {}), ...(headings !== undefined ? { headings } : {}), ...(notesLines !== undefined ? { notesLines } : {}), ...found } });
   } catch (error) {
     // A system error keeps its code and system call: the server tells it apart from a file that cannot be read.
-    const { code, syscall } = (error ?? {}) as { code?: unknown; syscall?: unknown };
+    // So does a refusal of the permission model: it is the server's set-up, or a file that reached for one it may not read.
+    const { code, syscall, permission, resource } = (error ?? {}) as { code?: unknown; syscall?: unknown; permission?: unknown; resource?: unknown };
     send({
       type: "error",
       id: job.id,
@@ -77,6 +90,8 @@ async function run(job: ChildJob): Promise<void> {
       name: error instanceof Error ? error.name : "Error",
       ...(typeof code === "string" ? { code } : {}),
       ...(typeof syscall === "string" ? { syscall } : {}),
+      ...(code === "ERR_ACCESS_DENIED" && typeof permission === "string" ? { permission } : {}),
+      ...(code === "ERR_ACCESS_DENIED" && typeof resource === "string" ? { resource } : {}),
     });
   }
 }

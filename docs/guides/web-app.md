@@ -379,7 +379,10 @@ export const documents = createDocumentHandlers(files, {
   there rather than link to it: a mount is not a link.
 - **Kept as long as the chat.** `ttlMs: Infinity`: a document that expires is removed without a
   call to `onRemoved`, and would leave its upload and the chat's record behind. Remove the
-  documents with their chat ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)).
+  documents with their chat ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)). The
+  other way, since 0.99.18: keep a `ttlMs`, and delete the upload and the record of each expired
+  document from the list `files.sweep()` returns, in the job that sweeps
+  ([Deployment](./deployment.md#sweeping-expired-documents)).
 - **Safe names.** The user and chat IDs are the scope's segments, and the folder names: lowercase
   letters, digits, `_` and `-`. For other IDs, name both folders with `hashedScopeSegment`, as the
   store does. Never build the path from the file's name: it is the client's.
@@ -907,7 +910,10 @@ export async function uploadWithProgress(file: File, onProgress: (text: string) 
   let failure: string | undefined;
   await readEvents(response, (data) => {
     const event = data as IngestEvent;
-    if (event.type === "ingest.progress") {
+    if (event.type === "ingest.queued") {
+      // The server is reading other files: this one waits its turn (new in 0.99.18).
+      onProgress(event.position === 1 ? "Waiting: next in line…" : `Waiting: ${event.position} in line…`);
+    } else if (event.type === "ingest.progress") {
       const of = event.total !== undefined ? ` of ${event.total.toLocaleString()}` : "";
       onProgress(`${STAGES[event.stage]}: ${event.done.toLocaleString()}${of} ${event.unit}…`);
     } else if (event.type === "ingest.finish") {
@@ -923,6 +929,12 @@ export async function uploadWithProgress(file: File, onProgress: (text: string) 
 
 - **The events start once the whole file has arrived.** They report the server's work on it, not
   the upload of its bytes: for that, use `XMLHttpRequest` and `upload.onprogress`, as above.
+- **`ingest.queued`** (new in 0.99.18) says that the server reads other files first, and gives the
+  upload's `position` in the line: 1 for the next to start. It comes once, before any progress,
+  and only when the upload has to wait. Without it the bar stood still at the start with no word.
+  When the library has an `ingestWaitMs`, an upload that waits longer ends with `ingest.error`,
+  status 503 and code `"busy"`: send it again after a few seconds
+  ([Deployment](./deployment.md#uploads-and-ingest)).
 - **`ingest.progress`** has a `stage` (`decode`, `extract`, `check`, `pictures`, `prepare`,
   `index`, `store`), `done`, `total` when it is known, and a `unit` (`pages`, `parts`, `bytes`,
   `characters`): see [stages and units](../reference/events.md#stages-and-units). A stage reports
@@ -1191,9 +1203,12 @@ Between events, a comment line `: keep-alive` comes every 15 seconds. The events
 | `run.finish` | `result`: `answered`, `text`, `finishReason` and `blockReason` (when there are any), `steps`, `evidence`, `turns` and `usage`. Not `toolTurns`, `plan`, `budget` or `lastUsage`. |
 | `run.error` | `error`: `message`, and `kind`, `status` and `name` when there are any. `partial`: `steps`, `evidence` and `usage` of what the question found before it failed. `partial` is left out when there is none. |
 
-Labels, steps and messages are English sentences made by the library, one line of plain text each,
-with file names and the model's search words in them. Render them as plain text, never as markdown
-or HTML ([the three callbacks](#the-three-callbacks-the-older-way) says how they are cleaned).
+Labels, steps and messages are sentences made by the library, one line of plain text each, with
+file names and the model's search words in them: in English, or in the words of the pack the
+question was given (`texts: hebrewTexts`, new in 0.99.18:
+[the words of events](../reference/events.md#the-words-of-events-uitexts)). Render them as plain
+text, never as markdown or HTML ([the three callbacks](#the-three-callbacks-the-older-way) says
+how they are cleaned).
 
 ### Where to keep `toolTurns`
 
@@ -1251,6 +1266,11 @@ the question goes on for a while when its stream breaks.
   then stops. The request sent again joins it within that time, or gets its answer for 10 minutes
   after it ended (`keepMs`), with no model request. A question that failed is not kept: the
   request sent again asks again.
+- New in 0.99.18: the request that joins gets the events it missed. The page sends the `seq` of
+  the last event it has (`afterSeq`) and the `runId` of that event (`afterRunId`), and the answer
+  goes on from where it stopped. A page that reloaded sends neither, and gets every event from
+  `run.start`. Before 0.99.18 a request that joined got only the events from then on, so the
+  answer stayed frozen, or blank after a reload, until `run.finish`.
 
 ```ts
 // chat-route.ts, with a question ID.
@@ -1279,7 +1299,7 @@ export function chatRoute(chats: ChatStore) {
   return async (req: Request, res: Response): Promise<void> => {
     const userId = currentUserId(req);
     if (!userId) return void res.status(401).json({ error: "Sign in to ask." });
-    const { sessionId, question, questionId } = (req.body ?? {}) as { sessionId?: unknown; question?: unknown; questionId?: unknown };
+    const { sessionId, question, questionId, afterSeq, afterRunId } = (req.body ?? {}) as { sessionId?: unknown; question?: unknown; questionId?: unknown; afterSeq?: unknown; afterRunId?: unknown };
     if (typeof sessionId !== "string" || typeof question !== "string" || !question.trim()
       || typeof questionId !== "string" || !QUESTION_ID_PATTERN.test(questionId)) {
       return void res.status(400).json({ error: "Send a sessionId, a question and a questionId." });
@@ -1298,6 +1318,10 @@ export function chatRoute(chats: ChatStore) {
         questionId,
         documentIds: chat.documentIds,
         messages: [...chat.history, { role: "user", text: question }],
+        // What the page already has, when it sends the question again (0.99.18): a request that
+        // joins the running question gets the events after these. Checked here: a bad value is a 400.
+        ...(typeof afterSeq === "number" && Number.isInteger(afterSeq) && afterSeq >= 0 ? { afterSeq } : {}),
+        ...(typeof afterRunId === "string" ? { afterRunId } : {}),
       });
     } catch (error) {
       // Thrown at once, before any event: this questionId names another question (409).
@@ -1365,122 +1389,93 @@ What a request sent again receives depends on what it finds:
 
 | It finds | Its events |
 |---|---|
-| The question running | The events from the moment it joined: no `run.start`, a first `seq` above 1, the text from then on, and `run.finish` or `run.error` last. |
+| The question running | The events it missed, then each event as it comes, and `run.finish` or `run.error` last. With `afterSeq`, the events after that one; without it, every event from `run.start`. When the server no longer keeps them (256 KiB of events a question by default, `replayBytes` of the registry), one `run.snapshot` with the question so far in their place. |
 | The answer kept | `run.finish` alone. |
-| Neither: the question stopped, failed, or ran on another server, or its answer expired | Every event from `run.start`: the question runs again. |
+| Neither: the question stopped, failed, or ran on another server, or its answer expired | Every event from `run.start`: the question runs again, under a new `runId`. |
 
-So the page streams the text only after a `run.start`, and shows `result.text` of `run.finish` in
-place of the text it got. Every event carries the `questionId`. `readEvents` and `ChatEvent` are in
-the next section:
+A page that keeps a [run view](#reading-the-events-in-the-browser) needs no code for any of the
+three: `applyAskEvent` passes over an event it already has, takes a snapshot as it is, and starts
+a clean view when a new run starts. Every event carries the `questionId`. `readEvents` and the run
+view are in the next section:
 
 ```ts
-// chat-retry.ts: runs in the browser. readEvents and ChatEvent are below.
-import { readEvents, type ChatEvent } from "./chat-client.js";
+// chat-retry.ts: runs in the browser.
+import { applyAskEvent, createRunView, readEvents, type RunView, type SseAskEvent } from "llm-large-files/client";
 
 /**
  * Asks a question, and sends it again with the same questionId when the stream breaks before its
- * last event. `show` gets the answer as it grows. Returns run.finish or run.error, or undefined.
+ * last event, saying what it already has. `draw` gets the view each time it changes. Returns the
+ * view: its status is "finished" or "failed" when the question ended.
  */
-export async function askQuestion(sessionId: string, question: string, show: (text: string) => void): Promise<ChatEvent | undefined> {
+export async function askQuestion(sessionId: string, question: string, draw: (view: RunView) => void): Promise<RunView> {
   const questionId = crypto.randomUUID(); // one for each question, the same on each retry
+  let view = createRunView();
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
-    let streaming = false;
-    let text = "";
-    let last: ChatEvent | undefined;
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, question, questionId }),
+        // What the page has: the server sends the events after it, of that run.
+        body: JSON.stringify({ sessionId, question, questionId, ...(view.runId !== undefined ? { afterSeq: view.seq, afterRunId: view.runId } : {}) }),
       });
-      if (response.status >= 400 && response.status < 500) return undefined; // refused: the same request would be too
+      if (response.status >= 400 && response.status < 500) return view; // refused: the same request would be too
       if (!response.ok) continue;
       await readEvents(response, (data) => {
-        const event = data as ChatEvent;
-        // Only a run that starts here sends the whole text: a request that joined one missed its start.
-        if (event.type === "run.start") streaming = true;
-        if (event.type === "text" && streaming) show((text += event.delta));
-        if (event.type === "run.finish") show(event.result.text);
-        if (event.type === "run.finish" || event.type === "run.error") last = event;
+        view = applyAskEvent(view, data as SseAskEvent);
+        draw(view);
       });
     } catch (error) {
       console.error("The stream broke", error); // sent again, with the same questionId
     }
-    if (last) return last;
+    if (view.status === "finished" || view.status === "failed") return view;
   }
-  return undefined;
+  return view;
 }
 ```
+
+- **The text goes on.** The view keeps what arrived before the break, and the events after
+  `afterSeq` add to it. Each `text` event says where its delta starts (`at`), so text that
+  arrives twice is written once.
+- **A new run starts clean.** When the first run failed or stopped and the question runs again,
+  the events come under another `runId`, from `run.start`: the view starts over, and `afterRunId`
+  keeps the server from skipping the new run's first events.
+- **Another server.** A request sent again that reaches a server that does not run the question
+  runs it again there ([Deployment](./deployment.md#streamed-answers-behind-proxies)).
+- **A page with a reducer of its own** handles one more event type, `run.snapshot`: set the text
+  and the list of calls from its `view`. A page that does not, and sends no `afterSeq`, still gets
+  every event from `run.start` while the server keeps them, and needs no change.
 
 ### Reading the events in the browser
 
-`EventSource` sends only `GET` requests without a body, so read a `POST` stream with `fetch`. This
-reader splits the stream into messages, joins the `data:` lines of each, and parses them as JSON:
+`EventSource` sends only `GET` requests without a body, so read a `POST` stream with `fetch`.
+`llm-large-files/client` has what a page needs, with no Node import, so it bundles for the browser
+(CI bundles it with esbuild on every change):
+
+- `readEvents(response, on)` splits the stream into messages, joins the `data:` lines of each, and
+  parses them as JSON. Comments (keep-alive) are skipped, and so is a message that is not JSON.
+- `SseAskEvent` is the type of each message's data: the event itself, with `run.finish` and
+  `run.error` made smaller (`SseFinishResult`, `SsePartialResult`). New in 0.99.18: until then a
+  page wrote these types by hand.
+- `createRunView()` and `applyAskEvent(view, event)` build what the page shows from the events
+  (new in 0.99.18): the answer so far, the tool calls with their outcome and progress, a status
+  line, the notices, the chips, and how the question ended.
 
 ```ts
-// chat-client.ts: runs in the browser. Since 0.99.14 `readEvents` is also in llm-large-files/client.
-import type { AskEvent, CitedSource, EventResult } from "llm-large-files";
-
-/**
- * The result in run.finish, as sseMessageOf sends it. `anchors` and `sources` (0.99.14) come with
- * citationMarkers "remove" or "token": the sources without their quotes.
- */
-export type FinishResult = Pick<EventResult, "answered" | "text" | "finish" | "finishReason" | "blockReason" | "citations" | "steps" | "evidence" | "turns" | "usage" | "missing" | "questionId" | "anchors"> & {
-  sources?: Array<Omit<CitedSource, "quote">>;
-};
-/** What run.error keeps of what the question found. */
-export type PartialResult = Pick<EventResult, "steps" | "evidence" | "usage">;
-/** The data of each message: the event itself, with run.finish and run.error made smaller. */
-export type ChatEvent =
-  | Exclude<AskEvent, { type: "run.finish" | "run.error" }>
-  | (Omit<Extract<AskEvent, { type: "run.finish" }>, "result"> & { result: FinishResult })
-  | (Omit<Extract<AskEvent, { type: "run.error" }>, "partial"> & { partial?: PartialResult });
-
-/**
- * Calls `on` with the data of each message of an event stream, until the stream ends. Comments
- * (keep-alive) are skipped, and so is a message that is not JSON.
- */
-export async function readEvents(response: Response, on: (data: unknown) => void): Promise<void> {
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) return;
-    buffer += value;
-    // A message ends at a blank line. Lines end in "\n" ("\r\n" through some proxies), never in
-    // U+2028 or U+2029: split on those two endings only.
-    let end: RegExpExecArray | null;
-    while ((end = /\r?\n\r?\n/.exec(buffer))) {
-      const block = buffer.slice(0, end.index);
-      buffer = buffer.slice(end.index + end[0].length);
-      const data = block.split(/\r?\n/)
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(line.startsWith("data: ") ? 6 : 5))
-        .join("\n");
-      if (!data) continue; // a comment: ": keep-alive"
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(data);
-      } catch (error) {
-        console.error("An event could not be read", error); // one bad message does not stop the others
-        continue;
-      }
-      on(parsed);
-    }
-  }
-}
+// chat-client.ts: runs in the browser. The older samples of this guide import these names.
+export { readEvents } from "llm-large-files/client";
+export type { SseAskEvent as ChatEvent, SseFinishResult as FinishResult, SsePartialResult as PartialResult } from "llm-large-files/client";
 ```
 
-A page that uses it builds four things from the events: a status line that the next activity
-replaces, a list of tool calls with their outcome and the progress of whole-file reads, the answer
-as it streams, and a summary when the question ends. It has a Stop button too:
+A page keeps one view for the question it shows, passes each event through `applyAskEvent`, and
+draws the view. Drawing from the view, not from each event, means a page drawn twice shows the
+same thing, and an event that arrives twice after a reconnect changes nothing. It has a Stop button
+too:
 
 ```ts
-// chat-page.ts: runs in the browser. readEvents and ChatEvent are above.
+// chat-page.ts: runs in the browser.
 import type { Evidence, ToolOutcome } from "llm-large-files";
-import { describeLocator } from "llm-large-files/client";
-import { readEvents, type ChatEvent, type FinishResult } from "./chat-client.js";
+import { applyAskEvent, createRunView, describeLocator, readEvents, type RunView, type SseAskEvent, type SseFinishResult } from "llm-large-files/client";
 
 const statusView = document.querySelector<HTMLElement>("#status")!;
 const toolsView = document.querySelector<HTMLUListElement>("#tools")!;
@@ -1503,7 +1498,7 @@ const sourceOf = (evidence: Evidence) => {
  * Sheet Customers · row 8"), when the question asked with citationMarkers "remove" (0.99.14); else
  * what was read. Then what it took.
  */
-function summaryOf(result: FinishResult): string {
+function summaryOf(result: SseFinishResult): string {
   if (!result.answered) {
     return result.blockReason ? "This question was blocked by the model's safety filters." : "No answer this time. Ask again, or ask more precisely.";
   }
@@ -1512,24 +1507,46 @@ function summaryOf(result: FinishResult): string {
   return `${sources.length ? `Sources: ${sources.join("; ")}. ` : ""}${result.usage.requests} model requests.`;
 }
 
+/** A line of the list. Text, never HTML: labels hold file names and the model's search words. */
+function listItem(text: string, className?: string): HTMLLIElement {
+  const item = document.createElement("li");
+  item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+/** Draws the view: the whole page from it, each time. */
+function draw(view: RunView): void {
+  // A label and a progress message have no "…" at their end; a retry and a notice have one.
+  statusView.textContent = view.activity !== undefined ? `${view.activity.replace(/…$/, "")}…` : "";
+  toolsView.replaceChildren(
+    ...view.calls.map((call) => {
+      // A whole-file read: how many of its parts are read, or of its notes combined.
+      const progress = call.progress ? ` (${call.progress.done}/${call.progress.total})` : "";
+      return listItem(`${call.outcome ? MARKS[call.outcome] : "…"} ${call.step ?? call.label}${progress}`, call.outcome);
+    }),
+    ...view.notices.filter((notice) => notice.display === "step").map((notice) => listItem(`· ${notice.message}`)),
+  );
+  // A view that joined a running question has only the end of the text: run.finish brings it whole.
+  answerView.textContent = view.textComplete ? view.text : "…";
+  if (view.status === "finished") {
+    summaryView.textContent = summaryOf(view.result!);
+    if (!view.result!.answered) answerView.textContent = "";
+  }
+  if (view.status === "failed") {
+    statusView.textContent = view.error!.message; // safe to show: never the provider's own words
+    if (view.text) answerView.textContent = `${view.text}\n\n(The answer was cut off.)`;
+  }
+}
+
 export async function showAnswer(sessionId: string, question: string): Promise<void> {
   const controller = new AbortController();
   stopButton.onclick = () => controller.abort(); // the server sees the connection close, and stops the question
   askButton.disabled = true;
-  statusView.textContent = "Asking…";
-  toolsView.replaceChildren();
-  answerView.textContent = "";
   summaryView.textContent = "";
-  const calls = new Map<string, { label: string; item: HTMLLIElement }>();
-  const listItem = (text: string, className?: string) => {
-    const item = document.createElement("li");
-    item.textContent = text; // text, never HTML: labels hold file names and the model's search words
-    if (className) item.className = className;
-    toolsView.append(item);
-    return item;
-  };
-  let answer = "";
-  let ended = false;
+  let view = createRunView();
+  draw(view);
+  statusView.textContent = "Asking…";
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -1543,56 +1560,13 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
       return;
     }
     await readEvents(response, (data) => {
-      const event = data as ChatEvent;
-      switch (event.type) {
-        case "tool.start":
-          calls.set(event.callId, { label: event.label, item: listItem(`… ${event.label}`) });
-          statusView.textContent = `${event.label}…`;
-          break;
-        case "tool.progress": {
-          // A whole-file read: how many of its parts are read, or of its notes combined.
-          const call = calls.get(event.callId);
-          if (call) call.item.textContent = `… ${call.label} (${event.done}/${event.total})`;
-          statusView.textContent = `${event.message}…`;
-          break;
-        }
-        case "tool.end": {
-          const call = calls.get(event.callId);
-          if (call) {
-            call.item.textContent = `${MARKS[event.outcome]} ${event.step ?? call.label}`;
-            call.item.className = event.outcome;
-          }
-          break;
-        }
-        case "notice":
-          if (event.display === "activity") statusView.textContent = event.message;
-          if (event.display === "step") listItem(`· ${event.message}`);
-          break;
-        case "retry":
-          statusView.textContent = event.message;
-          break;
-        case "text":
-          answer += event.delta;
-          answerView.textContent = answer;
-          statusView.textContent = "";
-          break;
-        case "run.finish":
-          ended = true;
-          statusView.textContent = "";
-          summaryView.textContent = summaryOf(event.result);
-          if (!event.result.answered) answerView.textContent = "";
-          break;
-        case "run.error":
-          ended = true;
-          statusView.textContent = event.error.message; // safe to show: never the provider's own words
-          if (answer) answerView.textContent = `${answer}\n\n(The answer was cut off.)`;
-          break;
-      }
+      view = applyAskEvent(view, data as SseAskEvent);
+      draw(view);
     });
-    if (!ended) statusView.textContent = "The connection closed before the answer was complete. Ask again.";
+    if (view.status === "running" || view.status === "idle") statusView.textContent = "The connection closed before the answer was complete. Ask again.";
   } catch {
     statusView.textContent = controller.signal.aborted ? "Stopped." : "The connection was lost. Ask again.";
-    if (answer) answerView.textContent = `${answer}\n\n(The answer was cut off.)`;
+    if (view.text) answerView.textContent = `${view.text}\n\n(The answer was cut off.)`;
   } finally {
     // Only once the stream has closed: by then the server has kept the question.
     askButton.disabled = false;
@@ -1600,14 +1574,23 @@ export async function showAnswer(sessionId: string, question: string): Promise<v
 }
 ```
 
+In React, the view is the state: `const [view, setView] = useState(createRunView)`, and each
+event is `setView((view) => applyAskEvent(view, event))`. `applyAskEvent` returns a new object when
+something changed and the same one when nothing did, and never changes the view it was given.
+
 - **The page reads `data` alone.** Every message's data is the event, with its `type`, so the
-  `event:` line is not needed. `import type` is erased when the page is built: the browser loads
-  nothing of the library.
+  `event:` line is not needed. `import type` is erased when the page is built, and what the page
+  imports from `llm-large-files/client` is about 40 KB before it is minified: the reader, the run
+  view, and the words of sources and errors.
 - **Line breaks.** The reader splits on `"\n"` and `"\r\n"` only. JSON may hold U+2028 and U+2029,
   which some readers take for line breaks; `writeSseEvents` writes them as `\u2028` and `\u2029`,
   so even such a reader gets each message whole.
-- **`JSON.parse` is in a `try`.** A message the page cannot read, from a proxy or a server of
-  another version, is logged and skipped, and the stream goes on.
+- **A message that is not JSON is skipped.** A message the page cannot read, from a proxy or a
+  server of another version, is passed over (`readEvents` tells `onBadMessage`), and the stream
+  goes on. An event of a type the view does not know only moves its `seq`.
+- **Text that is taken back.** A notice with `discardText` (a remark under `remarks: "hide"`, a
+  filtered answer that is dropped) takes text out of the view, with the chips placed in it: a page
+  that draws the view needs no code for it.
 - **The text.** Without an explorer model, the text can hold a remark the model wrote before it
   called a tool ("I'll search the log for the failed job."); the next reply's text then starts
   after `"\n\n"`. With an [explorer model](./explorer-model.md), it is only the answer.
@@ -1746,10 +1729,12 @@ character in what the model sent becomes one space, text-direction controls, zer
 and tag characters are dropped (variation selectors and joiners are not), `](` becomes `] (` so
 that a markdown link or picture in a query stays text, and a query is cut at 80 characters and a
 task at 100. They still quote the model's words, HTML tags and web addresses included. Render
-them as plain text, never as markdown or HTML. For a UI in another language, show your own words
-for each event ("Searching your files…"), and build a list of sources from `result.evidence` when
-the answer is done: it is the structured record of what each call showed, the document and the
-lines or pages.
+them as plain text, never as markdown or HTML. For a UI in another language, give the question a
+pack (`texts: hebrewTexts`, or one of your own: new in 0.99.18,
+[the words of events](../reference/events.md#the-words-of-events-uitexts)), or show your own words
+for each event from its data: `tool.end`'s `summary` holds what a call found as numbers. Build a
+list of sources from `result.evidence` when the answer is done: it is the structured record of
+what each call showed, the document and the lines or pages.
 
 The same strings are in the events: an activity is a `tool.start` `label`, a `tool.progress`
 `message` or a `retry` `message` (the first two without the "…"), or a `notice` with `display`

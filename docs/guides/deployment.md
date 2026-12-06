@@ -20,7 +20,7 @@ rebuild from the store.
 | Which documents belong to which user or chat | Your application, and `owner` on each document | Yours to share | Yours |
 | Documents ready to search, decoded pieces of large ones, line indexes | A cache in each `LargeFiles`, within `cacheBytes` | No | Empty; filled again from the store |
 | Searches of large files waiting their turn | A queue in each `LargeFiles` (`maxConcurrentScans`) | No | Empty |
-| Ingests waiting their turn | A queue in each `LargeFiles` (`maxConcurrentIngests`, new in 0.8.2) | No | Empty: the uploads in it get no answer, and must be sent again |
+| Ingests waiting their turn | A queue in each `LargeFiles` (`maxConcurrentIngests`, new in 0.8.2; an ingest leaves it after `ingestWaitMs`, new in 0.99.18) | No | Empty: the uploads in it get no answer, and must be sent again |
 | Uploads being received | A count in each set of `createDocumentHandlers` (`maxPendingUploadBytes`, new in 0.8.2) | No | Empty |
 | Model requests waiting their turn | A queue in each `LargeFiles`, one per question (`maxConcurrentModelRequests`, new in 0.99.17) | No | Empty: the questions in it were stopped with the server |
 | Store calls past their time limit that have not ended, and since 0.10.2 an ingest's own reads of a path upload | A count in each process (`files.stats().stuckStoreCalls`, new in 0.10.0) | No | Zero |
@@ -442,7 +442,8 @@ on Node 22 with 100 ingests of 2 MB logs waiting behind one that held the turn: 
 uploads. With all 100 run, two at a time (the default), the peak was 159 to 160 MB with paths,
 against 265 to 277 MB, in the same time. With `createIsolatedExtractors`, a PDF or Office file at a
 path is read by its child process, and the server reads none of it (below), unless the store keeps
-a copy of it (as above): the server then reads it, and sends the bytes to the child.
+a copy of it (as above), or the children run under the permission model (`permissions: true`, new
+in 0.99.18): the server then reads it, and sends the bytes to the child.
 The library never writes, moves or deletes the file: remove it once it is ingested, or keep it and
 let `view_pages` read it from there ([Storage](./storage.md#keeping-the-uploaded-files)). Never
 build the path from what a client sends.
@@ -494,7 +495,9 @@ end after the time limit. Four ways to bound that:
   `llm-large-files/node` (new in 0.8.0), as `large-files.ts` above does: below. Start here. The
   parsers run in a child process with a heap flag (`maxHeapMb`, 512 by default: a heap limit of 560
   to 704 MB, depending on the version of Node, as the tables above show) and a kill timer (120 s),
-  and a file that runs the child out of memory is refused while the server goes on.
+  and a file that runs the child out of memory is refused while the server goes on. With
+  `permissions: true` (new in 0.99.18) the children also run under Node's permission model, and
+  read nothing but their own modules: below.
 - **Accept one or two ingests at a time** per server, and answer the others with 503: this bounds
   memory and keeps stalls from adding up. Since 0.8.2 the library does it by default: each
   `LargeFiles` lets `maxConcurrentIngests` (2) ingests work at once and queues the others, and
@@ -504,6 +507,27 @@ end after the time limit. Four ways to bound that:
   uploads it holds, and answer 503 before reading one that would pass your limit.
   `createIsolatedExtractors` bounds the files it reads too (`concurrency` and `maxQueue`); the
   recipe at the end of this section runs whole ingests in a process of their own.
+
+  Bound how long an upload waits for its turn too, with `ingestWaitMs` (new in 0.99.18). The queue
+  of ingests has no limit of its own, and an upload whose body went to a file of yours
+  (`prepareUpload` with a `path`) takes no room of `maxPendingUploadBytes`, so nothing refused it:
+  on a server with six large PDFs at once, the sixth waited for four ingests of up to two minutes
+  each, with no word to the page, while a load balancer cut its connection and another server sat
+  idle. With `ingestWaitMs: 20_000` it waits 20 seconds at most, then gets `503` with
+  `Retry-After: 5`, and the page, or the load balancer, sends it again to a server that may have a
+  turn free. Choose a time under your proxy's response limit. While it waits, the upload's event
+  stream says so (`ingest.queued`, with its place in the line), and `files.stats().ingests.waiting`
+  counts it.
+
+  ```ts
+  import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+  export const files = createLargeFiles({
+    store: new FileDocumentStore(process.env.DOCUMENTS_DIR!),
+    maxConcurrentIngests: 2, // the default: the others wait their turn
+    ingestWaitMs: 20_000,    // but no longer than this: then 503, and the upload goes elsewhere
+  });
+  ```
 - **Ingest in a process of its own**, the whole ingest, with a heap limit and a time limit: at the
   end of this section. It also keeps the copies of the text off your server's heap, and runs an
   extractor of your own, such as OCR, apart. A process that runs out of memory stops alone, and the
@@ -545,6 +569,19 @@ server a memory limit with that in mind, or ingest in a container or a service o
 `isolated.close()` when the server stops ([below](#stopping-a-server)), and read `isolated.stats()`
 for a health check. Every option and refusal:
 [`createIsolatedExtractors`](../reference/node.md#createisolatedextractorsoptions).
+
+**What a child may reach.** The heap limit and the kill timer bound memory and time, not what a
+parser can read: a child runs as the server's user, and on a volume that holds every chat's files
+it can read them all. `createIsolatedExtractors({ permissions: true })` (new in 0.99.18; the
+default at 1.0) starts the children under Node's permission model. A child then reads only the
+package's modules and the `node_modules` folder they are installed in, writes nothing, starts
+nothing, and is sent the bytes of each file: a file at a path is read by the server, which holds
+its bytes for the hand-over (up to `maxUploadBytes` for each ingest at work, two by default). Turn
+it on in a staging server first and upload a PDF, a DOCX and an XLSX: an install layout whose
+modules are not where a child may read fails each file with a `500` whose `cause` names the folder
+to allow ([The permission model](../reference/node.md#the-permission-model)). It is not a
+sandbox, and it does not close the network: for uploads you do not trust at all, the container or
+service above still applies.
 
 **Not a worker thread.** For uploads you do not trust, the security page of 0.5.0 suggested a
 worker thread or a separate process, and a draft of this guide on GitHub, before 0.6.0, ran each
@@ -765,8 +802,11 @@ server that draws pages of untrusted files for that, or keep `view_pages` off fo
 
 A document expires `ttlMs` after its upload (72 hours by default; `Infinity` never). The library
 checks `expiresAt` on every use, so an expired document is never served, whether or not it was
-swept. `files.sweep()` only frees the space: it calls the store's `sweep` and returns how many
-documents it removed, or 0 for a store without one.
+swept. `files.sweep()` frees the space: it calls the store's `sweep` and returns the metadata of
+the documents it removed, the oldest first, or an empty list for a store without one. Since
+0.99.18: before, it returned how many, and an application could not know which uploads and records
+of its own to delete with them. An expired document is removed by a sweep only (the built-in stores
+no longer remove it when it is read), so each one is in the list of exactly one sweep.
 
 `FileDocumentStore.sweep` also removes the files of uploads that were never finished, once they are
 `orphanAgeMs` old (one hour by default): younger ones may be an upload in progress on another
@@ -800,8 +840,42 @@ import { createLargeFiles, FileDocumentStore } from "llm-large-files";
 const store = new FileDocumentStore(process.env.DOCUMENTS_DIR ?? "/mnt/documents", { scopes: { depth: 2 }, sweepConcurrency: 8 });
 const files = createLargeFiles({ store, sweepTimeoutMs: 30 * 60 * 1000 });
 const removed = await files.sweep();
-console.log(`Removed ${removed} expired documents.`);
+console.log(`Removed ${removed.length} expired documents.`);
 ```
+
+**What your application keeps of a document** goes with it from that list. Each entry is the
+document's metadata as it was stored: its `id`, `owner`, `scope`, `name` and `appData`. An upload
+you keep beside the store (the `path` of `prepareUpload`, which the library never removes) and the
+record of the file in your database are yours to delete:
+
+```ts
+// sweep.ts, for an application that keeps each upload at <user>/<chat>/uploads/<id> and lists it in the chat.
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+import { chats } from "./chats.js"; // your database
+
+const VOLUME = process.env.DOCUMENTS_DIR ?? "/mnt/documents";
+const files = createLargeFiles({ store: new FileDocumentStore(VOLUME, { scopes: { depth: 2 }, sweepConcurrency: 8 }), sweepTimeoutMs: 30 * 60 * 1000 });
+
+for (const document of await files.sweep()) {
+  const [userId, chatId] = document.scope ?? [];
+  if (!userId || !chatId) continue;
+  // Each step may fail alone: the document is gone either way, and is in no later list. Log what
+  // is left, and let the removal of the chat's folder take it.
+  await rm(path.join(VOLUME, userId, chatId, "uploads", document.id), { force: true }).catch((error: unknown) => console.error("upload not removed", document.id, error));
+  await chats.removeFile(chatId, document.id).catch((error: unknown) => console.error("record not removed", document.id, error));
+}
+```
+
+- A document is in the list of the sweep that removed it, once. A job that stops halfway does not
+  get the rest again: keep the steps cheap, and let the removal of a chat clean up what a failed
+  job left ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)).
+- Files the sweep removes that are no document (an upload that never finished, metadata that
+  cannot be read) are not in the list.
+- A store of your own must return the list too: one whose `sweep` still returns a number makes
+  `files.sweep()` throw a `TypeError`, after it has swept
+  ([Storage](./storage.md#the-methods)).
 
 **How often.** Once an hour is a good start. A document then takes space for up to `ttlMs` plus one
 interval. On disk, `FileDocumentStore` keeps for each document its text, its metadata, its line
@@ -882,6 +956,17 @@ process: it joins only the requests that reach the process running the question.
 requests to the same process (sticky sessions by user, at the load balancer), or accept that a
 request sent again that lands on another server runs the question again. A restart loses the
 questions under way and the kept answers.
+
+Since 0.99.18 the request that joins gets the events it missed, so the page goes on from where its
+stream broke: it sends the `seq` of the last event it has (`afterSeq`, or the `Last-Event-ID`
+header), and gets the events after it, or a snapshot of the question so far
+([Web app](./web-app.md#when-the-stream-breaks-a-question-id)). This too holds only in the process
+that runs the question. **A question sent again to another pod runs again**, from its first
+request: the page gets a new `run.start` and a new `runId`, the model is asked and paid twice,
+and the first run goes on in its pod for `detachedMs` with nobody waiting, then stops. Nothing is
+replayed across pods: the events are in the memory of the one that made them. Each running
+question holds up to `replayBytes` of events there, 256 KiB by default
+([the registry's options](../reference/ask.md#question-ids)).
 
 ## Restarts and rolling upgrades
 
@@ -1084,7 +1169,11 @@ same conversations.
   ```
 
   A child that cannot start fails each file with a 500, `The server could not start a reader for
-  report.pdf (exit code 1).`, and the child's standard error as its `cause`.
+  report.pdf (exit code 1).`, and the child's standard error as its `cause`. With
+  `permissions: true` (new in 0.99.18), what a child may read is worked out from `childScript`: the
+  folder of that script, and the `node_modules` it is in, so the line above works as it is. A
+  child script of your own that imports from another folder needs that folder allowed:
+  `execArgv: ["--allow-fs-read=/srv/app/chunks"]`.
 
 ## Optional dependencies in production images
 

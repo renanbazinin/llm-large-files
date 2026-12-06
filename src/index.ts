@@ -57,7 +57,10 @@ export type {
   ToolOutcome,
 } from "./events.js";
 export { evidenceOf, mergeRanges, stubResult } from "./evidence.js";
-export type { Evidence, NumberRange } from "./evidence.js";
+export type { Evidence, NumberRange, RefusedRead } from "./evidence.js";
+// The audit record of an answer: what was read, what was refused, what is cited, with no document text (0.99.18).
+export { auditRecordOf } from "./audit.js";
+export type { AuditRecord, AuditSource } from "./audit.js";
 export { isRetryableStatus, retryAfterMs, withRetry } from "./retry.js";
 export type { RetryNotice, RetryOptions } from "./retry.js";
 export { parseSseJson, SseEventTooLongError } from "./sse.js";
@@ -76,6 +79,15 @@ export { createPdfExtractor, defaultExtractors, detectFormat } from "./extract.j
 export type { PdfExtractorOptions } from "./extract.js";
 export { estimateTokens, utf8Bytes, jsonBytes } from "./text.js";
 export { declarationsFor, MAX_VIEW_PAGES, MAX_WHOLE_DOCUMENT_READS, REGEX_BUDGET_MS, TOOL_NAMES, toolResultSummary } from "./tools.js";
+export { outputSchemaFor, toolSummaryOf } from "./tool-summary.js";
+// The state of a running question, built from its events, and the events as a page receives them (0.99.18): also in llm-large-files/client.
+export { applyAskEvent, createRunView } from "./client/run-view.js";
+export type { RunView, RunViewCall, RunViewNotice } from "./client/run-view.js";
+export type { SseAskEvent, SseFinishResult, SsePartialResult } from "./event-visibility.js";
+// Tracing: what `AskOptions.withSpan` is given (0.99.18). `otelSpans` is in llm-large-files/otel.
+export type { ActiveSpan, SpanInfo, SpanOutcome, WithSpan } from "./spans.js";
+export { englishTexts } from "./ui-texts.js";
+export { hebrewTexts } from "./ui-texts-he.js";
 export { PAGE_IMAGE_SIDE } from "./pdf-images.js";
 export { DEFAULT_NATIVE_FILE_BYTES, DEFAULT_NATIVE_PAGES } from "./native.js";
 export type * from "./types.js";

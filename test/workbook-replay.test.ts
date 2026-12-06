@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { askWithFiles, type ChatMessage } from "llm-large-files";
 import { createOutputLimits, gemini, geminiApi } from "llm-large-files/gemini";
-import { readCassette, recordedRequestOf, requestHash, type CassetteEntry, type Chunk } from "../evals/lib/record.js";
+import { readCassette, recordedRequestOf, requestHash, type CassetteEntry, type Chunk } from "../src/testing/record.js";
 import { evalLibrary } from "../evals/fixtures.js";
 import { evalCases, SYSTEM } from "../evals/cases.js";
 import { recorded } from "./sources-replay-lib.js";
@@ -25,7 +25,7 @@ const WORKBOOK_CASES = ["branches-merged", "budget-chat-rows", "budget-count", "
 
 const bytesOf = (chunk: Chunk) => (typeof chunk === "string" ? new TextEncoder().encode(chunk) : Uint8Array.from(Buffer.from(chunk.base64, "base64")));
 
-/** A Response from a recorded one, as evals/lib/record.ts builds it (a stream that fails is not replayed here). */
+/** A Response from a recorded one, as src/testing/record.ts builds it (a stream that fails is not replayed here). */
 function responseOf(entry: CassetteEntry): Response {
   const recorded = entry.response;
   if ("error" in recorded) throw Object.assign(new Error(recorded.error.message), { name: recorded.error.name });

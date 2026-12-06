@@ -61,7 +61,7 @@ describe("original files", () => {
     expect(await files.getOriginal("../../etc/passwd")).toBeUndefined();
   });
 
-  it("removes the original when the document is deleted, expires, or is swept (memory store)", async () => {
+  it("removes the original when the document is deleted or swept, and gives none of an expired one (memory store)", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
     const now = () => clock;
     const store = new MemoryDocumentStore({ now });
@@ -78,11 +78,13 @@ describe("original files", () => {
     const swept = await files.ingest({ name: "c.pdf", bytes: pdf });
     expect(await store.getOriginal(expiring.id)).toEqual(pdf);
     clock = new Date("2026-01-01T00:02:00Z");
-    // An expired document is gone for every reader, and reading it removes its file.
+    // An expired document is gone for every reader. Its file stays until a sweep removes it, and
+    // the sweep tells of both documents (since 0.99.18: a read removed the file, and the sweep
+    // counted one).
     expect(await files.getOriginal(expiring.id)).toBeUndefined();
     expect(await store.getOriginal(expiring.id)).toBeUndefined();
-    expect([...held.keys()]).toEqual([swept.id]);
-    expect(await files.sweep()).toBe(1);
+    expect([...held.keys()].sort()).toEqual([expiring.id, swept.id].sort());
+    expect((await files.sweep()).map((meta) => meta.id).sort()).toEqual([expiring.id, swept.id].sort());
     expect(await store.getOriginal(swept.id)).toBeUndefined();
     expect(held.size).toBe(0);
   });
@@ -170,10 +172,10 @@ describe("FileDocumentStore with original files", () => {
     expect((await readdir(directory)).sort()).toEqual([`${kept.id}.bin`, `${kept.id}.idx`, `${kept.id}.json`, `${kept.id}.txt`]);
 
     clock = new Date("2026-01-01T00:00:30Z");
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     expect(await store.getOriginal(kept.id)).toEqual(pdf);
     clock = new Date("2026-01-01T00:02:00Z");
-    expect(await files.sweep()).toBe(1);
+    expect(await files.sweep()).toHaveLength(1);
     expect(await readdir(directory)).toEqual([]);
   });
 
@@ -186,6 +188,10 @@ describe("FileDocumentStore with original files", () => {
     const meta = await files.ingest({ name: "a.pdf", bytes: pdf });
     clock = new Date("2026-01-01T00:02:00Z");
     expect(await store.getOriginal(meta.id)).toBeUndefined();
+    // Its files stay for the sweep, which tells of the document (since 0.99.18: the read removed
+    // them, and no sweep could tell of it).
+    expect((await readdir(directory)).sort()).toEqual([`${meta.id}.bin`, `${meta.id}.idx`, `${meta.id}.json`, `${meta.id}.txt`]);
+    expect((await files.sweep()).map((swept) => swept.id)).toEqual([meta.id]);
     expect(await readdir(directory)).toEqual([]);
   });
 

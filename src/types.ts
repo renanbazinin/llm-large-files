@@ -408,10 +408,16 @@ export interface DocumentStore {
   /** Removes the document, and its original file if one is kept. */
   delete(id: string, context?: DocumentContext): Promise<boolean>;
   /**
-   * Removes expired documents (and their original files) and returns how many were removed. With
-   * a scope in `context`, only those of that scope; without one, those of every scope.
+   * Removes expired documents (and their original files) and returns the metadata of each one it
+   * removed, as it was stored, in any order: an empty list when none had expired. With a scope in
+   * `context`, only those of that scope; without one, those of every scope. Two sweeps at once
+   * tell of each document once: only the one that removed it. For that, a read (`get`, `getMeta`)
+   * must leave an expired document for `sweep` to remove: it reads as missing, and stays.
+   *
+   * Since 0.99.18. Before, it returned how many were removed: a store written for 0.99.17 must
+   * return the list, and `files.sweep()` refuses one that still returns a number.
    */
-  sweep?(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep?(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   /**
    * Keeps the uploaded file of a document. It is called before `put` for the same ID. Optional: a
    * store without it works as before, and original files are then not kept.
@@ -643,8 +649,65 @@ export type PageImageOptions = {
   format: "png" | "jpeg";
 };
 
-/** A tool's JSON result, and the files that belong to it. Most tools return no files. */
-export type ToolOutput = { result: ToolResult; files: ToolFile[] };
+/**
+ * What a finished tool call found, with no text of the document: the numbers a page shows next to
+ * the call, in its own words and language. `tool.end` carries it as `summary`, and
+ * `ToolSet.executeWithFiles` returns it as `ToolOutput.structured`. Every field is optional: a call
+ * sets the ones of its tool (`outputSchemaFor(name)` lists them), and an overview sets none.
+ * New in 0.99.18.
+ */
+export type ToolSummary = {
+  /** The result is an error. No other field is set then; the error's words are `tool.end`'s `error`. */
+  failed?: true;
+  /** `search_document`, exact or regex: every line that matches in the text searched, shown or not. */
+  matchingLines?: number;
+  /** A search with `group_by`, or `aggregate_table` with groups: how many groups there are, shown or not. */
+  groups?: number;
+  /** `search_document`, keywords: the passages returned. */
+  passages?: number;
+  /** `aggregate_table`: the rows that matched its filters. */
+  rows?: number;
+  /** `analyze_whole_document` with `output: "items"`: the items counted. */
+  items?: number;
+  /** With `items`: the items found whose quote was not in the file, which are not counted. Absent when none. */
+  itemsNotCounted?: number;
+  /** `analyze_whole_document`: the parts it read. */
+  parts?: number;
+  /** `analyze_whole_document` with `output: "answer"`: the parts that held something for the task. */
+  relevantParts?: number;
+  /** `read_document`: the lines it returned, first and last. */
+  lines?: [from: number, to: number];
+  /** `read_document`: the lines of the stored text. */
+  totalLines?: number;
+  /** `view_pages`: the pages it showed, first and last. */
+  pages?: [from: number, to: number];
+  /** `view_pages`: the pages of the file. */
+  totalPages?: number;
+  /**
+   * With `lines` or `pages`: they are not the range the call named. It named no end, counted from
+   * the end, or got less than it asked for. A step says "got 1200-1342" then.
+   */
+  rangeDiffers?: true;
+  /**
+   * The result does not cover all it was asked about:
+   * - "partial": the file is stored in part (a workbook read up to its limit), so the count is of that part;
+   * - "incomplete": a whole-file read lost parts, or its notes or its answer were cut;
+   * - "notes_only": a whole-file read returned its notes, with no answer written from them;
+   * - "cut": a read by sheet and rows stopped before the last row it was asked for.
+   */
+  coverage?: "partial" | "incomplete" | "notes_only" | "cut";
+};
+
+/**
+ * A tool's JSON result, and the files that belong to it. Most tools return no files.
+ *
+ * `structured` (new in 0.99.18) is what the call found as numbers and flags, with no text of the
+ * document (`ToolSummary`): for a page or a log, next to the result the model gets. The tool set of
+ * `files.tools()` always sets it; a tool set of your own may leave it out. It is the summary of
+ * `result` as the tool returned it: a loop that changes the result before sending it sums up what
+ * it sends with `toolSummaryOf`.
+ */
+export type ToolOutput = { result: ToolResult; files: ToolFile[]; structured?: ToolSummary };
 
 /** What one tool call is allowed to use of the request its result will be sent in. */
 export type ToolCallLimits = {
@@ -713,9 +776,54 @@ export type NativeDocumentsPlan = {
  * Listeners for one tool call, next to its limits. New in 0.7.0: with them, the progress of two
  * whole-file reads that run at once can be told apart.
  */
+/**
+ * What `onPartRead` is given: one model request of a whole-file read (`analyze_whole_document`),
+ * before it is sent (`stage` "request") and again when its reply came ("reply"). New in 0.99.18.
+ */
+export type PartReadContext = {
+  /** The document being read, and its name. */
+  documentId: string;
+  document: string;
+  /** In `askWithFiles`: the tool call of the read, as its events name it ("call_3"). */
+  callId?: string;
+  /**
+   * What the request is for: "part", one part of the file is read; "merge", notes of several parts
+   * are combined; "final", the answer is written from the notes.
+   */
+  purpose: "part" | "merge" | "final";
+  /** Which one: "part 3 of 12", "first half of part 3 of 12", "round 1: 2 of 4", "the answer". The `detail` of its `request.start` event. */
+  detail: string;
+  /** For a "part": the first and last line of the file it holds. */
+  lines?: [from: number, to: number];
+  /** "request": `text` is what the request sends. "reply": `text` is what the model returned. */
+  stage: "request" | "reply";
+  /**
+   * At "request": the prompt, which holds the library's instructions and frame around the lines of
+   * the part (each as "N| text") or around the notes. At "reply": the notes or the answer the
+   * model wrote.
+   */
+  text: string;
+};
+
+/**
+ * What `onPartRead` returns: `{ text }` puts that text in place of the one it was given (what is
+ * sent, or what came back); `{ reject: "why" }` refuses the request, at either stage. Undefined
+ * leaves it as it is. New in 0.99.18.
+ */
+export type PartReadVerdict = { text: string } | { reject: string };
+
+/** `AskOptions.onPartRead` and `ToolCallHooks.onPartRead`. New in 0.99.18. */
+export type PartReadHook = (context: PartReadContext) => PartReadVerdict | undefined | Promise<PartReadVerdict | undefined>;
+
 export type ToolCallHooks = {
   /** Progress of this call (a whole-file read), in place of `ToolOptions.onProgress` for it. */
   onProgress?: ProgressListener;
+  /**
+   * The application's say on each model request this call makes (a whole-file read): what it
+   * sends, and what comes back (`PartReadHook`). `askWithFiles` passes its `onPartRead`. A hook
+   * that throws stops the read, which throws what it threw. New in 0.99.18.
+   */
+  onPartRead?: PartReadHook;
   /**
    * Each model request this call makes (a whole-file read), as it starts. Tell the handle it
    * returns about each retry of that request, and when it ends.
@@ -781,8 +889,15 @@ export type ToolSet = {
    * result. Use it in place of `execute` in a loop that can send files.
    */
   executeWithFiles(name: string, args: Record<string, unknown>, limits?: ToolCallLimits, hooks?: ToolCallHooks): Promise<ToolOutput>;
-  /** A short, human-readable line describing a call, for progress UIs. */
+  /** A short, human-readable line describing a call, for progress UIs. In English. */
   describe(name: string, args: Record<string, unknown>): string;
+  /**
+   * The call as data, for a label in another language (`UiTexts.label`): what `describe` says in
+   * English. Undefined for a name that is not one of its tools. Optional, so that a tool set of
+   * your own still compiles: without it, `askWithFiles` shows `describe`'s label whatever
+   * `AskOptions.texts` says. The tool set of `files.tools()` has it. New in 0.99.18.
+   */
+  label?(name: string, args: Record<string, unknown>): CallLabel | undefined;
   /**
    * The most characters the JSON result of a tool can have: what a loop sets aside in its request
    * before it runs a call.
@@ -828,12 +943,153 @@ export type GenerateText = (request: {
 
 export type ProgressEvent = {
   kind: "map" | "reduce";
+  /** In English: "Reading app.log: part 3 of 12". */
   message: string;
   done: number;
   total: number;
+  /**
+   * What `message` says, as data, for a message in another language (`UiTexts.progress`). The
+   * whole-file reads of the package set it; a progress event of your own may leave it out. New in
+   * 0.99.18.
+   */
+  detail?: ProgressText;
 };
 
 export type ProgressListener = (event: ProgressEvent) => void;
+
+/**
+ * Which lines or rows a `read_document` call asks for, as its label tells it:
+ * - "from": from a line or row on, to another when the call named an end ("lines 10-50", "rows 2");
+ * - "upTo": the rows up to one ("rows up to 5");
+ * - "sheet": a sheet with no rows named ("a sheet");
+ * - "last": the last lines or rows ("the last 50 lines", "the last row" for a count of 1);
+ * - "fromEnd": a range with a number counted from the end, which is negative, as the call gave
+ *   them. `end` is absent when the call named none.
+ *
+ * New in 0.99.18.
+ */
+export type ReadRange =
+  | { kind: "from"; from: number; to?: number }
+  | { kind: "upTo"; to: number }
+  | { kind: "sheet" }
+  | { kind: "last"; count: number }
+  | { kind: "fromEnd"; start?: number; end?: number };
+
+/**
+ * A tool call as its label tells it: what the model asked for, read the way the tool reads it.
+ * `file` is the document's name, absent when the call names none of the question's documents
+ * ("the file" in English). `query` and `task` are the model's words, cut to 80 and 100 characters.
+ * "unknown" is a call of a tool the question does not have, its name cut to 64 characters.
+ * New in 0.99.18.
+ */
+export type CallLabel =
+  | {
+      tool: "search_document";
+      file?: string;
+      query: string;
+      mode: "keywords" | "exact" | "regex";
+      /** The lines searched, when the call named a part of the file. `to` is absent for "to the end". */
+      lines?: { from: number; to?: number };
+      /** `group_by` of an exact or regex search: "capture", "minute", "hour", "day" or "shape". */
+      groupBy?: string;
+      /** True for `order: "last"` of an exact or regex search without `group_by`. */
+      last?: true;
+    }
+  | { tool: "read_document"; file?: string; unit: "lines" | "rows"; range: ReadRange }
+  | { tool: "get_document_overview"; file?: string }
+  | {
+      tool: "aggregate_table";
+      file?: string;
+      /** The table the call named: a sheet's name, or a table's number. */
+      table?: string | number;
+      /** "count", "sum:Revenue"… as the model sent them; `["count"]` when it sent none. */
+      metrics: string[];
+      groupBy: string[];
+      filters: Array<{ column: string; op: string; value?: string | number }>;
+    }
+  | { tool: "analyze_whole_document"; file?: string; task: string; items: boolean }
+  | { tool: "view_pages"; file?: string; from: number; to: number }
+  | { tool: "unknown"; name: string };
+
+/**
+ * A notice as its message tells it: the notice's code, and the numbers and names the message
+ * holds. A file's name is absent when the document is no longer known by one. New in 0.99.18.
+ */
+export type NoticeText =
+  | { code: "searching_instead"; files: string[] }
+  | { code: "writing_answer" }
+  /** `limitTokens`: the limit the provider named. `period`: when the limit is the provider's tokens a minute or a day, not the model's window. */
+  | { code: "replanned"; limitTokens?: number; period?: "minute" | "day" }
+  | { code: "room_made"; period?: "minute" | "day" }
+  | { code: "nudged"; why: "malformed_call" | "empty" }
+  | { code: "results_shortened" }
+  | { code: "answer_again"; why: "called_tool" | "empty" }
+  | { code: "calls_not_run"; notRun: number; most: number }
+  | { code: "budget_reached"; why: "budget" | "time" }
+  | { code: "no_room" }
+  /** `reason`: the provider's own word for its refusal ("SAFETY"). */
+  | { code: "blocked"; reason: string }
+  | { code: "documents_missing"; count: number }
+  | { code: "document_gone"; file?: string }
+  | { code: "page_looks_busy"; file?: string }
+  /** `text`: whether text of the answer came, and whether it was kept or dropped (`filteredAnswer`). */
+  | { code: "answer_filtered"; text: "none" | "kept" | "dropped" }
+  /** `text`: whether any text came before the output limit. */
+  | { code: "answer_cut"; text: boolean }
+  | { code: "read_incomplete"; failed: number; parts: number; file?: string }
+  | { code: "citations_only" }
+  | { code: "remark"; hidden: boolean };
+
+/**
+ * A retry as its message tells it. "auth_refresh": refused with HTTP 401 and sent again at once
+ * with a new token. Otherwise why the request is sent again ("timeout": nothing came for too long;
+ * "cut": the reply was cut off on its way; "status": an HTTP error, with its `status`;
+ * "unreachable": no answer), and the wait before it. New in 0.99.18.
+ */
+export type RetryText =
+  | { why: "auth_refresh" }
+  | { why: "timeout" | "cut" | "unreachable"; delayMs: number }
+  | { why: "status"; status: number; delayMs: number };
+
+/**
+ * The progress of a whole-file read as its message tells it: reading its parts, combining its
+ * notes (in rounds), or writing its answer from the parts that held something. New in 0.99.18.
+ */
+export type ProgressText =
+  | { stage: "reading"; file: string; done: number; total: number }
+  | { stage: "combining"; file: string; round: number; done: number; total: number }
+  | { stage: "writing"; file: string; relevantParts: number };
+
+/**
+ * The words a question shows a user while it runs, each written from data: pass a pack as
+ * `AskOptions.texts`. `englishTexts` is the default and `hebrewTexts` ships with the package. For
+ * a pack of your own, spread one and replace what you need:
+ * `{ ...englishTexts, activity: (text) => text }`. A function given a member it does not know (a
+ * notice code of a later version) should hand it to `englishTexts`, as the built-in packs do.
+ * Every result is made one line of plain text before anyone sees it, as steps always were. A
+ * function that throws fails the question with its error. Nothing a pack returns is sent to a
+ * model. New in 0.99.18.
+ */
+export type UiTexts = {
+  /** The label of a tool call: `tool.start`'s `label`, the start of its step, and `onActivity`'s line. */
+  label(call: CallLabel): string;
+  /**
+   * What a finished call found, after its label in a step: " — 12 matching lines", or "" when there
+   * is nothing to add. For `{ failed: true }`, `error` is the error the model was sent, or the
+   * library's words for one that quotes the document: in English, whatever the pack.
+   */
+  summary(summary: ToolSummary, error?: string): string;
+  /** After the label of a call that repeated one whose result is still in the conversation: " — already shown above". */
+  alreadyShown(): string;
+  /** The message of a notice, and for a notice shown as a step, the step. */
+  notice(notice: NoticeText): string;
+  /** The message of a `retry` event, which `onActivity` gets too. */
+  retry(retry: RetryText): string;
+  /** The message of a `tool.progress` event: "Reading app.log: part 3 of 12". */
+  progress(progress: ProgressText): string;
+  /** A label or a progress message as `onActivity` gets it while the work goes on: "Reading app.log: part 3 of 12…". */
+  activity(text: string): string;
+};
 
 export type DocumentPlan = {
   /** Documents whose full text goes into the prompt. */

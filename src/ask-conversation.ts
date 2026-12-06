@@ -11,10 +11,8 @@ import { modelErrorOf, type ModelAdapter, type ModelMessage, type ModelRequest, 
 import { REQUEST_BYTES_MARGIN } from "./plan.js";
 import { isRound } from "./request-meter.js";
 import { shrinkOrder } from "./room.js";
+import { stepLine } from "./tools.js";
 import type { ToolResult } from "./types.js";
-
-/** The step of a question whose older tool results were shortened to make room. */
-export const RESULTS_SHORTENED = "Older tool results were shortened to make room in the request";
 
 /**
  * Characters of a tool result for each token of room, when the call names no document of the
@@ -31,6 +29,8 @@ const BYTES_PER_CHARACTER = 3;
  */
 export function conversation(plan: QuestionPlan, carried: Carried | undefined, step: AnswerText["step"]) {
   const { messages, meter, toolModel, canPoint, canShrink, kept, budget, pageTokens, replyTokens, historyText } = plan;
+  /** The step of a question whose older tool results were shortened to make room. */
+  const resultsShortened = stepLine(plan.texts.notice({ code: "results_shortened" }));
   // A model turn in its provider's own form goes back only to the adapter it came from. Any other
   // model gets the tool calls alone: a thought signature belongs to the model that wrote it, and
   // an explorer's thoughts and remarks are not what the files say.
@@ -195,7 +195,7 @@ export function conversation(plan: QuestionPlan, carried: Carried | undefined, s
     const fits = () => meter.current(messages).tokens <= tokenLimit;
     // Only until it fits, the kept whole reads last.
     const shortened = !fits() && shortenInOrder(fits, fits);
-    if (shortened && !carried?.steps.includes(RESULTS_SHORTENED)) step(RESULTS_SHORTENED, "results_shortened");
+    if (shortened && !carried?.steps.includes(resultsShortened)) step(resultsShortened, "results_shortened");
   };
   /** The conversation with a note at its end: in the last user turn, or in one of its own after a tool round. */
   const withNote = (list: ModelMessage[], note: string): ModelMessage[] => {

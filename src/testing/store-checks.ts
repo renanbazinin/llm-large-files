@@ -126,6 +126,17 @@ function same(actual: unknown, expected: unknown, what: string): void {
   if (!equal(actual, expected)) fail(`${what}: expected ${show(expected)}, got ${show(actual)}.`);
 }
 
+/**
+ * What a sweep resolved to, as the list of the metadata it removed (0.99.18). A number, which a
+ * store written for 0.99.17 returns, fails the check and says what to return.
+ */
+function sweptBy(value: unknown, what: string): DocumentMeta[] {
+  if (!Array.isArray(value)) {
+    fail(`${what}: expected the metadata of the documents it removed (an array, [] when it removed none), got ${show(value)}. Since 0.99.18 sweep returns the metadata of each expired document it removes, not how many.`);
+  }
+  return value as DocumentMeta[];
+}
+
 /** Bytes as a plain Uint8Array, so that a Buffer or a view compares as its bytes. */
 function bytesOf(value: unknown, what: string): Uint8Array {
   if (!(value instanceof Uint8Array)) fail(`${what}: expected bytes (a Uint8Array), got ${show(value)}.`);
@@ -360,7 +371,10 @@ export function documentStoreChecks(options: DocumentStoreChecksOptions): Docume
     const whole = await must(() => store.get("check-expired", context()), "get of an expired document");
     if (whole !== undefined) same(whole, { meta, text: TEXT }, "get of an expired document, which must be undefined or the document as it was");
     if (store.sweep && !skip.has("sweep")) {
-      await must(() => store.sweep!(new Date(start), {}), "sweep");
+      // Since 0.99.18: a read leaves an expired document for the sweep, which is the one to tell of
+      // it. A store that removes it when it is read gives a sweep nothing to tell.
+      const removed = sweptBy(await must(() => store.sweep!(new Date(start), {}), "sweep"), "sweep(now) after get and getMeta of an expired document");
+      same(removed, [meta], "sweep(now) after get and getMeta of an expired document, which a read must leave for the sweep to remove and tell of");
       same(await store.getMeta("check-expired", context()), undefined, "getMeta of an expired document after sweep");
     }
   }));
@@ -462,15 +476,17 @@ export function documentStoreChecks(options: DocumentStoreChecksOptions): Docume
   }
 
   if (!skip.has("sweep")) {
-    checks.push(check("sweeps the documents expired at the time it is given, every part of them, and no other", async ({ store, start, context }) => {
+    checks.push(check("sweeps the documents expired at the time it is given, every part of them, and no other, and returns their metadata", async ({ store, start, context }) => {
       needs(store, "sweep", ["sweep"]);
       const originals = !skip.has("originals");
       if (originals) needs(store, "originals", ["putOriginal", "getOriginal"]);
       const indexes = Boolean(store.putIndex && store.getIndex) && !skip.has("index");
+      // With what the library stores of an application: its owner and its `appData` come back from the sweep.
+      const metaOf = (id: string, expiresAt: number, which: "a" | "b") => metaFor(id, TEXT, start, expiresAt, { scope: [...scopes[which]], owner: "owner-a", appData: { rowId: id } });
       const put = async (id: string, expiresAt: number, which: "a" | "b" = "a") => {
         if (originals) await must(() => store.putOriginal!(id, utf8("the upload"), context(which)), "putOriginal");
         if (indexes) await store.putIndex!(id, utf8("an index"), context(which));
-        await must(() => store.put({ meta: metaFor(id, TEXT, start, expiresAt, { scope: [...scopes[which]] }), text: TEXT }, context(which)), "put");
+        await must(() => store.put({ meta: metaOf(id, expiresAt, which), text: TEXT }, context(which)), "put");
       };
       // An original or an index the sweep left is not read while the metadata is gone: it shows once
       // a document is put again under the ID, without them, as the delete check does.
@@ -483,8 +499,13 @@ export function documentStoreChecks(options: DocumentStoreChecksOptions): Docume
       };
       await put("check-ends", start + MINUTE);
       await put("check-stays", start + DAY);
-      same(await must(() => store.sweep!(new Date(start), {}), "sweep"), 0, "sweep(now) before any document expired");
-      same(await must(() => store.sweep!(new Date(start + 2 * MINUTE), {}), "sweep"), 1, "sweep(now) after one document expired (the time it is given, not the time of day)");
+      same(sweptBy(await must(() => store.sweep!(new Date(start), {}), "sweep"), "sweep(now) before any document expired"), [], "sweep(now) before any document expired");
+      same(
+        sweptBy(await must(() => store.sweep!(new Date(start + 2 * MINUTE), {}), "sweep"), "sweep(now) after one document expired"),
+        [metaOf("check-ends", start + MINUTE, "a")],
+        "sweep(now) after one document expired (the time it is given, not the time of day): the metadata of that document, as it was put",
+      );
+      same(sweptBy(await must(() => store.sweep!(new Date(start + 2 * MINUTE), {}), "sweep"), "a second sweep(now)"), [], "a second sweep(now): a document is told of once, by the sweep that removed it");
       same(await store.getMeta("check-ends", context()), undefined, "getMeta of a swept document");
       if (store.readTextRange && !skip.has("ranges")) same(await store.readTextRange("check-ends", 0, 4, context()), undefined, "readTextRange of a swept document");
       if (indexes) same(await store.getIndex!("check-ends", context()), undefined, "getIndex of a swept document");
@@ -493,8 +514,16 @@ export function documentStoreChecks(options: DocumentStoreChecksOptions): Docume
       if (isolates) {
         await put("check-ends-a", start + MINUTE, "a");
         await put("check-ends-b", start + MINUTE, "b");
-        same(await must(() => store.sweep!(new Date(start + 2 * MINUTE), { scope: scopes.a }), "sweep with a scope"), 1, "sweep(now, { scope }) with an expired document in that scope and one in another");
-        same(await must(() => store.sweep!(new Date(start + 2 * MINUTE)), "sweep without a context"), 1, "sweep(now) after a sweep of one scope: the expired document of the other scope");
+        same(
+          sweptBy(await must(() => store.sweep!(new Date(start + 2 * MINUTE), { scope: scopes.a }), "sweep with a scope"), "sweep(now, { scope })").map((meta) => meta?.id),
+          ["check-ends-a"],
+          "the IDs sweep(now, { scope }) returned, with an expired document in that scope and one in another",
+        );
+        same(
+          sweptBy(await must(() => store.sweep!(new Date(start + 2 * MINUTE)), "sweep without a context"), "sweep(now) without a context"),
+          [metaOf("check-ends-b", start + MINUTE, "b")],
+          "sweep(now) after a sweep of one scope: the expired document of the other scope",
+        );
         await left("check-ends-a", "a");
         await left("check-ends-b", "b");
       }

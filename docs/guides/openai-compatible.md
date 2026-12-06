@@ -484,6 +484,12 @@ back with every field the server sent in it, such as `extra_content`. A server t
 of a tool call again with each piece of it is read right: the name is not doubled
 (`search_documentsearch_document`, which the loop answered as an unknown tool before 0.6.0).
 
+Thinking that an endpoint bills and does not report is counted since 0.99.18. When a reply has no
+`completion_tokens_details.reasoning_tokens` and its `total_tokens` is more than the prompt and the
+completion together, the difference goes into `usage.thoughtTokens` and `usage.outputTokens`.
+Gemini's OpenAI layer answers so: about 46 tokens a question on Gemini 3.8 Flash, which were in no
+total before.
+
 ## What it does not do
 
 - It speaks Chat Completions only, at `/chat/completions` or your `url`. OpenAI's Responses API is

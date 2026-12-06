@@ -114,7 +114,7 @@ describe("the context of every store call", () => {
     expect((await whole.prepare([meta.id], { tokens: 0, bytes: 0 }, who)).blocks.get(meta.id)).toContain("alpha request 0000");
     expect(await files.getOriginal(meta.id, who)).toEqual(utf8(log("alpha")));
     expect(await files.delete(meta.id, who)).toBe(true);
-    expect(await files.sweep({ scope })).toBe(0);
+    expect(await files.sweep({ scope })).toHaveLength(0);
 
     expect(new Set(store.calls.map((call) => call.method))).toEqual(new Set(ALL_METHODS));
     for (const call of store.calls) {

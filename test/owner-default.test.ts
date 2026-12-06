@@ -105,7 +105,7 @@ describe("owner checks by default", () => {
     expect(model.requests).toHaveLength(0);
     expect(sent).toHaveLength(0);
     // Upkeep takes no owner.
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     expect(store.calls).toEqual(["sweep"]);
     // With an owner, each works.
     expect(await files.getMeta(meta.id, { owner: "alice" })).toMatchObject({ id: meta.id, owner: "alice" });
@@ -165,9 +165,9 @@ describe("owner checks by default", () => {
     const files = createLargeFiles({ store, now: time.now, ttlMs: HOUR });
     await legacy.ingest({ name: "old.txt", bytes: utf8("old\n") });
     await files.ingest({ name: "mine.txt", bytes: utf8("mine\n"), owner: "alice" });
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     time.advance(2 * HOUR);
-    expect(await files.sweep()).toBe(2);
+    expect(await files.sweep()).toHaveLength(2);
     expect(await legacy.list()).toEqual([]);
   });
 

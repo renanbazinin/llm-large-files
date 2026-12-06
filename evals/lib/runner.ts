@@ -8,7 +8,7 @@ import { createOutputLimits, gemini, geminiApi } from "../../src/gemini/index.js
 import { SYSTEM, type CaseKind, type EvalCase } from "../cases.js";
 import type { EvalLibrary } from "../fixtures.js";
 import { checkFact, citationsOf, describeFact, type Fact, type FactContext, type FactResult } from "./facts.js";
-import { lenientFetch, recordingFetch, replayFetch, runRecorder, type RequestRecord } from "./record.js";
+import { lenientFetch, recordingFetch, replayFetch, runRecorder, type RequestRecord } from "../../src/testing/record.js";
 import { scoreCitations, type AnchorRun, type CitationScore, type SourceRun } from "./score.js";
 
 export type RunMode = "record" | "replay" | "live";
@@ -446,7 +446,8 @@ function compare(recorded: CaseFile, run: CaseRun, replay: ReturnType<typeof rep
     const wholeReads = recorded.questions.reduce((total, question) => total + question.wholeReads, 0);
     if (!wholeReads || !parts) problems.push(`no whole read: case "${run.model}/${run.case}" is of kind "whole-read", and its recording holds ${wholeReads} whole reads and ${parts} part reads. Record it again, or change the case so that it needs a whole read.`);
   }
-  if (replay.misses[0]) problems.push(replay.misses[0].message);
+  // The error's own words are for any application (public since 0.99.18): how the eval cassettes are recorded again is said here.
+  if (replay.misses[0]) problems.push(`${replay.misses[0].message} For the eval cassettes: npm run eval:record (see CONTRIBUTING.md).`);
   const unused = replay.unused();
   if (!replay.misses.length && unused.length) problems.push(`requests changed: re-record. Case "${run.model}/${run.case}": the replay made fewer requests than were recorded (recordings ${unused.join(", ")} were not asked for).`);
   for (const [index, before] of recorded.questions.entries()) {

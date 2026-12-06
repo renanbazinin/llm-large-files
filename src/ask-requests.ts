@@ -3,7 +3,7 @@
 // then made smaller and sent again, or planned again (`Replan`). One of the units `ask()` was
 // split into in 0.99.17 (src/ask.ts): the code is the one that stood there.
 import type { AskOptions, AskResult } from "./ask.js";
-import { count, Replan, scaleOf, type Carried, type QuestionPlan, type RequestKind, type RunState } from "./ask-plan.js";
+import { Replan, scaleOf, type Carried, type QuestionPlan, type RequestKind, type RunState } from "./ask-plan.js";
 import type { AnswerText } from "./ask-text.js";
 import type { Conversation } from "./ask-conversation.js";
 import { eventErrorOf, noteModelFailure } from "./events.js";
@@ -11,21 +11,22 @@ import { isCutReply, until } from "./http.js";
 import { inTurn } from "./limiter.js";
 import { errorKindOf, modelErrorOf, rateAllowanceOf, reportsInput, type ModelAdapter, type ModelReply, type ModelRequest } from "./model.js";
 import { isRemark, type TextMark } from "./remarks.js";
+import { inSpan } from "./spans.js";
 import { statusOf, withRetry, type RetryNotice } from "./retry.js";
+import type { UiTexts } from "./types.js";
 
 /** The retry of a request refused with HTTP 401 and sent again at once with a new token (ADAPT-REFRESH, 0.99.13). */
 const AUTH_REFRESH = { attempt: 1, delayMs: 0, reason: "auth_refresh" } as const;
 
-export function retryMessage({ error, delayMs, reason }: RetryNotice): string {
+/** The message of a retry, in the words of `texts`: why the request is sent again, and the wait before it. */
+export function retryMessage({ error, delayMs, reason }: RetryNotice, texts: UiTexts): string {
   // A 401 sent again at once with a new token (0.99.13): no wait, and no failed connection.
-  if (reason === "auth_refresh") return "The model refused the token (HTTP 401). Trying again with a new one…";
+  if (reason === "auth_refresh") return texts.retry({ why: "auth_refresh" });
   const status = statusOf(error);
-  const seconds = delayMs >= 1_000 ? ` in ${Math.round(delayMs / 1_000)} s` : "";
-  const what = errorKindOf(error) === "timeout" && status === 0 ? "The model sent nothing for too long"
-    // The model was reached, and its reply began to arrive.
-    : isCutReply(error) ? "The model's reply was cut off on its way"
-    : status ? `The model did not answer (HTTP ${status})` : "The model could not be reached";
-  return `${what}. Trying again${seconds}…`;
+  if (errorKindOf(error) === "timeout" && status === 0) return texts.retry({ why: "timeout", delayMs });
+  // The model was reached, and its reply began to arrive.
+  if (isCutReply(error)) return texts.retry({ why: "cut", delayMs });
+  return texts.retry(status ? { why: "status", status, delayMs } : { why: "unreachable", delayMs });
 }
 
 /** The most requests sent again, smaller, after the provider refused one as too large. */
@@ -49,7 +50,7 @@ export type LoopCounts = {
 export function modelRequests(options: AskOptions, state: RunState, carried: Carried | undefined, plan: QuestionPlan, out: AnswerText, talk: Conversation, loop: LoopCounts, partial: () => AskResult) {
   const { signal } = options;
   const { events } = state;
-  const { meter, usage, modelSlot, modelWindow, documentIds, missing } = plan;
+  const { meter, usage, modelSlot, modelWindow, documentIds, missing, texts } = plan;
   const { steps, tracker, purposeOf, emit, release, markOf, remark, citationsOnly, step, notice } = out;
   const { preflight, historyTokens, makeRoom } = talk;
   let turns = carried?.turns ?? 0;
@@ -107,7 +108,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
       // In the try: a listener that throws on the start still gets its end.
       if (!modelSlot) start();
       // Each attempt takes a turn of the library's model requests, when it limits them (E18-E20).
-      reply = await withRetry(() => inTurn(modelSlot, state, signal, () => {
+      const asked = () => withRetry(() => inTurn(modelSlot, state, signal, () => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
         start();
@@ -119,7 +120,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
           ...(shown && streamText ? { onText: (delta: string) => attempt === live && write(delta) } : {}),
           // A 401 that the adapter sends again with a new token (0.99.13): told as a retry with no
           // wait. Not to `onActivity`, which is told of waits.
-          ...(events.active ? { onRefresh: (refused: unknown) => events.emit({ type: "retry", requestId, ...AUTH_REFRESH, error: eventErrorOf(refused), message: retryMessage({ error: refused, ...AUTH_REFRESH }) }) } : {}),
+          ...(events.active ? { onRefresh: (refused: unknown) => events.emit({ type: "retry", requestId, ...AUTH_REFRESH, error: eventErrorOf(refused), message: retryMessage({ error: refused, ...AUTH_REFRESH }, texts) }) } : {}),
         });
         // The question stops when the signal aborts, whether the adapter does or not: one that does
         // not look at it would hold the question, and the user, until its request ends, if it ever
@@ -133,10 +134,24 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
         canRetry: () => got.length === 0,
         onRetry: (retried) => {
           live++;
-          const message = retryMessage(retried);
+          const message = retryMessage(retried, texts);
           options.onActivity?.(message);
           if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, error: eventErrorOf(retried.error), message });
         },
+      });
+      // Inside the application's span, when it traces (`withSpan`, 0.99.18): what it opens while the
+      // request is sent, its retries included, is that span's child. Without one, as it is.
+      reply = await inSpan(options.withSpan, () => ({ kind: "request", model: adapter.id, role: kind.role, purpose: kind.purpose, requestId, turn: turns }), async (span) => {
+        const replied = await asked();
+        span.set({
+          ...(replied.usage ? { usage: replied.usage } : {}),
+          ...(replied.finish !== undefined ? { finish: replied.finish } : {}),
+          ...(replied.finishReason !== undefined ? { finishReason: replied.finishReason } : {}),
+          ...(replied.responseId !== undefined ? { responseId: replied.responseId } : {}),
+          ...(replied.responseModel !== undefined ? { responseModel: replied.responseModel } : {}),
+          toolCalls: replied.calls.length,
+        });
+        return replied;
       });
     } catch (error) {
       if (got) {
@@ -179,7 +194,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
       ...(typeof reply.responseId === "string" ? { responseId: reply.responseId } : {}),
       ...(typeof reply.responseModel === "string" ? { responseModel: reply.responseModel } : {}),
     });
-    if (reply.blockReason) notice("blocked", `The provider refused the prompt: ${reply.blockReason}.`);
+    if (reply.blockReason) notice("blocked", texts.notice({ code: "blocked", reason: reply.blockReason }));
     // Text that is only white space is not a remark (G35).
     const wroteWords = got.trim().length > 0;
     lastShown = shown ? { requestId, mark, wrote: wroteWords } : undefined;
@@ -209,13 +224,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
     const period = rateAllowanceOf(error);
     return {
       contextTokens,
-      step: limit !== undefined
-        ? period
-          ? `The first request was larger than the ${count(limit)} tokens a ${period} that the provider allows: the files were planned again to fit it`
-          : `The first request was larger than the model's window of ${count(limit)} tokens: the files were planned again to fit it`
-        : period
-          ? `The first request was larger than the provider allows in a ${period}: the files were planned again for a smaller request`
-          : "The first request was larger than the model takes: the files were planned again for a smaller window",
+      step: texts.notice({ code: "replanned", ...(limit !== undefined ? { limitTokens: limit } : {}), ...(period ? { period } : {}) }),
     };
   };
   /**
@@ -247,9 +256,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
         if (!again && recoveries < MOST_OVERFLOW_RECOVERIES && makeRoom(adapter, body, error)) {
           recoveries++;
           const period = rateAllowanceOf(error);
-          step(period
-            ? `The request was larger than the provider allows in a ${period}: older tool results were shortened, and it was sent again`
-            : "The request was larger than the model takes: older tool results were shortened, and it was sent again", "room_made");
+          step(texts.notice({ code: "room_made", ...(period ? { period } : {}) }), "room_made");
           continue;
         }
         // Not once text was written, even if it was taken back since: `remarks: "hide"` sends what "show" sends (G38).

@@ -22,7 +22,9 @@ Contents:
 - Exports: [`TOOL_NAMES`](#tool_names), [declarationsFor(names)](#declarationsfornames), [`MAX_VIEW_PAGES`](#max_view_pages),
   [`PAGE_IMAGE_SIDE`](#page_image_side), [`PageImageOptions`](#pageimageoptions),
   [`MAX_WHOLE_DOCUMENT_READS`](#max_whole_document_reads), [`REGEX_BUDGET_MS`](#regex_budget_ms),
-  [toolResultSummary(label, result)](#toolresultsummarylabel-result), [`ToolSet`](#toolset),
+  [toolResultSummary(label, result)](#toolresultsummarylabel-result),
+  [toolSummaryOf(label, result)](#toolsummaryoflabel-result), [`ToolSummary`](#toolsummary),
+  [outputSchemaFor(name)](#outputschemaforname), [`ToolSet`](#toolset),
   [`ToolCallLimits`](#toolcalllimits), [`ToolFileLimits`](#toolfilelimits),
   [`ToolOutput`](#tooloutput), [`ToolFile`](#toolfile), [`ToolResult`](#toolresult),
   [`ToolDeclaration`](#tooldeclaration), [`JsonSchema`](#jsonschema)
@@ -2022,6 +2024,94 @@ const step = label + toolResultSummary(label, { document: "app.log", mode: "exac
 Until 0.6.0 a count of one was plural too (` — 1 matching lines`). `askWithFiles` makes its steps
 this way, and then makes each one line of plain text. See [Web app](../guides/web-app.md).
 
+Since 0.99.18 the suffix is written from the call's summary
+([toolSummaryOf(label, result)](#toolsummaryoflabel-result)), so the words and the numbers cannot
+differ. A field of a result that should be a number and is not (a result a hook of yours wrote) is
+passed over: a step quotes no text from such a field.
+
+### toolSummaryOf(label, result)
+
+`toolSummaryOf(label: string, result: ToolResult): ToolSummary`
+
+What a finished call found, as data: the numbers [`toolResultSummary`](#toolresultsummarylabel-result)
+writes in English. `label` is the call's `describe()` label: a read and a look at pages say
+whether they got the range it names. The result is read by its fields, not by the tool's name. It
+never throws. New in 0.99.18.
+
+```ts
+import { toolSummaryOf } from "llm-large-files";
+
+const label = "Search app.log (exact) for “timeout”";
+const summary = toolSummaryOf(label, { document: "app.log", mode: "exact", total_matching_lines: 1203, matches: [] });
+// { matchingLines: 1203 }
+const line = `חיפוש: ${summary.matchingLines?.toLocaleString("he-IL")} שורות תואמות`; // your own words
+```
+
+`askWithFiles` puts it on each [`tool.end`](./events.md#toolend) event as `summary`, and the tool
+set returns it from `executeWithFiles` as [`ToolOutput.structured`](#tooloutput).
+
+### `ToolSummary`
+
+```ts
+type ToolSummary = {
+  failed?: true;
+  matchingLines?: number;
+  groups?: number;
+  passages?: number;
+  rows?: number;
+  items?: number;
+  itemsNotCounted?: number;
+  parts?: number;
+  relevantParts?: number;
+  lines?: [from: number, to: number];
+  totalLines?: number;
+  pages?: [from: number, to: number];
+  totalPages?: number;
+  rangeDiffers?: true;
+  coverage?: "partial" | "incomplete" | "notes_only" | "cut";
+};
+```
+
+Numbers and flags, and no text of the document: it goes to events and to a browser whatever
+`eventResults` says. Every field is optional. A call sets the fields of its tool, and an overview
+sets none. New in 0.99.18.
+
+| Field | Set by | What it holds |
+|---|---|---|
+| `failed` | any tool | The result is an error. No other field is set; the words are `tool.end`'s `error`. |
+| `matchingLines` | `search_document`, exact or regex | Every line that matches in the text searched, shown or not (`total_matching_lines`). |
+| `groups` | a search with `group_by`, `aggregate_table` with groups | How many groups there are, shown or not (`total_groups`). |
+| `passages` | `search_document`, keywords | The passages returned. |
+| `rows` | `aggregate_table` | The rows that matched its filters (`rows_matched`). |
+| `items`, `itemsNotCounted` | `analyze_whole_document` with `output: "items"` | The items counted, and those found whose quote was not in the file (absent when none). |
+| `parts`, `relevantParts` | `analyze_whole_document` | The parts read; with `output: "answer"`, the parts that held something for the task. |
+| `lines`, `totalLines` | `read_document` | The first and last line returned, and the lines of the stored text. For a read by sheet and rows these are stored lines, not rows. |
+| `pages`, `totalPages` | `view_pages` | The first and last page shown, and the pages of the file. |
+| `rangeDiffers` | `read_document`, `view_pages` | The lines or pages are not the range the call named: it named no end, counted from the end, or got less than it asked for. A step says "got 1200-1342" then. |
+| `coverage` | several | Absent when the result covers all it was asked about. `"partial"`: the file is stored in part, so the count is of that part. `"incomplete"`: a whole-file read lost parts, or its notes or answer were cut. `"notes_only"`: a whole-file read returned its notes, with no answer written from them. `"cut"`: a read by sheet and rows stopped before the last row it was asked for. |
+
+Later versions may add fields, and values of `coverage`.
+
+### outputSchemaFor(name)
+
+`outputSchemaFor(name: string): (JsonSchema & { type: "object" }) | undefined`
+
+The [JSON Schema](#jsonschema) of the summary one tool's calls give: the fields of
+[`ToolSummary`](#toolsummary) that tool sets, all optional. For an application that hands the
+tools on with a declared output, such as an MCP server's `outputSchema` next to
+`structuredContent`. Undefined for a name that is not a tool's. It returns a copy each time.
+New in 0.99.18.
+
+The schema is not part of the tool's [declaration](#tooldeclaration) and is never sent to a
+model: `ToolSet.declarations` and `declarationsFor` are byte for byte what they were.
+
+```ts
+import { outputSchemaFor, TOOL_NAMES } from "llm-large-files";
+
+const schema = outputSchemaFor(TOOL_NAMES.search);
+// { type: "object", properties: { failed, matchingLines, groups, passages, coverage } }
+```
+
 ### `ToolSet`
 
 The tools of one question, scoped to a set of documents. You get one from `files.tools(documents,
@@ -2036,6 +2126,7 @@ type ToolSet = {
   execute(name: string, args: Record<string, unknown>): Promise<ToolResult>;
   executeWithFiles(name: string, args: Record<string, unknown>, limits?: ToolCallLimits, hooks?: ToolCallHooks): Promise<ToolOutput>;
   describe(name: string, args: Record<string, unknown>): string;
+  label?(name: string, args: Record<string, unknown>): CallLabel | undefined; // new in 0.99.18
   resultCharacters(name: string): number;
   wholeReadsLeft?(documentId: string): number; // new in 0.10.0
 };
@@ -2048,6 +2139,7 @@ type ToolSet = {
 | `execute(name, args)` | Runs a call and returns its JSON result, within the tool's own cap. Failures come back as `{ error }`, as listed above. `view_pages` answers with an error here: it returns a file. |
 | `executeWithFiles(name, args, limits?, hooks?)` | Runs any call with [`ToolCallLimits`](#toolcalllimits), and returns the result with the files it produced (`files` is empty for every tool but `view_pages`). Use it in a loop that can send files to the model. `hooks` ([`ToolCallHooks`](./library.md#toolcallhooks), new in 0.7.0) are listeners for this call alone: the progress of a whole-file read, in place of `ToolOptions.onProgress`, and each of its model requests with their retries; a document found gone, and a look told the server is busy (0.9.0); and its own `signal` (0.10.0, [above](#rules-for-every-tool)). |
 | `describe(name, args)` | A short line for a progress UI, read from the arguments the way the tool reads them: `Search app.log (exact) for “timeout”` (the query cut to 80 characters; since 0.8.0 followed by ` in lines 1941-end` with `from_line` or `to_line`, and by `, counted by hour` with `group_by` or `, the last ones` with `order: "last"` in exact and regex mode), `Read app.log lines 1200-1260` (`-1260` only when the call gave an `end_line` not below `start_line`, read as the tool reads it: since 0.10.0 an `end_line` sent as text, `"250"`, shows too, and one past the 600 lines a read shows reads as its last line), `Read all of contract.docx for “every penalty”, as a list of items` (with `output: "items"`, since 0.10.0), `Overview of app.log`, `Read all of novel.txt for “list every character”` (the task cut to 100 characters), `Look at report.pdf pages 2-3`. A cut never splits an emoji. A file not yet known is "the file"; an unknown tool is its name, as it came (`askWithFiles` labels it `Call “NAME”` instead). The line quotes the model's words as they are: show it as plain text, or clean it as `askWithFiles` does its steps. In `askWithFiles`, this line, made one line of plain text, is the `label` of the call's `tool.start` event, the line `onActivity` gets with "…", and the start of its step. |
+| `label(name, args)` | The call as data, [`CallLabel`](./events.md#the-words-of-events-uitexts): what `describe` says in English, for a label in another language (`UiTexts.label`). `undefined` for a name that is not one of its tools. Optional, so that a tool set of your own still compiles: without it, `askWithFiles` shows `describe`'s label whatever `AskOptions.texts` says. New in 0.99.18. |
 | `resultCharacters(name)` | The most characters of a result of this tool: the larger of `toolResultCharacters` and 40,000 for `analyze_whole_document`, 600 for `view_pages` (its file is counted in bytes), 600 for a name the tool set does not answer (its error is a few words; since 0.10.0, before which it was `toolResultCharacters`), 600 for a tool declared with `declare` that cannot run and for `analyze_whole_document` without `generate` (since 0.10.0: they answer their reason), and `toolResultCharacters` for the other tools. What a loop sets aside in its request before it runs a call. |
 | `wholeReadsLeft(documentId)` | How many more times this tool set may read the document whole: 0 once a read of it could read no part, at the cap (`maxWholeDocumentReads`), for a document sent whole (`inline`), for one that is not among its documents, and without `generate`. `askWithFiles` asks it before it prices a read, so a read the tool would refuse is refused with the tool's reason, not its price. Optional in the type, so a tool set of your own still compiles. New in 0.10.0. |
 
@@ -2150,15 +2242,20 @@ Use `ToolCallLimits`.
 ### `ToolOutput`
 
 ```ts
-type ToolOutput = { result: ToolResult; files: ToolFile[] };
+type ToolOutput = { result: ToolResult; files: ToolFile[]; structured?: ToolSummary };
 ```
 
-What `executeWithFiles` returns: a call's JSON result and the files that belong to it.
+What `executeWithFiles` returns: a call's JSON result, the files that belong to it, and what it
+found as data.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `result` | [`ToolResult`](#toolresult) | The JSON result, or `{ error }` for a call that failed. |
 | `files` | [`ToolFile`](#toolfile)`[]` | The files of the result. Empty for every tool but `view_pages`, and for a `view_pages` call that failed. |
+| `structured` | [`ToolSummary`](#toolsummary), optional | What the call found, as numbers and flags with no text of the document: for a page or a log, next to the result the model gets. The tool set of `files.tools()` always sets it; a tool set of your own may leave it out. It sums up `result` as the tool returned it: a loop that changes the result before sending it sums up what it sends with `toolSummaryOf`. New in 0.99.18. |
+
+`structured` is not for the model: send it `result`, as before. A test that compares the whole
+output of `executeWithFiles` with `toEqual({ result, files: [] })` must expect the new field.
 
 See [Your own adapter and loop](../guides/own-adapter-and-loop.md).
 

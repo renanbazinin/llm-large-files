@@ -43,6 +43,15 @@ export class Limiter {
     return { active: this.active, waiting: this.waiting.length };
   }
 
+  /**
+   * The place in the line of a task that asked for a slot now: 0 when one is free and it would
+   * start at once, 1 when it would be the next to start, 2 behind one that waits, and so on.
+   * New in 0.99.18.
+   */
+  get placeInLine(): number {
+    return this.active < this.max ? 0 : this.waiting.length + 1;
+  }
+
   private releaser(): () => void {
     let released = false;
     return () => {

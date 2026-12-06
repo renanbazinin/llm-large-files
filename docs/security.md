@@ -449,13 +449,56 @@ export function askWithDlp(options: AskOptions): Promise<AskResult> {
   does not see:
   - a document small enough to be sent whole goes into the prompt as it is;
   - the parts of a whole-file read (`analyze_whole_document`) go to the model that reads them, in
-    full, through `generateText`; only the read's answer is a tool result.
+    full, through `generateText`; only the read's answer is a tool result. Since 0.99.18 they have
+    a hook of their own, `onPartRead` ([below](#the-parts-of-a-whole-file-read-onpartread)).
 
   For data that must never reach a model, redact it before you ingest the file (or keep it out of
-  the documents), and use the hook for what a search, a read or a card brings back. To keep
-  whole-file reads off, set `wholeDocumentAnalysis: false`. For a text file, pass `ingest` the
+  the documents), and use the hooks for what a search, a read, a card or a part of a whole-file
+  read brings. To keep whole-file reads off, set `wholeDocumentAnalysis: false`. For a text file, pass `ingest` the
   bytes of its masked text; for PDF, Word or Excel, mask the text in an extractor of your own
   (`extractors` of `createLargeFiles`).
+
+### The parts of a whole-file read: `onPartRead`
+
+A whole-file read (`analyze_whole_document`) sends the file to the model in parts, inside the tool
+call: `onToolResult` sees only the answer that comes back. `AskOptions.onPartRead` (new in
+0.99.18) is called for each model request of the read, twice: before it is sent, with the text it
+sends, and when its reply came, with what the model wrote.
+
+```ts
+import { askWithFiles, type PartReadContext, type PartReadVerdict } from "llm-large-files";
+
+// files, model, documentIds, messages, userId, mask() and mayRead() come from your application.
+function onPartRead(context: PartReadContext): PartReadVerdict | undefined {
+  // A part of the file, about to be sent: its lines are in context.text, each as "N| text".
+  if (context.stage === "request" && context.purpose === "part") {
+    if (!mayRead(context.documentId, context.lines!)) return { reject: "This part of the file is restricted." };
+    return { text: mask(context.text) };
+  }
+  return undefined; // the notes, the answer and every reply: as they are
+}
+
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, onPartRead });
+```
+
+- **What it is given.** `documentId` and `document` (the name), the `callId` of the read,
+  `purpose` (`"part"`: a part of the file; `"merge"`: notes combined; `"final"`: the answer written
+  from the notes), `detail` (`"part 3 of 12"`), `lines` (the first and last line of a part),
+  `stage` and `text`. At `"request"` the text is the whole prompt: the library's instructions and
+  frame, around the part's lines or the notes. A function that maps strings (masks a pattern) can
+  return it changed; one that rewrites it must keep the frame.
+- **What it returns.** `{ text }` puts that text in place of what it was given; `{ reject: "why" }`
+  refuses the request; nothing leaves it as it is. A part refused, at either stage, counts as a
+  part that could not be read: the model is told so in the notes with your reason (write it for
+  the model, with no secret in it), the result says how many parts failed, the read's evidence
+  lists their lines (`failedParts`), and the page gets a `read_incomplete` notice. A request
+  refused before it is sent is never made.
+- **When it throws,** or returns what is no verdict, the question fails with that error, as for
+  `onToolResult`: no result of the read reaches the model.
+- **What it changes.** Nothing unless it returns a text or a refusal: a hook that only logs
+  leaves every request byte for byte as it was. The hook runs once per stage of each request, so
+  a slow one slows the read; parts are read a few at a time.
+- In a loop of your own, pass it as `ToolCallHooks.onPartRead` to `executeWithFiles`.
 
 ### Cards
 
@@ -494,7 +537,8 @@ hook before the model gets it:
   evidence. The hook runs once per card per question, before the first request (a document planned
   again, by `onMissingDocuments` or for a smaller window, gets the verdict it had): a slow hook
   delays it, and one that gives the same bytes every time keeps the provider's prompt cache.
-- **What it does not cover.** The parts of a whole-file read (planned for 0.99.19). The plan in
+- **What it does not cover.** The parts of a whole-file read, which have `onPartRead` since
+  0.99.18 ([below](#the-parts-of-a-whole-file-read-onpartread)). The plan in
   `run.finish` with `eventResults: true` still holds the outline and table profile from the
   metadata, and the locators of sources still name headings and sheets read from the stored text.
 
@@ -766,13 +810,18 @@ U+FFFD. `meta.replacedCharacters` counts the U+FFFD, and the model is told of th
   (`expiresAt` is then `NEVER_EXPIRES`). An expired document is never returned, by any call, on any
   server. Set the time to live to match your data policy.
 - **Removing expired files is up to you.** `files.sweep()` asks the store to remove expired
-  documents and returns how many it removed. Nothing calls it for you: run it on a schedule, from
-  one place ([Deployment](./guides/deployment.md)). A store without `sweep` removes nothing, and
-  `files.sweep()` returns 0. `FileDocumentStore` also removes an expired document when it next reads
-  its metadata, and its `sweep` removes the files of failed uploads once they are `orphanAgeMs` old
-  (one hour by default). `FileDocumentStore`'s `sweep` throws nothing: a directory it cannot read
-  gives 0, and a document it cannot remove is left for the next sweep. Watch the count it returns,
-  and the volume, to know that expired files really go.
+  documents and returns the metadata of those it removed (since 0.99.18: how many). Nothing calls
+  it for you: run it on a schedule, from one place ([Deployment](./guides/deployment.md)). A store
+  without `sweep` removes nothing, and `files.sweep()` returns an empty list. Since 0.99.18 the
+  sweep is the only thing that removes an expired document: until then `FileDocumentStore` also
+  removed one when it next read its metadata. So without a sweep, the text of every expired
+  document stays on the volume, though no call returns it. Its `sweep` also removes the files of
+  failed uploads once they are `orphanAgeMs` old (one hour by default). `FileDocumentStore`'s
+  `sweep` throws nothing: a directory it cannot read gives none, and a document it cannot remove is
+  left for the next sweep. Watch the list it returns, and the volume, to know that expired files
+  really go. The list is also how what your application keeps of a document goes with it: an
+  upload beside the store, a record in your database
+  ([Sweeping expired documents](./guides/deployment.md#sweeping-expired-documents)).
 - **A delete is done once the metadata is gone.** Since 0.9.0, `FileDocumentStore.delete` returns
   true once it removed the metadata, and a text, index or original it could not remove then waits
   for the sweep (before, it threw). Where the files must go for good (a user's erasure request),
@@ -1013,8 +1062,8 @@ server that memory is the server's heap. Choose the isolation with care:
   [The environment](./reference/node.md#createisolatedextractorsoptions)): a parser that a file
   takes over finds no key or password of the server in its environment. Before, a child had every
   variable but `NODE_OPTIONS`. A child still runs as the server's user, and reads the files that
-  user reads: for more, run the ingest in a container of its own.
-  That flag bounds the heap only. What a parser unpacks is held outside it: a PDF of 1.6 KB took 1.6
+  user reads, unless you turn the permission model on (the last point below).
+  The heap flag bounds the heap only. What a parser unpacks is held outside it: a PDF of 1.6 KB took 1.6
   GB of memory at ingest with 20 MB of heap ([Objects of a PDF](#uploads)). Give that process a
   memory limit of its own too, such as a container or a cgroup of its own.
 - **A worker thread does not reliably contain it.** In the 0.6 review, on the code before this
@@ -1027,6 +1076,20 @@ server that memory is the server's heap. Choose the isolation with care:
   MB had a heap limit of 1,216 MB, the process's, where it has 704 MB without the flag (Node 24,
   `v8.getHeapStatistics().heap_size_limit`). Clearing `execArgv` or `NODE_OPTIONS` for the worker
   does not change it.
+- **A child process is not a sandbox by itself: turn the permission model on.** Without it, a
+  parser that a hostile file takes over runs with the rights of the server's user: it can read the
+  documents and uploads of every user on the volume, a `.env` or a service account's token on the
+  disk, write files, and start programs. Since 0.99.18,
+  `createIsolatedExtractors({ permissions: true })` starts each child under Node's permission
+  model ([The permission model](./reference/node.md#the-permission-model)): the child reads only
+  the modules it must load, writes nothing, starts no process, worker or native add-on, and is
+  sent the bytes of each file, never a path. It is off by default in 0.99.x, so that an upgrade
+  changes nothing by itself, and becomes the default at 1.0: turn it on now for uploads you do not
+  trust, and upload a file of each format once to see that the children start in your install.
+  What it leaves open: it is no boundary against code that breaks out of the JavaScript engine,
+  it does not close the network on the versions of Node it was run on (a child can still send
+  out the one file it is reading), and it follows links. For files from people you do not trust
+  at all, run the ingest in a container or a sandbox of the operating system as well.
 
 [Deployment](./guides/deployment.md#uploads-and-ingest) has the recipes.
 
@@ -1182,7 +1245,9 @@ their questions in a process of their own, as for cuts above.
   `@cantoo/pdf-lib`, and DOCX, PPTX and XLSX are unpacked with `jszip`. They are optional
   dependencies, and they run on untrusted input in your process, or in the child processes of
   `createIsolatedExtractors`. Keep them updated, and for high-risk deployments move extraction out
-  of the server: into those child processes, a container of its own or a sandbox ([Reading PDFs for
+  of the server: into those child processes with `permissions: true` (without it a child reads
+  whatever the server's user reads, so it bounds memory and time, not what a parser can reach), or
+  into a container of its own or a sandbox ([Reading PDFs for
   pages and pictures](#reading-pdfs-for-pages-and-pictures) says why a worker thread is not enough).
 - **Zip bombs.** A DOCX, PPTX or XLSX is unpacked a piece at a time, and refused as it grows past
   100 times its size (after the first 16 MB) or past 128 MB of XML: "This DOCX unpacks to more than
@@ -1493,6 +1558,41 @@ is, and log its `cause` yourself, since the handlers log nothing: see
 words and language, is `errorInfoOf`'s job: see
 [Errors and reliability](./guides/errors-and-reliability.md#your-users-words-errorinfoof).
 
+## An audit record of each answer
+
+`auditRecordOf(result)` gives one plain object for your log or your database (new in 0.99.18):
+the question's ID, the models that were asked, what they were shown of which documents and when
+(`read`), the tool calls that were refused, replaced by your hook, failed or not run (`refused`),
+each place the answer cites and whether the model was shown it (`sources`), and the usage. It
+holds no text of a document and no text of the answer, so it can be kept longer than the
+documents themselves, and by people who may not read them.
+
+```ts
+import { askWithFiles, auditRecordOf, partialResultOf } from "llm-large-files";
+
+// files, model, documentIds, messages, userId and auditLog come from your application.
+try {
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, questionId, citationMarkers: "remove" });
+  await auditLog.insertOne({ userId, at: new Date(), ...auditRecordOf(result) });
+} catch (error) {
+  // A question that failed has a record too: what it read before it failed.
+  const partial = partialResultOf(error);
+  if (partial) await auditLog.insertOne({ userId, at: new Date(), failed: true, ...auditRecordOf(partial) });
+  throw error;
+}
+```
+
+- **What it leaves out:** `text`, `modelText`, `remarks`, `steps`, `toolTurns`, the plan and each
+  source's quote. Two fields hold words that are no document's: the file names, and
+  `read[].query`, what the model searched for. Drop `query` if your log may not hold what a user
+  asked about.
+- **Whole-file reads** appear as one `read` entry with `whole: true`, with the lines of the parts
+  that could not be read (`failedParts`), those your `onPartRead` refused among them. What each
+  part sends is not in the record: log it from
+  [`onPartRead`](#the-parts-of-a-whole-file-read-onpartread) if you need it.
+- The record has no user and no time of its own: add them. The times inside it are the server's
+  clock. Reference: [auditRecordOf](./reference/ask.md#auditrecordofresult).
+
 ## What the library logs
 
 Nothing. It writes no log, reads no environment variable, and makes no network request but the
@@ -1557,8 +1657,11 @@ What you log is your choice, and some of what the library hands you holds user d
   browser ([Prompt injection](#prompt-injection)).
 - Pass `refuseCrossSite: true` to `createDocumentHandlers`, with `allowedOrigins` for other sites
   of yours that upload ([Uploads from another site's page](#uploads-from-another-sites-page)).
-- With data loss prevention, mask at ingest: the parts of whole-file reads reach the model without
-  `onToolResult`. Cards go through it since 0.99.17 ([Cards](#cards)).
+- With data loss prevention, mask at ingest, or give the question both hooks: `onToolResult` for
+  tool results and cards (cards since 0.99.17, [Cards](#cards)), and `onPartRead` for the parts of
+  whole-file reads, which `onToolResult` does not see
+  ([The parts of a whole-file read](#the-parts-of-a-whole-file-read-onpartread), 0.99.18). A file
+  small enough to be sent whole goes through neither.
 - Keep `eventResults` off in a stream to a browser ([What the library logs](#what-the-library-logs)).
 - Set `ttlMs` to your data policy, run `sweep` on a schedule, and make your deletion rules cover
   stored `toolTurns` ([Storage and retention](#storage-and-retention)).

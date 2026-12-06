@@ -101,9 +101,9 @@ Every event is a plain object with a `type` and the fields of `EventBase`:
 
 | Field | Type | What it holds |
 |---|---|---|
-| `seq` | `number` | 1 for the first event of a run, then one more for each event: no gaps, no repeats. |
+| `seq` | `number` | 1 for the first event of a run, then one more for each event: no gaps, no repeats. The one exception is [`run.snapshot`](#runsnapshot) (0.99.18), which carries the `seq` of the last event it stands for. |
 | `runId` | `string` | The run the event belongs to: the `runId` you gave, or one made for it, `"run_…"` for a question and `"ing_…"` for an ingest. |
-| `questionId` | `string`, optional | `AskOptions.questionId`, on every event of a question that has one. Never on the events of an ingest. A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids) sees its events from the moment it joined. New in 0.99.9. |
+| `questionId` | `string`, optional | `AskOptions.questionId`, on every event of a question that has one. Never on the events of an ingest. A request that joins a running question through a [`QuestionRegistry`](./ask.md#question-ids) gets the events it missed first, since 0.99.18: those after its `afterSeq`, every one from `run.start` when it gives none, or one [`run.snapshot`](#runsnapshot) in their place. New in 0.99.9. |
 | `time` | `number` | When it was emitted, in milliseconds since 1970 (`Date.now()`). |
 
 A run is one call of `askWithFiles` (or `askGemini`, or `askStream`) or of `files.ingest`. A
@@ -164,6 +164,7 @@ The events of `askWithFiles`, `askGemini` and `askStream`, by `type`:
 | [`tool.progress`](#toolprogress) | Progress of a long tool call: a whole-file read. |
 | [`tool.end`](#toolend) | The tool call ended. |
 | [`notice`](#notice) | Something the question did that is not a request or a tool call. |
+| [`run.snapshot`](#runsnapshot) | Only for a request that joins a running question: the question so far, in place of events no longer kept. New in 0.99.18. |
 | [`run.finish`](#runfinish) | Always last when the question returns. |
 | [`run.error`](#runerror) | Always last when the question throws, an abort included. |
 
@@ -249,6 +250,7 @@ for a connection that failed, the request is sent again as one that got no answe
 |---|---|---|
 | `requestId` | `string` | The request whose reply holds the text. |
 | `delta` | `string` | The text, as `onText` gets it. |
+| `at` | `number`, optional | Where the delta starts in the shown text: the length of the text shown before it, in UTF-16 units (JavaScript's `String` `length`), after what notices with `discardText` took back. The first delta of a run is at 0. A page that holds less text than this missed some, and one that holds more writes the delta over it. `askWithFiles` always sets it. New in 0.99.18. |
 | `purpose` | [`RequestPurpose`](#requestrole-and-requestpurpose), optional | The purpose of that request, as its `request.start` says. Present when `AskOptions.remarks` is given (either value), so that apps that set nothing get the `text` events of 0.99.15. A purpose does not tell a remark from the answer (both come in `"turn"` requests): the `remark` notice does. New in 0.99.17. |
 
 Joined, the deltas of a run are `AskResult.text`, less the text a notice with `discardText` took
@@ -326,6 +328,7 @@ outcome that says so.
 | `ms` | `number` | From `tool.start` to now. Ends come in call order, so this includes the wait for the calls before it in the turn. |
 | `step` | `string`, optional | The finished step, as `onStep` got it. Absent for `"not_run"` (one `calls_not_run` notice says it for all of them), and for a call ended because its turn failed. |
 | `evidence` | [`Evidence`](./ask.md#evidence), optional | What the call showed the model, with this `callId`. Each entry of `AskResult.evidence` that a call made has its `callId` too, so you can find the call it came from. The entries of the files sent whole (`tool: "inline"`, new in 0.10.0) have none: no call made them. |
+| `summary` | [`ToolSummary`](./tools.md#toolsummary), optional | What the call found, as numbers and flags with no text of the document: `{ matchingLines: 1203 }`, `{ rows: 1250, groups: 5 }`, `{ lines: [1200, 1342], totalLines: 1342, rangeDiffers: true }`, or `{ failed: true }` for a result that is an error. It is the data `step` is written from, of the result the model was sent, for a page that says it in its own words. Absent where `step` is, and for `"already_shown"`. New in 0.99.18. |
 | `resultCharacters` | `number`, optional | The characters of the JSON result the model was sent. 0 for a call ended because its turn failed. |
 | `error` | `string`, optional | When the result the model was sent is an error (outcomes `"error"`, `"refused"`, `"not_run"`): its message. For a call ended because its turn failed: why, as in `EventError.message`. Since 0.99.13 an error that quotes the document is told in the library's words, here and in `step` ([tool errors that quote the document](#tool-errors-that-quote-the-document)). |
 | `result` | [`ToolResult`](./tools.md#toolresult), optional | The result the model was sent. Only with `eventResults: true`: it holds document text. |
@@ -342,6 +345,20 @@ outcome that says so.
 | `discardText` | `true`, optional | Text already sent (`text` events, `onText`) is to be taken back. With `"answer_filtered"` under `AskOptions.filteredAnswer: "drop"`: the answer is dropped, and the page takes away all the text it showed for the question and shows its own message; absent when no text was sent (new in 0.10.0). Since 0.99.17 also with `"remark"` under `AskOptions.remarks: "hide"`, with `keepChars`. See [taking text back](../guides/errors-and-reliability.md#taking-text-back-discardtext). |
 | `keepChars` | `number`, optional | With `discardText`: how many characters of the text sent so far the page keeps (the length of the text before the request it takes back), in UTF-16 code units, as JavaScript's `String` `length` counts them: a page in another language counts them so, not code points or bytes. Absent: take it all away. The chips (`citation` events) of the request named by `requestId` go with the text: they all sit at or past `keepChars`. New in 0.99.17. |
 | `requestId` | `string`, optional | The request the notice is about: the one that wrote the remark (`"remark"`). New in 0.99.17. |
+
+#### `run.snapshot`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `view` | [`RunView`](#the-run-view-createrunview-and-applyaskevent) | The question so far as a page shows it: the text, the tool calls with their outcomes, the notices, the chips, the plan. Its `status` is `"running"`. No result is in it. |
+
+For a request that joins a running question through a
+[`QuestionRegistry`](./ask.md#question-ids), when the registry no longer keeps the events the
+request missed (`replayBytes`): one event in their place, the first the request gets. Its `seq` is
+that of the last event it stands for, so the events after it go on from there. `askWithFiles` and
+`askStream` never emit it, and the request that started the question never gets it.
+`applyAskEvent` replaces the view with it. A page with a reducer of its own sets its text and its
+list of calls from `view`. New in 0.99.18.
 
 #### `run.finish`
 
@@ -480,6 +497,88 @@ New codes come with new versions: 0.9.0 added `"documents_missing"`, `"document_
 `"read_incomplete"` and `"citations_only"`, and 0.99.17 `"remark"`. In TypeScript, a `switch`
 over `NoticeCode` that must handle every code (one with a `never` check in its `default`) no longer
 compiles until it handles them. Give such a switch a `default` that shows nothing, or the message.
+
+### The words of events: `UiTexts`
+
+Four fields of the events are sentences for your users: `tool.start`'s `label`, `tool.end`'s
+`step`, and the `message` of `notice`, `retry` and `tool.progress`. `onActivity`, `onStep` and
+`AskResult.steps` get the same sentences. They are English by default. Since 0.99.18 a question
+takes a pack that writes them, [`AskOptions.texts`](./ask.md#askoptions):
+
+```ts
+import { askWithFiles, hebrewTexts } from "llm-large-files";
+
+// files, model, documentIds, messages and userId come from your application.
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, texts: hebrewTexts });
+// tool.start.label: "חיפוש ב-app.log (מדויק): ״timeout״"
+// tool.end.step:    "חיפוש ב-app.log (מדויק): ״timeout״ — 1,203 שורות תואמות"
+```
+
+| Export | What it is |
+|---|---|
+| `englishTexts` | The library's own words, which every version has used. The default. |
+| `hebrewTexts` | The same in Hebrew. |
+| `UiTexts` | The type of a pack: seven functions, each given data and returning one sentence. |
+
+```ts
+type UiTexts = {
+  label(call: CallLabel): string;
+  summary(summary: ToolSummary, error?: string): string;
+  alreadyShown(): string;
+  notice(notice: NoticeText): string;
+  retry(retry: RetryText): string;
+  progress(progress: ProgressText): string;
+  activity(text: string): string;
+};
+```
+
+| Function | Writes | From |
+|---|---|---|
+| `label` | The label of a tool call: `tool.start`'s `label`, the start of its step, and `onActivity`'s line. | `CallLabel`: the tool, the file's name, and what the model asked for, read the way the tool reads it (the mode and words of a search, the lines or rows of a read, the metrics, groups and filters of an aggregate, the pages of a look). `{ tool: "unknown", name }` for a tool the question does not have. |
+| `summary` | What a finished call found, after its label in a step: `" — 12 matching lines"`, or `""`. | The call's [`ToolSummary`](./tools.md#toolsummary), and for `{ failed: true }` the error. |
+| `alreadyShown` | What follows the label of a call that repeated one whose result is still in the conversation: `" — already shown above"`. | Nothing. |
+| `notice` | The `message` of a notice, and the step of a notice shown as one. | `NoticeText`: the notice's `code`, with the numbers and names its sentence holds (`{ code: "calls_not_run", notRun: 3, most: 8 }`, `{ code: "document_gone", file: "app.log" }`). |
+| `retry` | The `message` of a `retry` event, which `onActivity` gets too. | `RetryText`: why (`"auth_refresh"`, `"timeout"`, `"cut"`, `"status"` with the HTTP status, `"unreachable"`) and the wait. |
+| `progress` | The `message` of `tool.progress`. | `ProgressText`: reading part 3 of 12 of a file, combining notes in a round, or writing the answer from the relevant parts. |
+| `activity` | A label or a progress message as `onActivity` gets it while the work goes on: `"…"` after it in both packs. | The sentence. |
+
+The types are exported from the package: `CallLabel`, `ReadRange`, `NoticeText`, `RetryText`,
+`ProgressText`.
+
+**A pack of your own** spreads one and replaces what it needs. Hand a member you do not know to
+`englishTexts`, as `hebrewTexts` does: a later version may add a notice code or a tool.
+
+```ts
+import { englishTexts, type UiTexts } from "llm-large-files";
+
+const texts: UiTexts = {
+  ...englishTexts,
+  activity: (text) => text, // no "…" after a status line
+  notice: (notice) => (notice.code === "writing_answer" ? "Almost there…" : englishTexts.notice(notice)),
+};
+```
+
+What holds for every pack:
+
+- **Nothing a pack returns is sent to a model.** The requests of a question are the same, byte for
+  byte, whatever `texts` is.
+- **Each result is made one line of plain text** before anyone sees it, as steps always were
+  ([the three callbacks](../guides/web-app.md#the-three-callbacks-the-older-way)). The label of
+  an `aggregate_table` call is cut to 200 characters.
+- **A pack gets no text of a document.** File names, the model's own words (a query, a task, the
+  columns it named) and the provider's word for a refusal are in the data, as they are in the
+  English sentences.
+- **The error of a tool call stays English.** `tool.end.error` is what the model was sent, and
+  `summary` is given it. `englishTexts` puts it in the step (`" — failed: …"`); `hebrewTexts` says
+  only `" — נכשל"`.
+- **A function that throws fails the question** with its error. A value that is not a pack (a
+  string, or an object without one of the seven functions) is a `TypeError` before any request.
+- **A tool set of your own** that has no `label` method keeps the English label of its
+  `describe`: only the built-in tool set gives its calls as data
+  ([`ToolSet`](./tools.md#toolset)).
+- A question keeps one pack from its first request to its last. Its error messages
+  (`EventError.message`, `errorInfoOf`) are not part of the pack: map those by `kind` and `code`
+  ([Errors](#errors-eventerror)).
 
 ### How the callbacks map to events
 
@@ -624,6 +723,7 @@ on a result that `AskResult` does not declare is left out of every event:
 | `usedDocumentIds` (0.99.17): document IDs only | yes | yes | no |
 | `sources` (0.99.14) | without `quote`, or with it under `eventResults: true` | yes, never with `quote` | no |
 | `modelText`, `lineTalk` (0.99.14), `budget`, `lastUsage` | yes | no | no |
+| `refusedReads` (0.99.18): tools, document IDs and names, call IDs, outcomes and times, for an audit record | yes | no | no |
 | `toolTurns` | only with `eventResults: true` | no | no |
 | `plan` | names only (`DocumentRef`), or the metadata without server fields with `eventResults: true` | no | no |
 
@@ -903,6 +1003,18 @@ await writeSseEvents(response, stream, {
 browser. [Web app](../guides/web-app.md) has the rest of a chat page: uploads, cancelling,
 proxies.
 
+### afterSeqOf(request)
+
+```ts
+declare function afterSeqOf(request: { headers: Record<string, string | string[] | undefined> }): number | undefined;
+```
+
+The `seq` of the last event a request already has, from its `Last-Event-ID` header: what a page
+sends when it reads an event stream again (`writeSseEvents` gives each message its event's `seq` as
+`id:`). Pass it as `afterSeq` to [`registry.askStream`](./ask.md#question-ids), which then sends
+the events after it. `undefined` when the header is absent or is not a whole number of 0 or more.
+From `llm-large-files/node`. New in 0.99.18.
+
 ### sseMessageOf(event)
 
 ```ts
@@ -926,6 +1038,85 @@ has one (new in 0.99.9). Since 0.99.13 both lists come from the library's table 
 `AskResult` goes ([`EventResult`](#documents-eventresults-and-eventresult)): a key with no place in it
 is never sent.
 
+Since 0.99.18 the data of a message has a type, exported from the package and from
+`llm-large-files/client`: `SseAskEvent`, with `SseFinishResult` for the `result` of `run.finish`
+and `SsePartialResult` for the `partial` of `run.error`. They follow the same table, so a key
+that starts to reach a browser appears in the type by itself. An `AskEvent`, as `onEvent` gets it,
+is an `SseAskEvent` too.
+
+### The run view: createRunView() and applyAskEvent()
+
+```ts
+declare function createRunView(): RunView;
+declare function applyAskEvent(view: RunView, event: SseAskEvent): RunView;
+```
+
+What a page shows of a running question, built from its events one at a time. In
+`llm-large-files/client`, which bundles for the browser, and in the package's root. New in
+0.99.18: until then every application wrote this reducer by hand.
+
+```ts
+import { applyAskEvent, createRunView, readEvents, type SseAskEvent } from "llm-large-files/client";
+
+// In the browser: `response` is the answer of fetch to your chat route, `draw` shows a view.
+let view = createRunView();
+await readEvents(response, (data) => {
+  view = applyAskEvent(view, data as SseAskEvent);
+  draw(view);
+});
+```
+
+```ts
+type RunView = {
+  status: "idle" | "running" | "finished" | "failed";
+  runId?: string;
+  questionId?: string;
+  seq: number;
+  text: string;
+  textComplete: boolean;
+  activity?: string;
+  calls: RunViewCall[];
+  notices: RunViewNotice[];
+  citations: Array<{ anchor: CitationAnchor; sources: CitedSource[] }>;
+  plan?: { inline: DocumentRef[]; searchable: DocumentRef[] };
+  result?: SseFinishResult;
+  error?: EventError;
+  partial?: SsePartialResult;
+};
+```
+
+| Field | What it holds |
+|---|---|
+| `status` | `"idle"` before any event, `"running"` while events come, `"finished"` after `run.finish`, `"failed"` after `run.error`. |
+| `runId`, `questionId` | Those of the run the view shows. |
+| `seq` | The `seq` of the last event applied, 0 before any. |
+| `text` | The answer so far: the deltas of the `text` events joined, less what a notice with `discardText` took back. Once finished, the result's `text`. |
+| `textComplete` | `false` when the view missed text: it joined a running question with nothing replayed, or an event was lost. `text` then holds only what came since, and a page shows a placeholder until `run.finish`, which brings the whole text. |
+| `activity` | The status line: the label of the last call started, its progress, a retry, or a notice shown as activity, as the event carried it. A label and a progress message have no "…" at their end; a retry and such a notice have one. Absent once the run ended. |
+| `calls` | The tool calls in the order they started. Each has what `tool.start` said (`callId`, `tool`, `label`, `args`, `documentId`, `round`), `progress` while a whole-file read runs, and, once it ended, `outcome`, `step`, `summary`, `evidence`, `error` and `ms`. Never the result: with `eventResults: true` it stays in the event. |
+| `notices` | The notices in order, each with its `code`, `message`, `display`, and `documentIds` and `counts` when it has them. |
+| `citations` | The chips of the answer so far, in order: where each goes in `text`, and the sources it opens. After `run.finish`, those of the result. |
+| `plan` | Which documents went in whole and which are searched, once the `plan` event came. |
+| `result` | The result of `run.finish`. |
+| `error`, `partial` | The error of `run.error`, whose `message` is safe to show, and what the question found before it failed. |
+
+A view is plain data that JSON can hold. `applyAskEvent` is a pure function:
+
+- It returns a new object, with the lists that changed copied, and the same object when the event
+  changes nothing. It never changes the view it was given.
+- An event already applied changes nothing: one whose `seq` is not past the view's, in the same
+  run. A stream read again from a break can send events twice.
+- `run.start` starts a new view, so a question that ran again starts clean. An event of a run the
+  view has not seen from its start begins a view with `textComplete: false`.
+- A notice with `discardText` takes text back: all of it, or what is past `keepChars`, with the
+  chips placed there.
+- After `run.finish` or `run.error`, nothing more of that run is applied.
+- An event of a type it does not know (one of a later version) only moves `seq`.
+
+It takes events as `onEvent` gives them and as `sseMessageOf` sends them. On a server it builds
+the same view from `onEvent`, for a log or a test. A page drawn from it is in
+[Reading the events in the browser](../guides/web-app.md#reading-the-events-in-the-browser).
+
 ## Ingest
 
 ### `IngestEvent`
@@ -935,6 +1126,7 @@ The events of `files.ingest`, through `IngestInput.onEvent`:
 | `type` | Fields | When |
 |---|---|---|
 | `ingest.start` | `name: string`, `format: DocumentFormat`, `bytes: number` | Always first, before the input is checked. `name` is the file name as it will be stored; `format` is what the name and type say (a text file can still become a log); `bytes` is the size of the file. For a file ingested from a path ([`IngestFromSource`](./library.md#ingestfromsource), new in 0.9.0), the size `lstat` gives, before any of the file is read; 0 when the path cannot be looked at. |
+| `ingest.queued` | `position: number` | The ingest waits for its turn: every turn of the library is taken ([`maxConcurrentIngests`](./library.md#createlargefilesoptions)). Sent once, right after `ingest.start`, and only by an ingest that has to wait: one that starts at once sends none. `position` is its place in the line when it joined it: 1 for the next to start, 2 behind one other that waits. It is not sent again as the line moves. The ingest's work, and its `ingest.progress`, begin when its turn comes; with `ingestWaitMs`, an ingest still waiting after that long ends with `ingest.error` of code `"busy"`. New in 0.99.18. |
 | `ingest.progress` | `stage: IngestStage`, `done: number`, `total?: number`, `unit: "pages" \| "parts" \| "bytes" \| "characters"` | How far a stage is. `total` is absent when it is not known. See [Stages and units](#stages-and-units). |
 | `ingest.finish` | `document: DocumentSummary`, `app?: Record<string, unknown>` | Always last when the document is stored. `document` is [`toDocumentSummary(meta)`](./library.md#documentsummary): the summary an upload's `201` holds, without `owner`. `app` is set only by the upload handler of `llm-large-files/node`: the `answer` its `onUploaded` returned (new in 0.9.0). `files.ingest` never sets it. |
 | `ingest.error` | `error: EventError` | Always last when the ingest throws: a refusal, an abort, a store that failed, or a listener that threw. |
@@ -942,7 +1134,9 @@ The events of `files.ingest`, through `IngestInput.onEvent`:
 Each event also has `seq`, `runId` and `time`. Nothing comes after `ingest.finish` or
 `ingest.error`: what an extractor of your own reports after the ingest gave up, or after it
 returned, is dropped. An input that is refused at once (an empty file, an owner that is not
-allowed) still sends `ingest.start` and then `ingest.error`.
+allowed) still sends `ingest.start` and then `ingest.error`. `ingest.queued` is a member of
+`IngestEvent` since 0.99.18: a `switch` over every `type` that ends in a `never` check needs its
+case.
 
 ```ts
 // Assumed: files is your createLargeFiles(), bytes the uploaded file, userId the signed-in user.
@@ -951,6 +1145,7 @@ const meta = await files.ingest({
   bytes,
   owner: userId,
   onEvent: (event) => {
+    if (event.type === "ingest.queued") console.log(`Waiting: ${event.position} in line`); // new in 0.99.18
     if (event.type === "ingest.progress") {
       console.log(`${event.stage}: ${event.done}${event.total !== undefined ? ` of ${event.total}` : ""} ${event.unit}`);
     }
@@ -1122,6 +1317,7 @@ type ToolCallHooks = {
   onDocumentGone?: (documentId: string) => void; // new in 0.9.0
   onPagesBusy?: (documentId: string) => void; // new in 0.9.0
   signal?: AbortSignal; // new in 0.10.0
+  onPartRead?: PartReadHook; // new in 0.99.18
 };
 type ToolRequestStart = { purpose: "part" | "merge" | "final"; detail: string };
 type ToolRequestHandle = {
@@ -1139,7 +1335,10 @@ type ToolRequestEnd = { outcome: "ok" | "error"; usage?: GenerateUsage; error?: 
 | `onPagesBusy` | `(documentId: string) => void` | Called when a look at pages (`view_pages`) waited longer than `pageLookWaitMs` for its turn and was not run. The call's result is the error the model is told. `askWithFiles` makes it a `"page_looks_busy"` notice. New in 0.9.0. |
 | `signal` | `AbortSignal` | Ends this call alone: its scans, regex searches, whole-file read, look at pages and loads. Joined with `ToolOptions.signal`. New in 0.10.0. |
 
-`onProgress` and `onRequest` are used only by `analyze_whole_document`; the other tools ignore
+`onPartRead` (new in 0.99.18) is your say on each model request of a whole-file read, before it
+is sent and when its reply came: [`ToolCallHooks`](./library.md#toolcallhooks).
+
+`onProgress`, `onRequest` and `onPartRead` are used only by `analyze_whole_document`; the other tools ignore
 them, and `view_pages` too. `onDocumentGone` is called by every tool, and `onPagesBusy` by
 `view_pages`.
 `execute()` takes no hooks. A `ToolSet` of your own may take the fourth argument and ignore it;

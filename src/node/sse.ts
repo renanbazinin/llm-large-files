@@ -92,6 +92,20 @@ export function sseMessageOf<E extends { type: string; seq: number }>(event: E):
 }
 
 /**
+ * The `seq` of the last event a request already has, from its `Last-Event-ID` header: what a page
+ * sends when it reads an event stream again (`writeSseEvents` gives each message its event's `seq`
+ * as `id:`). Pass it as `afterSeq` to `QuestionRegistry.askStream`, which then sends the events
+ * after it. Undefined when the header is absent or is not a whole number of 0 or more. New in
+ * 0.99.18.
+ */
+export function afterSeqOf(request: { headers: Record<string, string | string[] | undefined> }): number | undefined {
+  const header = request?.headers?.["last-event-id"];
+  const value = Array.isArray(header) ? header[0] : header;
+  if (typeof value !== "string" || !/^\d{1,15}$/.test(value.trim())) return undefined;
+  return Number(value.trim());
+}
+
+/**
  * The data of a message as JSON. U+2028 and U+2029, which JSON leaves as they are, are written
  * `\u2028` and `\u2029`: the same JSON, which a client that splits on line breaks reads whole.
  */

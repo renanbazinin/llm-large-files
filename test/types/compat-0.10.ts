@@ -93,8 +93,10 @@ export class FilesOf09 implements LargeFiles {
     return this.inner.delete(id, access);
   }
 
-  sweep(): Promise<number> {
-    return Promise.resolve(0);
+  // Since 0.99.18 `sweep` gives the metadata of the documents it removed: a `Promise<number>`, as
+  // a LargeFiles of 0.9 had it, no longer compiles.
+  sweep(): Promise<DocumentMeta[]> {
+    return Promise.resolve([]);
   }
 
   async prepare(ids: string[], _base: { tokens: number; bytes: number }, options?: PrepareOptions): Promise<PreparedContext> {

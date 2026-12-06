@@ -293,7 +293,9 @@ describe("askGemini with an explorer model", () => {
     // The same two requests, byte for byte, and the model's own answer, remark included.
     expect(withItself.sent).toEqual(without.sent);
     expect(withItself.sent).toHaveLength(2);
-    expect(result).toEqual(expected);
+    // But for the clock: each evidence entry says when it was shown (0.99.18).
+    const timeless = (value: unknown) => JSON.parse(JSON.stringify(value, (key, field: unknown) => (key === "time" && typeof field === "number" ? 0 : field))) as unknown;
+    expect(timeless(result)).toEqual(timeless(expected));
     expect(result.text).toBe("Checking.\n\n20 deadlocks (app.log L250).");
   });
 
