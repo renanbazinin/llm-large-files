@@ -676,6 +676,36 @@ citations as the model wrote them. Until 0.99.12 such an answer was shown empty.
 more, or ask again. The history keeps `modelText`
 ([Conversations](./guides/conversations.md#storing-a-conversation-and-asking-the-next-question)).
 
+### The answer shows `[[app.log:L12]]`, a document ID or line numbers as text
+
+**Cause.** The model cites with marks such as `[[app.log:L12]]`, and the library takes each mark
+out of the text and shows it as "(app.log L12)" or as a chip. Text that is not a whole mark stays
+as the model wrote it. Four things leave such text on the screen:
+
+- **The history holds answers without their marks.** With chips (`citationMarkers` `"remove"` or
+  `"token"`), `result.text` has no marks, and with the default it has "(app.log L12)". A model
+  that reads those as its own earlier answers copies the form: in a live probe, an answer after
+  such a history cited as `` `app.log:L1172–L1186` ``, with no brackets and no chip.
+- **The mark names a file that is not a document of this question:** a file that was removed, a
+  question asked with only some of the chat's files, or an ID the model copied wrongly.
+- **The model told the place in words:** "line 12", "lines L1172 to L1186", "(app.log:L3)". That
+  is prose, and no version reads it. A question that asks for line numbers gets them in words.
+- **A version before 0.99.19.** One square bracket on each side (`[note.txt:L2]`), a range as two
+  marks (`[[app.log:L3]]–[[app.log:L9]]`), a mark alone in an inline code span and the
+  document's ID alone (`[[doc_1ba7…]]`) are read since 0.99.19.
+
+**Fix.**
+
+- Send `result.modelText` back as the assistant turn, never `result.text`
+  ([Conversations](./guides/conversations.md#storing-a-conversation-and-asking-the-next-question)).
+- Pass every document of the chat on each question, so that a mark of any of them is read.
+- Count what is left. With chips, `result.lineTalk.left.mentions` is the number of line and row
+  mentions in the shown text, and `lineTalk.verdict` is `"harmful"` when one of them points a
+  reader to a wrong place. Log them on your server per model: models differ in how often they
+  write a place in words.
+- What is read as a mark, and what stays as written, is listed in
+  [The citation mark](./reference/ask.md#the-citation-mark).
+
 ### `answered` is `false`
 
 **Cause.** The model's last turn had no text:

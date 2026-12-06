@@ -1230,6 +1230,9 @@ the end of the file, which has 13 lines." without its sheet names. The model get
 Since 0.99.14, with `citationMarkers` `"remove"` or `"token"`, the `citation` events and
 `run.finish` carry each chip's source: its file name and locator, which may name a sheet or a
 heading, but never a line of the file ([Quotes and previews](../security.md#quotes-and-previews)).
+A page that draws the chips, their hover cards and the list of sources is in
+[Chips and hover cards](./chips.md), with the helpers of `llm-large-files/client` for it (new in
+0.99.19).
 
 ### When the browser goes away
 

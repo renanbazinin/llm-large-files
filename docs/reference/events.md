@@ -275,6 +275,10 @@ Chips whose file was not read during the question come before `run.finish`, with
 caller that joins a running question misses the chips sent before it joined: `run.finish` has them
 all in `result.anchors` and `result.sources`.
 
+Since 0.99.19 a mark is given one character after it closed (a dash and a second mark after it
+make a range), so this event may come one `text` event later than in 0.99.18. To draw the chips,
+see [Chips and hover cards](../guides/chips.md).
+
 #### `request.end`
 
 | Field | Type | What it holds |
@@ -1095,7 +1099,7 @@ type RunView = {
 | `activity` | The status line: the label of the last call started, its progress, a retry, or a notice shown as activity, as the event carried it. A label and a progress message have no "…" at their end; a retry and such a notice have one. Absent once the run ended. |
 | `calls` | The tool calls in the order they started. Each has what `tool.start` said (`callId`, `tool`, `label`, `args`, `documentId`, `round`), `progress` while a whole-file read runs, and, once it ended, `outcome`, `step`, `summary`, `evidence`, `error` and `ms`. Never the result: with `eventResults: true` it stays in the event. |
 | `notices` | The notices in order, each with its `code`, `message`, `display`, and `documentIds` and `counts` when it has them. |
-| `citations` | The chips of the answer so far, in order: where each goes in `text`, and the sources it opens. After `run.finish`, those of the result. |
+| `citations` | The chips of the answer so far, in order: where each goes in `text`, and the sources it opens (`AnswerCitation[]`, since 0.99.19 the type's name). After `run.finish`, those of the result. `answerPieces`, `tokenPieces` and `sourcesList` take them ([For a page that draws chips](./ask.md#for-a-page-that-draws-chips)). |
 | `plan` | Which documents went in whole and which are searched, once the `plan` event came. |
 | `result` | The result of `run.finish`. |
 | `error`, `partial` | The error of `run.error`, whose `message` is safe to show, and what the question found before it failed. |
