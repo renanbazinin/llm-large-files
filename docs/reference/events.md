@@ -482,6 +482,88 @@ New codes come with new versions: 0.9.0 added `"documents_missing"`, `"document_
 over `NoticeCode` that must handle every code (one with a `never` check in its `default`) no longer
 compiles until it handles them. Give such a switch a `default` that shows nothing, or the message.
 
+### The words of events: `UiTexts`
+
+Four fields of the events are sentences for your users: `tool.start`'s `label`, `tool.end`'s
+`step`, and the `message` of `notice`, `retry` and `tool.progress`. `onActivity`, `onStep` and
+`AskResult.steps` get the same sentences. They are English by default. Since 0.99.18 a question
+takes a pack that writes them, [`AskOptions.texts`](./ask.md#askoptions):
+
+```ts
+import { askWithFiles, hebrewTexts } from "llm-large-files";
+
+// files, model, documentIds, messages and userId come from your application.
+const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, texts: hebrewTexts });
+// tool.start.label: "חיפוש ב-app.log (מדויק): ״timeout״"
+// tool.end.step:    "חיפוש ב-app.log (מדויק): ״timeout״ — 1,203 שורות תואמות"
+```
+
+| Export | What it is |
+|---|---|
+| `englishTexts` | The library's own words, which every version has used. The default. |
+| `hebrewTexts` | The same in Hebrew. |
+| `UiTexts` | The type of a pack: seven functions, each given data and returning one sentence. |
+
+```ts
+type UiTexts = {
+  label(call: CallLabel): string;
+  summary(summary: ToolSummary, error?: string): string;
+  alreadyShown(): string;
+  notice(notice: NoticeText): string;
+  retry(retry: RetryText): string;
+  progress(progress: ProgressText): string;
+  activity(text: string): string;
+};
+```
+
+| Function | Writes | From |
+|---|---|---|
+| `label` | The label of a tool call: `tool.start`'s `label`, the start of its step, and `onActivity`'s line. | `CallLabel`: the tool, the file's name, and what the model asked for, read the way the tool reads it (the mode and words of a search, the lines or rows of a read, the metrics, groups and filters of an aggregate, the pages of a look). `{ tool: "unknown", name }` for a tool the question does not have. |
+| `summary` | What a finished call found, after its label in a step: `" — 12 matching lines"`, or `""`. | The call's [`ToolSummary`](./tools.md#toolsummary), and for `{ failed: true }` the error. |
+| `alreadyShown` | What follows the label of a call that repeated one whose result is still in the conversation: `" — already shown above"`. | Nothing. |
+| `notice` | The `message` of a notice, and the step of a notice shown as one. | `NoticeText`: the notice's `code`, with the numbers and names its sentence holds (`{ code: "calls_not_run", notRun: 3, most: 8 }`, `{ code: "document_gone", file: "app.log" }`). |
+| `retry` | The `message` of a `retry` event, which `onActivity` gets too. | `RetryText`: why (`"auth_refresh"`, `"timeout"`, `"cut"`, `"status"` with the HTTP status, `"unreachable"`) and the wait. |
+| `progress` | The `message` of `tool.progress`. | `ProgressText`: reading part 3 of 12 of a file, combining notes in a round, or writing the answer from the relevant parts. |
+| `activity` | A label or a progress message as `onActivity` gets it while the work goes on: `"…"` after it in both packs. | The sentence. |
+
+The types are exported from the package: `CallLabel`, `ReadRange`, `NoticeText`, `RetryText`,
+`ProgressText`.
+
+**A pack of your own** spreads one and replaces what it needs. Hand a member you do not know to
+`englishTexts`, as `hebrewTexts` does: a later version may add a notice code or a tool.
+
+```ts
+import { englishTexts, type UiTexts } from "llm-large-files";
+
+const texts: UiTexts = {
+  ...englishTexts,
+  activity: (text) => text, // no "…" after a status line
+  notice: (notice) => (notice.code === "writing_answer" ? "Almost there…" : englishTexts.notice(notice)),
+};
+```
+
+What holds for every pack:
+
+- **Nothing a pack returns is sent to a model.** The requests of a question are the same, byte for
+  byte, whatever `texts` is.
+- **Each result is made one line of plain text** before anyone sees it, as steps always were
+  ([the three callbacks](../guides/web-app.md#the-three-callbacks-the-older-way)). The label of
+  an `aggregate_table` call is cut to 200 characters.
+- **A pack gets no text of a document.** File names, the model's own words (a query, a task, the
+  columns it named) and the provider's word for a refusal are in the data, as they are in the
+  English sentences.
+- **The error of a tool call stays English.** `tool.end.error` is what the model was sent, and
+  `summary` is given it. `englishTexts` puts it in the step (`" — failed: …"`); `hebrewTexts` says
+  only `" — נכשל"`.
+- **A function that throws fails the question** with its error. A value that is not a pack (a
+  string, or an object without one of the seven functions) is a `TypeError` before any request.
+- **A tool set of your own** that has no `label` method keeps the English label of its
+  `describe`: only the built-in tool set gives its calls as data
+  ([`ToolSet`](./tools.md#toolset)).
+- A question keeps one pack from its first request to its last. Its error messages
+  (`EventError.message`, `errorInfoOf`) are not part of the pack: map those by `kind` and `code`
+  ([Errors](#errors-eventerror)).
+
 ### How the callbacks map to events
 
 The callbacks of earlier versions get nothing the events do not also say:

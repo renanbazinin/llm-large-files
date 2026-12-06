@@ -34,7 +34,8 @@ import { validQuestionId } from "./question-id.js";
 import { isRound } from "./request-meter.js";
 import type { RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes } from "./text.js";
-import type { AnswerRemark, Budget, DocumentPlan, DocumentScope, HistoryOptions, RemarksMode, ToolFile, ToolResult } from "./types.js";
+import type { AnswerRemark, Budget, DocumentPlan, DocumentScope, HistoryOptions, RemarksMode, ToolFile, ToolResult, UiTexts } from "./types.js";
+import { textsOf } from "./ui-texts.js";
 import { needsStandIn } from "./workbook-view.js";
 
 /**
@@ -350,6 +351,17 @@ export type AskOptions = {
    * when empty. What is sent to the model is the same. New in 0.99.17.
    */
   remarks?: RemarksMode;
+  /**
+   * The words the question shows a user while it runs (`UiTexts`): the `label` of each tool call,
+   * its `step`, the messages of notices, retries and whole-file read progress, what `onActivity`
+   * and `onStep` get, and `AskResult.steps`. `englishTexts` by default, the words the library has
+   * always used; `hebrewTexts` ships with the package, and a pack of your own spreads one of them.
+   * An application with several languages passes the pack of each question's user. The error of a
+   * tool call (`tool.end.error`) stays as the model was sent it, in English. None of these words
+   * is sent to a model: the requests are the same whatever the pack. A value that is not a pack
+   * is a `TypeError` before any request. New in 0.99.18.
+   */
+  texts?: UiTexts;
   signal?: AbortSignal;
 };
 
@@ -722,6 +734,7 @@ async function finishedAnswer(options: AskOptions, state: RunState, out: AnswerT
   const { events } = state;
   const { tracker, notice } = out;
   const { lastReply } = requests;
+  const texts = textsOf(options);
   const dropFiltered = options.filteredAnswer === "drop";
   // The chips whose documents were not read yet: read within a second, then told (0.99.14). So
   // are the workbooks and CSVs whose rows the shown answer names, for `lineTalk`.
@@ -729,18 +742,14 @@ async function finishedAnswer(options: AskOptions, state: RunState, out: AnswerT
   const finish = lastReply?.finish;
   if (finish === "filtered") {
     const sent = out.shownText.length > 0;
-    const message = !lastReply?.text.trim()
-      ? "A filter of the provider stopped the answer before any text came."
-      : dropFiltered
-        ? "A filter of the provider stopped the answer before it was finished: its text was dropped."
-        : "A filter of the provider stopped the answer before it was finished.";
+    const message = texts.notice({ code: "answer_filtered", text: !lastReply?.text.trim() ? "none" : dropFiltered ? "dropped" : "kept" });
     events.emit({ type: "notice", code: "answer_filtered", message, display: "none", ...(dropFiltered && sent ? { discardText: true as const } : {}) });
     if (dropFiltered) {
       out.drop();
       return result(false);
     }
   } else if (finish === "cut") {
-    notice("answer_cut", lastReply?.text.trim() ? "The answer stopped at the model's output limit, so it is incomplete." : "The answer stopped at the model's output limit before any text came.");
+    notice("answer_cut", texts.notice({ code: "answer_cut", text: Boolean(lastReply?.text.trim()) }));
   }
   return result(answered);
 }
@@ -758,7 +767,7 @@ async function closingAnswer(q: Question): Promise<boolean> {
   const { send, wrote } = requests;
   const { ceiling, lookAhead, spentTokens, budgetReached } = cost;
   const { declarations } = toolset;
-  activity("writing_answer", "Writing the answer…");
+  activity("writing_answer", textsOf(options).notice({ code: "writing_answer" }));
   // With view_pages alone, the files are in the prompt and the pages were looked at. With the
   // text tools, the answer comes from what they returned, and from the files sent whole too when
   // their lines can be cited or their tables were counted: a model told "only what the tools
@@ -799,7 +808,7 @@ async function closingAnswer(q: Question): Promise<boolean> {
       const draft = requests.lastShown;
       if (draft?.wrote) remark(draft.requestId, draft.mark);
       loop.nudges++;
-      step(calledInstead ? "The model called a tool instead of answering: it was asked again for the answer" : "The model's answer was empty: it was asked again", "answer_again");
+      step(textsOf(options).notice({ code: "answer_again", why: calledInstead ? "called_tool" : "empty" }), "answer_again");
       reply = await send(model, answerRequest(ANSWER_AGAIN_NOTE), true, { role: "answer", purpose: "answer_again" });
     }
   }
@@ -815,6 +824,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   const { events } = state;
   // The options checked, the history as it is sent, the documents planned for the models' window.
   const plan = await planQuestion(options, carried, state);
+  const texts = textsOf(options);
   const { prepared, messages, meter, usage, searchable, viewable, toolable, explorer, toolModel, numbered, system, missingLine, inlineLine } = plan;
   // The answer's text, as the model writes it and as the user sees it, and the steps and notices.
   const out = answerText(options, state, plan);
@@ -824,7 +834,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
   if (carried) step(carried.step, "replanned");
   if (plan.dropped.length > 0) {
     const count = plan.dropped.length;
-    notice("documents_missing", `${count === 1 ? "1 of the attached files is" : `${count} of the attached files are`} no longer available: the question is answered without ${count === 1 ? "it" : "them"}.`, [...plan.dropped]);
+    notice("documents_missing", texts.notice({ code: "documents_missing", count }), [...plan.dropped]);
   }
   if (events.active) events.emit({ type: "plan", inline: prepared.plan.inline.map(documentRef), searchable: prepared.plan.searchable.map(documentRef) });
   // The conversation as each model gets it, and the room its tool results have.
@@ -859,7 +869,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
     const sentTools = JSON.stringify(declarations);
     meter.fixed.tokens += estimateTokens(sentTools) + (explorer ? estimateTokens(EXPLORER_INSTRUCTION) : 0);
     meter.fixed.bytes += Buffer.byteLength(sentTools) + (explorer ? EXPLORER_INSTRUCTION.length : 0);
-    if (searchable.length > 0) activity("searching_instead", `Too large to read at once: ${searchable.map((meta) => meta.name).join(", ")}. Searching instead…`);
+    if (searchable.length > 0) activity("searching_instead", texts.notice({ code: "searching_instead", files: searchable.map((meta) => meta.name) }));
     const cost = questionBudget(options, state, plan, notice, talk, requests, toolset.tools);
     const { maxTurns, spent, budgetReached } = cost;
 
@@ -901,7 +911,7 @@ async function ask(options: AskOptions, carried: Carried | undefined, state: Run
         if (malformed || empty) {
           loop.nudges++;
           round++;
-          step(malformed ? "The model's tool call could not be read: it was asked to send it again" : "The model's first reply was empty: it was asked again", "nudged");
+          step(texts.notice({ code: "nudged", why: malformed ? "malformed_call" : "empty" }), "nudged");
           const note = malformed ? (explorer ? MALFORMED_EXPLORER_NUDGE : MALFORMED_CALL_NUDGE) : explorer ? EMPTY_EXPLORER_NUDGE : EMPTY_REPLY_NUDGE;
           const withIt = notedMessages(note);
           reply = await send(toolModel, () => ({ system: toolSystem, messages: withIt(), tools: declarations, toolChoice: "auto" }), !explorer, { role: toolRole, purpose: "nudge" });

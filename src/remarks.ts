@@ -5,11 +5,6 @@ import type { ScannerMemory } from "./citation-marks.js";
 import type { ModelReply } from "./model.js";
 import type { RemarksMode } from "./types.js";
 
-/** The remark notice, under "show": the text stays. */
-export const REMARK_SHOWN = "The model wrote this before it called a tool: it is a remark, not the answer.";
-/** The remark notice, under "hide": the page takes it back. */
-export const REMARK_HIDDEN = "The model wrote this before it called a tool: it is a remark, not the answer, and is taken out of it.";
-
 /** `remarks` checked: "show", "hide" or nothing. */
 export function checkRemarks(given: unknown): asserts given is RemarksMode | undefined {
   if (given === undefined || given === "show" || given === "hide") return;

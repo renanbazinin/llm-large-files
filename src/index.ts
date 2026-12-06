@@ -77,6 +77,8 @@ export type { PdfExtractorOptions } from "./extract.js";
 export { estimateTokens, utf8Bytes, jsonBytes } from "./text.js";
 export { declarationsFor, MAX_VIEW_PAGES, MAX_WHOLE_DOCUMENT_READS, REGEX_BUDGET_MS, TOOL_NAMES, toolResultSummary } from "./tools.js";
 export { outputSchemaFor, toolSummaryOf } from "./tool-summary.js";
+export { englishTexts } from "./ui-texts.js";
+export { hebrewTexts } from "./ui-texts-he.js";
 export { PAGE_IMAGE_SIDE } from "./pdf-images.js";
 export { DEFAULT_NATIVE_FILE_BYTES, DEFAULT_NATIVE_PAGES } from "./native.js";
 export type * from "./types.js";

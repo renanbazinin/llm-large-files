@@ -7,7 +7,8 @@ import { TURN_TAKEN, waitsForTurn } from "./limiter.js";
 import { isTimeUp, TimeUpError, type Deadline } from "./deadline.js";
 import { composed, estimateTokens, foldCase, jsonBytes, MAX_LINE_CHARACTERS, plural, sliceWhole } from "./text.js";
 import { numberLines, scanSource, SearchableDocument, type DocumentSource, type TextChunk } from "./search.js";
-import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressListener, ToolCallHooks, ToolRequestHandle, ToolRequestStart } from "./types.js";
+import type { Budget, DocumentMeta, GenerateText, GenerateUsage, ProgressEvent, ProgressListener, ProgressText, ToolCallHooks, ToolRequestHandle, ToolRequestStart } from "./types.js";
+import { englishTexts } from "./ui-texts.js";
 import { frameMark } from "./plan.js";
 import { convertNoteCitations, countInto, noneChecked, noteCitations, type NoteScope, type NotesChecked } from "./note-citations.js";
 import { deriveLocatorTables, locatorsOfRange, type LocatorTables } from "./locators.js";
@@ -339,6 +340,12 @@ function addUsage(sum: GenerateUsage | undefined, used: GenerateUsage): Generate
   }
   return out;
 }
+
+/**
+ * A progress event of a read: what it tells as data (`detail`, since 0.99.18, for a message in the
+ * words of the question's pack), and the same in English, as `message` always was.
+ */
+const progressOf = (kind: ProgressEvent["kind"], detail: ProgressText, done: number, total: number): ProgressEvent => ({ kind, message: englishTexts.progress(detail), done, total, detail });
 
 /** Who is told of each model request of a read (`ToolCallHooks.onRequest`), and what the request is. */
 type Told = { onRequest: NonNullable<ToolCallHooks["onRequest"]>; start: ToolRequestStart };
@@ -708,7 +715,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     const where = `part ${index + 1} of ${parts.length}`;
     const read = await readPart(from, to, where, false, where, index + 1);
     done++;
-    onProgress?.({ kind: "map", message: `Reading ${name}: part ${done} of ${parts.length}`, done, total: parts.length });
+    onProgress?.(progressOf("map", { stage: "reading", file: name, done, total: parts.length }, done, parts.length));
     return read;
   }, signal, stop)).flat();
 
@@ -859,7 +866,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
         text = batch;
       }
       combined++;
-      onProgress?.({ kind: "reduce", message: `Combining notes on ${name} (round ${round}): ${combined} of ${batches.length}`, done: combined, total: batches.length });
+      onProgress?.(progressOf("reduce", { stage: "combining", file: name, round, done: combined, total: batches.length }, combined, batches.length));
       return text;
     }, signal, stop);
     covers = batches.map((batch) => batch.reduce((sum, at) => sum + covers[at]!, 0));
@@ -891,7 +898,7 @@ export async function analyzeWholeDocument(options: WholeReadOptions): Promise<W
     coverage = coverage.slice(0, kept);
   }
 
-  onProgress?.({ kind: "reduce", message: `Writing the answer from ${relevantParts} relevant ${plural(relevantParts, "part")} of ${name}`, done: 0, total: 1 });
+  onProgress?.(progressOf("reduce", { stage: "writing", file: name, relevantParts }, 0, 1));
   let final: { text: string; truncated: boolean };
   try {
     final = await request({
@@ -1441,7 +1448,7 @@ export async function listWholeDocumentItems(options: WholeReadOptions & { label
     const where = `part ${index + 1} of ${parts.length}`;
     await readPart(from, to, where, 0, where);
     done++;
-    onProgress?.({ kind: "map", message: `Reading ${name}: part ${done} of ${parts.length}`, done, total: parts.length });
+    onProgress?.(progressOf("map", { stage: "reading", file: name, done, total: parts.length }, done, parts.length));
   }, signal, stop);
 
   // Nothing was read: there is no list. When no part could even be read from the store, no model

@@ -14,7 +14,8 @@ import type { NoticeCode, RequestPurpose } from "./events.js";
 import type { Evidence } from "./evidence.js";
 import { sheetNamesOf } from "./locators.js";
 import type { ChatTurn, ModelToolRound } from "./model.js";
-import { REMARK_HIDDEN, REMARK_SHOWN, shownRemark, type TextMark } from "./remarks.js";
+import { shownRemark, type TextMark } from "./remarks.js";
+import { textsOf } from "./ui-texts.js";
 import { isRound } from "./request-meter.js";
 import { SourceTracker, type CitedMark } from "./source-tracker.js";
 import type { CitationAnchor, CitedSource } from "./sources.js";
@@ -54,6 +55,7 @@ const sentWhole = (meta: DocumentMeta): Evidence => ({
 export function answerText(options: AskOptions, state: RunState, plan: QuestionPlan) {
   const { signal } = options;
   const { events } = state;
+  const texts = textsOf(options);
   const { prepared, documentIds, numbered, sentFiles, messages } = plan;
   let text = "";
   /**
@@ -212,10 +214,10 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
   const remark = (requestId: string, mark: TextMark) => {
     remarks.push({ requestId, text: shownRemark(shownText.slice(mark.shown), mark.text > 0) });
     if (options.remarks !== "hide") {
-      events.emit({ type: "notice", code: "remark", message: REMARK_SHOWN, display: "none", requestId });
+      events.emit({ type: "notice", code: "remark", message: texts.notice({ code: "remark", hidden: false }), display: "none", requestId });
       return;
     }
-    events.emit({ type: "notice", code: "remark", message: REMARK_HIDDEN, display: "none", requestId, discardText: true, keepChars: mark.shown });
+    events.emit({ type: "notice", code: "remark", message: texts.notice({ code: "remark", hidden: true }), display: "none", requestId, discardText: true, keepChars: mark.shown });
     takeBack(mark, requestId);
   };
   /**
@@ -262,7 +264,7 @@ export function answerText(options: AskOptions, state: RunState, plan: QuestionP
     show(shown, requestId);
     if (citationsOnlySaid) return;
     citationsOnlySaid = true;
-    notice("citations_only", "The answer was only line citations, which are not shown: the lines it cited are shown in words.");
+    notice("citations_only", texts.notice({ code: "citations_only" }));
   };
   /** The documents of the question, by ID: their names and formats, for the citations of the answer. */
   const documents = [...prepared.plan.inline, ...prepared.plan.searchable];

@@ -60,6 +60,19 @@ Integration, observability and the Node layer.
   same for a loop of your own, `executeWithFiles` returns it as `ToolOutput.structured`, and
   `outputSchemaFor(name)` gives its JSON Schema per tool, which is never sent to a model
   ([`ToolSummary`](docs/reference/tools.md#toolsummary)).
+- **The words a question shows, in your users' language.** `askWithFiles({ texts: hebrewTexts })`
+  writes the label of each tool call, its step, the notices, the retries, the progress of a
+  whole-file read, `onActivity`, `onStep` and `result.steps` in Hebrew. A pack is seven functions
+  that turn data into a sentence (`UiTexts`): spread `englishTexts` or `hebrewTexts` and replace
+  what you need. English stays the default, with the same strings as before, and nothing a pack
+  returns is sent to a model ([the words of events](docs/reference/events.md#the-words-of-events-uitexts)).
+
+  ```ts
+  import { askWithFiles, hebrewTexts } from "llm-large-files";
+
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, texts: hebrewTexts });
+  // result.steps: ["חיפוש ב-app.log (מדויק): ״timeout״ — 1,203 שורות תואמות"]
+  ```
 
 ### Changed: what works differently
 

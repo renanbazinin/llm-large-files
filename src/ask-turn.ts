@@ -6,7 +6,7 @@
 import type { AskOptions, ToolResultContext, ToolResultVerdict } from "./ask.js";
 import { scaleOf, shownValue, type QuestionPlan, type RunState } from "./ask-plan.js";
 import type { AnswerText } from "./ask-text.js";
-import { CHARACTERS_PER_TOKEN, RESULTS_SHORTENED, type Conversation } from "./ask-conversation.js";
+import { CHARACTERS_PER_TOKEN, type Conversation } from "./ask-conversation.js";
 import { retryMessage, type LoopCounts, type ModelRequests } from "./ask-requests.js";
 import type { QuestionBudget } from "./ask-budget.js";
 import { describedVerdict } from "./card-hook.js";
@@ -21,10 +21,11 @@ import { reportsInput, type ModelReply, type ModelRequest, type ModelToolRound, 
 import { canBeReadWhole, questionTools } from "./plan.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
 import { pagesShown } from "./request-meter.js";
-import { estimateTokens } from "./text.js";
-import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, unknownToolName } from "./tools.js";
-import { summaryInEnglish, toolSummaryOf } from "./tool-summary.js";
-import type { Budget, DocumentMeta, GenerateText, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
+import { estimateTokens , sliceWhole } from "./text.js";
+import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, labelText, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, unknownToolName } from "./tools.js";
+import { toolSummaryOf } from "./tool-summary.js";
+import { englishTexts } from "./ui-texts.js";
+import type { Budget, CallLabel, DocumentMeta, GenerateText, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
 import { showsRows } from "./workbook-view.js";
 
 /** The tools whose results show a workbook's lines without "N|" (decision 61). */
@@ -132,6 +133,7 @@ export function shareRoom(caps: number[], room: number, rates?: number[]): Array
  * takes a turn of the library's model requests when it limits them. `halt` stops its calls.
  */
 export function openTools(options: AskOptions, state: RunState, plan: QuestionPlan, out: AnswerText, halt: AbortController) {
+  const { texts } = plan;
   const { files } = options;
   const { limits, usage, modelSlot, deadline, budget, access, pageImages, prepared, searchable, viewable, toolable, toolModel } = plan;
   const { tracker } = out;
@@ -177,7 +179,7 @@ export function openTools(options: AskOptions, state: RunState, plan: QuestionPl
     // the metadata handed in.
     access,
     ...(generate ? { generate } : {}),
-    onProgress: (event) => options.onActivity?.(`${event.message}…`),
+    onProgress: (event) => options.onActivity?.(texts.activity(event.detail ? texts.progress(event.detail) : event.message)),
     signal: halt.signal,
     ...(viewable.length > 0 ? { viewPages: viewable, ...(pageImages ? { pageImages } : {}) } : {}),
     maxWholeDocumentReads: limits.wholeDocumentReads ?? MAX_WHOLE_DOCUMENT_READS,
@@ -199,10 +201,24 @@ export function openTools(options: AskOptions, state: RunState, plan: QuestionPl
   const metaOf = (id: unknown): DocumentMeta | undefined => (typeof id === "string" ? [...searchable, ...toolable, ...viewable].find((meta) => meta.id === id) : undefined);
   const showsRowsOf = (meta: DocumentMeta | undefined) => meta !== undefined && showsRows(meta);
   const nameOf = (id: string): string | undefined => metaOf(id)?.name;
-  /** A call as one line of plain text. An unknown tool's name is quoted and cut: no step starts with what the model chose, at any length. */
-  const labelOf = (call: ToolCall): string => stepLine(tools.has(call.name) ? tools.describe(call.name, call.args) : `Call ${unknownToolName(call.name)}`);
+  /**
+   * A call as one line of plain text, in English. An unknown tool's name is quoted and cut: no
+   * step starts with what the model chose, at any length. A read's summary is told from this one,
+   * whatever the question's pack: whether it got the range its label names.
+   */
+  const englishLabelOf = (call: ToolCall): string => stepLine(tools.has(call.name) ? tools.describe(call.name, call.args) : `Call ${unknownToolName(call.name)}`);
+  /**
+   * The same in the words of the question's pack (`AskOptions.texts`, since 0.99.18): the label of
+   * the call's events, of its step and of `onActivity`. A tool set of your own that gives no
+   * `label` keeps its English one.
+   */
+  const labelOf = (call: ToolCall): string => {
+    if (texts === englishTexts) return englishLabelOf(call);
+    const data: CallLabel | undefined = tools.has(call.name) ? tools.label?.(call.name, call.args) : { tool: "unknown", name: sliceWhole(call.name, 64) };
+    return data ? stepLine(labelText(texts, data)) : englishLabelOf(call);
+  };
 
-  return { tools, declarations, readsGrow, gone, metaOf, showsRowsOf, nameOf, labelOf };
+  return { tools, declarations, readsGrow, gone, metaOf, showsRowsOf, nameOf, labelOf, englishLabelOf };
 }
 
 /** The tool set of a question, as its turns use it. */
@@ -258,7 +274,7 @@ type Judged = { raw: ToolOutput; output: ToolOutput; judged?: ToolOutcome; copie
  */
 function planCalls(q: Question, reply: ModelReply, pending: ModelToolRound): { planned: Planned[]; left: number; given: Map<number, number> } {
   const { plan, out, talk, cost, toolset, loop } = q;
-  const { limits, usage, canPoint, canShrink } = plan;
+  const { limits, usage, canPoint, canShrink, texts } = plan;
   const { step, notice } = out;
   const { room, shortenInOrder, shownBefore } = talk;
   const { maxCalls, tooCostly, wholeReadRequests } = cost;
@@ -358,7 +374,7 @@ function planCalls(q: Question, reply: ModelReply, pending: ModelToolRound): { p
     }
     if (!unpointed) break;
   }
-  if (dropped) step(RESULTS_SHORTENED, "results_shortened");
+  if (dropped) step(texts.notice({ code: "results_shortened" }), "results_shortened");
   const runsNow = planned.filter(returnsText);
 
   // The room is shared by those calls. A result is most often far smaller than its cap, so a call
@@ -373,7 +389,7 @@ function planCalls(q: Question, reply: ModelReply, pending: ModelToolRound): { p
     const cap = most(plan.call);
     if (share !== undefined) given.set(planned.indexOf(plan), share * runRates[index]!);
     if (share === undefined) {
-      if (!loop.outOfRoom) notice("no_room", "There is no room left in this conversation for another tool result.");
+      if (!loop.outOfRoom) notice("no_room", texts.notice({ code: "no_room" }));
       loop.outOfRoom = true;
       plan.refusal = NO_ROOM;
     } else if (plan.call.name === TOOL_NAMES.analyze) {
@@ -407,9 +423,14 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
   const { options, state, plan, out, toolset, halt } = q;
   const { signal } = options;
   const { events } = state;
-  const { toolModel } = plan;
+  const { toolModel, texts } = plan;
   const { notice } = out;
   const { gone, nameOf } = toolset;
+  /** The name of a document for a notice, when it has one. */
+  const named = (id: string): { file?: string } => {
+    const name = nameOf(id);
+    return name !== undefined ? { file: name } : {};
+  };
   // Each call of the turn, those over `maxCalls` too, has an id for its events, in call order.
   const callIds = reply.calls.map(() => `call_${++state.calls}`);
   /**
@@ -511,7 +532,7 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
     tell(() => events.emit({ type: "request.start", requestId, role: "reader", purpose: start.purpose, model: toolModel.id, callId: callIds[index]!, detail: start.detail }));
     return {
       retry: (retried) => {
-        if (!ended && events.active) tell(() => events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, ...(retried.reason ? { reason: retried.reason } : {}), error: eventErrorOf(retried.error), message: retryMessage(retried) }));
+        if (!ended && events.active) tell(() => events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, ...(retried.reason ? { reason: retried.reason } : {}), error: eventErrorOf(retried.error), message: retryMessage(retried, texts) }));
       },
       end: (last) => {
         // The read's own request failed: told as the model's, even with no kind of its own (0.99.13).
@@ -531,19 +552,21 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
    */
   const hooksFor = (index: number): ToolCallHooks => ({
     onProgress: (event) => tell(() => {
-      options.onActivity?.(`${event.message}…`);
-      if (openCalls.has(index)) events.emit({ type: "tool.progress", callId: callIds[index]!, stage: event.kind, done: event.done, total: event.total, message: event.message });
+      // In the words of the question's pack, when the read says what it tells as data (0.99.18).
+      const message = event.detail ? texts.progress(event.detail) : event.message;
+      options.onActivity?.(texts.activity(message));
+      if (openCalls.has(index)) events.emit({ type: "tool.progress", callId: callIds[index]!, stage: event.kind, done: event.done, total: event.total, message });
     }),
     ...(events.active ? { onRequest: (start: ToolRequestStart) => readerRequest(index, start) } : {}),
     // Notices of the question, not steps: the call's own step says what the model was told.
     onDocumentGone: (id) => tell(() => {
       if (gone.has(id)) return;
       gone.add(id);
-      notice("document_gone", `${nameOf(id) ?? "A file"} is no longer available on the server.`, [id]);
+      notice("document_gone", texts.notice({ code: "document_gone", ...named(id) }), [id]);
     }),
     onPagesBusy: (id) => {
       pagesBusy = true;
-      tell(() => notice("page_looks_busy", `The pages of ${nameOf(id) ?? "a file"} were not looked at: the server was busy with other looks at pages.`, [id]));
+      tell(() => notice("page_looks_busy", texts.notice({ code: "page_looks_busy", ...named(id) }), [id]));
     },
   });
   return { callIds, startTool, endTool, failTurn, hooksFor, listenerError: () => listenerError, pagesBusy: () => pagesBusy };
@@ -602,11 +625,11 @@ function judgeOutputs(q: Question, planned: Planned[], outputs: Array<Promise<To
 export async function runToolTurn(q: Question, reply: ModelReply, round: number): Promise<void> {
   const { options, state, plan, out, talk, cost, toolset, toolSystem, halt, loop } = q;
   const { events } = state;
-  const { meter, toolModel } = plan;
+  const { meter, toolModel, texts } = plan;
   const { evidence, shownAsRows, tracker, step, readByModel } = out;
   const { messages, rawOwner, viewFor, maxRequestBytes, bytesKeptFree } = talk;
   const { maxTurns, maxCalls, readsSent, sentParts } = cost;
-  const { tools, declarations, metaOf, showsRowsOf, nameOf, labelOf } = toolset;
+  const { tools, declarations, metaOf, showsRowsOf, nameOf, labelOf, englishLabelOf } = toolset;
   const pending: ModelToolRound = { role: "tools", calls: reply.calls, answers: [], ...(reply.raw !== undefined ? { raw: reply.raw } : {}) };
   if (reply.raw !== undefined) rawOwner.set(pending, toolModel);
   const { planned, left, given } = planCalls(q, reply, pending);
@@ -626,7 +649,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
     if (call.name === TOOL_NAMES.view) {
       const look = looks.then(async () => {
         halt.signal.throwIfAborted();
-        options.onActivity?.(`${label}…`);
+        options.onActivity?.(texts.activity(label));
         startTool(index, call, label);
         if (requestBytes === undefined) {
           const waiting: ModelRequest = { system: toolSystem, messages: [...viewFor(toolModel), pending], tools: declarations, toolChoice: "auto" };
@@ -650,7 +673,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
       try {
         // The turn may have failed while this call waited for its slot.
         halt.signal.throwIfAborted();
-        options.onActivity?.(`${label}…`);
+        options.onActivity?.(texts.activity(label));
         startTool(index, call, label);
         // The question stops when its signal aborts, whether the tool set does or not: a store
         // call that hangs inside a tool of any `LargeFiles` must not hold it.
@@ -730,8 +753,8 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
         const failed = raw.result.parts_that_failed ?? raw.result.parts_failed;
         const parts = raw.result.parts_read;
         if (!copied && typeof failed === "number" && failed > 0 && typeof parts === "number") {
-          const name = nameOf(id) ?? "a file";
-          events.emit({ type: "notice", code: "read_incomplete", message: `${failed} of the ${parts} parts of ${name} could not be read, so the answer may miss what they hold.`, display: "none", documentIds: [id], counts: { failed, parts } });
+          const name = nameOf(id);
+          events.emit({ type: "notice", code: "read_incomplete", message: texts.notice({ code: "read_incomplete", failed, parts, ...(name !== undefined ? { file: name } : {}) }), display: "none", documentIds: [id], counts: { failed, parts } });
         }
       }
       let output = judgedOutput;
@@ -747,7 +770,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
       // A cut replacement is still a replacement.
       if (judged === "redacted" && output.result.redacted !== true) output = { ...output, result: { ...output.result, redacted: true } };
       if (pointer && !copied) {
-        const line = step(`${label} — already shown above`);
+        const line = step(`${label}${texts.alreadyShown()}`);
         const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
         answers.push({ call, result: sent, files: [] });
         endTool(index, "already_shown", sent, line);
@@ -775,8 +798,8 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
         : undefined;
       toldErrors[index] = told;
       // What the call found, as data (since 0.99.18): the step is written from it, and `tool.end` carries it.
-      const summary = toolSummaryOf(label, output.result);
-      const line = step(`${label}${summaryInEnglish(summary, typeof output.result.error === "string" ? told ?? eventErrorTextOf(output.result) ?? output.result.error : undefined)}`);
+      const summary = toolSummaryOf(englishLabelOf(call), output.result);
+      const line = step(`${label}${texts.summary(summary, typeof output.result.error === "string" ? told ?? eventErrorTextOf(output.result) ?? output.result.error : undefined)}`);
       // A copy of the first call's verdict shows nothing that the first did not. Nor does a
       // look at pages whose pages the hook kept back: the model saw none of them.
       const withheld = raw.files.length > 0 && output.files.length === 0;
@@ -823,7 +846,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
     }
   }
   const notRun = reply.calls.length - maxCalls;
-  if (notRun > 0) step(`${notRun} more tool ${notRun === 1 ? "call in this turn was" : "calls in this turn were"} not run (at most ${maxCalls} a turn)`, "calls_not_run");
+  if (notRun > 0) step(texts.notice({ code: "calls_not_run", notRun, most: maxCalls }), "calls_not_run");
   const done: ModelToolRound = { ...pending, answers };
   if (reply.raw !== undefined) rawOwner.set(done, toolModel);
   messages.push(done);

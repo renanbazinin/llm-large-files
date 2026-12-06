@@ -66,34 +66,6 @@ export function toolSummaryOf(label: string, result: ToolResult): ToolSummary {
   return {};
 }
 
-const plural = (count: number, word: string) => (count === 1 ? word : `${word}s`);
-const counted = (count: number, word: string) => `${count.toLocaleString("en-US")} ${plural(count, word)}`;
-
-/**
- * A summary in English, as the suffix of its call's label in a list of steps: " — 12 matching
- * lines", "" when there is nothing to add. `error` is what to say of a call that failed.
- */
-export function summaryInEnglish(summary: ToolSummary, error?: string): string {
-  if (summary.failed) return ` — failed: ${error ?? ""}`;
-  const partial = summary.coverage === "partial" ? ", partial" : "";
-  if (summary.matchingLines !== undefined) return ` — ${counted(summary.matchingLines, "matching line")}${summary.groups !== undefined ? ` in ${counted(summary.groups, "group")}` : ""}${partial}`;
-  if (summary.passages !== undefined) return ` — ${summary.passages} ${plural(summary.passages, "passage")}${partial}`;
-  if (summary.rows !== undefined) return ` — ${counted(summary.rows, "row")}${summary.groups !== undefined ? `, ${counted(summary.groups, "group")}` : ""}${partial}`;
-  const ending = summary.coverage === "notes_only" ? ", notes only" : summary.coverage === "incomplete" ? ", incomplete" : partial;
-  if (summary.items !== undefined && summary.parts !== undefined) {
-    const notCounted = summary.itemsNotCounted !== undefined ? `, ${summary.itemsNotCounted.toLocaleString("en-US")} not counted` : "";
-    return ` — ${counted(summary.items, "item")} in ${summary.parts} ${plural(summary.parts, "part")}${notCounted}${ending}`;
-  }
-  if (summary.parts !== undefined) return ` — ${summary.parts} ${plural(summary.parts, "part")}, ${summary.relevantParts ?? 0} relevant${ending}`;
-  if (summary.coverage === "cut") return " — cut short";
-  if (summary.lines && summary.rangeDiffers) return ` — got ${summary.lines[0]}-${summary.lines[1]}`;
-  if (summary.pages && summary.rangeDiffers) {
-    const [from, to] = summary.pages;
-    return ` — got ${to > from ? `pages ${from}-${to}` : `page ${from}`}`;
-  }
-  return "";
-}
-
 const count: JsonSchema = { type: "integer" };
 const range = (what: string): JsonSchema => ({ type: "array", items: { type: "integer" }, description: `The first and the last ${what}, 1-based.` });
 const failed: JsonSchema = { type: "boolean", description: "True when the result is an error: no other field is set then." };

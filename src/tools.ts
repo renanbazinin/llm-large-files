@@ -28,8 +28,9 @@ import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
 import { presentedAround, presentedLines, showsRows } from "./workbook-view.js";
-import { summaryInEnglish, toolSummaryOf } from "./tool-summary.js";
-import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
+import { toolSummaryOf } from "./tool-summary.js";
+import { englishTexts } from "./ui-texts.js";
+import type { Budget, CallLabel, DateOrder, GenerateText, PageImageOptions, ProgressListener, ReadRange, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet, UiTexts } from "./types.js";
 
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
 const DEFAULT_GREP_RESULTS = 20;
@@ -648,7 +649,16 @@ export function eventErrorTextOf(result: ToolResult): string | undefined {
  * the call's summary (`toolSummaryOf`), which holds the same numbers as data.
  */
 export function toolResultSummary(label: string, result: ToolResult): string {
-  return summaryInEnglish(toolSummaryOf(label, result), typeof result.error === "string" ? eventErrorTextOf(result) ?? result.error : undefined);
+  return englishTexts.summary(toolSummaryOf(label, result), typeof result.error === "string" ? eventErrorTextOf(result) ?? result.error : undefined);
+}
+
+/**
+ * The label of a call in the words of a pack (`UiTexts.label`). The label of an `aggregate_table`
+ * call, which lists what the model asked for, is cut to 200 characters whatever the pack.
+ */
+export function labelText(texts: UiTexts, call: CallLabel): string {
+  const text = texts.label(call);
+  return call.tool === TOOL_NAMES.aggregate ? sliceWhole(text, 200) : text;
 }
 
 /**
@@ -1468,35 +1478,38 @@ export function createDocumentTools(options: {
       if (!options.generate || !allowed.has(documentId) || inline.has(documentId) || failedWholeReads.has(documentId)) return 0;
       return Math.max(0, maxWholeReads - (wholeReads.get(documentId) ?? 0));
     },
-    describe(name, args) {
+    label(name, args) {
       const id = typeof args.document_id === "string" ? args.document_id : "";
-      const file = names.get(id) ?? "the file";
+      const named = names.get(id);
+      const file = named !== undefined ? { file: named } : {};
       if (name === TOOL_NAMES.view) {
         // Read the numbers the way the tool will: a model sometimes sends them as text.
         const from = integer(args.from_page, 1, 1, Number.MAX_SAFE_INTEGER);
         const to = integer(args.to_page, from, from, Number.MAX_SAFE_INTEGER);
-        return `Look at ${file} ${to > from ? "pages" : "page"} ${pageRange(from, to)}`;
+        return { tool: name, ...file, from, to };
       }
       if (name === TOOL_NAMES.search) {
         const mode = args.mode === "exact" || args.mode === "regex" ? args.mode : "keywords";
         const { fromLine, toLine, order, groupBy } = searchScope(args);
-        const where = fromLine !== undefined || toLine !== undefined ? ` in lines ${fromLine ?? 1}-${toLine ?? "end"}` : "";
-        const how = mode === "keywords" ? "" : groupBy ? `, counted by ${groupBy}` : order === "last" ? ", the last ones" : "";
-        return `Search ${file} (${mode}) for “${sliceWhole(String(args.query ?? ""), 80)}”${where}${how}`;
+        const lines = fromLine !== undefined || toLine !== undefined ? { lines: { from: fromLine ?? 1, ...(toLine !== undefined ? { to: toLine } : {}) } } : {};
+        const how = mode === "keywords" ? {} : groupBy ? { groupBy } : order === "last" ? { last: true as const } : {};
+        return { tool: name, ...file, query: sliceWhole(String(args.query ?? ""), 80), mode, ...lines, ...how };
       }
       if (name === TOOL_NAMES.read && readsRows(args)) {
         // A read by sheet and rows (since 0.99.17): its rows, never the sheet's name (text of the document).
         const whole = (value: unknown) => (value === undefined || value === null || value === "" || !Number.isFinite(Number(value)) ? undefined : Math.trunc(Number(value)));
         const [startRow, endRow] = [whole(args.start_row), whole(args.end_row)];
+        const rows = (range: ReadRange): CallLabel => ({ tool: name, ...file, unit: "rows", range });
         if ((startRow ?? 1) < 0 || (endRow ?? 1) < 0) {
           // Rows counted from the end (E28, since 0.99.17), as the tool reads them: a negative start
           // reads to the last row, -1 is the last row.
-          if (startRow !== undefined && startRow < 0 && (endRow === undefined || endRow === -1)) return `Read ${file}, the last ${startRow === -1 ? "row" : `${-startRow} rows`}`;
-          return `Read ${file} ${startRow !== undefined ? `from row ${startRow} to` : "up to"} row ${endRow}, counted from the end`;
+          if (startRow !== undefined && startRow < 0 && (endRow === undefined || endRow === -1)) return rows({ kind: "last", count: -startRow });
+          return rows({ kind: "fromEnd", ...(startRow !== undefined ? { start: startRow } : {}), ...(endRow !== undefined ? { end: endRow } : {}) });
         }
         const row = (value: number | undefined) => (value === undefined ? undefined : Math.max(1, value));
         const [from, to] = [row(startRow), row(endRow)];
-        return `Read ${file} ${from !== undefined ? `rows ${from}${to !== undefined && to > from ? `-${to}` : ""}` : to !== undefined ? `rows up to ${to}` : "a sheet"}`;
+        if (from !== undefined) return rows({ kind: "from", from, ...(to !== undefined && to > from ? { to } : {}) });
+        return rows(to !== undefined ? { kind: "upTo", to } : { kind: "sheet" });
       }
       if (name === TOOL_NAMES.read && readsFromEnd(args)) {
         // Lines counted from the end (since 0.99.17): "the last 50 lines" for -50, or -50 and -1.
@@ -1504,9 +1517,8 @@ export function createDocumentTools(options: {
         // starts at the start, and ends there unless the end is past it, which only the total tells.
         const [start, end] = requestedLines(args);
         const endGiven = args.end_line !== undefined && args.end_line !== null && args.end_line !== "";
-        if (start < 0 && (!endGiven || end === -1)) return `Read ${file}, the last ${start === -1 ? "line" : `${-start} lines`}`;
-        if (start < 0 && end >= 0) return end === 0 ? `Read ${file} line ${start}, counted from the end` : `Read ${file} from line ${start}, counted from the end, to line ${end}`;
-        return `Read ${file} lines ${start}${endGiven ? ` to ${end}` : ""}, counted from the end`;
+        if (start < 0 && (!endGiven || end === -1)) return { tool: name, ...file, unit: "lines", range: { kind: "last", count: -start } };
+        return { tool: name, ...file, unit: "lines", range: { kind: "fromEnd", start, ...(endGiven ? { end } : {}) } };
       }
       if (name === TOOL_NAMES.read) {
         // The lines as the tool reads them (`requestedLines`): an end sent as text ("250") too, and
@@ -1514,9 +1526,9 @@ export function createDocumentTools(options: {
         // before the start.
         const [start, end] = requestedLines(args);
         const given = args.end_line !== undefined && args.end_line !== null && args.end_line !== "" && Number(args.end_line) >= start;
-        return `Read ${file} lines ${start}${given ? `-${end}` : ""}`;
+        return { tool: name, ...file, unit: "lines", range: { kind: "from", from: start, ...(given ? { to: end } : {}) } };
       }
-      if (name === TOOL_NAMES.overview) return `Overview of ${file}`;
+      if (name === TOOL_NAMES.overview) return { tool: name, ...file };
       if (name === TOOL_NAMES.aggregate) {
         const request = (() => {
           try {
@@ -1525,14 +1537,21 @@ export function createDocumentTools(options: {
             return {} as AggregateRequest;
           }
         })();
-        const metrics = (request.metrics?.length ? request.metrics : ["count"]).join(", ");
-        const by = request.groupBy?.length ? ` by ${request.groupBy.join(", ")}` : "";
-        const where = request.filters?.length ? ` where ${request.filters.map((filter) => `${filter.column} ${filter.op}${filter.value !== undefined && filter.value !== "" ? ` ${filter.value}` : ""}`).join(" and ")}` : "";
-        const table = request.table !== undefined && request.table !== "" ? ` (${typeof request.table === "number" ? `table ${request.table}` : request.table})` : "";
-        return sliceWhole(`Aggregate ${file}${table}: ${metrics}${by}${where}`, 200);
+        return {
+          tool: name,
+          ...file,
+          ...(request.table !== undefined ? { table: request.table } : {}),
+          metrics: request.metrics?.length ? request.metrics : ["count"],
+          groupBy: request.groupBy ?? [],
+          filters: (request.filters ?? []).map((filter) => ({ column: filter.column, op: filter.op, ...(filter.value !== undefined ? { value: filter.value } : {}) })),
+        };
       }
-      if (name === TOOL_NAMES.analyze) return `Read all of ${file} for “${sliceWhole(String(args.task ?? ""), 100)}”${args.output === "items" ? ", as a list of items" : ""}`;
-      return name;
+      if (name === TOOL_NAMES.analyze) return { tool: name, ...file, task: sliceWhole(String(args.task ?? ""), 100), items: args.output === "items" };
+      return undefined;
+    },
+    describe(name, args) {
+      const call = toolSet.label!(name, args);
+      return call ? labelText(englishTexts, call) : name;
     },
   };
   // The whole stored text of a document of the tool set, read as its calls read it, for the

@@ -1191,9 +1191,12 @@ Between events, a comment line `: keep-alive` comes every 15 seconds. The events
 | `run.finish` | `result`: `answered`, `text`, `finishReason` and `blockReason` (when there are any), `steps`, `evidence`, `turns` and `usage`. Not `toolTurns`, `plan`, `budget` or `lastUsage`. |
 | `run.error` | `error`: `message`, and `kind`, `status` and `name` when there are any. `partial`: `steps`, `evidence` and `usage` of what the question found before it failed. `partial` is left out when there is none. |
 
-Labels, steps and messages are English sentences made by the library, one line of plain text each,
-with file names and the model's search words in them. Render them as plain text, never as markdown
-or HTML ([the three callbacks](#the-three-callbacks-the-older-way) says how they are cleaned).
+Labels, steps and messages are sentences made by the library, one line of plain text each, with
+file names and the model's search words in them: in English, or in the words of the pack the
+question was given (`texts: hebrewTexts`, new in 0.99.18:
+[the words of events](../reference/events.md#the-words-of-events-uitexts)). Render them as plain
+text, never as markdown or HTML ([the three callbacks](#the-three-callbacks-the-older-way) says
+how they are cleaned).
 
 ### Where to keep `toolTurns`
 
@@ -1746,10 +1749,12 @@ character in what the model sent becomes one space, text-direction controls, zer
 and tag characters are dropped (variation selectors and joiners are not), `](` becomes `] (` so
 that a markdown link or picture in a query stays text, and a query is cut at 80 characters and a
 task at 100. They still quote the model's words, HTML tags and web addresses included. Render
-them as plain text, never as markdown or HTML. For a UI in another language, show your own words
-for each event ("Searching your files…"), and build a list of sources from `result.evidence` when
-the answer is done: it is the structured record of what each call showed, the document and the
-lines or pages.
+them as plain text, never as markdown or HTML. For a UI in another language, give the question a
+pack (`texts: hebrewTexts`, or one of your own: new in 0.99.18,
+[the words of events](../reference/events.md#the-words-of-events-uitexts)), or show your own words
+for each event from its data: `tool.end`'s `summary` holds what a call found as numbers. Build a
+list of sources from `result.evidence` when the answer is done: it is the structured record of
+what each call showed, the document and the lines or pages.
 
 The same strings are in the events: an activity is a `tool.start` `label`, a `tool.progress`
 `message` or a `retry` `message` (the first two without the "…"), or a `notice` with `display`
