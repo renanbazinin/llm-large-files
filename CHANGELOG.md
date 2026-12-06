@@ -39,7 +39,7 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
-## 0.99.19 — not released yet
+## 0.99.19 — 2026-12-06
 
 Citations that reach the screen as chips. Four ways of writing a citation that models use and the
 library left as text are read as the marks they are, each from a live count: one square bracket on
