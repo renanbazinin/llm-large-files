@@ -510,3 +510,40 @@ describe("an error in a body that came with 200 (LLF-009)", () => {
   });
 });
 
+
+describe("thinking an endpoint bills and does not report, counted since 0.99.18", () => {
+  const ask = async (usage: Json, stream = false) => {
+    const model = openAiCompatible({
+      model: "gemini-3.8-flash",
+      baseUrl: "https://generativelanguage.example/v1beta/openai",
+      fetch: fakeEndpoint([stream ? sse([{ choices: [{ index: 0, delta: { content: "Done." }, finish_reason: "stop" }] }, { choices: [], usage }, "[DONE]"]) : reply({ content: "Done." }, "stop", usage)]).fetch,
+    });
+    const sent = await model.send({ system: "", messages: [{ role: "user", parts: [{ text: "hi" }] }] }, stream ? { onText: () => undefined } : {});
+    return sent.usage;
+  };
+
+  it("counts the tokens of a total that is more than the prompt and the completion", async () => {
+    // As Gemini's OpenAI layer answers: the thinking is in the total alone.
+    const layer = { prompt_tokens: 900, completion_tokens: 30, total_tokens: 976 };
+    expect(await ask(layer)).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 76, thoughtTokens: 46 });
+    expect(await ask(layer, true)).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 76, thoughtTokens: 46 });
+  });
+
+  it("counts a reply that reports its reasoning, or whose total is the sum, as before", async () => {
+    // OpenAI: the reasoning is part of the completion, and reported.
+    expect(await ask({ prompt_tokens: 900, completion_tokens: 130, total_tokens: 1_030, completion_tokens_details: { reasoning_tokens: 100 } })).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 130, thoughtTokens: 100 });
+    // Reported as 0: nothing is added, whatever the total says.
+    expect(await ask({ prompt_tokens: 900, completion_tokens: 30, total_tokens: 976, completion_tokens_details: { reasoning_tokens: 0 } })).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 30, thoughtTokens: 0 });
+    expect(await ask({ prompt_tokens: 900, completion_tokens: 30, total_tokens: 930 })).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 30, thoughtTokens: 0 });
+    // No total, or one smaller than its parts: nothing to count.
+    expect(await ask({ prompt_tokens: 900, completion_tokens: 30 })).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 30, thoughtTokens: 0 });
+    expect(await ask({ prompt_tokens: 900, completion_tokens: 30, total_tokens: 100 })).toEqual({ inputTokens: 900, cachedInputTokens: 0, outputTokens: 30, thoughtTokens: 0 });
+  });
+
+  it("counts it for a part read too", async () => {
+    const used: unknown[] = [];
+    const model = openAiCompatible({ model: "gemini-3.8-flash", baseUrl: "https://generativelanguage.example/v1beta/openai", fetch: fakeEndpoint([reply({ content: "Notes." }, "stop", { prompt_tokens: 25_000, completion_tokens: 40, total_tokens: 25_200 })]).fetch });
+    expect(await model.generateText!({ system: "Take notes.", prompt: "PART", maxOutputTokens: 4_096, onUsage: (usage) => used.push(usage) })).toBe("Notes.");
+    expect(used).toEqual([{ inputTokens: 25_000, cachedInputTokens: 0, outputTokens: 200, thoughtTokens: 160 }]);
+  });
+});

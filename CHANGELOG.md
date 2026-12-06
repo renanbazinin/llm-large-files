@@ -64,7 +64,11 @@ Integration, observability and the Node layer.
   and its wait.
 - **A Gemini error code written as text is read as its number.** An error inside a reply of HTTP
   200 with `"code": "503"` and no `google.rpc` name was told as HTTP 500.
-
+- **`openAiCompatible()` counts thinking that an endpoint bills and does not report.** When a
+  reply has no `reasoning_tokens` and its `total_tokens` is more than the prompt and the completion
+  together, the difference is counted in `usage.thoughtTokens` and `usage.outputTokens`. Gemini's
+  OpenAI layer answers so, about 46 tokens a question on 3.8 Flash
+  ([the guide](docs/guides/openai-compatible.md#what-the-adapter-does-with-a-reply)).
 
 ## 0.99.17 — 2026-12-05
 
