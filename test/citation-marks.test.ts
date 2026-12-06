@@ -2,7 +2,10 @@
 // What is a mark, what stays text, and that the pieces are the same however the text is cut. The
 // shapes that are no plain mark and are read all the same come from the answers of the live pilot
 // of 2026-12-01 (1,658 citations written under the mark's prompt), and from the 118 recordings made
-// with it on 2026-12-02 (test/citation-marks-recorded.test.ts reads every answer of those).
+// with it on 2026-12-02 (test/citation-marks-recorded.test.ts reads every answer of those). The
+// mark with one bracket on each side (0.99.19) comes from the live count of 2026-12-06: 150 answers
+// of Gemini 3.5 Flash-Lite about a small file sent whole with no tool, of which 24 cite with one
+// bracket (16 of the 80 about a note asked with a new document ID each time, 8 of 10 about a PDF).
 import { describe, expect, it } from "vitest";
 import { MARK_CHARACTERS, MarkReader, MarkScanner, OwnParentheses, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
 
@@ -158,6 +161,135 @@ describe("two shapes of the recordings, read as the mark they are", () => {
   });
 });
 
+describe("one bracket on each side, read as the mark it is (0.99.19)", () => {
+  const NOTE: MarkDocument = { id: "doc_5f1c2a9be07d4c3f8a6b1d2e3f405162", name: "note.txt" };
+  const PDF: MarkDocument = { id: "doc_0a1b2c3d4e5f60718293a4b5c6d7e8f9", name: "facility.pdf" };
+
+  // Answers of Gemini 3.5 Flash-Lite as the live count of 2026-12-06 recorded them, the file sent
+  // whole with no tool: the note's question (16 of 80 answers cite so), and the PDF's (8 of 10).
+  it.each([
+    [NOTE, "Based on the shift handover note, the new loading dock door code is **4471** [note.txt:L2].", `Based on the shift handover note, the new loading dock door code is **4471**{ }<${NOTE.id}||L2>.`],
+    [NOTE, "The new loading dock door code is **4471** [note.txt:L2].", `The new loading dock door code is **4471**{ }<${NOTE.id}||L2>.`],
+    [
+      PDF,
+      "Based on the report in `facility.pdf`:\n\n* **Generator capacity:** 4.2 MW [facility.pdf:L3]\n* **Inspector on record:** Dana Ortiz [facility.pdf:L4]\n* **Number of bars on page 2:** 3 bars",
+      `Based on the report in \`facility.pdf\`:\n\n* **Generator capacity:** 4.2 MW{ }<${PDF.id}||L3>\n* **Inspector on record:** Dana Ortiz{ }<${PDF.id}||L4>\n* **Number of bars on page 2:** 3 bars`,
+    ],
+    // One answer has both forms, and words in two of its brackets: those two stay as written.
+    [
+      PDF,
+      "* **Generator capacity:** 4.2 MW [[facility.pdf:L3]]\n* **Bars on Page 2:** There are **3 bars** drawn on the chart [facility.pdf:L8].\n* **Colours:** Red, green, and blue [facility.pdf:L8, Page 2 image].",
+      `* **Generator capacity:** 4.2 MW{ }<${PDF.id}||L3>\n* **Bars on Page 2:** There are **3 bars** drawn on the chart{ }<${PDF.id}||L8>.\n* **Colours:** Red, green, and blue [facility.pdf:L8, Page 2 image].`,
+    ],
+  ])("a recorded answer about %o", (document, text, pieces) => {
+    for (const size of [text.length, 7, 2, 1]) expect(shown(cut(text, [document], size)), `${size} at a time`).toBe(pieces);
+  });
+
+  it.each([
+    ["by the document ID, in any case", "[LOG-1:L7] [App.Log:L8]", "<log-1||L7>{ }<log-1||L8>"],
+    ["a range and a list", "[app.log:L12-L15] [app.log:L4, L9]", "<log-1||L12-15>{ }<log-1||L4,L9>"],
+    ["the rows of a sheet", "[sales.xlsx:Sales:Row 8] [sales.xlsx:Sheet 1: Sales:Rows 4-6]", `<${S}|Sales|R8>{ }<${S}|Sales|R4-6>`],
+    ["the file again before each place", "[app.log:L17, app.log:L28]", "<log-1||L17,L28>"],
+    ["spaces inside the brackets", "[ app.log : L7 ]", "<log-1||L7>"],
+    ["two in a row", "x [app.log:L1][app.log:L2] y", "x{ }<log-1||L1><log-1||L2> y"],
+    ["beside a mark of two brackets", "[[app.log:L1]] [app.log:L2]", "<log-1||L1>{ }<log-1||L2>"],
+    ["a bracket too many at its end, which is text", "[app.log:L3]] x", "<log-1||L3>] x"],
+    ["at the end of a line, and of the text", "a [app.log:L3]\nb [app.log:L4]", "a{ }<log-1||L3>\nb{ }<log-1||L4>"],
+    ["with the direction marks a model puts in mixed text", "הקנס ‏[‎app.log:L12‎]‏.", "הקנס ‏<log-1||L12>‏."],
+    ["before a parenthesis that a space parts from it", "[app.log:L3] (twice)", "<log-1||L3> (twice)"],
+  ])("%s: %s", (_name, text, pieces) => {
+    for (const size of [text.length, 7, 2, 1]) expect(shown(cut(text, BOTH, size)), `${size} at a time`).toBe(pieces);
+  });
+
+  it("a file whose name has a colon, or starts as another's does", () => {
+    const odd: MarkDocument[] = [{ id: "a", name: "report: final.docx" }, { id: "b", name: "report" }, { id: "c", name: "report.docx" }];
+    expect(shown(scanMarks("[report: final.docx:L3] [report:L4] [report.docx:L5] [report: draft.docx:L6]", odd))).toBe("<a||L3>{ }<b||L4>{ }<c||L5> [report: draft.docx:L6]");
+  });
+
+  it("a name with an accent, written with the accent apart and cut before it", () => {
+    const cv: MarkDocument = { id: "cv-1", name: "résumé.pdf" };
+    const text = "see [re\u0301sume\u0301.pdf:L2].";
+    for (const size of [text.length, 3, 1]) expect(shown(cut(text, [cv], size)), `${size} at a time`).toBe("see{ }<cv-1||L2>.");
+  });
+
+  it.each([
+    ["a place with no file", "[L12] [Row 3] [L4, L9]", [LOG]],
+    ["a sheet with no file", "[Sales:Row 8]", [SALES]],
+    ["the label of a Markdown link", "[app.log:L3](https://example.com/app.log) and [app.log:L4]()", BOTH],
+    ["a file that is not in the question", "[other.txt:L3]", BOTH],
+    ["other words in the brackets", "[see app.log:L3] [app.log:L3 and more] [app.log:L8, Page 2 image]", BOTH],
+    ["a place of no form", "[app.log:12] [app.log:line 12] [app.log:L0] [app.log]", BOTH],
+    ["a mark across lines", "[app.log:\nL3]", BOTH],
+    ["one bracket of two at its start", "[[app.log:L3] and more", BOTH],
+    ["an inline code span", "run `[app.log:L3]` here", BOTH],
+    ["a fenced block", "```\n[app.log:L3]\n```", BOTH],
+    ["a bracket left open", "[app.log:L3", BOTH],
+    ["a checkbox, an index and a footnote", "- [ ] todo [x] a[0] and more [1]", BOTH],
+  ])("not %s", (_name, text, documents) => {
+    for (const size of [text.length, 7, 2, 1]) expect(shown(cut(text, documents, size)), `${size} at a time`).toBe(text);
+  });
+
+  it("is in parentheses of its own as any mark: they go, in the text shown", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    const parentheses = new OwnParentheses();
+    const pieces = [...parentheses.push(scanner.push("Within 90 days ([app.log:L33]).")), ...parentheses.push(scanner.flush()), ...parentheses.flush()];
+    expect(shown(pieces)).toBe("Within 90 days{ }<log-1||L33>.");
+  });
+
+  it("says where it is, and how it was written", () => {
+    const text = "ab [app.log:L1] cd [app.log:L2]";
+    const marks = scanMarks(text, BOTH).flatMap((piece) => ("mark" in piece ? [piece] : []));
+    expect(marks.map((piece) => [piece.start, piece.end, piece.mark.written])).toEqual([[3, 15, "[app.log:L1]"], [19, 31, "[app.log:L2]"]]);
+    for (const piece of marks) expect(text.slice(piece.start, piece.end)).toBe(piece.mark.written);
+    expect(markInBrackets(marks[0]!.mark, "app.log")).toBe("(app.log L1)");
+    expect(markWritten(marks[0]!.mark, "app.log")).toBe("[[app.log:L1]]");
+  });
+
+  it("gives its file to the mark with no file after it", () => {
+    expect(shown(scanMarks("[app.log:L141]: [[L7]] [sales.xlsx:Sales:Row 2] [[Row 3]]", BOTH))).toBe(`<log-1||L141>:{ }<log-1^||L7>{ }<${S}|Sales|R2>{ }<${S}^||R3>`);
+  });
+
+  it("holds one bracket back only while what follows may be a file's name, and one character after the mark", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    // No file of the question starts so: given at once.
+    expect(scanner.push("a [te")).toEqual([{ text: "a [te" }]);
+    expect(scanner.push("xt](u) [")).toEqual([{ text: "xt](u)" }]);
+    // The start of "app.log": held, with the space before it, until it is no name any more.
+    expect(scanner.push("app")).toEqual([]);
+    expect(scanner.push(" store] [app.log:L3]")).toEqual([{ text: " [app store]" }]);
+    // The mark waits for the character after it.
+    expect(scanner.push(".")).toEqual([{ mark: { written: "[app.log:L3]", file: "app.log", ids: ["log-1"], places: [{ from: 3, to: 3, form: "line" }] }, before: " ", start: 24, end: 36 }, { text: "." }]);
+    expect(scanner.push(" [app.log:L4]")).toEqual([]);
+    expect(scanner.push("(http://x)")).toEqual([{ text: " [app.log:L4](http://x)" }]);
+    expect(scanner.push(" [app.log:L5]")).toEqual([]);
+    expect(shown(scanner.flush())).toBe("{ }<log-1||L5>");
+    // The most held at once: the space and the mark. Only two brackets are counted as a hold.
+    expect(scanner.holds()).toEqual({ characters: 13, times: 0 });
+  });
+
+  it("a run longer than a mark can be is not held back", () => {
+    const long = `[app.log:${"L1,".repeat(120)}`;
+    expect(long.length).toBeGreaterThan(MARK_CHARACTERS);
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    expect(shown(scanner.push(long))).toBe(long);
+  });
+
+  it("is taken back with its request, also while it waits for the character after it", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    scanner.push("a");
+    scanner.flush();
+    const memory = scanner.memory();
+    expect(scanner.push(" [app.log:L1]")).toEqual([]);
+    scanner.rewind(memory);
+    expect(shown([...scanner.push(" b"), ...scanner.flush()])).toBe(" b");
+  });
+
+  it("with no document in the question, nothing is held", () => {
+    const scanner = new MarkScanner(new MarkReader([]));
+    expect(scanner.push("[app.log:L3] [a")).toEqual([{ text: "[app.log:L3] [a" }]);
+  });
+});
+
 describe("parentheses that hold marks alone, for the text shown", () => {
   /** The scanner's pieces of `text`, `size` characters at a time, through `OwnParentheses`. */
   const own = (text: string, size = text.length || 1): { pieces: string; most: number } => {
@@ -244,7 +376,7 @@ describe("what stays as written", () => {
     ["a tool's field inside", "[[log-1:L7-L53, total_matching_lines: 28]]"],
     ["a word that is no sheet, before rows", "[[the table:Row 5]]"],
     ["a word that is no sheet of the workbook", "[[sales.xlsx:Totals:Row 5]]"],
-    ["one bracket", "[app.log:L3] and a link [text](http://x/[[y]])"],
+    ["a link", "a link [text](http://x/[[y]])"],
     ["a mark across lines", "[[app.log:\nL3]]"],
     ["a wiki link", "[[Home page]] [[a|b]]"],
     ["an inline code span", "run `[[app.log:L3]]` here"],
@@ -284,6 +416,8 @@ describe("the scanner, a piece at a time", () => {
     "- item [[app.log:L4, L9]]\n- `[[app.log:L1]]` and [[other.txt:L2]]",
     "```\n[[app.log:L3]]\n```\nafter [[log-1:L5-L7]] [[app.log:L8]]\n\n| a | [[Sales:Row 2]] |",
     "list [[app.log:L6], [L19], [L21]] and [[L5]] 😀 [[app.log:L7]–[L18]]",
+    "one bracket [app.log:L3], a link [app.log:L4](http://x) and [text](http://y), [ ] [L5] [app] [app.log:L6, note] ([sales.xlsx:Sales:Row 2])",
+    "at the end of a line [log-1:L8]\nand of the text [app.log:L9]",
   ].join("\n");
   const whole = scanMarks(text, BOTH);
 

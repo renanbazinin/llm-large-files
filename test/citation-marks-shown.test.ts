@@ -1,7 +1,8 @@
 // What `askWithFiles` shows of an answer's citation marks (0.99.17), for two things the tests of
 // the hider guarded that hold with marks too: a mark that names its file by the document ID, and
 // words that look like a citation and are no mark; and for marks in parentheses of their own,
-// which two recorded answers of Flash-Lite hold. The scanner itself is in
+// which two recorded answers of Flash-Lite hold; and for a mark with one bracket on each side
+// (0.99.19), as Flash-Lite writes one answer of five about a small file. The scanner itself is in
 // test/citation-marks.test.ts, the chips in test/sources.test.ts, and an answer shown without its
 // marks, however it is cut, in test/hidden-citations.test.ts.
 import { describe, expect, it } from "vitest";
@@ -59,5 +60,29 @@ describe("the marks of an answer, as shown", () => {
     expect(beside.text).toBe("Within 90 days (see).");
     // What was held is counted.
     expect(removed.lineTalk?.held.characters).toBe(" ([[policy.md:L4]], [[L3]]".length);
+  });
+
+  it("a mark with one bracket on each side is shown as any mark, or taken out with its chip; a link's label and a place alone stay", async () => {
+    // The smoke's note and an answer of Gemini 3.5 Flash-Lite to it, as recorded live on 2026-12-06.
+    const note = { id: "doc_5f1c2a9be07d4c3f8a6b1d2e3f405162", name: "note.txt", text: "Shift handover note\nThe loading dock door code changed to 4471 on Monday.\nThe forklift battery is at 60 percent.\n" };
+    const answer = "Based on the shift handover note, the new loading dock door code is **4471** [note.txt:L2].";
+    const kept = await ask(note, answer);
+    expect(kept.text).toBe("Based on the shift handover note, the new loading dock door code is **4471** (note.txt L2).");
+    expect(kept.modelText).toBe(answer);
+    expect(kept.citations).toMatchObject({ checked: 1, supported: 1 });
+    const removed = await ask(note, answer, { citationMarkers: "remove" });
+    expect(removed.text).toBe("Based on the shift handover note, the new loading dock door code is **4471**.");
+    expect(removed.modelText).toBe(answer);
+    expect(removed.anchors).toMatchObject([{ at: "Based on the shift handover note, the new loading dock door code is **4471**".length, status: "resolved", sources: [`${note.id}:2-2`] }]);
+    expect(removed.sources).toMatchObject([{ documentId: note.id, name: "note.txt", from: 2, to: 2 }]);
+    const hidden = await ask(note, answer, { showCitations: false });
+    expect(hidden.text).toBe(removed.text);
+    const token = await ask(note, "The code is 4471 [note.txt:L2], the battery at 60 percent [note.txt:L3].", { citationMarkers: "token" });
+    expect(token.text).toBe("The code is 4471⟦1⟧, the battery at 60 percent⟦2⟧.");
+    // No mark: the label of a link, a place with no file, and words beside the place.
+    const none = "See [note.txt:L2](https://example.com/note), [L3] and [note.txt:L3, the battery].";
+    const left = await ask(note, none, { citationMarkers: "remove" });
+    expect(left.text).toBe(none);
+    expect(left.anchors ?? []).toEqual([]);
   });
 });

@@ -116,7 +116,8 @@ were the rules no recorded answer reached. These rules are what that cost taught
 - **A parser rule needs a recorded shape.** The code that reads what a model writes (citation
   marks, notes, remarks) gets a new rule only for a shape that a recorded answer holds.
   `test/citation-marks.test.ts` names the shapes the answers of the live pilot of 2026-12-01 held:
-  those read as a mark, and those left as written. `test/citation-marks-recorded.test.ts` reads
+  those read as a mark, and those left as written; and the one shape a live count added on
+  2026-12-06, the mark with one square bracket on each side. `test/citation-marks-recorded.test.ts` reads
   every recorded answer, and lists the shapes of the double brackets that are no mark: a bracket of
   a new shape fails it, and a rule for one of them starts there. A shape that nobody recorded fails
   open: the text stays as the model wrote it, and the docs list it once as a limit.

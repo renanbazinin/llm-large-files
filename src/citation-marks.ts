@@ -5,6 +5,11 @@
 // that is not in the question, a mark inside code. This is the one reader of citations: the
 // answer as it streams, `checkCitations`, the notes of a whole-file read and the history all read
 // marks through it. No import: the browser entry can take it.
+//
+// Since 0.99.19 a mark written with one bracket on each side, "[note.txt:L2]", is read as the mark
+// it is when it names a file of the question: Gemini 3.5 Flash-Lite writes it so in one answer of
+// five about a small file sent whole (the live count of 2026-12-06). A place alone, "[L12]", stays
+// text, and so does the label of a Markdown link, "[app.log:L3](https://…)".
 
 /** A place a mark names: lines "L12", "L12-L15"; rows "Row 8", "Row 8-12". */
 export type MarkPlace = { from: number; to: number; form: "line" | "row" };
@@ -42,6 +47,11 @@ export type MarkPiece = { text: string } | { mark: CitationMark; before: string;
 const DIRECTION_MARKS = /[؜‎‏‪-‮⁦-⁩]/gu;
 /** A text as a name is compared: composed, without direction marks, trimmed, in lower case. */
 const key = (text: string): string => text.normalize("NFC").replace(DIRECTION_MARKS, "").trim().toLocaleLowerCase();
+/**
+ * A text as the start of a name is compared: as `key`, with the spaces at its end kept, and
+ * decomposed, so that a letter whose accent has not come yet still starts the name.
+ */
+const startKey = (text: string): string => text.normalize("NFD").replace(DIRECTION_MARKS, "").trimStart().toLocaleLowerCase();
 
 /** One place: "L12", "L12-15", "L12-L15", "l 12"; "Row 8", "Rows 8-12", "Row 8-Row 12". */
 const PLACE = /^(?:[Ll] ?(\d{1,9})(?: ?[-–—] ?(?:[Ll] ?)?(\d{1,9}))?|[Rr]ows? (\d{1,9})(?: ?[-–—] ?(?:[Rr]ows? )?(\d{1,9}))?)$/u;
@@ -90,6 +100,8 @@ export class MarkReader {
   /** The sheets of each workbook, in the workbook's order, each as a name is compared. */
   private readonly sheetsOf = new Map<string, string[]>();
   private readonly all: string[];
+  /** Every name and ID a mark may give, as the start of a text is compared (`startKey`). */
+  private readonly starts: string[];
 
   constructor(documents: readonly MarkDocument[]) {
     this.all = documents.map((document) => document.id);
@@ -103,6 +115,7 @@ export class MarkReader {
       if (key(document.name)) add(document.name, document.id);
       if (document.sheets) this.sheetsOf.set(document.id, document.sheets.map(key));
     }
+    this.starts = [...this.byKey.keys()].map((name) => name.normalize("NFD"));
   }
 
   /** The documents of a file part: by ID or by name, as written or in another case. */
@@ -132,6 +145,28 @@ export class MarkReader {
     const read = this.list(text);
     if (read || !/[[\]]/u.test(text)) return read;
     return this.list(text.replace(/[[\]]/gu, ""));
+  }
+
+  /**
+   * The mark written between one "[" and one "]", or undefined when `inside` is none (0.99.19).
+   * It must name its file, "[note.txt:L2]": brackets around a place alone, "[L12]", or around a
+   * sheet and its rows are no mark, since such words stand in brackets in other text too.
+   */
+  parseNamed(inside: string): ParsedMark | undefined {
+    const read = this.list(inside.replace(DIRECTION_MARKS, "").trim());
+    return read?.file !== undefined ? read : undefined;
+  }
+
+  /**
+   * Whether text that follows one "[" may still be a mark that names its file: the start of the
+   * name or the ID of a document, or one of them whole with a ":" after it. The scanner holds a
+   * single bracket back only while this is so: a link's label, a checkbox or a list in brackets
+   * is given at once.
+   */
+  mayName(start: string): boolean {
+    const written = startKey(start);
+    const name = written.trimEnd();
+    return this.starts.some((one) => one.startsWith(name) || (written.startsWith(one) && written.slice(one.length).trimStart().startsWith(":")));
   }
 
   /** A mark, or a list whose every item names the same file before its place. */
@@ -206,6 +241,10 @@ export type ScannerMemory = { position: number; ids: string[] };
  * "[[" to "]]", on one line, at most `MARK_CHARACTERS`) and the spaces right before it, so that
  * they can go with the mark. Code is left alone: a fenced block, and an inline span. A mark that
  * names no file, in a question with several, takes the documents of the mark before it.
+ *
+ * One bracket, "[note.txt:L2]" (0.99.19), is held only while what follows it may be the name or
+ * the ID of a file of the question (`MarkReader.mayName`), and, once it closed on a mark, for one
+ * character more: before "(" it is the label of a Markdown link, and stays text.
  */
 export class MarkScanner {
   private readonly reader: MarkReader;
@@ -216,6 +255,8 @@ export class MarkScanner {
   private space = "";
   /** A "[" and what follows it, while it may still be a mark. */
   private held = "";
+  /** What is held is a whole one-bracket mark, which ends at `end`: the next character settles it. */
+  private closed: { read: ParsedMark; end: number } | undefined;
   /** How many UTF-16 units were read, in every request so far. */
   private position = 0;
   /** The documents of the last mark that had some. */
@@ -252,6 +293,7 @@ export class MarkScanner {
   /** The end of a request's text: what was held is text. The next request starts on a new line, outside code. */
   flush(): MarkPiece[] {
     this.endRun();
+    this.settle();
     this.release();
     const pieces = this.take();
     this.startLine();
@@ -269,6 +311,7 @@ export class MarkScanner {
     this.pieces = [];
     this.space = "";
     this.held = "";
+    this.closed = undefined;
     this.run = undefined;
     this.position = memory.position;
     this.last = [...memory.ids];
@@ -304,6 +347,36 @@ export class MarkScanner {
     this.held = "";
   }
 
+  /** What is held is a mark, which ends at `end`: it is given, with the spaces before it. */
+  private give(read: ParsedMark, end: number): void {
+    if (this.out) this.pieces.push({ text: this.out });
+    this.out = "";
+    const mark: CitationMark = { written: this.held, ...read };
+    // No file, and several in the question: the file of the mark before it in the answer.
+    if (mark.ids.length === 0 && this.last.length > 0) {
+      mark.ids = [...this.last];
+      mark.inherited = true;
+    } else if (mark.ids.length > 0) {
+      this.last = [...mark.ids];
+    }
+    this.pieces.push({ mark, before: this.space, start: end - this.held.length, end });
+    this.space = "";
+    this.held = "";
+  }
+
+  /**
+   * A one-bracket mark that closed is settled by what follows it: before "(" it is the label of a
+   * Markdown link, "[app.log:L3](https://…)", and is text; before anything else, and at the end of
+   * a request, it is a mark.
+   */
+  private settle(next?: string): void {
+    const closed = this.closed;
+    if (!closed) return;
+    this.closed = undefined;
+    if (next === "(") this.release();
+    else this.give(closed.read, closed.end);
+  }
+
   /** A run of fence characters ended: a fence opened or closed, or an inline span did. */
   private endRun(): void {
     const run = this.run;
@@ -327,6 +400,7 @@ export class MarkScanner {
   }
 
   private step(char: string): void {
+    this.settle(char);
     if (char === "`" || char === "~") {
       if (this.run?.char === char) {
         this.run.length++;
@@ -382,15 +456,13 @@ export class MarkScanner {
 
   /** One more character after a held "[". */
   private stepHeld(char: string): void {
-    if (this.held === "[") {
-      if (char === "[") {
-        this.held = "[[";
-        this.heldTimes++;
-        return;
-      }
-      // One bracket: not a mark. The character is read again as any other.
-      this.release();
-      this.step(char);
+    if (this.held === "[" && char === "[") {
+      this.held = "[[";
+      this.heldTimes++;
+      return;
+    }
+    if (!this.held.startsWith("[[")) {
+      this.stepOne(char);
       return;
     }
     // "[[" again: what was held before it is text, and a mark may open here ("[[[a.txt:L1]]]",
@@ -407,28 +479,31 @@ export class MarkScanner {
     this.held += char;
     if (char === "]" && this.held.endsWith("]]")) {
       const read = this.reader.parse(this.held.slice(2, -2));
-      if (!read) {
-        this.release();
-        return;
-      }
-      if (this.out) this.pieces.push({ text: this.out });
-      this.out = "";
-      const mark: CitationMark = { written: this.held, ...read };
-      // No file, and several in the question: the file of the mark before it in the answer.
-      if (mark.ids.length === 0 && this.last.length > 0) {
-        mark.ids = [...this.last];
-        mark.inherited = true;
-      } else if (mark.ids.length > 0) {
-        this.last = [...mark.ids];
-      }
       // `position` is that of the character being read: the last "]".
-      const end = this.position + 1;
-      this.pieces.push({ mark, before: this.space, start: end - this.held.length, end });
-      this.space = "";
-      this.held = "";
+      if (read) this.give(read, this.position + 1);
+      else this.release();
       return;
     }
     if (this.held.length - 2 > MARK_CHARACTERS) this.release();
+  }
+
+  /** One more character after one "[": held while it may still be a mark that names its file. */
+  private stepOne(char: string): void {
+    if (char === "]") {
+      const read = this.reader.parseNamed(this.held.slice(1));
+      this.held += char;
+      // A mark, unless a "(" follows: the next character settles it.
+      if (read) this.closed = { read, end: this.position + 1 };
+      else this.release();
+      return;
+    }
+    // Text after all, at another bracket too: the character is read again as any other.
+    if (char === "[" || this.held.length > MARK_CHARACTERS || !this.reader.mayName(this.held.slice(1) + char)) {
+      this.release();
+      this.step(char);
+      return;
+    }
+    this.held += char;
   }
 }
 

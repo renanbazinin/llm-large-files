@@ -742,6 +742,11 @@ a model wrote that into a sentence.
   `[[app.log:L6], [L19], [L21]]`; and lines with the "L" before the first number only,
   `[[app.log:L28,81,153]]`. So a line number is written with no comma: `[[app.log:L1,200]]` is
   lines 1 and 200.
+- **One square bracket on each side** (since 0.99.19), `[app.log:L1203]` or
+  `[sales.xlsx:Sales:Row 8]`, is read as the mark it is when it names its file. Gemini 3.5
+  Flash-Lite writes a citation so in some answers about a small file sent whole (the count is
+  below). A place with no file in one bracket, `[L12]`, is no mark, and neither is the label of a
+  Markdown link, `[app.log:L3](https://…)`.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -751,7 +756,9 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 | A file that is not a document of the question | `[[other.txt:L3]]` |
 | Other words in the brackets | `[[see app.log:L3]]` |
 | A mark inside code | `` `[[app.log:L3]]` ``, a fenced block |
-| A line or a row told in a sentence, or in single brackets | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
+| A line or a row told in a sentence, or in parentheses | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
+| One square bracket around a place with no file, or around more than a mark | `[L12]`, `[Sales:Row 8]`, `[app.log:L8, Page 2 image]` |
+| The label of a Markdown link | `[app.log:L3](https://example.com)` |
 | Line numbers with no "L" | `[[app.log:141]]`, `[[app.log:7-158]]` |
 | A sheet with no row | `[[sales.xlsx:Sales]]` |
 | A range written with a word | `[[sales.xlsx:Sales:Row 5 עד Row 50]]` |
@@ -759,11 +766,23 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 
 In a live pilot on 2026-12-01 (Gemini 3.5 Flash-Lite and 3.8 Flash, 126 runs of 19 cases), 1,658
 citations were written under this instruction: 1,647 are marks by the rules above, 8 were a line
-or a row in words in single brackets, and the last three rows of the table were written once each.
+or a row in words in parentheses, and the last three rows of the table were written once each.
 The 118 recordings of the evals, made with it on 2026-12-02, hold 827 double brackets in their 158
 answers: 820 are marks, 16 of them by two rules these recordings added (the "L" before the first
 number only, and the sheet's heading); 5 are a mark alone in a code span, and 2 are line numbers
 with no "L".
+
+None of those answers has a mark in one square bracket. A live count on 2026-12-06 found it in
+another kind of question: a small file sent whole with no tool, where the citation line is the
+only instruction. Of 150 answers of Gemini 3.5 Flash-Lite to such questions, 24 cite with one
+bracket: 16 of 80 about a note of 3 lines asked with a new document ID each time (8 of 40 on
+Vertex AI, 8 of 40 on the Gemini API), 8 of 10 about a PDF of 2 pages, and none of 40 asked with
+one document ID or of 20 whose question says "Cite the lines". Gemini 3.8 Flash wrote two brackets
+in all 10 of its answers, and Flash-Lite wrote no citation in one bracket in 28 answers of 11 of
+the eval cases asked again that day. The rule above reads the 31 such citations of that count; 2
+more had words after the place, and stay as written. In the same count, a question that itself asks for line numbers
+("Give the line numbers you used") was answered with the lines in words and no mark in 6 of 8
+answers: prose, which stays as written.
 
 #### `checkCitations`
 
