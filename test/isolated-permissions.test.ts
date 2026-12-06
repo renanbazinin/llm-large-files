@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { promisify } from "node:util";
+import { inspect, promisify } from "node:util";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLargeFiles, MemoryDocumentStore } from "../src/index.js";
 import { permissionFlag } from "../src/node/isolated.js";
@@ -302,6 +302,9 @@ describe("createIsolatedExtractors({ permissions: true }), since 0.99.18", () =>
       const cause = (error!.cause as Error).message;
       expect(cause).toContain("Node's permission model refused the reader FileSystemRead of ");
       expect(cause).toContain("dependency.js");
+      // The path as a person writes it: on Windows, without the "\\?\" Node puts before it, and
+      // without the two backslashes for one of its standard error.
+      expect(cause.split("\n")[0]).not.toContain("\\\\");
       expect(cause).toContain('execArgv: ["--allow-fs-read=<folder>"]');
     } finally {
       await refused.close();
@@ -349,6 +352,25 @@ describe("createIsolatedExtractors({ permissions: true }), since 0.99.18", () =>
       await isolated.close();
     }
   }, 120_000);
+
+  it("names what was refused as a path a person writes, as Node on Windows does not", () => {
+    // Windows: Node names the file in the path's long form, "\\?\" before it.
+    expect(isolatedModule.plainPath("\\\\?\\C:\\srv\\app\\secret.env")).toBe("C:\\srv\\app\\secret.env");
+    expect(isolatedModule.plainPath("\\\\?\\UNC\\files\\share\\secret.env")).toBe("\\\\files\\share\\secret.env");
+    // Any other path is the path.
+    for (const plain of ["C:\\srv\\app\\secret.env", "\\\\files\\share\\secret.env", "/srv/app/secret.env"]) expect(isolatedModule.plainPath(plain)).toBe(plain);
+
+    // A child refused before it was ready says so on its standard error only, where Node prints
+    // the error as util.inspect does: a backslash as two.
+    const denied = (resource: string) => Object.assign(new Error("Access to this API has been restricted. Use --allow-fs-read to manage permissions."), { code: "ERR_ACCESS_DENIED", permission: "FileSystemRead", resource });
+    const printed = (resource: string) => `node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\n${inspect(denied(resource))}\n\nNode.js ${process.version}`;
+    const long = "\\\\?\\C:\\srv\\app\\vendor\\reader.js";
+    expect(printed(long)).toContain("resource: '\\\\\\\\?\\\\C:\\\\srv\\\\app\\\\vendor\\\\reader.js'");
+    expect(isolatedModule.deniedIn(printed(long))).toEqual({ permission: "FileSystemRead", resource: long });
+    expect(isolatedModule.deniedIn(printed("/srv/app/vendor/reader.js"))).toEqual({ permission: "FileSystemRead", resource: "/srv/app/vendor/reader.js" });
+    // A standard error that names neither: nothing.
+    expect(isolatedModule.deniedIn("Error: ERR_ACCESS_DENIED")).toEqual({ permission: undefined, resource: undefined });
+  });
 
   it("reads a file with a compile cache set for the children, which they may not write", async () => {
     const isolated = node.createIsolatedExtractors({ concurrency: 1, permissions: true, env: { NODE_COMPILE_CACHE: path.join(directory, "compile-cache") } });

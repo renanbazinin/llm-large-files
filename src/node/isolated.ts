@@ -310,6 +310,23 @@ const ACCESS_DENIED = /ERR_ACCESS_DENIED/;
 const DENIED_RESOURCE = /resource: '((?:[^'\\]|\\.)*)'/;
 const DENIED_PERMISSION = /permission: '([A-Za-z]+)'/;
 
+/**
+ * What the standard error of a child says it was refused. Node prints the error there as
+ * `util.inspect` does: a backslash as two, which a path of Windows is full of.
+ */
+export function deniedIn(stderr: string): { permission?: string | undefined; resource?: string | undefined } {
+  return { permission: DENIED_PERMISSION.exec(stderr)?.[1], resource: DENIED_RESOURCE.exec(stderr)?.[1]?.replace(/\\([\\'])/g, "$1") };
+}
+
+/**
+ * A path as a person writes it, from how Node names what it refused. On Windows Node names it in
+ * the path's long form, `\\?\C:\srv\app\reader.js` (`\\?\UNC\server\share\reader.js` on a share).
+ * The path is what follows that, and it is what the folder to allow is read from.
+ */
+export function plainPath(resource: string): string {
+  return resource.replace(/^\\\\\?\\UNC\\/, "\\\\").replace(/^\\\\\?\\/, "");
+}
+
 type Job = {
   id: number;
   bytes: Uint8Array;
@@ -527,7 +544,7 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
    * is a path of the server, so it is in the `cause` only, with what the child wrote.
    */
   function refused(job: Job, what: { permission?: string | undefined; resource?: string | undefined }, detail: string): Error {
-    const named = what.resource !== undefined ? `${what.permission ?? "access"} of ${what.resource}` : what.permission ?? "an access";
+    const named = what.resource !== undefined ? `${what.permission ?? "access"} of ${plainPath(what.resource)}` : what.permission ?? "an access";
     const cause = new Error(`Node's permission model refused the reader ${named}.${permissions ? " With permissions: true a reader reads only the package's modules and the node_modules folders they are installed in." : ""} Allow a folder it must read with execArgv: ["--allow-fs-read=<folder>"].${detail ? `\n${detail}` : ""}`);
     return Object.assign(new Error(`The server could not read ${job.input.name}: Node's permission model (permissions of createIsolatedExtractors) refused its reader something it needs. The error's cause names it.`, { cause }), { status: 500 });
   }
@@ -550,7 +567,7 @@ export function createIsolatedExtractors(options: IsolatedExtractorOptions = {})
     const stderr = entry.stderr.trim();
     // Refused by the permission model before it was ready: told as that, with what it was refused.
     if (ACCESS_DENIED.test(stderr)) {
-      return refused(job, { permission: DENIED_PERMISSION.exec(stderr)?.[1], resource: DENIED_RESOURCE.exec(stderr)?.[1] }, `The end of its standard error:\n${stderr}`);
+      return refused(job, deniedIn(stderr), `The end of its standard error:\n${stderr}`);
     }
     const cause = new Error(stderr ? `The reader stopped before it was ready. The end of its standard error:\n${stderr}` : "The reader stopped before it was ready, and wrote nothing on its standard error.");
     return Object.assign(new Error(`The server could not start a reader for ${job.input.name} (${signal ?? `exit code ${code}`}).`, { cause }), { status: 500 });
