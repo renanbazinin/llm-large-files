@@ -1,7 +1,8 @@
 // The helpers of `llm-large-files/client` for a page that draws chips (0.99.19): an answer cut
-// into text and chips, by its anchors or at its tokens, and what a source's hover card says.
+// into text and chips, by its anchors or at its tokens, what a source's hover card says, and the
+// list of sources under an answer.
 import { describe, expect, it } from "vitest";
-import { answerPieces, citationsOf, insertCitationTokens, sourceCard, tokenPieces, type AnswerCitation, type AnswerPiece, type CitationAnchor, type CitedSource } from "llm-large-files/client";
+import { answerPieces, citationsOf, insertCitationTokens, sourceCard, sourcesList, tokenPieces, type AnswerCitation, type AnswerPiece, type CitationAnchor, type CitedSource } from "llm-large-files/client";
 
 const source = (key: string, more: Partial<CitedSource> = {}): CitedSource => ({
   key, documentId: key.split(":")[0]!, name: "app.log", version: "v1", textVersion: 1, from: 3, to: 3, form: "line",
@@ -118,5 +119,35 @@ describe("sourceCard", () => {
   it("takes a source as a page gets it, without its quote", () => {
     const { quote: _quote, ...sent } = source("log:3-3", { quote: "ERROR disk full" });
     expect(sourceCard(sent)).toEqual({ title: "app.log", place: "line 3", label: "app.log, line 3", state: "ok", shown: true });
+  });
+});
+
+describe("sourcesList", () => {
+  const log3 = source("log:3-3");
+  const log9 = source("log:9-9", { from: 9, to: 9, locators: [{ kind: "line", line: 9 }] });
+  const row = source("sales:8-8@Customers", { name: "sales.xlsx", from: 8, to: 8, form: "row", locators: [{ kind: "row", sheetIndex: 2, sheet: "Customers", row: 8 }] });
+  const citations: AnswerCitation[] = [
+    { anchor: anchor(1, 5, ["log:9-9"]), sources: [log9] },
+    { anchor: anchor(2, 9, ["sales:8-8@Customers", "log:3-3"]), sources: [row, log3] },
+    { anchor: anchor(3, 20, ["log:9-9"]), sources: [log9] },
+  ];
+
+  it("lists each file once, in the order first cited, with its places and the chips that open each", () => {
+    const list = sourcesList(citations);
+    expect(list.map((file) => [file.documentId, file.title, file.removed, file.places.map((place) => [place.card.place, place.labels])])).toEqual([
+      ["log", "app.log", false, [["line 9", [1, 3]], ["line 3", [2]]]],
+      ["sales", "sales.xlsx", false, [["Sheet Customers · row 8", [2]]]],
+    ]);
+    expect(list[0]!.places[0]!.source).toBe(log9);
+    expect(sourcesList(citations, "he")[1]!.places[0]!.card.place).toBe("גיליון Customers · שורה 8");
+  });
+
+  it("holds the citations of no decided file in one entry, and says a file was removed", () => {
+    const unknown = source("?:4-4", { documentId: undefined, name: undefined, locators: [{ kind: "document" }] } as Partial<CitedSource>);
+    const gone = { key: "old:2-2", documentId: "old", name: "old.txt", from: 2, to: 2, form: "line", removed: true } as unknown as CitedSource;
+    const list = sourcesList([{ anchor: anchor(1, 0, ["?:4-4", "old:2-2"]), sources: [unknown, gone] }]);
+    expect(list).toMatchObject([{ title: "", removed: false, places: [{ card: { state: "unresolved" }, labels: [1] }] }, { documentId: "old", title: "old.txt", removed: true, places: [{ card: { state: "removed" } }] }]);
+    expect("documentId" in list[0]!).toBe(false);
+    expect(sourcesList([])).toEqual([]);
   });
 });
