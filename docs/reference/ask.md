@@ -997,6 +997,8 @@ type SourceLocator =
 | `from`, `to`, `form` | `number`, `number`, `"line" \| "row"` | The citation as the model wrote it, as in `result.citations.cited`. |
 | `locators` | `SourceLocator[]` | Where the lines are: one part, or one per sheet for a range across sheets (at most 4). |
 | `basis` | `"text" \| "pages" \| "tool" \| "ingest" \| "outline" \| "none"` | What the place was decided from. |
+| `lines` | `[number, number]`, optional | The lines of the document's stored text that hold what is cited: what a preview reads. `from` and `to` for a citation of lines; for rows of a workbook, the text lines that show those rows. Absent when they are not known. New in 0.99.19. |
+| `whole` | `true`, optional | The citation names the file and no place in it (the document's ID alone in a mark): `from` and `to` are 0, and the locator is the document. New in 0.99.19. |
 | `shown`, `seen` | `boolean`, `"shown" \| "noted" \| "part_failed" \| "not_noted" \| "past_end" \| "not_shown"` | Whether the model was shown the lines: by a tool or a file sent whole; through a whole-file read's notes (`noted`), a read whose part with them failed, or whose notes do not cite them; past the end of the file; or not at all. |
 | `reason` | `string`, optional | How the locator was found, or why it is no finer: `row_prefix`, `computed_over_sheet`, `l_number_contradicts_claim`, `hebrew_row_tie`, `no_heading_no_number`… |
 | `candidates` | `Array<{ documentId?, locator }>`, optional | The places it may be, for an `ambiguous` chip. |
@@ -1008,7 +1010,7 @@ type SourceLocator =
 
 | Field | Type | What it holds |
 |---|---|---|
-| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Where its mark stood: never inside code, where no mark is read. With `"token"`, where its token starts. |
+| `at` | `number` | The place in `result.text`, in UTF-16 units, at most its length: the text of the `text` events joined. Where its mark stood. A mark alone in an inline code span is read since 0.99.19, and its chip stands where the span was; no chip is inside other code. With `"token"`, where its token starts. |
 | `requestId` | `string` | The request whose text holds it. |
 | `sources` | `string[]` | The `key` of each source it opens, in the order cited. |
 | `status` | `"resolved" \| "ambiguous" \| "unresolved"` | `ambiguous`: see `candidates`; `unresolved`: past the end of the file, or not read in time. (`"pending"` is reserved.) |
@@ -1036,6 +1038,47 @@ A locator as a short label, `"he"` or `"en"`: "גיליון לקוחות · שו
 speaker notes", "4. Payments · clause 4.2". Since 0.99.17 a page with a printed label reads
 "page iv (PDF page 4)" ("עמוד iv (עמוד 4 בקובץ)"), and a range "pages iv–vi (PDF pages 4–6)". An empty string for `{ kind: "document" }`: show the
 file's name alone. Also in `llm-large-files/client`. New in 0.99.14.
+
+#### For a page that draws chips
+
+Six helpers of `llm-large-files/client`, new in 0.99.19, do the work between a result and a page
+with chips, a hover card and a list of sources. They hold no component and no CSS: a full page in
+React is in [Chips and hover cards](../guides/chips.md).
+
+```ts
+import type { CitationAnchor, CitedSource } from "llm-large-files/client";
+
+type AnswerCitation = { anchor: CitationAnchor; sources: CitedSource[] };
+type AnswerPiece = { text: string } | { label: number; citation?: AnswerCitation };
+type SourceCard = { title: string; place: string; label: string; state: "ok" | "removed" | "ambiguous" | "unresolved"; shown: boolean; quote?: string };
+type SourceLines =
+  | { state: "lines"; lines: Array<{ n: number; text: string }>; truncated: boolean }
+  | { state: "none" | "removed" | "changed" | "refused" }
+  | { state: "unavailable"; retryAfterMs?: number };
+type SourcesListFile = { documentId?: string; title: string; removed: boolean; places: Array<{ source: CitedSource; card: SourceCard; labels: number[] }> };
+
+declare function citationsOf(result: { anchors?: readonly CitationAnchor[]; sources?: ReadonlyArray<CitedSource | Omit<CitedSource, "quote">> }): AnswerCitation[];
+declare function answerPieces(text: string, citations: readonly AnswerCitation[]): AnswerPiece[];
+declare function tokenPieces(text: string, citations?: readonly AnswerCitation[]): AnswerPiece[];
+declare function sourceCard(source: CitedSource | Omit<CitedSource, "quote">, language?: "he" | "en"): SourceCard;
+declare function sourceLinesQuery(source: CitedSource | Omit<CitedSource, "quote">): string | undefined;
+declare function fetchSourceLines(source: CitedSource | Omit<CitedSource, "quote">, options: { url: (documentId: string) => string; init?: RequestInit; signal?: AbortSignal; fetch?: typeof fetch }): Promise<SourceLines>;
+declare function sourcesList(citations: readonly AnswerCitation[], language?: "he" | "en"): SourcesListFile[];
+```
+
+| Helper | What it gives |
+|---|---|
+| `citationsOf(result)` | Each anchor of a stored result with the sources it opens: what [`RunView.citations`](./events.md#the-run-view-createrunview-and-applyaskevent) holds while a question runs. For a chat opened again. |
+| `answerPieces(text, citations)` | The shown text cut at its chips, for a page that shows the text as it is (`citationMarkers: "remove"`, no Markdown). Chips at one place keep their order; a chip past the end of text that still streams goes at its end. |
+| `tokenPieces(text, citations)` | A text that holds `⟦1⟧` tokens cut at them, for a page that renders Markdown: ask with `"token"`, render, and pass each piece of rendered text through it. A token whose `citation` event has not come yet is a piece with its `label` and no `citation`. |
+| `sourceCard(source, language)` | What a hover card says: the file (`title`), the place in it as [`describeLocator`](#describelocatorlocator-language) words each part (`place`), both as one `label`, a `state`, whether the model was `shown` the lines, and the `quote` when the source has one. The page words the four states itself. |
+| `fetchSourceLines(source, { url })` | The cited lines from your [preview route](./node.md), each answer as a state: `"lines"`; `"none"` when the source has no lines to read (the file alone, a removed file, no file decided, rows whose lines are not known), with nothing asked; `"removed"` (404), `"changed"` (409), `"refused"` (401, 403), `"unavailable"` (anything else). `url` is where you mounted the route for a document. It rejects only when `signal` stopped it. |
+| `sourceLinesQuery(source)` | The query alone, `from=12&to=14&version=…`, for a page that sends the request itself. |
+| `sourcesList(citations, language)` | The list under an answer: the files in the order first cited, each with its places once, and the numbers of the chips that open each. |
+
+The lines a preview asks for are `source.lines`, not `from` and `to`: for rows of a workbook the
+row's number is not its line's. Until 0.99.19 a card that asked by `from` and `to` showed other
+rows; `fetchSourceLines` and `sourceLinesQuery` ask for the right ones.
 
 ### `AnswerInfo`
 
