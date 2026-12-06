@@ -2,7 +2,8 @@
 // the hider guarded that hold with marks too: a mark that names its file by the document ID, and
 // words that look like a citation and are no mark; and for marks in parentheses of their own,
 // which two recorded answers of Flash-Lite hold; and for a mark with one bracket on each side
-// (0.99.19), as Flash-Lite writes one answer of five about a small file. The scanner itself is in
+// (0.99.19), as Flash-Lite writes one answer of five about a small file; and for the shapes of the
+// live probe of 2026-12-06 (0.99.19): a range written as two marks. The scanner itself is in
 // test/citation-marks.test.ts, the chips in test/sources.test.ts, and an answer shown without its
 // marks, however it is cut, in test/hidden-citations.test.ts.
 import { describe, expect, it } from "vitest";
@@ -84,5 +85,31 @@ describe("the marks of an answer, as shown", () => {
     const left = await ask(note, none, { citationMarkers: "remove" });
     expect(left.text).toBe(none);
     expect(left.anchors ?? []).toEqual([]);
+  });
+
+  /** A log of 12 lines, for the shapes of the live probe of 2026-12-06. */
+  const log = { id: "log-7", name: "app.log", text: `${Array.from({ length: 12 }, (_, index) => `08:35:${10 + index} event ${index + 1}`).join("\n")}\n` };
+
+  it("a range written as two marks joined by a dash is one citation: one chip, and no dash left", async () => {
+    // As Gemini 4 Hydrogen wrote a range in 7 of 9 follow-up answers, at each thinking level.
+    const answer = "Two slow queries came first ([[app.log:L3]]–[[app.log:L4]]). The failure followed [[app.log:L9]].";
+    const kept = await ask(log, answer);
+    expect(kept.text).toBe("Two slow queries came first (app.log L3-L4). The failure followed (app.log L9).");
+    expect(kept.modelText).toBe(answer);
+    expect(kept.citations).toMatchObject({ checked: 2, supported: 2 });
+    expect(kept.citations?.cited?.map((one) => [one.from, one.to])).toEqual([[3, 4], [9, 9]]);
+    const removed = await ask(log, answer, { citationMarkers: "remove" });
+    expect(removed.text).toBe("Two slow queries came first. The failure followed.");
+    expect(removed.anchors).toMatchObject([
+      { at: "Two slow queries came first".length, status: "resolved", sources: ["log-7:3-4"] },
+      { at: "Two slow queries came first. The failure followed".length, status: "resolved", sources: ["log-7:9-9"] },
+    ]);
+    expect(removed.sources).toMatchObject([{ key: "log-7:3-4", from: 3, to: 4 }, { key: "log-7:9-9", from: 9, to: 9 }]);
+    const token = await ask(log, answer, { citationMarkers: "token" });
+    expect(token.text).toBe("Two slow queries came first⟦1⟧. The failure followed⟦2⟧.");
+    // Beside other words the parentheses are the sentence's, and stay: one chip stands in them.
+    const beside = await ask(log, "Before the failure ([[app.log:L3]]–[[app.log:L8]], spanning `08:35:12` to `08:35:17`), nothing.", { citationMarkers: "token" });
+    expect(beside.text).toBe("Before the failure (⟦1⟧, spanning `08:35:12` to `08:35:17`), nothing.");
+    expect(beside.sources).toMatchObject([{ key: "log-7:3-8" }]);
   });
 });

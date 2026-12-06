@@ -747,6 +747,12 @@ a model wrote that into a sentence.
   Flash-Lite writes a citation so in some answers about a small file sent whole (the count is
   below). A place with no file in one bracket, `[L12]`, is no mark, and neither is the label of a
   Markdown link, `[app.log:L3](https://…)`.
+- **A range written as two marks** (since 0.99.19), `[[app.log:L1172]]–[[app.log:L1186]]`, is one
+  mark of lines 1172 to 1186, as `[[app.log:L1172-L1186]]` is: one chip, and no dash left in the
+  text. Each of the two names one line or one row of the same file (and the same sheet), the
+  second is after the first, and only a dash (`-`, `–` or `—`) stands between them, with at most
+  one space on either side. Gemini 4 Hydrogen writes a range so in follow-up answers (the probe is
+  below). Two marks joined by anything else, or of two files, stay two marks.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -783,6 +789,15 @@ the eval cases asked again that day. The rule above reads the 31 such citations 
 more had words after the place, and stay as written. In the same count, a question that itself asks for line numbers
 ("Give the line numbers you used") was answered with the lines in words and no mark in 6 of 8
 answers: prose, which stays as written.
+
+A live probe on the same day asked about a log of 2,000 lines on the tool path, as a chat does: a
+first question, follow-ups with three kinds of history, a Hebrew file name. It has 15 answers of
+Gemini 4 Hydrogen (5 at each of the thinking levels low, medium and high) and 15 of Gemini 3.5
+Flash-Lite, one or two for each condition, so it shows which shapes exist and not how often. Its
+shapes that the rules above read since 0.99.19:
+
+- **A range as two marks joined by a dash:** 7 of the 9 follow-up answers of Hydrogen, at every
+  thinking level, 9 times in all. No answer of Flash-Lite has it.
 
 #### `checkCitations`
 

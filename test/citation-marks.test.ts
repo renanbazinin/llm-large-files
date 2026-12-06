@@ -6,6 +6,9 @@
 // mark with one bracket on each side (0.99.19) comes from the live count of 2026-12-06: 150 answers
 // of Gemini 3.5 Flash-Lite about a small file sent whole with no tool, of which 24 cite with one
 // bracket (16 of the 80 about a note asked with a new document ID each time, 8 of 10 about a PDF).
+// Three more shapes (0.99.19) come from the live probe of 2026-12-06, 15 answers of Gemini 4
+// Hydrogen at three thinking levels and 15 of Flash-Lite: a range written as two marks joined by a
+// dash (7 of the 9 follow-up answers of Hydrogen, 9 times).
 import { describe, expect, it } from "vitest";
 import { MARK_CHARACTERS, MarkReader, MarkScanner, OwnParentheses, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
 
@@ -290,6 +293,76 @@ describe("one bracket on each side, read as the mark it is (0.99.19)", () => {
   });
 });
 
+describe("a range written as two marks joined by a dash, read as the one mark it is (0.99.19)", () => {
+  it.each([
+    // As Gemini 4 Hydrogen wrote it, at low, medium and high thinking (2026-12-06).
+    ["In the 15 lines before the failure ([[app.log:L1172]]–[[app.log:L1186]], spanning `08:35:15` to `08:35:43`), the log", "In the 15 lines before the failure (<log-1||L1172-1186>, spanning `08:35:15` to `08:35:43`), the log"],
+    ["two slow queries ([[app.log:L1172]]–[[app.log:L1173]]).", "two slow queries (<log-1||L1172-1173>)."],
+    ["- **Slow-query warnings ([[app.log:L1172]]–[[app.log:L1173]]):** `gateway`", "- **Slow-query warnings (<log-1||L1172-1173>):** `gateway`"],
+    ["lines [[app.log:L1172]]–[[app.log:L1186]]), the log", "lines{ }<log-1||L1172-1186>), the log"],
+    // The dashes a range is written with, and a space on either side.
+    ["[[app.log:L3]]-[[app.log:L9]]", "<log-1||L3-9>"],
+    ["[[app.log:L3]]—[[app.log:L9]]", "<log-1||L3-9>"],
+    ["see [[app.log:L3]] – [[app.log:L9]].", "see{ }<log-1||L3-9>."],
+    // The file by its name in one and by its ID in the other, and with no file in the second.
+    ["[[app.log:L3]]–[[log-1:L9]]", "<log-1||L3-9>"],
+    // Rows of one sheet.
+    ["[[sales.xlsx:Sales:Row 8]]–[[sales.xlsx:Sales:Row 12]]", `<${S}|Sales|R8-12>`],
+  ])("%s", (text, pieces) => {
+    expect(shown(scanMarks(text, BOTH))).toBe(pieces);
+    for (const size of [1, 2, 7]) expect(cut(text, BOTH, size)).toEqual(scanMarks(text, BOTH));
+  });
+
+  it.each([
+    ["marks of two files", "[[app.log:L3]]–[[sales.xlsx:Row 9]]", `<log-1||L3>–<${S}||R9>`],
+    ["rows of two sheets", "[[sales.xlsx:Sales:Row 8]]–[[sales.xlsx:לקוחות 2026:Row 12]]", `<${S}|Sales|R8>–<${S}|לקוחות 2026|R12>`],
+    ["a line and a row", "[[sales.xlsx:L3]]–[[sales.xlsx:Row 9]]", `<${S}||L3>–<${S}||R9>`],
+    ["the second before the first", "[[app.log:L9]]–[[app.log:L3]]", "<log-1||L9>–<log-1||L3>"],
+    ["the same line twice", "[[app.log:L3]]–[[app.log:L3]]", "<log-1||L3>–<log-1||L3>"],
+    ["a list before the dash", "[[app.log:L3, L5]]–[[app.log:L9]]", "<log-1||L3,L5>–<log-1||L9>"],
+    ["a range after the dash", "[[app.log:L3]]–[[app.log:L9-L12]]", "<log-1||L3>–<log-1||L9-12>"],
+    ["words after the dash", "[[app.log:L3]] – see [[app.log:L9]]", "<log-1||L3> – see{ }<log-1||L9>"],
+    ["a comma, as a list is written", "[[app.log:L3]], [[app.log:L9]]", "<log-1||L3>,{ }<log-1||L9>"],
+    ["two spaces before the second mark", "[[app.log:L3]]–  [[app.log:L9]]", "<log-1||L3>–{  }<log-1||L9>"],
+    ["a third mark after a range: it starts no second range", "[[app.log:L3]]–[[app.log:L9]]–[[app.log:L12]]", "<log-1||L3-9>–<log-1||L12>"],
+    ["a dash and no mark", "[[app.log:L3]]–", "<log-1||L3>–"],
+    ["a dash at the end of a line", "[[app.log:L3]] –\n[[app.log:L9]]", "<log-1||L3> –\n<log-1||L9>"],
+  ])("no range: %s", (_name, text, pieces) => {
+    expect(shown(scanMarks(text, BOTH))).toBe(pieces);
+    for (const size of [1, 2, 7]) expect(cut(text, BOTH, size)).toEqual(scanMarks(text, BOTH));
+  });
+
+  it("says where it is, and how it was written: from the first bracket to the last", () => {
+    const text = "x [[app.log:L3]] – [[app.log:L9]] y";
+    const [, piece] = scanMarks(text, BOTH);
+    expect(piece).toEqual({ mark: { written: "[[app.log:L3]] – [[app.log:L9]]", file: "app.log", ids: ["log-1"], places: [{ from: 3, to: 9, form: "line" }] }, before: " ", start: 2, end: 33 });
+    expect(markInBrackets((piece as { mark: Parameters<typeof markInBrackets>[0] }).mark, "app.log")).toBe("(app.log L3-L9)");
+  });
+
+  it("a mark waits for what follows it, for one character: then it is given", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    expect(shown(scanner.push("a [[app.log:L3]]"))).toBe("a");
+    expect(shown(scanner.push("."))).toBe("{ }<log-1||L3>.");
+    expect(shown(scanner.push(" b [[app.log:L4]]"))).toBe(" b");
+    expect(shown(scanner.push("–"))).toBe("");
+    expect(shown(scanner.push("[[app.log:L8]"))).toBe("");
+    expect(shown(scanner.push("] c"))).toBe("{ }<log-1||L4-8> c");
+    // At the end of a request nothing follows: the mark is given.
+    expect(shown(scanner.push(" d [[app.log:L9]] –"))).toBe(" d");
+    expect(shown(scanner.flush())).toBe("{ }<log-1||L9> –");
+  });
+
+  it("is taken back with its request, also while it waits", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    scanner.push("a.");
+    scanner.flush();
+    const memory = scanner.memory();
+    expect(shown(scanner.push(" b [[app.log:L4]]–"))).toBe(" b");
+    scanner.rewind(memory);
+    expect(shown([...scanner.push("[[app.log:L8]] c"), ...scanner.flush()])).toBe("<log-1||L8> c");
+  });
+});
+
 describe("parentheses that hold marks alone, for the text shown", () => {
   /** The scanner's pieces of `text`, `size` characters at a time, through `OwnParentheses`. */
   const own = (text: string, size = text.length || 1): { pieces: string; most: number } => {
@@ -357,8 +430,11 @@ describe("parentheses that hold marks alone, for the text shown", () => {
   it("holds nothing after reset: the text it was of is taken back", () => {
     const scanner = new MarkScanner(new MarkReader(BOTH));
     const parentheses = new OwnParentheses();
+    const start = scanner.memory();
     expect(shown(parentheses.push(scanner.push("x ([[app.log:L4]]")))).toBe("x");
+    // As a take-back does: the scanner goes back too, since the mark still waits there for what follows it (0.99.19).
     parentheses.reset();
+    scanner.rewind(start);
     expect(shown([...parentheses.push(scanner.push(") y")), ...parentheses.push(scanner.flush()), ...parentheses.flush()])).toBe(") y");
   });
 });
