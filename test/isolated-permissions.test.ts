@@ -193,16 +193,20 @@ describe("createIsolatedExtractors({ permissions: true }), since 0.99.18", () =>
     expect(guarded.at(-1)).toBe("--no-warnings");
     const allowed = guarded.filter((argument) => argument.startsWith("--allow-fs-read=")).map((argument) => argument.slice("--allow-fs-read=".length));
     expect(guarded).toHaveLength(3 + allowed.length);
-    // The folder of the child script (one of the test's own here), and the node_modules it and its
-    // dependencies are in. Nothing of a user: no folder above them, and not the working directory.
+    // The node_modules that the child script (one of the test's own here, in a folder under it)
+    // and its dependencies are in: that one folder, since the script's own is inside it. Nothing
+    // of a user: no folder above it, and not the working directory.
     const modules = realpathSync(path.join(ROOT, "node_modules"));
     // A folder by its real path, and by the path it was given by when that is another spelling of
-    // it (a link, a short name on Windows): Node is started with that one.
-    const spelled = (folder: string) => [...new Set([realpathSync(folder), folder])];
-    expect(allowed).toEqual([...spelled(path.join(OUT, "node")), modules]);
+    // it (a link, a short name on Windows): Node is started with that one. Then without those
+    // inside another (below).
+    const spelled = (folder: string) => isolatedModule.withoutNested([realpathSync(folder), folder, modules]);
+    expect(allowed).toEqual(spelled(path.join(OUT, "node")));
     expect(allowed).toEqual(isolatedModule.childReadRoots(argsChild, true));
     // The script shipped with the package: the folder above its own, where all it imports is.
-    expect(isolatedModule.childReadRoots(path.join(OUT, "node", "ingest-child.js"))).toEqual([...spelled(OUT), modules]);
+    expect(isolatedModule.childReadRoots(path.join(OUT, "node", "ingest-child.js"))).toEqual(spelled(OUT));
+    // Where node_modules is no link, as in an application: the one folder.
+    if (realpathSync(OUT) === OUT) expect(allowed).toEqual([modules]);
 
     // A caller that set the model up itself: no second flag, and the folders are still allowed.
     const own = await execArgvOf({ permissions: true, execArgv: [flag, "--allow-fs-read=/srv/fonts"] });
@@ -231,12 +235,51 @@ describe("createIsolatedExtractors({ permissions: true }), since 0.99.18", () =>
     // node_modules its dependencies are in: not the application's folder, where the secret is.
     expect(isolatedModule.childReadRoots(own, true)).toEqual([path.join(app, "build"), path.join(app, "package.json"), path.join(app, "node_modules")]);
 
-    // The script of the installed package, as a bundle points at it (import.meta.resolve): its
-    // modules, and the node_modules it is in.
+    // The script of the installed package, as a bundle points at it (import.meta.resolve): the
+    // node_modules it is in. Its own modules are inside that folder, and are not allowed a second
+    // time: Node 22.12 answers a folder allowed inside another by refusing the outer one itself,
+    // and a require() inside a dependency (jszip's of "setimmediate") then finds nothing.
     const installed = path.join(app, "node_modules", "llm-large-files", "dist", "node", "ingest-child.js");
     await writeFile(installed, "");
-    expect(isolatedModule.childReadRoots(installed, true)).toEqual([path.dirname(installed), path.join(app, "node_modules")]);
-    expect(isolatedModule.childReadRoots(installed)).toEqual([path.join(app, "node_modules", "llm-large-files", "dist"), path.join(app, "node_modules")]);
+    const modules = path.join(app, "node_modules");
+    expect(isolatedModule.childReadRoots(installed, true)).toEqual([modules]);
+    expect(isolatedModule.childReadRoots(installed)).toEqual([modules]);
+
+    // The options of a child: the flag, and those folders.
+    const flag = permissionFlag();
+    const allow = (folder: string) => `--allow-fs-read=${folder}`;
+    expect(isolatedModule.permissionArgs(installed)).toEqual([flag, allow(modules)]);
+    expect(isolatedModule.permissionArgs(own, true)).toEqual([flag, allow(path.join(app, "build")), allow(path.join(app, "package.json")), allow(modules)]);
+    // A folder the caller allows, outside ours: ours are all passed. (The caller's own comes after, from execArgv.)
+    expect(isolatedModule.permissionArgs(installed, false, [allow(path.join(app, "fonts"))])).toEqual([flag, allow(modules)]);
+    // One that holds ours, or is one of ours: those of ours are not passed inside it. Written as
+    // one argument or as two, and "*" allows every read.
+    expect(isolatedModule.permissionArgs(own, true, [allow(modules)])).toEqual([flag, allow(path.join(app, "build")), allow(path.join(app, "package.json"))]);
+    expect(isolatedModule.permissionArgs(own, true, [allow(app)])).toEqual([flag]);
+    expect(isolatedModule.permissionArgs(own, true, ["--allow-fs-read", app])).toEqual([flag]);
+    expect(isolatedModule.permissionArgs(own, true, [allow(path.join(app, "*"))])).toEqual([flag]);
+    expect(isolatedModule.permissionArgs(installed, false, [allow(path.join(modules, "*"))])).toEqual([flag]);
+    expect(isolatedModule.permissionArgs(own, true, [flag, allow("*")])).toEqual([]);
+  });
+
+  it("allows no folder that is inside another one", () => {
+    const at = (...parts: string[]) => path.join(path.sep, ...parts);
+    const [app, modules, dist] = [at("srv", "app"), at("srv", "app", "node_modules"), at("srv", "app", "node_modules", "llm-large-files", "dist")];
+    // In either order, the outer one stays.
+    expect(isolatedModule.withoutNested([dist, modules])).toEqual([modules]);
+    expect(isolatedModule.withoutNested([modules, dist])).toEqual([modules]);
+    expect(isolatedModule.withoutNested([dist, modules, app])).toEqual([app]);
+    // Beside it, or with a name that starts as its name does: not inside it.
+    const beside = [at("srv", "app", "build"), at("srv", "app", "build-tools"), modules, at("srv", "app", "package.json")];
+    expect(isolatedModule.withoutNested(beside)).toEqual(beside);
+    // The same folder twice: once.
+    expect(isolatedModule.withoutNested([modules, modules, dist])).toEqual([modules]);
+    // Inside one of the others (what a caller allows), or one of them: left out. The others are not returned.
+    expect(isolatedModule.withoutNested([modules, at("srv", "fonts")], [app])).toEqual([at("srv", "fonts")]);
+    expect(isolatedModule.withoutNested([modules, dist], [modules])).toEqual([]);
+    expect(isolatedModule.withoutNested([modules], [dist])).toEqual([modules]);
+    // The root of the disk holds everything.
+    expect(isolatedModule.withoutNested([modules, path.sep])).toEqual([path.sep]);
   });
 
   it("fails a file whose reader the model refuses at its start, with an error that names permissions, and what was refused in its cause", async () => {

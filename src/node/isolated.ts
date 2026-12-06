@@ -64,7 +64,9 @@ export type IsolatedExtractorOptions = {
    * the model (an install layout whose modules are somewhere else) fails its file with an error
    * that says so, and whose `cause` names what it was refused: allow that folder with `execArgv`
    * (`"--allow-fs-read=/that/folder"`). When `execArgv` already holds a permission flag, none is
-   * added, and only the folders are. New in 0.99.18.
+   * added, and only the folders are. A folder inside the ones the library allows is allowed
+   * already: leave it out, since on Node 22.12 a folder allowed inside another one keeps a
+   * dependency from loading its own (DOCX, PPTX and XLSX files then fail). New in 0.99.18.
    */
   permissions?: boolean;
   /**
@@ -222,7 +224,9 @@ function installedFolder(name: string, from: string): string | undefined {
  * - For each optional dependency, as the script finds it: the top-most `node_modules` folder it is
  *   installed in, or, when it is linked from outside any, its own folder.
  *
- * Each as its real path. A folder is allowed with everything below it.
+ * Each as its real path. A folder is allowed with everything below it, so one that lies inside
+ * another of the list is left out (`withoutNested`): for a package installed in `node_modules`,
+ * the list is that one folder.
  */
 export function childReadRoots(scriptPath: string, custom = false): string[] {
   const roots = new Set<string>();
@@ -246,16 +250,59 @@ export function childReadRoots(scriptPath: string, custom = false): string[] {
     const real = realPath(found);
     roots.add(topNodeModules(real) ?? real);
   }
-  return [...roots];
+  return withoutNested([...roots]);
+}
+
+/**
+ * Whether `inner` is `outer` or lies below it, as the two are written: Node keeps the folders it
+ * allows as text, so another spelling of a folder (a link, a letter in the other case) is another
+ * folder to it, and to this.
+ */
+function isInside(inner: string, outer: string): boolean {
+  return inner === outer || inner.startsWith(outer.endsWith(path.sep) ? outer : outer + path.sep);
+}
+
+/**
+ * `folders`, each once, without those that lie inside another of them or inside one of `others`.
+ * A folder is allowed with everything below it, so such a one adds nothing. And it does harm on
+ * Node 22.12: given a folder and one inside it, its permission model lets every file of the outer
+ * folder be read but refuses the folder itself, and its CommonJS loader skips a `node_modules` it
+ * may not read. A `require()` inside a dependency then finds nothing: jszip's of "setimmediate"
+ * failed so, and with it every DOCX, PPTX and XLSX, for a package installed the usual way (its
+ * `dist` is inside the `node_modules` its dependencies are in).
+ */
+export function withoutNested(folders: readonly string[], others: readonly string[] = []): string[] {
+  const distinct = [...new Set(folders)];
+  return distinct.filter((folder) => !others.some((other) => isInside(folder, other)) && !distinct.some((other) => other !== folder && isInside(folder, other)));
+}
+
+/** The option that lets a child read a folder, and everything below it. */
+const ALLOW_READ = "--allow-fs-read";
+
+/** What `given`, a list of Node options, allows to be read: `--allow-fs-read=/a`, or the two as an argument each. */
+function allowedBy(given: readonly string[]): string[] {
+  return given.flatMap((argument, index) => {
+    if (argument.startsWith(`${ALLOW_READ}=`)) return [argument.slice(ALLOW_READ.length + 1)];
+    return argument === ALLOW_READ && index + 1 < given.length ? [given[index + 1]!] : [];
+  });
+}
+
+/** The folder a caller allowed, as a path: written "/a/*", it is "/a" with everything below it, as "/a" is. */
+function folderOf(written: string): string {
+  return path.resolve(/[\\/]\*$/.test(written) ? written.slice(0, -1) : written);
 }
 
 /**
  * The Node options that put a child under the permission model: the flag, unless `given` (the
- * caller's `execArgv`) already has one, and one `--allow-fs-read` for each folder of `childReadRoots`.
+ * caller's `execArgv`) already has one, and one `--allow-fs-read` for each folder of
+ * `childReadRoots` that is not inside a folder the caller allows. A caller that allows every read
+ * ("*") gets none of ours.
  */
 export function permissionArgs(scriptPath: string, custom = false, given: readonly string[] = []): string[] {
   const flagged = given.some((argument) => PERMISSION_FLAGS.includes(argument));
-  return [...(flagged ? [] : [permissionFlag()]), ...childReadRoots(scriptPath, custom).map((folder) => `--allow-fs-read=${folder}`)];
+  const theirs = allowedBy(given);
+  const ours = theirs.includes("*") ? [] : withoutNested(childReadRoots(scriptPath, custom), theirs.map(folderOf));
+  return [...(flagged ? [] : [permissionFlag()]), ...ours.map((folder) => `${ALLOW_READ}=${folder}`)];
 }
 
 /** What a child wrote when the permission model refused it: Node's code, and what it was refused. */

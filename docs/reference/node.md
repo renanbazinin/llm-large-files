@@ -1241,7 +1241,11 @@ names what was refused, "Node's permission model refused the reader FileSystemRe
 /srv/app/vendor/reader.js." Allow that folder yourself, in `execArgv`, which is passed after the
 library's own flags: `execArgv: ["--allow-fs-read=/srv/app/vendor"]`. Try an upload of each format
 after you turn it on. When `execArgv` already holds `--permission` (you set the model up
-yourself), the flag is not added twice, and the folders above still are. A refusal that comes
+yourself), the flag is not added twice, and the folders above still are. Allow there only what is
+outside those folders: one inside them is allowed already, and on Node 22.12 a folder allowed
+inside another one makes the outer one itself unreadable, so that a dependency in that
+`node_modules` no longer loads its own (DOCX, PPTX and XLSX files then fail). The library passes
+none of its own inside another, nor inside one of yours. A refusal that comes
 while a file is read (a parser that reaches for another file) is told the same way, and is worth a
 look in your log: the file may have asked for it.
 
