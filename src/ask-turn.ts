@@ -22,8 +22,9 @@ import { canBeReadWhole, questionTools } from "./plan.js";
 import { MOST_READ_CHARACTERS, READ_CAP } from "./read-tool.js";
 import { pagesShown } from "./request-meter.js";
 import { estimateTokens } from "./text.js";
-import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, toolResultSummary, unknownToolName } from "./tools.js";
-import type { Budget, DocumentMeta, GenerateText, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult } from "./types.js";
+import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, unknownToolName } from "./tools.js";
+import { summaryInEnglish, toolSummaryOf } from "./tool-summary.js";
+import type { Budget, DocumentMeta, GenerateText, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
 import { showsRows } from "./workbook-view.js";
 
 /** The tools whose results show a workbook's lines without "N|" (decision 61). */
@@ -452,7 +453,7 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
    * `sent`: the result as the model gets it. `line`: the step, as `onStep` got it. `told`: what
    * the event says of an error that quotes the document, in place of `sent.error` (since 0.99.13).
    */
-  const endTool = (index: number, outcome: ToolOutcome, sent: ToolResult, line?: string, shown?: Evidence, told?: string) => {
+  const endTool = (index: number, outcome: ToolOutcome, sent: ToolResult, line?: string, shown?: Evidence, told?: string, summary?: ToolSummary) => {
     const open = openCalls.get(index);
     openCalls.delete(index);
     // A request of a whole-file read that its read left behind ends before its call does.
@@ -465,6 +466,7 @@ function turnReporter(q: Question, reply: ModelReply, round: number) {
       ms: open ? Date.now() - open.began : 0,
       ...(line !== undefined ? { step: line } : {}),
       ...(shown ? { evidence: { ...shown, callId: callIds[index]! } } : {}),
+      ...(summary ? { summary } : {}),
       resultCharacters: JSON.stringify(sent).length,
       ...(typeof sent.error === "string" ? { error: told ?? sent.error } : {}),
       ...(options.eventResults === true ? { result: sent } : {}),
@@ -772,7 +774,9 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
         ? (copied && twinOf !== undefined ? toldErrors[twinOf] : eventErrorTextOf(raw.result))
         : undefined;
       toldErrors[index] = told;
-      const line = step(`${label}${toolResultSummary(label, told !== undefined ? { ...output.result, error: told } : output.result)}`);
+      // What the call found, as data (since 0.99.18): the step is written from it, and `tool.end` carries it.
+      const summary = toolSummaryOf(label, output.result);
+      const line = step(`${label}${summaryInEnglish(summary, typeof output.result.error === "string" ? told ?? eventErrorTextOf(output.result) ?? output.result.error : undefined)}`);
       // A copy of the first call's verdict shows nothing that the first did not. Nor does a
       // look at pages whose pages the hook kept back: the model saw none of them.
       const withheld = raw.files.length > 0 && output.files.length === 0;
@@ -799,7 +803,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
       const sent: ToolResult = { ...output.result, tool_turns_left: turnsLeft };
       answers.push({ call, result: sent, files: output.files });
       const outcome: ToolOutcome = judged ?? (call.problem ? "error" : refusal ? "refused" : typeof output.result.error === "string" ? "error" : "ok");
-      endTool(index, outcome, sent, line, shown, told);
+      endTool(index, outcome, sent, line, shown, told, summary);
     }
     // A listener of a read that went on after its call returned (its progress).
     if (report.listenerError()) throw report.listenerError()!.error;

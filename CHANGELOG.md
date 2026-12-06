@@ -53,7 +53,20 @@ Integration, observability and the Node layer.
   your logs only: no event and no `errorInfoOf` result carries them
   ([`GeminiRequestError`](docs/reference/gemini.md#geminirequesterror)).
 
+- **What a tool call found, as numbers.** Each `tool.end` event has a `summary` with no text of
+  the document: `{ matchingLines: 1203 }`, `{ rows: 1250, groups: 5 }`, `{ parts: 9,
+  relevantParts: 3, coverage: "incomplete" }`, `{ failed: true }`. A page writes its own words
+  from it, in its own language, with `eventResults` off. `toolSummaryOf(label, result)` gives the
+  same for a loop of your own, `executeWithFiles` returns it as `ToolOutput.structured`, and
+  `outputSchemaFor(name)` gives its JSON Schema per tool, which is never sent to a model
+  ([`ToolSummary`](docs/reference/tools.md#toolsummary)).
+
 ### Changed: what works differently
+
+- **A step quotes no text from a field that should hold a number.** Steps are written from the
+  call's summary now. A result your `onToolResult` hook wrote with words in `lines`, `pages` or
+  `parts_with_relevant_content` no longer has them in its step: the range is left out, and the
+  count reads 0. The results the tools return give the same steps as before.
 
 ### Fixed
 

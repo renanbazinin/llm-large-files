@@ -7,7 +7,7 @@ import type { Evidence } from "./evidence.js";
 import { modelFailureReason } from "./model-failure.js";
 import { classifyModelError, DocumentsNotFoundError, isModelStatus, type ModelErrorKind, type ModelReply, type ModelUsage, type ToolTurn } from "./model.js";
 import type { CitationAnchor, CitedSource } from "./sources.js";
-import type { DocumentFormat, DocumentMeta, DocumentSummary, ToolResult } from "./types.js";
+import type { DocumentFormat, DocumentMeta, DocumentSummary, ToolResult, ToolSummary } from "./types.js";
 
 /** What every event carries. */
 export type EventBase = {
@@ -335,6 +335,13 @@ export type AskEvent =
       step?: string;
       /** What the call showed the model, as in `AskResult.evidence` (with this `callId`). */
       evidence?: Evidence;
+      /**
+       * What the call found, as numbers and flags with no text of the document: the data `step`
+       * is written from, for a page that says it in its own words (`ToolSummary`). Of the result
+       * the model was sent. `{ failed: true }` for a result that is an error. Absent where `step`
+       * is, and for "already_shown". New in 0.99.18.
+       */
+      summary?: ToolSummary;
       /** The characters of the JSON result the model was sent. */
       resultCharacters?: number;
       /**

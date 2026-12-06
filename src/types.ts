@@ -643,8 +643,65 @@ export type PageImageOptions = {
   format: "png" | "jpeg";
 };
 
-/** A tool's JSON result, and the files that belong to it. Most tools return no files. */
-export type ToolOutput = { result: ToolResult; files: ToolFile[] };
+/**
+ * What a finished tool call found, with no text of the document: the numbers a page shows next to
+ * the call, in its own words and language. `tool.end` carries it as `summary`, and
+ * `ToolSet.executeWithFiles` returns it as `ToolOutput.structured`. Every field is optional: a call
+ * sets the ones of its tool (`outputSchemaFor(name)` lists them), and an overview sets none.
+ * New in 0.99.18.
+ */
+export type ToolSummary = {
+  /** The result is an error. No other field is set then; the error's words are `tool.end`'s `error`. */
+  failed?: true;
+  /** `search_document`, exact or regex: every line that matches in the text searched, shown or not. */
+  matchingLines?: number;
+  /** A search with `group_by`, or `aggregate_table` with groups: how many groups there are, shown or not. */
+  groups?: number;
+  /** `search_document`, keywords: the passages returned. */
+  passages?: number;
+  /** `aggregate_table`: the rows that matched its filters. */
+  rows?: number;
+  /** `analyze_whole_document` with `output: "items"`: the items counted. */
+  items?: number;
+  /** With `items`: the items found whose quote was not in the file, which are not counted. Absent when none. */
+  itemsNotCounted?: number;
+  /** `analyze_whole_document`: the parts it read. */
+  parts?: number;
+  /** `analyze_whole_document` with `output: "answer"`: the parts that held something for the task. */
+  relevantParts?: number;
+  /** `read_document`: the lines it returned, first and last. */
+  lines?: [from: number, to: number];
+  /** `read_document`: the lines of the stored text. */
+  totalLines?: number;
+  /** `view_pages`: the pages it showed, first and last. */
+  pages?: [from: number, to: number];
+  /** `view_pages`: the pages of the file. */
+  totalPages?: number;
+  /**
+   * With `lines` or `pages`: they are not the range the call named. It named no end, counted from
+   * the end, or got less than it asked for. A step says "got 1200-1342" then.
+   */
+  rangeDiffers?: true;
+  /**
+   * The result does not cover all it was asked about:
+   * - "partial": the file is stored in part (a workbook read up to its limit), so the count is of that part;
+   * - "incomplete": a whole-file read lost parts, or its notes or its answer were cut;
+   * - "notes_only": a whole-file read returned its notes, with no answer written from them;
+   * - "cut": a read by sheet and rows stopped before the last row it was asked for.
+   */
+  coverage?: "partial" | "incomplete" | "notes_only" | "cut";
+};
+
+/**
+ * A tool's JSON result, and the files that belong to it. Most tools return no files.
+ *
+ * `structured` (new in 0.99.18) is what the call found as numbers and flags, with no text of the
+ * document (`ToolSummary`): for a page or a log, next to the result the model gets. The tool set of
+ * `files.tools()` always sets it; a tool set of your own may leave it out. It is the summary of
+ * `result` as the tool returned it: a loop that changes the result before sending it sums up what
+ * it sends with `toolSummaryOf`.
+ */
+export type ToolOutput = { result: ToolResult; files: ToolFile[]; structured?: ToolSummary };
 
 /** What one tool call is allowed to use of the request its result will be sent in. */
 export type ToolCallLimits = {

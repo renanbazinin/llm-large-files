@@ -105,7 +105,7 @@ describe("view_pages with pageImages", () => {
   it("refuses a first page larger than the bytes left, with its size", async () => {
     const { backend } = fakeRenderer({ bytesOf: () => 3 * 1_024 });
     const { view } = await withPdf(backend);
-    expect(await view({ from_page: 2 }, { maxFileBytes: 2_048 })).toEqual({ result: { error: "report.pdf: Page 2 is 3 KB as an image, more than the 2 KB that fit in this request." }, files: [] });
+    expect(await view({ from_page: 2 }, { maxFileBytes: 2_048 })).toEqual({ result: { error: "report.pdf: Page 2 is 3 KB as an image, more than the 2 KB that fit in this request." }, files: [], structured: { failed: true } });
     // Below 1 KB no page fits: refused before the turn, as a cut is.
     expect((await view({ from_page: 2 }, { maxFileBytes: 1_000 })).result).toEqual({ error: "There is no room left in this request to show more pages. Answer from the pages and the text you already have." });
   });
@@ -139,7 +139,7 @@ describe("view_pages with pageImages", () => {
   it("names a page that cannot be drawn", async () => {
     const { backend, counts } = fakeRenderer({ onDraw: (page) => { if (page === 3) throw new Error("bad operator"); } });
     const { view } = await withPdf(backend);
-    expect(await view({ from_page: 2, to_page: 4 })).toEqual({ result: { error: "report.pdf: Page 3 could not be drawn. It may be damaged." }, files: [] });
+    expect(await view({ from_page: 2, to_page: 4 })).toEqual({ result: { error: "report.pdf: Page 3 could not be drawn. It may be damaged." }, files: [], structured: { failed: true } });
     expect(counts.closed).toBe(1);
   });
 

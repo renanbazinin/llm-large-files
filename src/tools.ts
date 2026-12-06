@@ -28,6 +28,7 @@ import { createPlaces } from "./not-shown.js";
 import { aggregateRows, CONTINUED_NOTE, pageLabelOf, pageLabelsOf, piecesIn, placeOfStart, startOfPiece, workbookRowsOf } from "./result-places.js";
 import { documentId, integer } from "./tool-args.js";
 import { presentedAround, presentedLines, showsRows } from "./workbook-view.js";
+import { summaryInEnglish, toolSummaryOf } from "./tool-summary.js";
 import type { Budget, DateOrder, GenerateText, PageImageOptions, ProgressListener, ToolCallHooks, ToolCallLimits, ToolDeclaration, ToolName, ToolOutput, ToolResult, ToolSet } from "./types.js";
 
 /** Matching lines an exact or regex search shows: the default, and the most a call may ask for. */
@@ -639,54 +640,15 @@ export function eventErrorTextOf(result: ToolResult): string | undefined {
   return eventErrors.get(result);
 }
 
-/** The end of the step label of a read by rows (`describe`): "rows 2-5" (its last row), "rows 2", "rows up to 5", "a sheet". */
-const ROW_READ_LABEL = /^Read .* (?:rows \d+(?:-(\d+))?|rows up to (\d+)|a sheet)$/s;
-
 /**
  * What a finished tool call found, as a suffix for its `describe()` label, for a steps list:
  * "Search app.log (exact) for “timeout”" + " — 12 matching lines". Since 0.99.13 an error that quotes
  * the document (the column names of a table) is told in the library's words, with a count, for a
- * result the tool set returned: a step reaches users' screens.
+ * result the tool set returned: a step reaches users' screens. Since 0.99.18 it is written from
+ * the call's summary (`toolSummaryOf`), which holds the same numbers as data.
  */
 export function toolResultSummary(label: string, result: ToolResult): string {
-  if (typeof result.error === "string") return ` — failed: ${eventErrorTextOf(result) ?? result.error}`;
-  // A count over a workbook read in part says so (TXT-6, since 0.99.15), with no text of the file.
-  const partial = typeof result.partial_note === "string" || (typeof result.coverage === "object" && result.coverage !== null && (result.coverage as { complete?: unknown }).complete === false) ? ", partial" : "";
-  if (typeof result.total_matching_lines === "number") {
-    const groups = typeof result.total_groups === "number" ? ` in ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.total_matching_lines.toLocaleString("en-US")} ${plural(result.total_matching_lines, "matching line")}${groups}${partial}`;
-  }
-  // A keyword search of a file read in part says so too (decision 45).
-  if (Array.isArray(result.passages)) return ` — ${result.passages.length} ${plural(result.passages.length, "passage")}${partial}`;
-  if (typeof result.rows_matched === "number") {
-    const groups = typeof result.total_groups === "number" ? `, ${result.total_groups.toLocaleString("en-US")} ${plural(result.total_groups, "group")}` : "";
-    return ` — ${result.rows_matched.toLocaleString("en-US")} ${plural(result.rows_matched, "row")}${groups}${partial}`;
-  }
-  if (typeof result.total_items === "number" && typeof result.parts_read === "number") {
-    const unverified = typeof result.unverified_items === "number" && result.unverified_items > 0 ? `, ${result.unverified_items.toLocaleString("en-US")} not counted` : "";
-    const incomplete = result.parts_failed || result.parts_cut_short || result.parts_not_read ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
-    return ` — ${result.total_items.toLocaleString("en-US")} ${plural(result.total_items, "item")} in ${result.parts_read} ${plural(result.parts_read, "part")}${unverified}${incomplete}`;
-  }
-  if (typeof result.parts_read === "number") {
-    // A read that lost parts is incomplete too, since 0.99.13 (LOOP-5).
-    const incomplete = result.notes_only ? ", notes only" : result.parts_that_failed || result.parts_not_read || result.notes_cut_short || result.notes_left_out || result.answer_cut_short ? ", incomplete" : result.file_read_in_part === true ? ", partial" : "";
-    return ` — ${result.parts_read} ${plural(result.parts_read, "part")}, ${String(result.parts_with_relevant_content ?? 0)} relevant${incomplete}`;
-  }
-  // A read by sheet and rows (since 0.99.17): its label names rows, and its `lines` are stored
-  // lines, never its rows. It says only that it was cut short of the rows asked (review F50), or
-  // stopped inside a row that does not fit one read (`row_note`, review R2-workbook-3).
-  const rowRead = typeof result.lines === "string" && typeof result.total_lines === "number" ? ROW_READ_LABEL.exec(label) : null;
-  if (rowRead) {
-    const last = rowRead[1] ?? rowRead[2];
-    return result.text_cut === true || typeof result.row_note === "string" || (last !== undefined && typeof result.next_start_row === "number" && result.next_start_row <= Number(last)) ? " — cut short" : "";
-  }
-  // A read reports its range only when it was cut short of what was asked.
-  if (typeof result.lines === "string" && typeof result.total_lines === "number") return label.endsWith(result.lines) ? "" : ` — got ${result.lines}`;
-  // So does a look at pages.
-  if (typeof result.pages === "string" && typeof result.total_pages === "number") {
-    return label.endsWith(` ${result.pages}`) ? "" : ` — got ${result.pages.includes("-") ? "pages" : "page"} ${result.pages}`;
-  }
-  return "";
+  return summaryInEnglish(toolSummaryOf(label, result), typeof result.error === "string" ? eventErrorTextOf(result) ?? result.error : undefined);
 }
 
 /**
@@ -1488,14 +1450,16 @@ export function createDocumentTools(options: {
     resultCharacters: (name) => (!known.has(name) || cannotRun(name) !== undefined || (name === TOOL_NAMES.analyze && !options.generate) ? LEAST_RESULT_CHARACTERS
       : name === TOOL_NAMES.analyze ? Math.max(cap, ANALYSIS_RESULT_CHARACTERS) : name === TOOL_NAMES.view ? LEAST_RESULT_CHARACTERS : cap),
     async executeWithFiles(name, args, limits = {}, hooks = {}) {
-      if (name !== TOOL_NAMES.view || !known.has(name)) return { result: await execute(name, args, limits, hooks), files: [] };
+      // With what the call found as data (since 0.99.18): the numbers its step is written from.
+      const summed = (output: ToolOutput): ToolOutput => ({ ...output, structured: toolSummaryOf(known.has(name) ? toolSet.describe(name, args) : "", output.result) });
+      if (name !== TOOL_NAMES.view || !known.has(name)) return summed({ result: await execute(name, args, limits, hooks), files: [] });
       const signal = signalOf(hooks);
       try {
         const running = viewPages(args, limits, signal);
-        return await (hooks.signal ? until(running, signal) : running);
+        return summed(await (hooks.signal ? until(running, signal) : running));
       } catch (error) {
         if (thrown(error, signal)) throw error;
-        return { result: failure(error, args, hooks), files: [] };
+        return summed({ result: failure(error, args, hooks), files: [] });
       }
     },
     wholeReadsLeft(documentId) {
