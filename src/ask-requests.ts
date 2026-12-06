@@ -11,6 +11,7 @@ import { isCutReply, until } from "./http.js";
 import { inTurn } from "./limiter.js";
 import { errorKindOf, modelErrorOf, rateAllowanceOf, reportsInput, type ModelAdapter, type ModelReply, type ModelRequest } from "./model.js";
 import { isRemark, type TextMark } from "./remarks.js";
+import { inSpan } from "./spans.js";
 import { statusOf, withRetry, type RetryNotice } from "./retry.js";
 import type { UiTexts } from "./types.js";
 
@@ -107,7 +108,7 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
       // In the try: a listener that throws on the start still gets its end.
       if (!modelSlot) start();
       // Each attempt takes a turn of the library's model requests, when it limits them (E18-E20).
-      reply = await withRetry(() => inTurn(modelSlot, state, signal, () => {
+      const asked = () => withRetry(() => inTurn(modelSlot, state, signal, () => {
         // Nothing is sent once the question was stopped.
         signal?.throwIfAborted();
         start();
@@ -137,6 +138,20 @@ export function modelRequests(options: AskOptions, state: RunState, carried: Car
           options.onActivity?.(message);
           if (events.active) events.emit({ type: "retry", requestId, attempt: retried.attempt, delayMs: retried.delayMs, error: eventErrorOf(retried.error), message });
         },
+      });
+      // Inside the application's span, when it traces (`withSpan`, 0.99.18): what it opens while the
+      // request is sent, its retries included, is that span's child. Without one, as it is.
+      reply = await inSpan(options.withSpan, () => ({ kind: "request", model: adapter.id, role: kind.role, purpose: kind.purpose, requestId, turn: turns }), async (span) => {
+        const replied = await asked();
+        span.set({
+          ...(replied.usage ? { usage: replied.usage } : {}),
+          ...(replied.finish !== undefined ? { finish: replied.finish } : {}),
+          ...(replied.finishReason !== undefined ? { finishReason: replied.finishReason } : {}),
+          ...(replied.responseId !== undefined ? { responseId: replied.responseId } : {}),
+          ...(replied.responseModel !== undefined ? { responseModel: replied.responseModel } : {}),
+          toolCalls: replied.calls.length,
+        });
+        return replied;
       });
     } catch (error) {
       if (got) {

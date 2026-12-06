@@ -35,6 +35,7 @@ import { isRound } from "./request-meter.js";
 import type { RetryOptions } from "./retry.js";
 import { estimateTokens, jsonBytes } from "./text.js";
 import type { AnswerRemark, Budget, DocumentPlan, DocumentScope, HistoryOptions, PartReadHook, RemarksMode, ToolFile, ToolResult, UiTexts } from "./types.js";
+import { inSpan, type WithSpan } from "./spans.js";
 import { textsOf } from "./ui-texts.js";
 import { needsStandIn } from "./workbook-view.js";
 
@@ -352,6 +353,17 @@ export type AskOptions = {
    */
   remarks?: RemarksMode;
   /**
+   * Tracing: a function of yours that the library runs its work inside (`WithSpan`). It is called
+   * for the question, for each model request (with its retries) and for each tool call that runs,
+   * with what the span is of (`SpanInfo`); it starts a span, calls `run`, and ends the span when
+   * `run` settles. A tracer that keeps the active span in the async context then makes your own
+   * spans (the HTTP request of an adapter, a store's call) children of the right one.
+   * `otelSpans(api)` of `llm-large-files/otel` makes it from the OpenTelemetry API you pass in.
+   * It is given no text of a document and none of the model's words, and it changes no request.
+   * A value that is not a function fails the question with a `TypeError`. New in 0.99.18.
+   */
+  withSpan?: WithSpan;
+  /**
    * Your say on each model request of a whole-file read (`analyze_whole_document`), which
    * `onToolResult` does not see: the parts of the file go to the model inside the read, and only
    * its answer comes back as a tool result. Called twice for each request: before it is sent
@@ -636,7 +648,17 @@ export async function askWithFiles(options: AskOptions): Promise<AskResult> {
         documentIds: Array.isArray(documentIds) ? [...documentIds] : [],
       });
     }
-    const result = await askPlanned(options, state);
+    // Inside the application's span, when it traces (`withSpan`, 0.99.18): every request and tool
+    // call of the question is its child. Without one, as it is.
+    const result = await inSpan(options.withSpan, () => {
+      const { model, explorer, documentIds } = options as Partial<AskOptions>;
+      const other = explorer && explorer !== model ? explorer : undefined;
+      return { kind: "question", runId: events.runId, ...(questionId !== undefined ? { questionId } : {}), model: model?.id ?? "", ...(other ? { explorer: other.id } : {}), documents: Array.isArray(documentIds) ? documentIds.length : 0 };
+    }, async (span) => {
+      const answer = await askPlanned(options, state);
+      span.set({ answered: answer.answered, turns: answer.turns, usage: answer.usage, ...(answer.finish !== undefined ? { finish: answer.finish } : {}), ...(answer.finishReason !== undefined ? { finishReason: answer.finishReason } : {}) });
+      return answer;
+    });
     if (questionId !== undefined) result.questionId = questionId;
     if (events.active) events.emit({ type: "run.finish", result: eventResultOf(result, options.eventResults === true) });
     return result;

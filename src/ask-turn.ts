@@ -24,6 +24,7 @@ import { pagesShown } from "./request-meter.js";
 import { estimateTokens , sliceWhole } from "./text.js";
 import { eventErrorTextOf, failureKind, fitAnswer, LEAST_RESULT_CHARACTERS, MAX_WHOLE_DOCUMENT_READS, labelText, repeatedFailureHint, stepLine, TOOL_NAMES, toolCallKey, unknownToolName } from "./tools.js";
 import { toolSummaryOf } from "./tool-summary.js";
+import { inSpan } from "./spans.js";
 import { englishTexts } from "./ui-texts.js";
 import type { Budget, CallLabel, DocumentMeta, GenerateText, PartReadContext, ToolCallHooks, ToolCallLimits, ToolOutput, ToolRequestEnd, ToolRequestHandle, ToolRequestStart, ToolResult, ToolSummary } from "./types.js";
 import { showsRows } from "./workbook-view.js";
@@ -161,7 +162,8 @@ export function openTools(options: AskOptions, state: RunState, plan: QuestionPl
     };
     // In a turn, the attempt ends when the read's signal aborts, whether the part reader stops or
     // not (the signal is optional to it): the turn is given back then, as a chat request's is.
-    const text = await inTurn(modelSlot, state, part.signal, modelSlot ? () => until(reading(), part.signal) : reading, modelSlot && deadline ? deadline.signal : undefined);
+    // Inside the application's span, when it traces (`withSpan`, 0.99.18), as a request of the chat is.
+    const text = await inSpan(options.withSpan, () => ({ kind: "request", model: toolModel.id, role: "reader" }), () => inTurn(modelSlot, state, part.signal, modelSlot ? () => until(reading(), part.signal) : reading, modelSlot && deadline ? deadline.signal : undefined));
     // A part reader that does not report its usage (`onUsage` is optional) still made a request,
     // and `limits.requests` counts it.
     if (!reported) usage.add(toolModel.id, undefined, estimate());
@@ -650,6 +652,19 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
   let looks: Promise<unknown> = Promise.resolve();
   // The size of the request as it stands, worked out when the first look at pages in this turn needs it.
   let requestBytes: number | undefined;
+  /**
+   * A call that runs, inside the application's span when it traces (`withSpan`, 0.99.18): the
+   * requests of a whole-file read and the store's reads are that span's children.
+   */
+  const traced = (index: number, call: ToolCall, run: () => Promise<ToolOutput>): Promise<ToolOutput> => inSpan(
+    options.withSpan,
+    () => ({ kind: "tool", tool: call.name, callId: callIds[index]!, ...(call.id !== undefined ? { providerCallId: call.id } : {}), ...(typeof call.args?.document_id === "string" ? { documentId: call.args.document_id } : {}) }),
+    async (span) => {
+      const output = await run();
+      span.set({ failed: typeof output.result.error === "string", resultCharacters: JSON.stringify(output.result).length });
+      return output;
+    },
+  );
   const runCall = ({ call, label, refusal, pointer, limits: callLimits }: Planned, index: number): Promise<ToolOutput> => {
     if (refusal || pointer) startTool(index, call, label);
     if (refusal) return Promise.resolve({ result: { error: refusal }, files: [] });
@@ -664,12 +679,13 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
           requestBytes = toolModel.requestBytes?.(waiting) ?? meter.estimate(waiting.messages).bytes;
         }
         // Base64 turns three bytes into four characters.
-        const output = await until(tools.executeWithFiles(call.name, call.args, {
+        const limitsNow = {
           maxFileBytes: Math.floor((maxRequestBytes - bytesKeptFree - requestBytes) * 3 / 4),
           maxPages: talk.pagesLeft,
           // A wait that ends busy comes once in a tool turn: after a busy look, the others run only when a turn is free now.
           ...(report.pagesBusy() ? { maxWaitMs: 0 } : {}),
-        }, hooksFor(index)), halt.signal);
+        };
+        const output = await traced(index, call, () => until(tools.executeWithFiles(call.name, call.args, limitsNow, hooksFor(index)), halt.signal));
         for (const file of output.files) requestBytes += Math.ceil(file.bytes.length / 3) * 4 + 512;
         if (output.files.length > 0) talk.tookPages(pagesShown(output.result));
         return output;
@@ -685,7 +701,7 @@ export async function runToolTurn(q: Question, reply: ModelReply, round: number)
         startTool(index, call, label);
         // The question stops when its signal aborts, whether the tool set does or not: a store
         // call that hangs inside a tool of any `LargeFiles` must not hold it.
-        return await until(tools.executeWithFiles(call.name, call.args, callLimits, hooksFor(index)), halt.signal);
+        return await traced(index, call, () => until(tools.executeWithFiles(call.name, call.args, callLimits, hooksFor(index)), halt.signal));
       } finally {
         release();
       }

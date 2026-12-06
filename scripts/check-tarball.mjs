@@ -327,8 +327,11 @@ import { openAiCompatible } from "llm-large-files/openai";
 import { anthropic } from "llm-large-files/anthropic";
 import { createDocumentHandlers, createIsolatedExtractors } from "llm-large-files/node";
 import { documentStoreChecks, fakeModel, says } from "llm-large-files/testing";
+import { otelSpans, type OtelApi } from "llm-large-files/otel";
 
 export const modules = [root, geminiModule, openAiModule, anthropicModule, nodeModule, testingModule];
+// The tracing entry (0.99.18) compiles and loads with no OpenTelemetry package installed.
+export const tracing: (api: OtelApi) => unknown = otelSpans;
 const store: DocumentStore = new MemoryDocumentStore();
 const files = createLargeFiles({ store });
 export const ingested: Promise<DocumentMeta> = files.ingest({ name: "notes.txt", bytes: new Uint8Array([104, 105]) });

@@ -67,6 +67,10 @@
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"
     },
+    "./otel": {
+      "types": "./dist/otel/index.d.ts",
+      "default": "./dist/otel/index.js"
+    },
     "./node/ingest-child.js": "./dist/node/ingest-child.js",
     "./package.json": "./package.json"
   },
@@ -89,6 +93,9 @@
       ],
       "client": [
         "./dist/client/index.d.ts"
+      ],
+      "otel": [
+        "./dist/otel/index.d.ts"
       ]
     }
   },
@@ -139,6 +146,7 @@
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "2.11.1",
+    "@opentelemetry/api": "1.10.0",
     "@types/node": "^22.12.0",
     "@vitest/coverage-v8": "4.1.12",
     "esbuild": "0.28.2",

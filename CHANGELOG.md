@@ -170,6 +170,21 @@ Integration, observability and the Node layer.
   to only log it. Until now the parts of a whole-file read reached the model with no hook:
   `onToolResult` sees only the read's answer
   ([the parts of a whole-file read](docs/security.md#the-parts-of-a-whole-file-read-onpartread)).
+- **Tracing, with OpenTelemetry or another tracer.** `askWithFiles({ withSpan })` runs the
+  question, each model request and each tool call inside a function of yours, so the spans your
+  own instrumentation opens (the HTTP request of an adapter, a store's call) nest under the right
+  one. A new entry point, `llm-large-files/otel`, makes that function from the OpenTelemetry API
+  you pass in: `otelSpans(api, { provider: "gcp.vertex_ai" })`. Spans follow the GenAI semantic
+  conventions (`invoke_agent`, `chat <model>`, `execute_tool <tool>`), with token usage, and never
+  hold text of a document or of the answer. The package still has no dependency and no new peer
+  ([Tracing](docs/reference/otel.md)).
+
+  ```ts
+  import * as api from "@opentelemetry/api";
+  import { otelSpans } from "llm-large-files/otel";
+
+  const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, withSpan: otelSpans(api) });
+  ```
 
 ### Changed: what works differently
 

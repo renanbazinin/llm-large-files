@@ -84,6 +84,8 @@ export { outputSchemaFor, toolSummaryOf } from "./tool-summary.js";
 export { applyAskEvent, createRunView } from "./client/run-view.js";
 export type { RunView, RunViewCall, RunViewNotice } from "./client/run-view.js";
 export type { SseAskEvent, SseFinishResult, SsePartialResult } from "./event-visibility.js";
+// Tracing: what `AskOptions.withSpan` is given (0.99.18). `otelSpans` is in llm-large-files/otel.
+export type { ActiveSpan, SpanInfo, SpanOutcome, WithSpan } from "./spans.js";
 export { englishTexts } from "./ui-texts.js";
 export { hebrewTexts } from "./ui-texts-he.js";
 export { PAGE_IMAGE_SIDE } from "./pdf-images.js";

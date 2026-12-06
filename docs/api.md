@@ -14,6 +14,7 @@ explain each task are listed in the [documentation index](./README.md).
 | `llm-large-files/node` | [Node HTTP handlers: `createDocumentHandlers`](./reference/node.md) |
 | `llm-large-files/testing` | [Testing: `fakeModel`, `fakeFetch`, `documentStoreChecks`, and record and replay (`recordingFetch`, `replayFetch`, `recordingModel`, `replayModel`, new in 0.99.18)](./reference/testing.md) |
 | `llm-large-files/client` | For the browser, with no Node import (new in 0.99.14): `readEvents`, `createRunView` and `applyAskEvent` (0.99.18), `insertCitationTokens`, `describeLocator`, `answerInfoOf`, `errorInfoOf`, the source types and the types of the events a page receives ([sources and chips](./reference/ask.md#sources-and-chips), [reading the events in the browser](./guides/web-app.md#reading-the-events-in-the-browser)) |
+| `llm-large-files/otel` | [Tracing: `otelSpans`, OpenTelemetry spans for a question, its requests and its tool calls, with no dependency (new in 0.99.18)](./reference/otel.md) |
 
 ## `llm-large-files`
 
