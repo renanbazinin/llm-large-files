@@ -7,7 +7,10 @@
 // mark in a new way (until 0.99.17 the test listed each such bracket by its answer, and the count
 // of marks, typed again at each recording). A new rule of the reader needs a shape in this corpus
 // first: a rule for a way of writing a mark that no recorded answer uses is not added
-// (CONTRIBUTING.md, "A parser rule needs a recorded shape").
+// (CONTRIBUTING.md, "A parser rule needs a recorded shape"). One rule's shape is recorded elsewhere:
+// the mark with one square bracket on each side (0.99.19) was counted live on 2026-12-06 in
+// questions about a small file sent whole with no tool, a kind no cassette holds; the answers it
+// was read from are in test/citation-marks.test.ts.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

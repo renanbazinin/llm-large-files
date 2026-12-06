@@ -39,6 +39,41 @@ Grouped by area. One or two lines each, written for an app developer, with the n
 matter.
 -->
 
+## 0.99.19 — not released yet
+
+A citation written with one square bracket on each side, `[note.txt:L2]`, is read as the mark it
+is. Gemini 3.5 Flash-Lite writes it so in some answers about a small file, and such an answer had
+no chip. No request to a model changes.
+
+### Upgrading: what you need to change
+
+Code written for 0.99.18 compiles as it is. One change in behavior may show in an application:
+
+- **`[note.txt:L2]` in an answer is a citation mark,** as `[[note.txt:L2]]` is, when the brackets
+  hold the name or the document ID of one of the question's documents, a `:`, and lines or rows
+  (`[app.log:L4, L9]`, `[sales.xlsx:Sales:Row 8]`). Until now such text was shown as the model
+  wrote it. It is now shown as `(note.txt L2)`, or taken out and given a chip with
+  `citationMarkers: "remove"` or `showCitations: false`; `result.citations` counts and checks it,
+  and `checkCitations` and the history of a chat read it in a stored answer too. `modelText`
+  keeps it as written. **Who:** an application whose answers quote such brackets from a file as
+  text to show. **What to do:** nothing in most applications; text inside a code span or a fenced
+  block is never read as a mark.
+
+### Changed: what works differently
+
+- **One square bracket on each side is read as a mark**
+  ([The citation mark](docs/reference/ask.md#the-citation-mark)). In a live count on 2026-12-06,
+  Gemini 3.5 Flash-Lite cited so in 24 of 150 answers about a small file sent whole with no tool
+  (16 of 80 about a note of 3 lines, 8 of 10 about a PDF of 2 pages), on Vertex AI and on the
+  Gemini API alike; Gemini 3.8 Flash did not, and no recorded answer of the evals has one. What
+  stays as written: a place with no file (`[L12]`, `[Sales:Row 8]`), the label of a Markdown link
+  (`[app.log:L3](https://…)`), a file that is not a document of the question, and other words in
+  the brackets.
+- **A streamed answer holds a `[` back only while it may be such a mark:** while the text after
+  it is the start of the name or the ID of one of the question's documents, and for one character
+  after the mark closes (a `(` there makes it a link's label). A link, a checkbox or a list in
+  brackets is shown as it comes, as before.
+
 ## 0.99.18 — 2026-12-06
 
 Integration, observability and the Node layer. A page gets what it needs to show a running

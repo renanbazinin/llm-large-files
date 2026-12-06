@@ -49,6 +49,15 @@ describe("forget: an answer that used a removed file is not sent (E9, E10)", () 
     expect(turn).toEqual({ role: "assistant", text: "Dana earns 31,000." });
   });
 
+  it("\"keep\" takes out a removed file's mark written with one bracket on each side too (0.99.19), and leaves one of a file still there as written", () => {
+    const both = {
+      modelText: "Dana earns 31,000 [salary.txt:L1], as the memo says [memo.txt:L2].",
+      usedDocumentIds: ["salary-1", "memo-1"],
+      sources: [source("salary-1", "salary.txt", 1, 1), source("memo-1", "memo.txt", 2, 2)],
+    };
+    expect(assistantTurnOf(both, ["memo-1"], "keep")).toMatchObject({ role: "assistant", text: "Dana earns 31,000, as the memo says [memo.txt:L2]." });
+  });
+
   it("gives nothing for a record without an answer, and the shown text for one stored before modelText", () => {
     expect(assistantTurnOf({ usedDocumentIds: [] }, [])).toBeUndefined();
     expect(assistantTurnOf({ text: "At 9 (memo.txt L1).", usedDocumentIds: ["memo-1"] }, ["memo-1"])).toEqual({ role: "assistant", text: "At 9 (memo.txt L1).", usedDocumentIds: ["memo-1"] });
