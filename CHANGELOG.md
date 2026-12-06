@@ -45,6 +45,21 @@ Integration, observability and the Node layer.
 
 ### Upgrading: what you need to change
 
+- **Breaking: `files.sweep()` and `DocumentStore.sweep` return the documents they removed, not a
+  count** (STORE-1). Both resolve to `DocumentMeta[]`: the metadata of each expired document the
+  sweep removed, as it was stored. **Who:** code that reads the count, and a store of your own
+  that has `sweep`. **What to do:** read `.length` for the count. In a store of your own, return
+  the metadata of each expired document the sweep removed (`[]` for none): it fails to compile
+  with TS2416 until it does, and one that still returns a number makes `files.sweep()` throw a
+  `TypeError` that says what to return, after it has swept
+  ([`DocumentStore`](docs/reference/library.md#documentstore)).
+- **The built-in stores no longer remove an expired document when it is read.** It reads as
+  missing, as before, and its files stay until a sweep removes them, so that each expired document
+  is in the list of exactly one sweep. **Who:** an application that never sweeps and counted on
+  reads to free the space. **What to do:** run `files.sweep()` on a schedule
+  ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)). A store of
+  your own that removes at read fails `documentStoreChecks` now: leave the document for the sweep.
+
 ### New: what you can add
 
 - **What Google says of a Gemini error stays on the error.** `GeminiRequestError` has `code` (the
@@ -89,6 +104,17 @@ Integration, observability and the Node layer.
   its delta starts (`at`). Before, the answer stayed frozen, or blank after a reload, until
   `run.finish`. A question sent again to another pod still runs again
   ([when the stream breaks](docs/guides/web-app.md#when-the-stream-breaks-a-question-id)).
+- **A sweep says which documents it removed.** `files.sweep()` gives the metadata of each one
+  (`id`, `owner`, `scope`, `name`, `appData`), the oldest first, each document in exactly one
+  sweep, also when two servers sweep at once. The job that sweeps can now delete the uploads and
+  the database records your application keeps of expired documents, where the docs used to say to
+  turn expiry off ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)).
+
+  ```ts
+  for (const document of await files.sweep()) {
+    await uploads.remove(document.scope, document.id); // your own files and records
+  }
+  ```
 
 ### Changed: what works differently
 
@@ -102,6 +128,13 @@ Integration, observability and the Node layer.
   text "only after a `run.start`" (the guide's old advice) now shows it as it streams. A listener
   that counts or bills events sees the earlier ones again for each request that joins.
 - **`registry.stats()` has `replayBytes`**, the bytes of events kept for the running questions.
+- **Writing under the ID of an expired document removes that document first.** `put`,
+  `putOriginal` and `putIndex` of the built-in stores clear an expired leftover, so a new document
+  under an application's own ID never inherits its original or its index. No sweep reports the
+  one removed so.
+- **What a sweep removes that is no document is not in its list:** the files of an unfinished
+  upload, metadata that cannot be read, and metadata whose text is gone. The last two were counted
+  before.
 
 ### Fixed
 

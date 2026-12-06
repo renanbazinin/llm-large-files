@@ -1424,8 +1424,8 @@ See [Storage](./guides/storage.md) and [`llm-large-files/node` reference](./refe
 ### `503`: "The document could not be stored (ENOSPC). Try again."
 
 **Cause.** The disk of a `FileDocumentStore` is full. (Before 0.9.0 the answer was `500` "Upload
-failed (ENOSPC).".) Expired documents are removed when they are
-next looked up, or by `files.sweep()`: one that nobody asks for again stays on disk until a sweep.
+failed (ENOSPC).".) Expired documents are removed by `files.sweep()` only (since 0.99.18: one
+was also removed when it was next looked up): each stays on disk until a sweep.
 Kept originals (`keepOriginals`) take space up to the upload limit each, until they expire.
 
 **Fix.** Run `files.sweep()` on a timer. It also removes files that belong to no document (an
@@ -1435,7 +1435,7 @@ upload that failed) once they are an hour old.
 // `files` from createLargeFiles.
 setInterval(() => {
   files.sweep().then(
-    (removed) => console.log(`sweep removed ${removed} expired documents`),
+    (removed) => console.log(`sweep removed ${removed.length} expired documents`),
     (error: unknown) => console.error("sweep failed", error),
   );
 }, 60 * 60 * 1000).unref();

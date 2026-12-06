@@ -599,11 +599,17 @@ export interface LargeFiles {
   delete(id: string, access?: AccessOptions): Promise<boolean>;
   /**
    * Removes expired documents from the store: those of `scope`, or of every scope without one.
-   * Returns how many were removed. It takes no owner, under `requireOwner` too: it is upkeep, and
-   * removes the expired documents of every owner, those without one included. A store that fails
-   * is a `DocumentStoreError` (operation "sweep") since 0.9.0.
+   * Returns the metadata of each document it removed, as it was stored (its ID, owner, scope,
+   * name and `appData`), the oldest first: what your application needs to delete the originals and
+   * the records it keeps of them. An empty list when none had expired, and for a store without
+   * `sweep`. It takes no owner, under `requireOwner` too: it is upkeep, and removes the expired
+   * documents of every owner, those without one included. A store that fails is a
+   * `DocumentStoreError` (operation "sweep") since 0.9.0.
+   *
+   * Since 0.99.18. Before, it returned how many were removed: read `.length` for that. A store of
+   * your own whose `sweep` still returns a number is a `TypeError` here, after it has swept.
    */
-  sweep(options?: { scope?: DocumentScope }): Promise<number>;
+  sweep(options?: { scope?: DocumentScope }): Promise<DocumentMeta[]>;
   /**
    * Plans one model request: which documents go in whole and which become searchable cards.
    * `base` is the size of everything else in the request (messages, system prompt, other files).
@@ -1337,10 +1343,23 @@ export function createLargeFiles(options: LargeFilesOptions): CreatedLargeFiles 
     async sweep(sweepOptions) {
       // Upkeep of the store, not a user's access: allowed without a scope under `requireScope`.
       const scope = checkScope(sweepOptions?.scope ?? undefined);
-      if (typeof store.sweep !== "function") return 0;
+      if (typeof store.sweep !== "function") return [];
       // Within its own time limit, and never counted as stuck: a sweep of a large volume may take
       // long. It is refused, as other calls are, while too many calls are stuck.
-      return storeCall("sweep", () => store.sweep!(now(), storeContext(scope, undefined)), { timeoutMs: sweepTimeoutMs, maxStuck: maxStuckStoreCalls, counts: false });
+      const removed: unknown = await storeCall("sweep", () => store.sweep!(now(), storeContext(scope, undefined)), { timeoutMs: sweepTimeoutMs, maxStuck: maxStuckStoreCalls, counts: false });
+      // A store written for 0.99.17 returns how many it removed: which ones cannot be told from
+      // that, and an application that deletes its own files from the list would delete none.
+      if (!Array.isArray(removed)) {
+        throw new TypeError(`The store's sweep() must resolve to the metadata of the documents it removed (DocumentMeta[]) since 0.99.18, and resolved to ${removed === null ? "null" : typeof removed === "number" ? `the number ${removed}` : typeof removed}. The store has swept; return the metadata of each expired document it removes, or [] when it removes none.`);
+      }
+      const swept: DocumentMeta[] = [];
+      for (const item of removed) {
+        // Metadata of one document each, an owner or scope of null left out, as `getMeta`'s is read.
+        const meta = metaOf(item as DocumentMeta, (item as { id?: unknown } | null)?.id as string);
+        if (meta && typeof meta.id === "string") swept.push(wholeName(meta));
+      }
+      // The oldest first, then by ID, as `list`: the same order whatever order the store gave.
+      return swept.sort((left, right) => (Date.parse(left.createdAt) - Date.parse(right.createdAt)) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
     },
 
     // The options go on whole: planning (src/prepare.ts) reads the ones it knows.

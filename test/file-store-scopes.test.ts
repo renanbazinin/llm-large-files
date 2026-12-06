@@ -222,7 +222,7 @@ describe("FileDocumentStore with scopes: what it refuses", () => {
     expect(await files.getOriginal(meta.id, { scope })).toBeUndefined();
     expect((await files.prepare([meta.id], { tokens: 0, bytes: 0 }, { scope })).missing).toEqual([meta.id]);
     expect(await files.delete(meta.id, { scope })).toBe(false);
-    expect(await files.sweep({ scope })).toBe(0);
+    expect(await files.sweep({ scope })).toHaveLength(0);
     expect(await store.readTextRange(meta.id, 0, 3, { scope })).toBeUndefined();
     expect(await store.getIndex(meta.id, { scope })).toBeUndefined();
   });
@@ -340,7 +340,7 @@ describe("FileDocumentStore with scopes: sweep", () => {
     const { root, store, outside } = await volume();
     const before = await tree(root);
     const listed = watchListings();
-    expect(await store.sweep()).toBe(12);
+    expect(await store.sweep()).toHaveLength(12);
     restore!();
     restore = undefined;
     // Only the root, the users and the store's folders were listed: never uploads, a link or a hidden folder.
@@ -351,19 +351,19 @@ describe("FileDocumentStore with scopes: sweep", () => {
     expect(await tree(root)).toEqual(before.filter((file) => !/^u\d\/s\d\/\.llm-large-files\/expired\./.test(file)));
     expect(await tree(outside)).toEqual(["s1/.llm-large-files/expired.json", "s1/.llm-large-files/expired.txt"]);
     // `{}` is every scope too, as files.sweep() passes it.
-    expect(await store.sweep(new Date(START + 2 * DAY), {})).toBe(12);
+    expect(await store.sweep(new Date(START + 2 * DAY), {})).toHaveLength(12);
   });
 
   it("sweeps the folder of one chat with a scope", async () => {
     const { root, store } = await volume();
     const listed = watchListings();
-    expect(await store.sweep(new Date(START), { scope: ["u2", "s3"] })).toBe(1);
+    expect(await store.sweep(new Date(START), { scope: ["u2", "s3"] })).toHaveLength(1);
     restore!();
     restore = undefined;
     expect(listed).toEqual([path.join(root, "u2", "s3", ".llm-large-files")]);
     expect(await readdir(path.join(root, "u2", "s3", ".llm-large-files"))).toEqual(["live.json", "live.txt"]);
     expect(await readdir(path.join(root, "u2", "s4", ".llm-large-files"))).toContain("expired.json");
-    expect(await store.sweep(new Date(START), { scope: ["u2", "s9"] })).toBe(0);
+    expect(await store.sweep(new Date(START), { scope: ["u2", "s9"] })).toHaveLength(0);
   });
 
   it("also sweeps the root with unscoped 'root'", async () => {
@@ -372,7 +372,7 @@ describe("FileDocumentStore with scopes: sweep", () => {
     const store = new FileDocumentStore(root, { scopes: { depth: 2, unscoped: "root" } });
     await store.put(documentOf("old-flat", "x", START - 1_000));
     await store.put(documentOf("old-scoped", "x", START - 1_000, ["u1", "s1"]), { scope: ["u1", "s1"] });
-    expect(await store.sweep(new Date(START))).toBe(2);
+    expect(await store.sweep(new Date(START))).toHaveLength(2);
     expect(await tree(root)).toEqual([]);
   });
 
@@ -396,12 +396,12 @@ describe("FileDocumentStore with scopes: sweep", () => {
     await leave(path.join(root, "u1", "s2", "notes.json"));
     await leave(path.join(root, "u1", "s2", `doc_${"5".repeat(32)}.txt`));
     await leave(path.join(root, "u1", "s2", "upload-2.bin.89abcdef.tmp"));
-    expect(await own.sweep(new Date())).toBe(0);
-    expect(await shared.sweep(new Date())).toBe(0);
+    expect(await own.sweep(new Date())).toHaveLength(0);
+    expect(await shared.sweep(new Date())).toHaveLength(0);
     expect(await tree(root)).toEqual(["u1/s1/.llm-large-files/live.json", "u1/s1/.llm-large-files/live.txt", "u1/s2/notes.json", "u1/s2/notes.txt"]);
     // Its own documents are swept there all the same, by their metadata.
     await shared.put(documentOf("upload-3", "x", START - 1_000), { scope: ["u1", "s2"] });
-    expect(await shared.sweep(new Date(START), { scope: ["u1", "s2"] })).toBe(1);
+    expect(await shared.sweep(new Date(START), { scope: ["u1", "s2"] })).toHaveLength(1);
     expect(await readdir(path.join(root, "u1", "s2"))).toEqual(["notes.json", "notes.txt"].sort());
   });
 });
@@ -427,7 +427,7 @@ describe("one library over a scoped FileDocumentStore", () => {
     // Deleting a chat is removing its folder; the store never makes it again.
     await rm(path.join(root, "u1", "s2"), { recursive: true });
     expect(await files.getMeta("upload-1", { owner: "u1", scope: ["u1", "s2"] })).toBeUndefined();
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     expect(await readdir(path.join(root, "u1"))).toEqual(["s1"]);
     expect(JSON.parse(await readFile(path.join(root, "u2", "s1", ".llm-large-files", "upload-1.json"), "utf8"))).toMatchObject({ owner: "u2", scope: ["u2", "s1"] });
   });

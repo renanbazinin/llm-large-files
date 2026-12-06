@@ -217,7 +217,7 @@ describe("calls past the time limit", () => {
     const { store, files, a } = await setUp();
     store.sweepMs = 40_000;
     let swept: number | undefined;
-    const sweeping = files.sweep().then((count) => (swept = count));
+    const sweeping = files.sweep().then((removed) => (swept = removed.length));
     await vi.advanceTimersByTimeAsync(35_000);
     expect(files.stats().stuckStoreCalls).toBe(0);
     expect((await files.getMeta(a.id))?.name).toBe("a.txt");

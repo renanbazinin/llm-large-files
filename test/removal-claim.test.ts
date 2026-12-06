@@ -128,8 +128,10 @@ describe("FileDocumentStore claims a removal before it counts it", () => {
     const writer = new FileDocumentStore(directory);
     for (let index = 0; index < 25; index++) await writer.put({ meta: metaOf(`d${index}`, now - DAY), text: "alpha" });
     unlinkAsWindows();
-    const counts = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
-    expect(counts[0]! + counts[1]!).toBe(25);
+    const lists = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
+    // Each document is told of once, by the sweep that removed it (since 0.99.18 a sweep gives the
+    // metadata of what it removed, where it gave their number).
+    expect(lists.flat().map((meta) => meta.id).sort()).toEqual(Array.from({ length: 25 }, (_, index) => `d${index}`).sort());
     expect(await readdir(directory)).toEqual([]);
   });
 
@@ -148,9 +150,9 @@ describe("FileDocumentStore claims a removal before it counts it", () => {
       return real.apply(this, args);
     });
     unlinkAsWindows();
-    const counts = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
+    const lists = await Promise.all([new FileDocumentStore(directory).sweep(new Date(now)), new FileDocumentStore(directory).sweep(new Date(now))]);
     expect(renames.twice()).toBeGreaterThan(0);
-    expect(counts[0]! + counts[1]!).toBe(25);
+    expect(lists.flat().map((meta) => meta.id).sort()).toEqual(Array.from({ length: 25 }, (_, index) => `d${index}`).sort());
     expect(await readdir(directory)).toEqual([]);
   });
 
@@ -195,9 +197,9 @@ describe("FileDocumentStore claims a removal before it counts it", () => {
     expect(await files.delete(meta.id)).toBe(false);
     // A temporary file: removed by a sweep once it is orphanAgeMs old, and not counted. (Its age is
     // read from its change time too, which utimes cannot set back: the sweep's clock is moved on.)
-    expect(await store.sweep(new Date())).toBe(0);
+    expect(await store.sweep(new Date())).toHaveLength(0);
     expect(await readdir(directory)).toHaveLength(1);
-    expect(await store.sweep(new Date(Date.now() + 2 * 60 * 60 * 1000))).toBe(0);
+    expect(await store.sweep(new Date(Date.now() + 2 * 60 * 60 * 1000))).toHaveLength(0);
     expect(await readdir(directory)).toEqual([]);
   });
 
@@ -220,7 +222,7 @@ describe("FileDocumentStore claims a removal before it counts it", () => {
       if (swept === undefined && /\.json\.[a-f0-9]{8}\.tmp$/.test(String(args[0]))) {
         // Between the rename of the metadata and the removal of the claim. The other server's clock
         // reads orphanAgeMs (an hour) later, less a margin: the rename of a moment ago is younger.
-        swept = await other.sweep(new Date(Date.now() + 60 * 60 * 1000 - 1500));
+        swept = (await other.sweep(new Date(Date.now() + 60 * 60 * 1000 - 1500))).length;
       }
       return real.apply(this, args);
     });

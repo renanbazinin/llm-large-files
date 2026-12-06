@@ -766,13 +766,18 @@ U+FFFD. `meta.replacedCharacters` counts the U+FFFD, and the model is told of th
   (`expiresAt` is then `NEVER_EXPIRES`). An expired document is never returned, by any call, on any
   server. Set the time to live to match your data policy.
 - **Removing expired files is up to you.** `files.sweep()` asks the store to remove expired
-  documents and returns how many it removed. Nothing calls it for you: run it on a schedule, from
-  one place ([Deployment](./guides/deployment.md)). A store without `sweep` removes nothing, and
-  `files.sweep()` returns 0. `FileDocumentStore` also removes an expired document when it next reads
-  its metadata, and its `sweep` removes the files of failed uploads once they are `orphanAgeMs` old
-  (one hour by default). `FileDocumentStore`'s `sweep` throws nothing: a directory it cannot read
-  gives 0, and a document it cannot remove is left for the next sweep. Watch the count it returns,
-  and the volume, to know that expired files really go.
+  documents and returns the metadata of those it removed (since 0.99.18: how many). Nothing calls
+  it for you: run it on a schedule, from one place ([Deployment](./guides/deployment.md)). A store
+  without `sweep` removes nothing, and `files.sweep()` returns an empty list. Since 0.99.18 the
+  sweep is the only thing that removes an expired document: until then `FileDocumentStore` also
+  removed one when it next read its metadata. So without a sweep, the text of every expired
+  document stays on the volume, though no call returns it. Its `sweep` also removes the files of
+  failed uploads once they are `orphanAgeMs` old (one hour by default). `FileDocumentStore`'s
+  `sweep` throws nothing: a directory it cannot read gives none, and a document it cannot remove is
+  left for the next sweep. Watch the list it returns, and the volume, to know that expired files
+  really go. The list is also how what your application keeps of a document goes with it: an
+  upload beside the store, a record in your database
+  ([Sweeping expired documents](./guides/deployment.md#sweeping-expired-documents)).
 - **A delete is done once the metadata is gone.** Since 0.9.0, `FileDocumentStore.delete` returns
   true once it removed the metadata, and a text, index or original it could not remove then waits
   for the sweep (before, it threw). Where the files must go for good (a user's erasure request),

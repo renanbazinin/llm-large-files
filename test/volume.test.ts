@@ -411,7 +411,9 @@ describe("sweep on a shared volume", () => {
     await written(`${broken}.json`, "{\"id\":", 2 * 60_000);
     await written("notes.txt", "not ours", 2 * 60_000);
 
-    expect(await files.sweep()).toBe(2); // dying, and the broken one
+    // The expired document, with its metadata. The broken one is removed too, and is not told of:
+    // its metadata cannot be read (since 0.99.18 a sweep gives metadata, where it counted both).
+    expect((await files.sweep()).map((meta) => [meta.id, meta.name])).toEqual([[dying.id, "dying.log"]]);
     expect((await readdir(directory)).sort()).toEqual([
       `${uploading}.bin`, `${uploading}.json.0123abcd.tmp`,
       `${writing}.json`, `${writing}.txt`,
@@ -506,14 +508,14 @@ describe("sweeping many documents at once (P6)", () => {
       }));
     }
     const reads = countReads();
-    expect(await new FileDocumentStore(directory, { now: () => new Date(now) }).sweep()).toBe(2_000);
+    expect(await new FileDocumentStore(directory, { now: () => new Date(now) }).sweep()).toHaveLength(2_000);
     expect(reads.most).toBe(16);
     expect(reads.calls).toBe(5_001); // the listing, then each metadata file once
     restoreReads!();
     expect(await readdir(directory)).toHaveLength(6_000);
 
     const fewer = countReads();
-    expect(await new FileDocumentStore(directory, { now: () => new Date(now + 120_000), sweepConcurrency: 4 }).sweep()).toBe(3_000);
+    expect(await new FileDocumentStore(directory, { now: () => new Date(now + 120_000), sweepConcurrency: 4 }).sweep()).toHaveLength(3_000);
     expect(fewer.most).toBe(4);
     expect(await readdir(directory)).toEqual([]);
   });

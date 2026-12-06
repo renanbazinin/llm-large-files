@@ -408,10 +408,16 @@ export interface DocumentStore {
   /** Removes the document, and its original file if one is kept. */
   delete(id: string, context?: DocumentContext): Promise<boolean>;
   /**
-   * Removes expired documents (and their original files) and returns how many were removed. With
-   * a scope in `context`, only those of that scope; without one, those of every scope.
+   * Removes expired documents (and their original files) and returns the metadata of each one it
+   * removed, as it was stored, in any order: an empty list when none had expired. With a scope in
+   * `context`, only those of that scope; without one, those of every scope. Two sweeps at once
+   * tell of each document once: only the one that removed it. For that, a read (`get`, `getMeta`)
+   * must leave an expired document for `sweep` to remove: it reads as missing, and stays.
+   *
+   * Since 0.99.18. Before, it returned how many were removed: a store written for 0.99.17 must
+   * return the list, and `files.sweep()` refuses one that still returns a number.
    */
-  sweep?(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep?(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   /**
    * Keeps the uploaded file of a document. It is called before `put` for the same ID. Optional: a
    * store without it works as before, and original files are then not kept.

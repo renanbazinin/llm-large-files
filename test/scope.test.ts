@@ -153,12 +153,12 @@ describe("MemoryDocumentStore and scopes", () => {
     await store.put(stored("b", "4"), { scope: ["bob"] });
     now = new Date("2026-01-03T12:00:00.000Z");
 
-    expect(await store.sweep(now, { scope: ["alice"] })).toBe(1);
-    expect(await store.sweep(now, { scope: ["alice"] })).toBe(0);
-    expect(await store.sweep(now, { scope: ["carol"] })).toBe(0);
-    expect(await store.sweep()).toBe(2);
+    expect(await store.sweep(now, { scope: ["alice"] })).toHaveLength(1);
+    expect(await store.sweep(now, { scope: ["alice"] })).toHaveLength(0);
+    expect(await store.sweep(now, { scope: ["carol"] })).toHaveLength(0);
+    expect(await store.sweep()).toHaveLength(2);
     expect((await store.get("b", { scope: ["bob"] }))?.text).toBe("4");
-    expect(await store.sweep(now, {})).toBe(0);
+    expect(await store.sweep(now, {})).toHaveLength(0);
   });
 
   it("gives a copy of the original file, so that changing it changes nothing stored", async () => {

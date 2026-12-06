@@ -765,8 +765,11 @@ server that draws pages of untrusted files for that, or keep `view_pages` off fo
 
 A document expires `ttlMs` after its upload (72 hours by default; `Infinity` never). The library
 checks `expiresAt` on every use, so an expired document is never served, whether or not it was
-swept. `files.sweep()` only frees the space: it calls the store's `sweep` and returns how many
-documents it removed, or 0 for a store without one.
+swept. `files.sweep()` frees the space: it calls the store's `sweep` and returns the metadata of
+the documents it removed, the oldest first, or an empty list for a store without one. Since
+0.99.18: before, it returned how many, and an application could not know which uploads and records
+of its own to delete with them. An expired document is removed by a sweep only (the built-in stores
+no longer remove it when it is read), so each one is in the list of exactly one sweep.
 
 `FileDocumentStore.sweep` also removes the files of uploads that were never finished, once they are
 `orphanAgeMs` old (one hour by default): younger ones may be an upload in progress on another
@@ -800,8 +803,42 @@ import { createLargeFiles, FileDocumentStore } from "llm-large-files";
 const store = new FileDocumentStore(process.env.DOCUMENTS_DIR ?? "/mnt/documents", { scopes: { depth: 2 }, sweepConcurrency: 8 });
 const files = createLargeFiles({ store, sweepTimeoutMs: 30 * 60 * 1000 });
 const removed = await files.sweep();
-console.log(`Removed ${removed} expired documents.`);
+console.log(`Removed ${removed.length} expired documents.`);
 ```
+
+**What your application keeps of a document** goes with it from that list. Each entry is the
+document's metadata as it was stored: its `id`, `owner`, `scope`, `name` and `appData`. An upload
+you keep beside the store (the `path` of `prepareUpload`, which the library never removes) and the
+record of the file in your database are yours to delete:
+
+```ts
+// sweep.ts, for an application that keeps each upload at <user>/<chat>/uploads/<id> and lists it in the chat.
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+import { chats } from "./chats.js"; // your database
+
+const VOLUME = process.env.DOCUMENTS_DIR ?? "/mnt/documents";
+const files = createLargeFiles({ store: new FileDocumentStore(VOLUME, { scopes: { depth: 2 }, sweepConcurrency: 8 }), sweepTimeoutMs: 30 * 60 * 1000 });
+
+for (const document of await files.sweep()) {
+  const [userId, chatId] = document.scope ?? [];
+  if (!userId || !chatId) continue;
+  // Each step may fail alone: the document is gone either way, and is in no later list. Log what
+  // is left, and let the removal of the chat's folder take it.
+  await rm(path.join(VOLUME, userId, chatId, "uploads", document.id), { force: true }).catch((error: unknown) => console.error("upload not removed", document.id, error));
+  await chats.removeFile(chatId, document.id).catch((error: unknown) => console.error("record not removed", document.id, error));
+}
+```
+
+- A document is in the list of the sweep that removed it, once. A job that stops halfway does not
+  get the rest again: keep the steps cheap, and let the removal of a chat clean up what a failed
+  job left ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)).
+- Files the sweep removes that are no document (an upload that never finished, metadata that
+  cannot be read) are not in the list.
+- A store of your own must return the list too: one whose `sweep` still returns a number makes
+  `files.sweep()` throw a `TypeError`, after it has swept
+  ([Storage](./storage.md#the-methods)).
 
 **How often.** Once an hour is a good start. A document then takes space for up to `ttlMs` plus one
 interval. On disk, `FileDocumentStore` keeps for each document its text, its metadata, its line

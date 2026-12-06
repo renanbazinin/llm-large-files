@@ -95,8 +95,8 @@ describe("requireOwner and requireScope", () => {
     for (const name of PATHS.filter((path) => path !== "tools")) expect(scoped[name], name).toBeUndefined();
     expect(() => files.tools([meta], { access: { scope: ["u1", "s1"] } })).not.toThrow();
     // Upkeep, not a user's access.
-    expect(await files.sweep()).toBe(0);
-    expect(await files.sweep({ scope: ["u1", "s1"] })).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
+    expect(await files.sweep({ scope: ["u1", "s1"] })).toHaveLength(0);
   });
 
   it("read documents stored without an owner or a scope as missing", async () => {

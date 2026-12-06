@@ -219,7 +219,8 @@ What the checks cover:
 - Fields of the metadata the store does not know are kept: those a later version adds.
 - A field left out comes back absent, never `null`: `owner`, `scope` and others.
 - An expired document is read without an error: as `undefined`, or as it was, for the library to
-  refuse. After `sweep`, it is gone.
+  refuse. The sweep after those reads returns its metadata, and then it is gone: a read must leave
+  an expired document for the sweep to remove and tell of (since 0.99.18).
 - `delete` removes every part, a second one gives `false`, and two at once do not fail. The original
   and the index of a document written only in part are removed too.
 - `readTextRange` gives UTF-8 bytes across characters, fewer or none past the end, and `undefined`
@@ -227,9 +228,12 @@ What the checks cover:
 - The line index is kept byte for byte, as a copy, the last one written ("index").
 - The original is kept byte for byte, as a copy ("originals").
 - `sweep(now)` removes the documents expired at `now`, not at the time of day, every part of them
-  (the text, the original and the index), and no other ("sweep"). An original or an index the sweep
+  (the text, the original and the index), and no other ("sweep"). It returns the metadata of each
+  one it removed, as it was put (owner, scope and `appData` included), `[]` when none had expired,
+  and nothing of a document an earlier sweep removed (since 0.99.18: a store that returns how many
+  fails, and is told what to return). An original or an index the sweep
   left shows when a document is put again under the ID. With `isolatesScopes`, a sweep with a scope
-  removes only that scope's.
+  removes only that scope's, and returns only those.
 - The IDs an application may choose ([`APP_DOCUMENT_ID_PATTERN`](./library.md#app_document_id_pattern)).
 - Since 0.10.2, when the store has them: `list` gives the documents of a scope, not the deleted
   ones, as copies ("list"); `patchMeta` changes its fields alone, only for the document of that

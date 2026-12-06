@@ -516,9 +516,15 @@ const result = await askGemini({ files, endpoint, owner, scope, documentIds, mes
 // sweep.ts: run every hour by a scheduled job.
 import { files } from "./large-files.js";
 
+// The metadata of each document it removed (since 0.99.18: how many), with its scope, [userId, sessionId].
 const removed = await files.sweep();
-console.log(`Removed ${removed} expired documents.`);
+console.log(`Removed ${removed.length} expired documents.`);
 ```
+
+The list is there for what your application keeps of a file: with it the job can mark the file
+removed in the chat (`markRemoved(document.scope[1], [document.id])`) before a question finds it
+missing, and delete an upload you keep beside the store
+([Sweeping expired documents](./deployment.md#sweeping-expired-documents)).
 
 ## When the model has tools of your own
 

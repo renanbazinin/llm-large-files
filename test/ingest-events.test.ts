@@ -153,7 +153,7 @@ describe("ingest events", () => {
     const error = await files.ingest({ name: "report.pdf", bytes: numberedPdf(2), onEvent }).catch((caught: unknown) => caught);
     expect(error).toBe(thrown);
     expect(isStoreWriteFailure(error)).toBe(false);
-    expect(await store.sweep(new Date(8.64e15))).toBe(0);
+    expect(await store.sweep(new Date(8.64e15))).toHaveLength(0);
 
     // The page check gives up quietly on its own troubles, not on those of the listener.
     const onCheck = (event: IngestEvent) => {
@@ -198,7 +198,7 @@ describe("ingest events", () => {
     };
     await expect(files.ingest({ name: "report.pdf", bytes: numberedPdf(2), onEvent })).rejects.toBe(thrown);
     expect(types.at(-1)).toBe("ingest.finish");
-    expect(await store.sweep(new Date(8.64e15))).toBe(0);
+    expect(await store.sweep(new Date(8.64e15))).toHaveLength(0);
   });
 
   it("says only that the document could not be stored when the store fails, whatever it throws, as a DocumentStoreError (503)", async () => {

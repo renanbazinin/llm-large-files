@@ -413,7 +413,10 @@ With a `path`:
   library never removes it, even when the document is deleted or expires. Remove it yourself, in
   `onRemoved` or with its chat. A document that expires (`ttlMs`) is removed without a call to
   `onRemoved`, and leaves its file: keep the documents as long as their chat (`ttlMs: Infinity`, as
-  above), or remove the files with the chat.
+  above), or remove the files with the chat. Since 0.99.18 there is a third way: `files.sweep()`
+  returns the metadata of each expired document it removed, its `id` and `scope` among it, so the
+  job that sweeps can remove the file and your record of it
+  ([Sweeping expired documents](../guides/deployment.md#sweeping-expired-documents)).
 - **It is removed when the upload fails,** whatever the reason: too large, a body that stops, a
   client that leaves while the body arrives or while it is ingested, a full disk, a file the ingest
   refuses, an ID that is taken, or `onUploaded` throwing. After a call to the disk that did not

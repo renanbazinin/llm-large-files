@@ -1021,8 +1021,8 @@ describe("documents that expire", () => {
 ```
 
 - A document expires at `expiresAt` exactly: at 10:00 it is gone.
-- `files.sweep()` passes the library's clock to the store's `sweep`, and returns how many documents
-  it removed.
+- `files.sweep()` passes the library's clock to the store's `sweep`, and returns the metadata of
+  the documents it removed (since 0.99.18: how many).
 - Owners need no clock: ingest with `owner`, then ask with another one, as in
   [Errors](#errors). The question fails with `DocumentsNotFoundError` before any model request, the
   same error as for a document that expired. This test keeps the default, owner checks on (since

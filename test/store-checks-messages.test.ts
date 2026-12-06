@@ -88,6 +88,31 @@ describe("documentStoreChecks failure messages", () => {
     for (const error of failed.values()) expect((error as Error).message).not.toBe("A scope is required: pass the scope of the document, such as [userId, chatId].");
   });
 
+  it("tell a store of 0.99.17 what its sweep must return, and that a read must leave an expired document for it", async () => {
+    // As a store of 0.99.17 wrote it: how many it removed.
+    class CountsWhatItRemoved extends MemoryDocumentStore {
+      override async sweep(now?: Date, context?: DocumentContext) {
+        return (await super.sweep(now, context)).length as unknown as Awaited<ReturnType<MemoryDocumentStore["sweep"]>>;
+      }
+    }
+    const counted = await failures({ create: ({ now }) => new CountsWhatItRemoved({ now }), isolatesScopes: true, skip: ["ranges", "index", "shared"] });
+    const sweeps = [...counted].find(([name]) => name.startsWith("sweeps the documents expired"));
+    expect((sweeps?.[1] as Error).message).toBe("The store failed the check: sweep(now) before any document expired: expected the metadata of the documents it removed (an array, [] when it removed none), got 0. Since 0.99.18 sweep returns the metadata of each expired document it removes, not how many.");
+
+    // As the built-in stores did before 0.99.18: an expired document removed when it is read.
+    class RemovesWhenRead extends MemoryDocumentStore {
+      override async get(id: string, context?: DocumentContext) {
+        const found = await super.get(id, context);
+        if (!found) await this.delete(id, context);
+        return found;
+      }
+    }
+    const removed = await failures({ create: ({ now }) => new RemovesWhenRead({ now }), isolatesScopes: true, skip: ["ranges", "index", "shared"] });
+    const reads = [...removed].find(([name]) => name.startsWith("reads an expired document"));
+    expect((reads?.[1] as Error).message).toMatch(/^The store failed the check: sweep\(now\) after get and getMeta of an expired document, which a read must leave for the sweep to remove and tell of: expected \[\{"id":"check-expired"/);
+    expect((reads?.[1] as Error).message).toMatch(/got \[\]\.$/);
+  });
+
   it("start with the prefix when create or dispose throws", async () => {
     const created = await failures({ create: () => { throw new Error("no database"); } });
     expectNamed(created, "create");

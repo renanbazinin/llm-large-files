@@ -3,7 +3,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLargeFiles, DocumentScopeError, DocumentStoreError, FileDocumentStore, MemoryDocumentStore, NEVER_EXPIRES, type DocumentContext, type IngestEvent, type StoredDocument } from "llm-large-files";
+import { createLargeFiles, DocumentScopeError, DocumentStoreError, FileDocumentStore, MemoryDocumentStore, NEVER_EXPIRES, type DocumentContext, type DocumentMeta, type IngestEvent, type StoredDocument } from "llm-large-files";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const log = (lines: number) => Array.from({ length: lines }, (_, i) => `2026-01-01T00:00:${String(i % 60).padStart(2, "0")}Z INFO request ${i} took ${i % 900}ms`).join("\n");
@@ -75,7 +75,7 @@ describe("a store that could not be read", () => {
     const before = (await readdir(dir)).sort();
 
     restore = failNext("readFile", (target) => target.endsWith(`${meta.id}.json`), "EMFILE");
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     restore();
     restore = undefined;
 
@@ -193,7 +193,7 @@ describe("a store that could not write, delete or sweep (0.9.0)", () => {
       const files = createLargeFiles({ requireOwner: false, store, keepOriginals: ["text"] });
       const thrown = await files.ingest({ name: "a.txt", bytes: bytes("a\n") }).catch((error: unknown) => error);
       expect(thrown, method).toMatchObject({ name: "DocumentStoreError", operation: "write", message: "The document could not be stored. Try again.", cause: new Error("bucket llf-prod-7 refused") });
-      expect(await store.sweep(new Date(8.64e15))).toBe(0);
+      expect(await store.sweep(new Date(8.64e15))).toHaveLength(0);
     }
   });
 
@@ -222,7 +222,7 @@ describe("a store that could not write, delete or sweep (0.9.0)", () => {
     const thrown = await files.ingest({ name: "a.txt", bytes: bytes("a\n"), id: "upload-1" }).catch((error: unknown) => error);
     expect(thrown).toMatchObject({ name: "DocumentStoreError", operation: "read", code: "ETIMEDOUT" });
     expect(((thrown as Error).cause as Error).message).toBe("The store did not answer about a.txt within 100 ms.");
-    expect(await store.sweep(new Date(8.64e15))).toBe(0);
+    expect(await store.sweep(new Date(8.64e15))).toHaveLength(0);
   });
 
   it("is a DocumentStoreError of operation 'delete' from files.delete, with no path in the message", async () => {
@@ -240,7 +240,7 @@ describe("a store that could not write, delete or sweep (0.9.0)", () => {
 
   it("is a DocumentStoreError of operation 'sweep' from files.sweep", async () => {
     class Failing extends MemoryDocumentStore {
-      override async sweep(): Promise<number> {
+      override async sweep(): Promise<DocumentMeta[]> {
         throw Object.assign(new Error("EACCES: permission denied, scandir '/srv/volume/u1'"), { code: "EACCES", syscall: "scandir" });
       }
     }
@@ -258,7 +258,7 @@ describe("a store that could not write, delete or sweep (0.9.0)", () => {
       override async delete(): Promise<boolean> {
         throw gone;
       }
-      override async sweep(): Promise<number> {
+      override async sweep(): Promise<DocumentMeta[]> {
         throw gone;
       }
     }
@@ -326,7 +326,7 @@ describe("FileDocumentStore removing a document (0.9.0)", () => {
     expect(await readdir(dir)).toContain(`${meta.id}.json`);
     restore!();
     restore = undefined;
-    expect(await files.sweep()).toBe(1);
+    expect(await files.sweep()).toHaveLength(1);
     expect(await readdir(dir)).toEqual([]);
   });
 
@@ -344,7 +344,7 @@ describe("FileDocumentStore removing a document (0.9.0)", () => {
     expect(await files.getMeta(meta.id)).toBeUndefined();
     expect(await files.delete(meta.id)).toBe(false);
     // A file of no document: removed once it is orphanAgeMs old.
-    expect(await store.sweep(new Date())).toBe(0);
+    expect(await store.sweep(new Date())).toHaveLength(0);
     expect(await readdir(dir)).toEqual([`${meta.id}.txt`]);
     await store.sweep(new Date(Date.now() + 2 * 60 * 60 * 1000));
     expect(await readdir(dir)).toEqual([]);
@@ -402,7 +402,7 @@ describe("documents that never expire", () => {
     expect(meta.expiresAt).toBe(NEVER_EXPIRES);
 
     clock = new Date("2126-06-01T00:00:00Z"); // a hundred years on
-    expect(await files.sweep()).toBe(0);
+    expect(await files.sweep()).toHaveLength(0);
     expect((await files.getMeta(meta.id))?.expiresAt).toBe(NEVER_EXPIRES);
     expect((await files.prepare([meta.id], { tokens: 0, bytes: 0 })).missing).toEqual([]);
   });

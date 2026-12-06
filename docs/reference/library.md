@@ -199,7 +199,7 @@ interface LargeFiles {
   getMeta(id: string, access?: AccessOptions): Promise<DocumentMeta | undefined>;
   getOriginal(id: string, access?: AccessOptions): Promise<Uint8Array | undefined>;
   delete(id: string, access?: AccessOptions): Promise<boolean>;
-  sweep(options?: { scope?: DocumentScope }): Promise<number>;
+  sweep(options?: { scope?: DocumentScope }): Promise<DocumentMeta[]>; // the removed documents since 0.99.18: it was their number
   prepare(ids: string[], base: { tokens: number; bytes: number }, options?: PrepareOptions): Promise<PreparedContext>;
   tools(documents: DocumentMeta[], options?: ToolOptions): ToolSet;
   stats?(): LargeFilesStats; // new in 0.10.0
@@ -468,10 +468,44 @@ the wait.
 
 #### `files.sweep(options?)`
 
-`sweep(options?: { scope?: DocumentScope }): Promise<number>`
+`sweep(options?: { scope?: DocumentScope }): Promise<DocumentMeta[]>`
 
-Calls the store's `sweep` with the library's clock and returns how many expired documents it
-removed: 0 when the store has no `sweep`. With `scope` (new in 0.9.0), the store is asked to sweep
+Calls the store's `sweep` with the library's clock and returns the metadata of the expired
+documents it removed, each as it was stored ([`DocumentMeta`](#documentmeta): its `id`, `owner`,
+`scope`, `name`, `appData`…), the oldest first, then by ID. An empty list when none had expired,
+and when the store has no `sweep`.
+
+**Changed in 0.99.18:** it returned how many were removed. Read `.length` for the number. The list
+is what an application needs to delete what it keeps of an expired document: an upload beside the
+store, a record in its database
+([Sweeping expired documents](../guides/deployment.md#sweeping-expired-documents)). Three things
+follow from it:
+
+- A document is in the list of the sweep that removed it, and of no other: two sweeps at once
+  share the documents between them.
+- The built-in stores no longer remove an expired document when it is read. It reads as missing, as
+  before, and stays in the store until a sweep removes it, so that a sweep can tell of every one.
+  `files.delete` of an expired document returns `false`, as before, and leaves it for the sweep.
+- What a sweep removes that is no document is not in the list: with `FileDocumentStore`, the files
+  of an upload that never finished, metadata that cannot be read, and metadata whose text is gone.
+
+A store of your own whose `sweep` still returns a number is a `TypeError`: "The store's sweep()
+must resolve to the metadata of the documents it removed (DocumentMeta[]) since 0.99.18, …". It is
+thrown after the store has swept. An entry of its list that is not metadata (no `id`) is left out,
+and an `owner` or `scope` of `null` is read as none.
+
+```ts
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+
+const files = createLargeFiles({ store: new FileDocumentStore(process.env.DOCUMENTS_DIR!) });
+
+for (const document of await files.sweep()) {
+  // document.id, document.owner, document.scope, document.name, document.appData
+  console.log(`expired: ${document.id} (${document.name})`);
+}
+```
+
+With `scope` (new in 0.9.0), the store is asked to sweep
 that scope only (`store.sweep(now, { scope })`); without one, every scope (`store.sweep(now, {})`).
 It needs no scope under `requireScope`, and takes no owner, under `requireOwner` too: it is upkeep,
 and removes the expired documents of every owner, those without one included. A scope that is not
@@ -1443,7 +1477,7 @@ interface DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep?(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep?(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>; // since 0.99.18: Promise<number> before
   putOriginal?(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal?(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   readTextRange?(id: string, start: number, end: number, context?: DocumentContext): Promise<Uint8Array | undefined>;
@@ -1473,7 +1507,7 @@ A store that wraps another one, or a subclass that overrides a method, passes th
 | `get(id)` | yes | The whole document, or `undefined` when there is no such document. It may return an expired one: the library checks `expiresAt` itself. Called to load a document whole: its text is at most `wholeDocumentBytes`, or the store has no `readTextRange`. |
 | `getMeta(id)` | yes | The metadata, or `undefined` when there is no such document (an expired one may be returned; the library checks `expiresAt`). Called by every `prepare`, `getMeta`, `getOriginal` and `delete`, by every tool call (once more after a read by range), and by `ingest` with an application's `id`: keep it cheap, apart from the text. Return the owner absent, not `null` (the library reads `null` as none). |
 | `delete(id)` | yes | Remove the metadata first, then the text, the original and the index, and return whether the document existed. When the metadata cannot be removed, throw and leave the rest. Once it is gone, the document is gone: a part that cannot be removed then may be left for `sweep`. Also called by `ingest` after a failed write, so it must cope with a document that was written only in part, and before a document that `ifExists: "replace"` replaces. |
-| `sweep(now?)` | no | Remove the documents expired at `now` (with their originals and indexes) and return how many. Without it, `files.sweep()` returns 0; expire the data another way, such as a TTL index of your database. |
+| `sweep(now?)` | no | Remove the documents expired at `now` (with their originals and indexes) and return the metadata of each one removed, as it was stored, in any order: `[]` when none had expired. Of two sweeps at once, only the one that removed a document returns it. **Changed in 0.99.18:** it returned how many; a store that still does makes `files.sweep()` throw a `TypeError`. Without it, `files.sweep()` returns `[]`; expire the data another way, such as a TTL index of your database, which tells your application of nothing. |
 | `putOriginal(id, bytes)` | no | Keep the uploaded file. Called at ingest, before `putIndex` and `put`, for the formats in `keepOriginals`. Without it, no original is kept, whatever `keepOriginals` says. |
 | `getOriginal(id)` | no | The kept file, or `undefined` when none was kept or there is no such document. Without it, `view_pages` is never offered. A look at pages holds its turn of the library while it waits for this call (`maxConcurrentPageLooks`), and gives it back after `ingestTimeoutMs` (since 0.9.0). Give a read over a network a time limit of its own, shorter than that. |
 | `readTextRange(id, start, end)` | no | Bytes `start` (inclusive) to `end` (exclusive) of the text exactly as given to `put`, as UTF-8: the line index is built from those bytes. Return fewer bytes at the end of the text, and `undefined` when the document is gone. Called only after `getMeta` found the document. Without it, every document is loaded whole. |
@@ -1498,9 +1532,11 @@ Errors:
 - Keep fields of `meta` you do not know, `metaVersion` included
   ([`DOCUMENT_META_VERSION`](#document_meta_version)): a newer version of the package may add some.
 - The library compares `expiresAt` with its clock itself, so an expired document is never used. The
-  store must still remove it, in `sweep` or by its own expiry. A store that removes an expired
-  document when it reads it returns `undefined` even when that removal fails: an error there would
-  reach the user as "try again" for a document that is gone.
+  store must still remove it, in `sweep` or by its own expiry. A store with `sweep` must not remove
+  an expired document when it reads it (since 0.99.18): `get` and `getMeta` return it as it was, or
+  `undefined`, and leave it for the sweep, which returns its metadata. The built-in stores did
+  remove it at a read until 0.99.18; a store of your own that does gives its sweep nothing to tell,
+  and fails `documentStoreChecks`.
 - [`documentStoreChecks`](./testing.md#documentstorechecksoptions) from `llm-large-files/testing`
   checks a store against these rules, in your tests.
 
@@ -1575,7 +1611,7 @@ declare class MemoryDocumentStore implements DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   list(context?: DocumentContext): Promise<DocumentMeta[]>; // new in 0.10.2
@@ -1591,7 +1627,9 @@ ones would go past its own. Give it its own to use `files.list`, `files.touch`, 
 Keeps documents, and kept originals, in the memory of the process: for tests, scripts and
 one-process demos. They are lost on restart and not shared between processes. It has no
 `readTextRange`, so every document is loaded whole, whatever `wholeDocumentBytes` says. `get` and
-`getMeta` remove an expired document and return `undefined`. `putOriginal` keeps a copy of the
+`getMeta` return `undefined` for an expired document, and leave it where it is until `sweep`
+removes it and returns its metadata (since 0.99.18: they removed it). A `put` or `putOriginal`
+under the ID of an expired document removes that one first, with its original. `putOriginal` keeps a copy of the
 bytes, so the caller may reuse its buffer. The metadata is copied too, on the way in (`put`) and
 on the way out (`get`, `getMeta`), as a store that writes it somewhere does: changing the metadata
 that `ingest` or `getMeta` returned (deleting its `owner` before it goes to a browser, say) changes
@@ -1619,7 +1657,7 @@ declare class FileDocumentStore implements DocumentStore {
   get(id: string, context?: DocumentContext): Promise<StoredDocument | undefined>;
   getMeta(id: string, context?: DocumentContext): Promise<DocumentMeta | undefined>;
   delete(id: string, context?: DocumentContext): Promise<boolean>;
-  sweep(now?: Date, context?: DocumentContext): Promise<number>;
+  sweep(now?: Date, context?: DocumentContext): Promise<DocumentMeta[]>;
   putOriginal(id: string, bytes: Uint8Array, context?: DocumentContext): Promise<void>;
   getOriginal(id: string, context?: DocumentContext): Promise<Uint8Array | undefined>;
   readTextRange(id: string, start: number, end: number, context?: DocumentContext): Promise<Uint8Array | undefined>;
@@ -1665,8 +1703,11 @@ documents of each scope are in a folder of their own:
   of 0.8 still reads them. A server of 0.8 does not read documents under an application's ID.
 - `put` writes the text, then the metadata.
 - `getMeta` returns `undefined` when the metadata file is missing or cannot be parsed (damaged, or
-  being written by a server of 0.3.x). It removes an expired document, as far as it can, and
-  returns `undefined`: since 0.9.0 also when the removal fails, which `sweep` then tries again.
+  being written by a server of 0.3.x), and for an expired document, whose files it leaves for
+  `sweep` (since 0.99.18: it removed them, as far as it could, and a sweep could not tell of that
+  document). `put`, `putOriginal` and `putIndex` under the ID of an expired document remove its
+  files first, so its original and its index never become those of the new document; no sweep
+  returns the expired one then.
   `get`, `readTextRange` and `getOriginal` return `undefined` for a missing file. Any other failure
   of a read is thrown. `getIndex` returns `undefined` for any failure.
 - Since 0.9.0, a read does not follow a link at a file name (`O_NOFOLLOW`): a document file that is
@@ -1681,14 +1722,17 @@ documents of each scope are in a folder of their own:
   one returns `true`, on Windows too. The rename keeps the time the metadata was written, so
   `sweep` reads the age of such a name from its last change (ctime), which the rename sets: a sweep
   on another server meanwhile leaves it to the delete.
-- `sweep(now?)` removes expired documents and returns how many, counting a document whose metadata
-  is not valid and is older than `orphanAgeMs`. It counts only the documents whose metadata it
+- `sweep(now?)` removes expired documents and returns the metadata of each one, as it was stored
+  (since 0.99.18: it returned how many). It returns only the documents whose metadata it
   removed itself, as `delete` does: of two sweeps at once, on one server or two, each document is
-  counted once (since 0.9.0; on Windows too since 0.10.0). It also
-  removes files that belong to no document, and temporary files, once they are older than
-  `orphanAgeMs` (these are not counted). Since 0.10.2 it also removes, and counts, a document whose
+  returned once (since 0.9.0; on Windows too since 0.10.0). It also removes a document whose
+  metadata is not valid and is older than `orphanAgeMs`,
+  files that belong to no document, and temporary files, once they are older than
+  `orphanAgeMs`. Since 0.10.2 it also removes a document whose
   metadata is there and whose text is gone, once the metadata is older than `orphanAgeMs` (only a
   file of the store's own: in a folder the application shares, one of a name the library makes).
+  None of these is in the list (until 0.99.18 the first and the last were counted): the list holds
+  expired documents only.
   Where files
   of your own may sit beside the documents (`directory` without `scopes`, or `scopes.folder` `""`),
   a file of no document is removed only when its name is an ID the library makes, or a temporary

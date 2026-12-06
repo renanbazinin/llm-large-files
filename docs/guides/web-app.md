@@ -379,7 +379,10 @@ export const documents = createDocumentHandlers(files, {
   there rather than link to it: a mount is not a link.
 - **Kept as long as the chat.** `ttlMs: Infinity`: a document that expires is removed without a
   call to `onRemoved`, and would leave its upload and the chat's record behind. Remove the
-  documents with their chat ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)).
+  documents with their chat ([Storage](./storage.md#files-in-a-folder-per-user-or-per-chat)). The
+  other way, since 0.99.18: keep a `ttlMs`, and delete the upload and the record of each expired
+  document from the list `files.sweep()` returns, in the job that sweeps
+  ([Deployment](./deployment.md#sweeping-expired-documents)).
 - **Safe names.** The user and chat IDs are the scope's segments, and the folder names: lowercase
   letters, digits, `_` and `-`. For other IDs, name both folders with `hashedScopeSegment`, as the
   store does. Never build the path from the file's name: it is the client's.
