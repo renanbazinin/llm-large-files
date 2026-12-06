@@ -5,14 +5,14 @@ This page takes an application from 0.10.x to 0.99.9. Read [Requirements](#requi
 [Owner checks are on by default](#owner-checks-are-on-by-default) first: most applications change
 one line, or none. Every change is in the [changelog](../CHANGELOG.md). Later 0.99 versions are at
 the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913),
-[From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915)
-and [From 0.99.15 to 0.99.17](#from-09915-to-09917).
+[From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915),
+[From 0.99.15 to 0.99.17](#from-09915-to-09917) and [From 0.99.17 to 0.99.18](#from-09917-to-09918).
 For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
 0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Any 0.99.x
-version may need changes in your code, though its number is a patch: 0.99.13, 0.99.14, 0.99.15 and
-0.99.17 each did, and the **Upgrading** part of each says what. So pin the exact version
+version may need changes in your code, though its number is a patch: 0.99.13, 0.99.14, 0.99.15,
+0.99.17 and 0.99.18 each did, and the **Upgrading** part of each says what. So pin the exact version
 (`npm install --save-exact llm-large-files@0.99.17`), and read that part before you raise it: a
 range such as `^0.99.15`, which `npm install` writes by default, takes the next 0.99.x on your next
 install. The library is safe by default: every call names its owner. Options
@@ -33,6 +33,7 @@ kept for one version in 0.10.0 are removed. Everything else is new and optional.
 - [From 0.99.13 to 0.99.14](#from-09913-to-09914)
 - [From 0.99.14 to 0.99.15](#from-09914-to-09915)
 - [From 0.99.15 to 0.99.17](#from-09915-to-09917)
+- [From 0.99.17 to 0.99.18](#from-09917-to-09918)
 
 ## Requirements
 
@@ -766,3 +767,63 @@ key more gives TS2741.
   **`maxConcurrentModelRequests`**
   ([Model requests at once](./guides/deployment.md#model-requests-at-once)).
 - **`ChatTurn.attachments`** and **`ChatTurn.usedDocumentIds`**.
+
+## From 0.99.17 to 0.99.18
+
+0.99.18 is about what surrounds a question: what a page shows while it runs, what a server keeps
+of it afterwards, and the Node layer. It sends the model nothing new: the requests of a question
+are byte for byte those of 0.99.17. What is stored keeps `metaVersion: 1`, and a `ToolTurn` keeps
+`version: 1`. One change breaks code: what `sweep` returns. Every change, with what to do, is in
+the [changelog](../CHANGELOG.md); the ones most applications meet are these.
+
+### Types that changed
+
+| Code of yours | The error | What to write |
+|---|---|---|
+| A store of your own with `sweep(): Promise<number>` | TS2416: `Promise<number>` is not assignable to `Promise<DocumentMeta[]>` | Return the metadata of each expired document the sweep removed, `[]` for none ([`DocumentStore`](./reference/library.md#documentstore)) |
+| `const removed: number = await files.sweep()` | TS2322: `DocumentMeta[]` is not assignable to `number` | `(await files.sweep()).length` for the count |
+| A `switch` over `AskEvent` that ends in a `never` check | TS2322: the `run.snapshot` event is not assignable to `never` | Add the case. Only a request that joins a running question gets it |
+| A `switch` over `IngestEvent` that ends in a `never` check | TS2322: the `ingest.queued` event is not assignable to `never` | Add the case |
+| A `QuestionRegistryStats` built by hand | TS2741: `replayBytes` is missing | Add the key |
+| A `Record<keyof AskOptions, …>` | TS2739: `texts`, `onPartRead` and `withSpan` are missing | Add the keys |
+| A `Record<keyof AskResult, …>` | TS2741: `refusedReads` is missing | Add the key. An `AskResult` built by hand needs none |
+| A `Record<keyof Evidence, …>` | TS2741: `time` is missing | Add the key |
+| A `Record<keyof ToolOutput, …>`, `ToolCallHooks`, `ToolSet` or `ProgressEvent` | TS2741: `structured`, `onPartRead`, `label` or `detail` is missing | Add the key |
+| A subclass of `GeminiRequestError` with a `code`, `details`, `reason`, `domain` or `metadata` of another type | TS2416 | Rename your field, or give it the type the class now has |
+
+No export was removed.
+
+### Behavior to check in 0.99.18
+
+- **Sweep on a schedule.** `FileDocumentStore` and `MemoryDocumentStore` no longer remove an
+  expired document when it is read: it reads as missing, and stays until `files.sweep()` removes
+  it. In return each expired document is in the list of exactly one sweep, so the job that sweeps
+  can delete your own files and records
+  ([Sweeping expired documents](./guides/deployment.md#sweeping-expired-documents)). If you set
+  `ttlMs: Infinity` only because expiry left your uploads behind, you can set a real time to live
+  now.
+- **A request that joins a running question gets the earlier events.** Through a question
+  registry, its `onEvent` gets every event of the run from `run.start` first, or those after its
+  `afterSeq`. A page that held its text back until `run.finish` for a request that joined can show
+  it as it streams; a listener that counts events sees the earlier ones again
+  ([when the stream breaks](./guides/web-app.md#when-the-stream-breaks-a-question-id)).
+- **Tests that compare whole values.** Each evidence entry has `time`, `executeWithFiles` returns
+  `structured`, each `text` event has `at`, and a `tool.end` with a step has `summary`. Expect
+  them, or compare the fields you mean.
+- **Gemini through `openAiCompatible()`.** The thinking that endpoint bills and does not report is
+  now counted in `usage.outputTokens` and `thoughtTokens`.
+
+### New and optional in 0.99.18
+
+- **For a page:** `tool.end`'s `summary` ([`ToolSummary`](./reference/tools.md#toolsummary)),
+  `texts: hebrewTexts` ([the words of events](./reference/events.md#the-words-of-events-uitexts)),
+  `createRunView` and `applyAskEvent` in `llm-large-files/client`
+  ([the run view](./reference/events.md#the-run-view-createrunview-and-applyaskevent)), and
+  `afterSeq` for a request that reconnects.
+- **For a server:** `auditRecordOf(result)` ([the audit record](./reference/ask.md#auditrecordofresult)),
+  `onPartRead` ([the parts of a whole-file read](./security.md#the-parts-of-a-whole-file-read-onpartread)),
+  `withSpan` and `llm-large-files/otel` ([Tracing](./reference/otel.md)), and record and replay in
+  `llm-large-files/testing` ([Recorded replies](./guides/testing.md#recorded-replies)).
+- **For the Node layer:** `ingestWaitMs` and the `ingest.queued` event, and
+  `createIsolatedExtractors({ permissions: true })`, which becomes the default at 1.0
+  ([The permission model](./reference/node.md#the-permission-model)).

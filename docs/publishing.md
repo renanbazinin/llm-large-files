@@ -443,8 +443,8 @@ Versions follow [semantic versioning](https://semver.org). While the version is 
 0.99.9 is the candidate for 1.0, without a promise yet that the API stays as it is. Versions 0.99.x
 do not keep the 0.x rule for patches. They are numbered one after another whatever they change, so
 any of them may need a change in the user's code, and its **Upgrading** part says what: 0.99.13,
-0.99.14, 0.99.15 and 0.99.17 each did (0.99.17 removed `CitationHider` and `hideCitations`, and
-changed how the model writes a citation). An application on 0.99.x pins the exact version
+0.99.14, 0.99.15, 0.99.17 and 0.99.18 each did (0.99.17 removed `CitationHider` and `hideCitations`, and
+changed how the model writes a citation; 0.99.18 changed what `sweep` returns). An application on 0.99.x pins the exact version
 (`npm install --save-exact llm-large-files@0.99.17`): a range such as `^0.99.15`, which
 `npm install` writes by default, takes the next 0.99.x on the next install. 1.0.0 comes when the
 maintainer chooses to keep the API stable, and from then on the rules of semantic versioning hold.

@@ -5,7 +5,7 @@ says what you need to change when you upgrade, what you can add, what works diff
 was fixed. Versions follow [semantic versioning](https://semver.org). While the version is 0.x, a
 minor version (0.5 to 0.6) may need changes in your code or settings, and a patch (0.6.0 to 0.6.1)
 does not. Versions 0.99.x, the candidates for 1.0, are the exception: any of them may need changes
-(0.99.13, 0.99.14, 0.99.15 and 0.99.17 each did), so pin the exact version
+(0.99.13, 0.99.14, 0.99.15, 0.99.17 and 0.99.18 each did), so pin the exact version
 (`npm install --save-exact llm-large-files@0.99.17`) and read **Upgrading** before you raise it.
 The **Upgrading** part of each version says what to change, and it is there even when the answer
 is "nothing".
@@ -41,33 +41,75 @@ matter.
 
 ## 0.99.18 — not released yet
 
-Integration, observability and the Node layer.
+Integration, observability and the Node layer. A page gets what it needs to show a running
+question in its users' language: what each tool call found as numbers, the library's words as a
+pack with a Hebrew one, a run view for the browser, and the events a request that reconnects
+missed. A server gets an audit record of each answer with no document text, a hook on the parts
+of a whole-file read, tracing through OpenTelemetry with no dependency, and record and replay of
+what its model answered. The Node layer says which expired documents a sweep removed, refuses an
+ingest that waits too long, and can run its reader processes under Node's permission model. No
+request to a model changes: the 470 requests of the recorded questions are byte for byte those of
+0.99.17, and every recorded event and result is the one of 0.99.17 with the new fields added.
 
 ### Upgrading: what you need to change
 
+This version needs changes in some applications, though its number is a patch: versions 0.99.x may
+each need one ([Versioning](docs/publishing.md#versioning)). An application whose package.json
+says `^0.99.17` takes it on its next install.
+
+Code written for 0.99.17 compiles, with four exceptions. No export was removed. Of the 566
+TypeScript samples of the 0.99.17 docs, one no longer compiles: the store with a `sweep` of its
+own.
+
 - **Breaking: `files.sweep()` and `DocumentStore.sweep` return the documents they removed, not a
   count** (STORE-1). Both resolve to `DocumentMeta[]`: the metadata of each expired document the
-  sweep removed, as it was stored. **Who:** code that reads the count, and a store of your own
-  that has `sweep`. **What to do:** read `.length` for the count. In a store of your own, return
-  the metadata of each expired document the sweep removed (`[]` for none): it fails to compile
-  with TS2416 until it does, and one that still returns a number makes `files.sweep()` throw a
-  `TypeError` that says what to return, after it has swept
+  sweep removed, as it was stored. **Who:** code that reads the count, a store of your own that
+  has `sweep`, and a `LargeFiles` of your own. **What to do:** read `.length` for the count. In a
+  store of your own, return the metadata of each expired document the sweep removed (`[]` for
+  none): it fails to compile with TS2416 until it does, and one that still returns a number makes
+  `files.sweep()` throw a `TypeError` that says what to return, after it has swept
   ([`DocumentStore`](docs/reference/library.md#documentstore)).
+- **`AskEvent` has one more member, `run.snapshot`, and `IngestEvent` has `ingest.queued`.** A
+  `switch` over every event that ends in a `never` check fails with TS2322 until it has the case.
+  `run.snapshot` reaches only a request that joins a running question through a question
+  registry; `ingest.queued` is sent by an ingest that waits for its turn.
+- **`QuestionRegistryStats` has `replayBytes`,** a required key: a value of that type built by
+  hand (a registry of your own in a test) fails with TS2741 until it has it.
+- **Some types have more optional keys:** `AskOptions` has `texts`, `onPartRead` and `withSpan`;
+  `AskResult` has `refusedReads`; `Evidence` has `time`; `ToolOutput` has `structured`;
+  `ToolCallHooks` has `onPartRead`; `ToolSet` has `label`; `ProgressEvent` has `detail`; a `text`
+  event has `at` and a `tool.end` event has `summary`; the library options have `ingestWaitMs`,
+  the registry's `replayBytes`, a registry request `afterSeq` and `afterRunId`, and
+  `createIsolatedExtractors` `permissions`. A value built by hand needs none of them. A
+  `Record<keyof AskOptions, …>` fails with TS2739, and one of a type with one key more with
+  TS2741. `GeminiRequestError` has `code`, `details`, `reason`, `domain` and `metadata`: a
+  subclass of yours that declares one of those names with another type fails with TS2416.
+
+These changes in behavior may need a line in an application:
+
 - **The built-in stores no longer remove an expired document when it is read.** It reads as
   missing, as before, and its files stay until a sweep removes them, so that each expired document
   is in the list of exactly one sweep. **Who:** an application that never sweeps and counted on
   reads to free the space. **What to do:** run `files.sweep()` on a schedule
   ([Sweeping expired documents](docs/guides/deployment.md#sweeping-expired-documents)). A store of
   your own that removes at read fails `documentStoreChecks` now: leave the document for the sweep.
-- **`IngestEvent` has one more member, `ingest.queued`.** A `switch` over every ingest event that
-  ends in a `never` check fails to compile until it has the case. An ingest that waits for its
-  turn sends this one event more, after `ingest.start`, so the `seq` of its later events is one
-  higher than before.
-- **`Evidence` has `time`, and `AskResult` has `refusedReads`.** Both are optional, so a value
-  built by hand compiles; a `Record<keyof Evidence, …>` or `Record<keyof AskResult, …>` fails with
-  TS2741 until it has the key. `askWithFiles` sets `time` on every evidence entry, so a test that
-  compares an entry, or two results of the same question, whole must expect it
-  (`time: expect.any(Number)`).
+- **A request that joins a running question gets the run's earlier events first.** Through
+  `createQuestionRegistry()`, its `onEvent` used to get the events from the moment it joined: no
+  `run.start`, and a first `seq` above 1. It now gets every event from `run.start`, or those
+  after its `afterSeq`. **Who:** a page that showed streamed text only after a `run.start` (the
+  guide's old advice) now shows it as it streams, which is the point; a listener that counts or
+  bills events sees the earlier ones again for each request that joins. **What to do:** nothing
+  for a page; in a listener that counts, count by `runId` and `seq`
+  ([when the stream breaks](docs/guides/web-app.md#when-the-stream-breaks-a-question-id)).
+- **Tests that compare a whole value must expect the new fields.** `askWithFiles` sets `time` on
+  every evidence entry, so two results of the same question no longer compare equal as they are
+  (`time: expect.any(Number)`); `executeWithFiles` returns `structured` next to `result` and
+  `files`; every `text` event has `at`, and a `tool.end` with a step has `summary`.
+- **An ingest that waits sends one more event.** `ingest.queued` comes after `ingest.start`, so
+  the `seq` of the later events of such an ingest is one higher than before.
+- **`openAiCompatible()` on an endpoint that bills thinking it does not report** (Gemini's OpenAI
+  layer) now counts it: `usage.outputTokens` and `thoughtTokens` are higher by those tokens, and
+  so is what `limits` and your own cost figures see.
 
 ### New: what you can add
 
