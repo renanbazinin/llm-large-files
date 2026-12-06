@@ -6,7 +6,8 @@ This page takes an application from 0.10.x to 0.99.9. Read [Requirements](#requi
 one line, or none. Every change is in the [changelog](../CHANGELOG.md). Later 0.99 versions are at
 the end: [From 0.99.12 to 0.99.13](#from-09912-to-09913),
 [From 0.99.13 to 0.99.14](#from-09913-to-09914), [From 0.99.14 to 0.99.15](#from-09914-to-09915),
-[From 0.99.15 to 0.99.17](#from-09915-to-09917) and [From 0.99.17 to 0.99.18](#from-09917-to-09918).
+[From 0.99.15 to 0.99.17](#from-09915-to-09917), [From 0.99.17 to 0.99.18](#from-09917-to-09918)
+and [From 0.99.18 to 0.99.19](#from-09918-to-09919).
 For 0.99.10 to 0.99.12, the
 **Upgrading** part of each version in the changelog says what to change.
 
@@ -34,6 +35,7 @@ kept for one version in 0.10.0 are removed. Everything else is new and optional.
 - [From 0.99.14 to 0.99.15](#from-09914-to-09915)
 - [From 0.99.15 to 0.99.17](#from-09915-to-09917)
 - [From 0.99.17 to 0.99.18](#from-09917-to-09918)
+- [From 0.99.18 to 0.99.19](#from-09918-to-09919)
 
 ## Requirements
 
@@ -827,3 +829,46 @@ No export was removed.
 - **For the Node layer:** `ingestWaitMs` and the `ingest.queued` event, and
   `createIsolatedExtractors({ permissions: true })`, which becomes the default at 1.0
   ([The permission model](./reference/node.md#the-permission-model)).
+
+## From 0.99.18 to 0.99.19
+
+0.99.19 is about citations that reach the screen as chips. Four ways of writing a citation that
+models use are read as the marks they are, a page that draws chips gets helpers for it, and the
+hover card of a workbook row reads the right row. It sends the model nothing new: the requests of
+the 118 recorded eval cases are byte for byte those of 0.99.18. Code written for 0.99.18 compiles
+as it is, and no export was removed. Every change, with what to do, is in the
+[changelog](../CHANGELOG.md); the ones most applications meet are these.
+
+### Types that changed
+
+| Code of yours | The error | What to write |
+|---|---|---|
+| A `Record<keyof CitedSource, …>` | TS2739: `lines` and `whole` are missing | Add the keys. A `CitedSource` built by hand needs none: both are optional |
+
+### Behavior to check in 0.99.19
+
+- **A hover card asks the preview route for `source.lines`,** not for `from` and `to`. For a row
+  of a workbook, `from` is the row's number and not its line's: a card that asked by `from` and
+  `to` showed another row. Use `fetchSourceLines(source, { url })` or `sourceLinesQuery(source)`
+  of `llm-large-files/client`, or send `source.lines` yourself, and show no lines for a source
+  without them ([Chips and hover cards](./guides/chips.md)).
+- **Four shapes in an answer are citation marks now:** one square bracket on each side
+  (`[note.txt:L2]`), a range written as two marks (`[[app.log:L1172]]–[[app.log:L1186]]`), a whole
+  mark alone in an inline code span, and the document's ID alone (`[[doc_1ba7…]]`). Each was shown
+  as the model wrote it, and is now shown as a mark is: in parentheses with `"keep"`, a chip with
+  `"remove"` or `"token"`. What stays as written is in
+  [The citation mark](./reference/ask.md#the-citation-mark).
+- **Tests that compare whole values, or the order of events.** Each source has `lines`; a chip's
+  `citation` event may come one `text` event later than before, since a mark is given one
+  character after it closed. The text and the chips of the result are the same.
+- **Send `modelText` back as the assistant turn,** as since 0.99.17. With chips, `text` holds no
+  marks, and a model that reads its own answers without them stops writing them.
+
+### New and optional in 0.99.19
+
+- **For a page that draws chips:** `citationsOf`, `answerPieces`, `tokenPieces`, `sourceCard`,
+  `fetchSourceLines`, `sourceLinesQuery` and `sourcesList` in `llm-large-files/client`
+  ([the reference](./reference/ask.md#for-a-page-that-draws-chips)), and a full page in React
+  ([Chips and hover cards](./guides/chips.md)).
+- **In a source:** `lines`, the lines a preview reads, and `whole`, for a citation of the file
+  alone.
