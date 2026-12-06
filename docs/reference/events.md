@@ -1009,6 +1009,85 @@ has one (new in 0.99.9). Since 0.99.13 both lists come from the library's table 
 `AskResult` goes ([`EventResult`](#documents-eventresults-and-eventresult)): a key with no place in it
 is never sent.
 
+Since 0.99.18 the data of a message has a type, exported from the package and from
+`llm-large-files/client`: `SseAskEvent`, with `SseFinishResult` for the `result` of `run.finish`
+and `SsePartialResult` for the `partial` of `run.error`. They follow the same table, so a key
+that starts to reach a browser appears in the type by itself. An `AskEvent`, as `onEvent` gets it,
+is an `SseAskEvent` too.
+
+### The run view: createRunView() and applyAskEvent()
+
+```ts
+declare function createRunView(): RunView;
+declare function applyAskEvent(view: RunView, event: SseAskEvent): RunView;
+```
+
+What a page shows of a running question, built from its events one at a time. In
+`llm-large-files/client`, which bundles for the browser, and in the package's root. New in
+0.99.18: until then every application wrote this reducer by hand.
+
+```ts
+import { applyAskEvent, createRunView, readEvents, type SseAskEvent } from "llm-large-files/client";
+
+// In the browser: `response` is the answer of fetch to your chat route, `draw` shows a view.
+let view = createRunView();
+await readEvents(response, (data) => {
+  view = applyAskEvent(view, data as SseAskEvent);
+  draw(view);
+});
+```
+
+```ts
+type RunView = {
+  status: "idle" | "running" | "finished" | "failed";
+  runId?: string;
+  questionId?: string;
+  seq: number;
+  text: string;
+  textComplete: boolean;
+  activity?: string;
+  calls: RunViewCall[];
+  notices: RunViewNotice[];
+  citations: Array<{ anchor: CitationAnchor; sources: CitedSource[] }>;
+  plan?: { inline: DocumentRef[]; searchable: DocumentRef[] };
+  result?: SseFinishResult;
+  error?: EventError;
+  partial?: SsePartialResult;
+};
+```
+
+| Field | What it holds |
+|---|---|
+| `status` | `"idle"` before any event, `"running"` while events come, `"finished"` after `run.finish`, `"failed"` after `run.error`. |
+| `runId`, `questionId` | Those of the run the view shows. |
+| `seq` | The `seq` of the last event applied, 0 before any. |
+| `text` | The answer so far: the deltas of the `text` events joined, less what a notice with `discardText` took back. Once finished, the result's `text`. |
+| `textComplete` | `false` when the view missed text: it joined a running question with nothing replayed, or an event was lost. `text` then holds only what came since, and a page shows a placeholder until `run.finish`, which brings the whole text. |
+| `activity` | The status line: the label of the last call started, its progress, a retry, or a notice shown as activity, as the event carried it. A label and a progress message have no "…" at their end; a retry and such a notice have one. Absent once the run ended. |
+| `calls` | The tool calls in the order they started. Each has what `tool.start` said (`callId`, `tool`, `label`, `args`, `documentId`, `round`), `progress` while a whole-file read runs, and, once it ended, `outcome`, `step`, `summary`, `evidence`, `error` and `ms`. Never the result: with `eventResults: true` it stays in the event. |
+| `notices` | The notices in order, each with its `code`, `message`, `display`, and `documentIds` and `counts` when it has them. |
+| `citations` | The chips of the answer so far, in order: where each goes in `text`, and the sources it opens. After `run.finish`, those of the result. |
+| `plan` | Which documents went in whole and which are searched, once the `plan` event came. |
+| `result` | The result of `run.finish`. |
+| `error`, `partial` | The error of `run.error`, whose `message` is safe to show, and what the question found before it failed. |
+
+A view is plain data that JSON can hold. `applyAskEvent` is a pure function:
+
+- It returns a new object, with the lists that changed copied, and the same object when the event
+  changes nothing. It never changes the view it was given.
+- An event already applied changes nothing: one whose `seq` is not past the view's, in the same
+  run. A stream read again from a break can send events twice.
+- `run.start` starts a new view, so a question that ran again starts clean. An event of a run the
+  view has not seen from its start begins a view with `textComplete: false`.
+- A notice with `discardText` takes text back: all of it, or what is past `keepChars`, with the
+  chips placed there.
+- After `run.finish` or `run.error`, nothing more of that run is applied.
+- An event of a type it does not know (one of a later version) only moves `seq`.
+
+It takes events as `onEvent` gives them and as `sseMessageOf` sends them. On a server it builds
+the same view from `onEvent`, for a log or a test. A page drawn from it is in
+[Reading the events in the browser](../guides/web-app.md#reading-the-events-in-the-browser).
+
 ## Ingest
 
 ### `IngestEvent`

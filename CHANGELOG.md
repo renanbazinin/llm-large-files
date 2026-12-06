@@ -73,6 +73,13 @@ Integration, observability and the Node layer.
   const result = await askWithFiles({ files, model, documentIds, messages, owner: userId, texts: hebrewTexts });
   // result.steps: ["חיפוש ב-app.log (מדויק): ״timeout״ — 1,203 שורות תואמות"]
   ```
+- **The state of a running question, for a page.** `llm-large-files/client` has `createRunView()`
+  and `applyAskEvent(view, event)`: the answer so far, the tool calls with their outcome and
+  progress, a status line, the notices, the chips and how the question ended, built from the
+  events. Text that a notice takes back leaves the view, an event applied twice changes nothing,
+  and a view is plain data, so in React it is the state. The types of what a page receives are
+  exported too: `SseAskEvent`, `SseFinishResult`, `SsePartialResult`
+  ([the run view](docs/reference/events.md#the-run-view-createrunview-and-applyaskevent)).
 
 ### Changed: what works differently
 

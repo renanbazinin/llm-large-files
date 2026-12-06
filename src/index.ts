@@ -77,6 +77,10 @@ export type { PdfExtractorOptions } from "./extract.js";
 export { estimateTokens, utf8Bytes, jsonBytes } from "./text.js";
 export { declarationsFor, MAX_VIEW_PAGES, MAX_WHOLE_DOCUMENT_READS, REGEX_BUDGET_MS, TOOL_NAMES, toolResultSummary } from "./tools.js";
 export { outputSchemaFor, toolSummaryOf } from "./tool-summary.js";
+// The state of a running question, built from its events, and the events as a page receives them (0.99.18): also in llm-large-files/client.
+export { applyAskEvent, createRunView } from "./client/run-view.js";
+export type { RunView, RunViewCall, RunViewNotice } from "./client/run-view.js";
+export type { SseAskEvent, SseFinishResult, SsePartialResult } from "./event-visibility.js";
 export { englishTexts } from "./ui-texts.js";
 export { hebrewTexts } from "./ui-texts-he.js";
 export { PAGE_IMAGE_SIDE } from "./pdf-images.js";
