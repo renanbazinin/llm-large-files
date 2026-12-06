@@ -7,6 +7,9 @@ export type { ReadEventsOptions } from "./read-events.js";
 export { applyAskEvent, createRunView } from "./run-view.js";
 export type { RunView, RunViewCall, RunViewNotice } from "./run-view.js";
 export type { SseAskEvent, SseFinishResult, SsePartialResult } from "../event-visibility.js";
+// An answer cut into text and chips, for a page that draws them (0.99.19).
+export { answerPieces, citationsOf, tokenPieces } from "./answer-pieces.js";
+export type { AnswerCitation, AnswerPiece } from "./answer-pieces.js";
 export { insertCitationTokens } from "../citation-tokens.js";
 export { describeLocator } from "../describe-locator.js";
 export { answerInfoOf } from "../answer-info.js";

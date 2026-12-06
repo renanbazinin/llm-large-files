@@ -6,8 +6,8 @@
 import type { DocumentRef, EventError, NoticeCode, NoticeDisplay, ToolOutcome } from "../events.js";
 import type { SseAskEvent, SseFinishResult, SsePartialResult } from "../event-visibility.js";
 import type { Evidence } from "../evidence.js";
-import type { CitationAnchor, CitedSource } from "../sources.js";
 import type { ToolSummary } from "../types.js";
+import { citationsOf, type AnswerCitation } from "./answer-pieces.js";
 
 /** A tool call of a run view: what its `tool.start` said, then its progress, then how it ended. New in 0.99.18. */
 export type RunViewCall = {
@@ -72,7 +72,7 @@ export type RunView = {
   /** The notices, in order: "remark" and other codes a page may want to act on. */
   notices: RunViewNotice[];
   /** The chips of the answer so far (`citation` events), in order: where each goes in `text`, and the sources it opens. */
-  citations: Array<{ anchor: CitationAnchor; sources: CitedSource[] }>;
+  citations: AnswerCitation[];
   /** Which documents went in whole and which are searched, once the `plan` event came. */
   plan?: { inline: DocumentRef[]; searchable: DocumentRef[] };
   /** The result of `run.finish`. */
@@ -175,8 +175,7 @@ export function applyAskEvent(view: RunView, event: SseAskEvent): RunView {
       const { activity: _activity, ...ended } = next;
       const result = event.result;
       // The result has the whole text and every chip, also for a view that missed some.
-      const sources = new Map((result.sources ?? []).map((source) => [source.key, source as CitedSource]));
-      const chips = result.anchors?.map((anchor) => ({ anchor, sources: anchor.sources.flatMap((key) => (sources.has(key) ? [sources.get(key)!] : [])) }));
+      const chips = result.anchors ? citationsOf(result) : undefined;
       return { ...ended, status: "finished", text: typeof result.text === "string" ? result.text : ended.text, textComplete: true, ...(chips ? { citations: chips } : {}), result };
     }
     case "run.error": {
