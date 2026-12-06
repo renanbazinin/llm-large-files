@@ -30,10 +30,9 @@ type Left = { text: string; before: string; after: string };
 // here. When the recordings were made with citation marks they held 7 such brackets beside 820
 // marks. Two more shapes got their rule on 2026-12-04, by the user's word (16 marks): a list with
 // the "L" before its first number only, "L28,81,153", and the sheet as the workbook's text heads
-// it, "Sheet 1: תקציב".
+// it, "Sheet 1: תקציב". A third shape got its rule on 2026-12-06 (0.99.19), by the user's word
+// after a live probe: a whole mark alone in an inline code span, "`[[orders.csv:L8]]`" (5 marks).
 const NOT_MARK_SHAPES: Array<{ shape: string; is: (left: Left) => boolean }> = [
-  // A whole mark, alone in an inline code span, "`[[orders.csv:L8]]`": code is left as written.
-  { shape: "alone in a code span", is: ({ before, after }) => before === "`" && after === "`" },
   // Line numbers with no "L": "[[cleaning-1:7-158]]", "[[cleaning-1:141]]".
   { shape: "numbers with no L", is: ({ text }) => /^\[\[[^\]:\n]+:\d+(?:-\d+)?\]\]$/u.test(text) },
 ];

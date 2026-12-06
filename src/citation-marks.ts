@@ -15,6 +15,10 @@
 // 2026-12-06 (Gemini 4 Hydrogen at three thinking levels, and Gemini 3.5 Flash-Lite):
 // - a range written as two marks joined by a dash, "[[app.log:L1172]]–[[app.log:L1186]]", is one
 //   mark of lines 1172 to 1186 (7 of 9 follow-up answers of Hydrogen).
+// - a whole mark alone in an inline code span, "`[[יומן שרת.log:L1187]]`", is the mark, and its
+//   backticks go with it (every mark of one answer of Hydrogen about a file with a Hebrew name; the
+//   recordings of the evals hold 5 more). Code that holds anything beside the mark, and a fenced
+//   block, stay as written.
 
 /** A place a mark names: lines "L12", "L12-L15"; rows "Row 8", "Row 8-12". */
 export type MarkPlace = { from: number; to: number; form: "line" | "row" };
@@ -274,8 +278,10 @@ export type ScannerMemory = { position: number; ids: string[] };
  * Finds the marks of an answer as it is written, a piece at a time. `push` gives what is settled,
  * and `flush` the rest at the end of a request. It holds back only what may still be a mark (from
  * "[[" to "]]", on one line, at most `MARK_CHARACTERS`) and the spaces right before it, so that
- * they can go with the mark. Code is left alone: a fenced block, and an inline span. A mark that
- * names no file, in a question with several, takes the documents of the mark before it.
+ * they can go with the mark. Code is left alone: a fenced block, and an inline span, but for a span
+ * that holds a whole mark and nothing else (0.99.19), which is the mark; such a span is held back
+ * from its first backtick while it may still be one. A mark that names no file, in a question with
+ * several, takes the documents of the mark before it.
  *
  * One bracket, "[note.txt:L2]" (0.99.19), is held only while what follows it may be the name or
  * the ID of a file of the question (`MarkReader.mayName`), and, once it closed on a mark, for one
@@ -304,8 +310,19 @@ export class MarkScanner {
   /** Only spaces so far on this line (at most 3): a fence may start here. */
   private lineStart = true;
   private indent = 0;
-  /** A run of backticks or tildes being counted, and whether it began at the start of its line. */
-  private run: { char: string; length: number; atStart: boolean } | undefined;
+  /**
+   * A run of backticks or tildes being counted, and whether it began at the start of its line. A
+   * run of backticks outside code may open a code span that holds a mark alone: it is `held`, with
+   * the spaces that stood before it, and written once it ended (`endRun`). Any other run is
+   * written as it comes.
+   */
+  private run: { char: string; length: number; atStart: boolean; held: boolean; before: string } | undefined;
+  /**
+   * An inline code span that may hold a mark alone, "`[[app.log:L3]]`" (0.99.19), held back while
+   * it may still be one: its text from its opening backticks, their number, the spaces that stood
+   * before it, and the mark once its brackets closed.
+   */
+  private code: { text: string; ticks: number; before: string; read?: ParsedMark } | undefined;
   /** The rest of the line is a fence's own (its info word): no mark there. */
   private fenceLine = false;
   /** The length of the backtick run that opened the inline code span the text is in; 0 outside. */
@@ -328,7 +345,7 @@ export class MarkScanner {
     for (const char of delta) {
       this.step(char);
       this.position += char.length;
-      this.heldMost = Math.max(this.heldMost, this.space.length + this.held.length);
+      this.heldMost = Math.max(this.heldMost, this.space.length + this.held.length + (this.code ? this.code.before.length + this.code.text.length : 0));
     }
     return this.take();
   }
@@ -336,6 +353,7 @@ export class MarkScanner {
   /** The end of a request's text: what was held is text. The next request starts on a new line, outside code. */
   flush(): MarkPiece[] {
     this.endRun();
+    this.plain();
     this.settle();
     this.release();
     const pieces = this.take(true);
@@ -357,6 +375,7 @@ export class MarkScanner {
     this.closed = undefined;
     this.waiting = undefined;
     this.run = undefined;
+    this.code = undefined;
     this.position = memory.position;
     this.last = [...memory.ids];
     this.startLine();
@@ -463,11 +482,61 @@ export class MarkScanner {
     else this.give(closed.read, closed.end);
   }
 
-  /** A run of fence characters ended: a fence opened or closed, or an inline span did. */
-  private endRun(): void {
+  /** A code span that was held back holds no mark alone: it is text, as it was written. */
+  private plain(): void {
+    const code = this.code;
+    if (!code) return;
+    this.code = undefined;
+    this.out += code.before + code.text;
+  }
+
+  /** One more character of a code span that may hold a mark alone. */
+  private stepCode(char: string): void {
+    const code = this.code!;
+    code.text += char;
+    const inside = code.text.slice(code.ticks);
+    // Something after the mark, no "[[" at the start, or more than a mark can be: code as any other.
+    if (code.read || !(inside === "[" || inside.startsWith("[[")) || inside.length - 2 > MARK_CHARACTERS) {
+      this.plain();
+      return;
+    }
+    if (inside === "[[") this.heldTimes++;
+    if (char !== "]" || !inside.endsWith("]]") || inside.length <= 4) return;
+    const read = this.reader.parse(inside.slice(2, -2));
+    if (read) code.read = read;
+    else this.plain();
+  }
+
+  /**
+   * A run of fence characters ended: a fence opened or closed, or an inline span did. `next` is
+   * the character after it, none at the end of a request.
+   */
+  private endRun(next?: string): void {
     const run = this.run;
     if (!run) return;
     this.run = undefined;
+    const text = run.char.repeat(run.length);
+    const code = this.code;
+    if (code) {
+      // In a span that may hold a mark alone: backticks of its text, or the ones that close it.
+      code.text += text;
+      if (run.length !== code.ticks) {
+        this.plain();
+        return;
+      }
+      this.ticks = 0;
+      if (!code.read) {
+        this.plain();
+        return;
+      }
+      // The mark, with its backticks: `position` is that of the character after them.
+      this.code = undefined;
+      this.space = code.before;
+      this.held = code.text;
+      this.give(code.read, this.position);
+      return;
+    }
+    if (run.held) this.out += run.before + text;
     if (this.fence) {
       if (run.atStart && run.char === this.fence.char && run.length >= this.fence.length) {
         this.fence = undefined;
@@ -481,8 +550,15 @@ export class MarkScanner {
       return;
     }
     if (run.char !== "`") return;
-    if (this.ticks === 0) this.ticks = run.length;
-    else if (this.ticks === run.length) this.ticks = 0;
+    if (this.ticks > 0) {
+      if (this.ticks === run.length) this.ticks = 0;
+      return;
+    }
+    this.ticks = run.length;
+    // A span that opens on "[" may hold a mark alone: it is held back from its first backtick.
+    if (next !== "[" || this.fenceLine) return;
+    this.out = this.out.slice(0, this.out.length - run.before.length - text.length);
+    this.code = { text, ticks: run.length, before: run.before };
   }
 
   private step(char: string): void {
@@ -490,22 +566,28 @@ export class MarkScanner {
     if (char === "`" || char === "~") {
       if (this.run?.char === char) {
         this.run.length++;
-        this.out += char;
+        if (!this.run.held) this.out += char;
         return;
       }
-      this.endRun();
+      this.endRun(char);
       // A tilde opens only a fence, at the start of a line.
       if (char === "`" || this.lineStart) {
+        // Held: backticks that may open a span with a mark alone, and those inside such a span.
+        const held = char === "`" && (this.code !== undefined || (!this.fence && this.ticks === 0));
+        const before = held ? this.space : "";
+        if (held) this.space = "";
         this.release();
-        this.run = { char, length: 1, atStart: this.lineStart };
+        this.run = { char, length: 1, atStart: this.lineStart, held, before };
         this.lineStart = false;
-        this.out += char;
+        if (!held) this.out += char;
         return;
       }
     } else {
-      this.endRun();
+      this.endRun(char);
     }
     if (char === "\n") {
+      // A mark is on one line: a code span held back for one is code.
+      this.plain();
       this.release();
       this.out += char;
       if (this.blank) this.ticks = 0;
@@ -521,7 +603,8 @@ export class MarkScanner {
       else this.lineStart = false;
     }
     if (this.fence || this.fenceLine || this.ticks > 0) {
-      this.out += char;
+      if (this.code) this.stepCode(char);
+      else this.out += char;
       return;
     }
     if (this.held) {

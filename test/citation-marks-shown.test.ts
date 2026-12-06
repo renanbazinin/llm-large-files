@@ -3,7 +3,8 @@
 // words that look like a citation and are no mark; and for marks in parentheses of their own,
 // which two recorded answers of Flash-Lite hold; and for a mark with one bracket on each side
 // (0.99.19), as Flash-Lite writes one answer of five about a small file; and for the shapes of the
-// live probe of 2026-12-06 (0.99.19): a range written as two marks. The scanner itself is in
+// live probe of 2026-12-06 (0.99.19): a range written as two marks, and a mark alone in an inline
+// code span. The scanner itself is in
 // test/citation-marks.test.ts, the chips in test/sources.test.ts, and an answer shown without its
 // marks, however it is cut, in test/hidden-citations.test.ts.
 import { describe, expect, it } from "vitest";
@@ -111,5 +112,25 @@ describe("the marks of an answer, as shown", () => {
     const beside = await ask(log, "Before the failure ([[app.log:L3]]–[[app.log:L8]], spanning `08:35:12` to `08:35:17`), nothing.", { citationMarkers: "token" });
     expect(beside.text).toBe("Before the failure (⟦1⟧, spanning `08:35:12` to `08:35:17`), nothing.");
     expect(beside.sources).toMatchObject([{ key: "log-7:3-8" }]);
+  });
+
+  it("a whole mark alone in an inline code span is a citation: its chip, and no backticks or brackets left", async () => {
+    // As Gemini 4 Hydrogen (medium thinking) wrote every mark of an answer about a file with a Hebrew name.
+    const hebrew = { ...log, id: "doc_c258be0f1d2e4a6b8c9d0e1f2a3b4c5d", name: "יומן שרת.log" };
+    const answer = "* **שגיאת התשלום (`PAY-7731`):** התרחשה בבקשה `rq-58f2c1` (`[[יומן שרת.log:L9]]`).\n* **המשתמש:** `u-40817` (`[[יומן שרת.log:L3]]`).";
+    const removed = await ask(hebrew, answer, { citationMarkers: "remove" });
+    expect(removed.text).toBe("* **שגיאת התשלום (`PAY-7731`):** התרחשה בבקשה `rq-58f2c1`.\n* **המשתמש:** `u-40817`.");
+    expect(removed.modelText).toBe(answer);
+    expect(removed.anchors).toMatchObject([{ status: "resolved", sources: [`${hebrew.id}:9-9`] }, { status: "resolved", sources: [`${hebrew.id}:3-3`] }]);
+    expect(removed.citations).toMatchObject({ checked: 2, supported: 2 });
+    const token = await ask(hebrew, answer, { citationMarkers: "token" });
+    expect(token.text).toBe("* **שגיאת התשלום (`PAY-7731`):** התרחשה בבקשה `rq-58f2c1`⟦1⟧.\n* **המשתמש:** `u-40817`⟦2⟧.");
+    const kept = await ask(hebrew, answer);
+    expect(kept.text).toBe("* **שגיאת התשלום (`PAY-7731`):** התרחשה בבקשה `rq-58f2c1` (יומן שרת.log L9).\n* **המשתמש:** `u-40817` (יומן שרת.log L3).");
+    // Code that holds more than the mark stays code, and has no chip.
+    const code = "Write `see [[יומן שרת.log:L3]]` to cite it.";
+    const left = await ask(hebrew, code, { citationMarkers: "remove" });
+    expect(left.text).toBe(code);
+    expect(left.anchors ?? []).toEqual([]);
   });
 });

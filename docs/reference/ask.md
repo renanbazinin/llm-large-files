@@ -753,6 +753,10 @@ a model wrote that into a sentence.
   second is after the first, and only a dash (`-`, `–` or `—`) stands between them, with at most
   one space on either side. Gemini 4 Hydrogen writes a range so in follow-up answers (the probe is
   below). Two marks joined by anything else, or of two files, stay two marks.
+- **A whole mark alone in an inline code span** (since 0.99.19), `` `[[app.log:L1187]]` ``, is the
+  mark, and its backticks go with it. Gemini 4 Hydrogen wrote every mark of one answer so, about
+  a file with a Hebrew name, and five marks of the recorded evals are written so. A code span that
+  holds anything beside the mark stays code, and so does a fenced block.
 - The marks that set the direction of text (RLM, LRM and the like) inside a mark are not read.
 
 Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
@@ -761,7 +765,7 @@ Anything that is not a whole mark stays as the model wrote it. Nothing guesses:
 |---|---|
 | A file that is not a document of the question | `[[other.txt:L3]]` |
 | Other words in the brackets | `[[see app.log:L3]]` |
-| A mark inside code | `` `[[app.log:L3]]` ``, a fenced block |
+| A mark inside code that holds more than the mark | `` `see [[app.log:L3]]` ``, a fenced block |
 | A line or a row told in a sentence, or in parentheses | `line 12 of the contract says`, `(app.log L12)`, `(שורה 83)` |
 | One square bracket around a place with no file, or around more than a mark | `[L12]`, `[Sales:Row 8]`, `[app.log:L8, Page 2 image]` |
 | The label of a Markdown link | `[app.log:L3](https://example.com)` |
@@ -775,8 +779,8 @@ citations were written under this instruction: 1,647 are marks by the rules abov
 or a row in words in parentheses, and the last three rows of the table were written once each.
 The 118 recordings of the evals, made with it on 2026-12-02, hold 827 double brackets in their 158
 answers: 820 are marks, 16 of them by two rules these recordings added (the "L" before the first
-number only, and the sheet's heading); 5 are a mark alone in a code span, and 2 are line numbers
-with no "L".
+number only, and the sheet's heading); 5 are a mark alone in a code span, read as marks since
+0.99.19, and 2 are line numbers with no "L".
 
 None of those answers has a mark in one square bracket. A live count on 2026-12-06 found it in
 another kind of question: a small file sent whole with no tool, where the citation line is the
@@ -798,6 +802,9 @@ shapes that the rules above read since 0.99.19:
 
 - **A range as two marks joined by a dash:** 7 of the 9 follow-up answers of Hydrogen, at every
   thinking level, 9 times in all. No answer of Flash-Lite has it.
+- **A mark alone in an inline code span:** the 3 marks of the answer of Hydrogen at medium
+  thinking about the file with a Hebrew name; its answers at low and high thinking have plain
+  marks.
 
 #### `checkCitations`
 

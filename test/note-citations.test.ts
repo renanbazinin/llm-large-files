@@ -175,8 +175,11 @@ describe("noteCitations", () => {
 
 describe("marksWithFile", () => {
   it("writes the file's name into each mark, and leaves the rest as written", () => {
-    expect(marksWithFile("A fee [[L49]], more [[L49-L52, L96]]. A row [[Row 8]]. (L3) and `[[L4]]` stay.", "contract.docx"))
-      .toBe("A fee [[contract.docx:L49]], more [[contract.docx:L49-L52, L96]]. A row [[contract.docx:Row 8]]. (L3) and `[[L4]]` stay.");
+    expect(marksWithFile("A fee [[L49]], more [[L49-L52, L96]]. A row [[Row 8]]. (L3) and `see [[L4]]` stay.", "contract.docx"))
+      .toBe("A fee [[contract.docx:L49]], more [[contract.docx:L49-L52, L96]]. A row [[contract.docx:Row 8]]. (L3) and `see [[L4]]` stay.");
+    // The shapes read as marks since 0.99.19 are written as the mark they are: a mark alone in a
+    // code span, and a range written as two marks.
+    expect(marksWithFile("Signed `[[L4]]`, in force [[L7]]–[[L9]].", "contract.docx")).toBe("Signed [[contract.docx:L4]], in force [[contract.docx:L7-L9]].");
     // A mark that has the name already is the same.
     expect(marksWithFile("Named [[contract.docx:L7]].", "contract.docx")).toBe("Named [[contract.docx:L7]].");
   });

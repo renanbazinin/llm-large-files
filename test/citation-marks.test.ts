@@ -8,13 +8,17 @@
 // bracket (16 of the 80 about a note asked with a new document ID each time, 8 of 10 about a PDF).
 // Three more shapes (0.99.19) come from the live probe of 2026-12-06, 15 answers of Gemini 4
 // Hydrogen at three thinking levels and 15 of Flash-Lite: a range written as two marks joined by a
-// dash (7 of the 9 follow-up answers of Hydrogen, 9 times).
+// dash (7 of the 9 follow-up answers of Hydrogen, 9 times), and a whole mark alone in an inline code
+// span (the 3 marks of one answer of Hydrogen about a file with a Hebrew name; the recordings of
+// the evals hold 5 more).
 import { describe, expect, it } from "vitest";
 import { MARK_CHARACTERS, MarkReader, MarkScanner, OwnParentheses, markInBrackets, markWritten, scanMarks, type MarkDocument, type MarkPiece } from "../src/citation-marks.js";
 
 const LOG: MarkDocument = { id: "log-1", name: "app.log" };
 const SALES: MarkDocument = { id: "doc_0123456789abcdef0123456789abcdef", name: "sales.xlsx", sheets: ["Sales", "לקוחות 2026"] };
 const BOTH = [LOG, SALES];
+/** A file with a Hebrew name, as the live probe of 2026-12-06 asked about one. */
+const HEBREW: MarkDocument = { id: "doc_c258be0f1d2e4a6b8c9d0e1f2a3b4c5d", name: "יומן שרת.log" };
 const S = SALES.id;
 
 /** The pieces as short text: a mark as <ids|sheet|places>, with the spaces before it in braces. */
@@ -363,6 +367,62 @@ describe("a range written as two marks joined by a dash, read as the one mark it
   });
 });
 
+describe("a whole mark alone in an inline code span, read as the mark it is (0.99.19)", () => {
+  const H = HEBREW.id;
+  it.each([
+    // As Gemini 4 Hydrogen wrote every mark of an answer about a file with a Hebrew name, at medium thinking (2026-12-06).
+    ["* **שגיאת התשלום (`PAY-7731`):** התרחשה בבקשה `rq-58f2c1` (`[[יומן שרת.log:L1187]]`).", `* **שגיאת התשלום (\`PAY-7731\`):** התרחשה בבקשה \`rq-58f2c1\` (<${H}||L1187>).`],
+    ["על ידי המשתמש `u-40817` (`[[יומן שרת.log:L1180]]`).", `על ידי המשתמש \`u-40817\` (<${H}||L1180>).`],
+    // As 5 recorded answers of the evals have it.
+    ["run `[[app.log:L3]]` here", "run{ }<log-1||L3> here"],
+    ["`[[app.log:L4, L9]]`", "<log-1||L4,L9>"],
+    ["``[[app.log:L3]]``", "<log-1||L3>"],
+    ["`[[sales.xlsx:Sales:Row 8]]`.", `<${S}|Sales|R8>.`],
+    // Two of them with a dash between are a range, as two marks are.
+    ["`[[app.log:L3]]`–`[[app.log:L9]]`", "<log-1||L3-9>"],
+    // Other code on the line stays code.
+    ["`a` `[[app.log:L3]]` `b`", "`a`{ }<log-1||L3> `b`"],
+  ])("%s", (text, pieces) => {
+    const documents = [...BOTH, HEBREW];
+    expect(shown(scanMarks(text, documents))).toBe(pieces);
+    for (const size of [1, 2, 7]) expect(cut(text, documents, size)).toEqual(scanMarks(text, documents));
+  });
+
+  it("says where it is, and how it was written: with its backticks", () => {
+    const text = "x `[[app.log:L3]]` y";
+    const [, piece] = scanMarks(text, BOTH);
+    expect(piece).toEqual({ mark: { written: "`[[app.log:L3]]`", file: "app.log", ids: ["log-1"], places: [{ from: 3, to: 3, form: "line" }] }, before: " ", start: 2, end: 18 });
+    expect(text.slice(2, 18)).toBe("`[[app.log:L3]]`");
+  });
+
+  it("holds a code span back only while it may be a mark alone", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    // Code that does not start with a bracket is given as it comes, after its first character.
+    expect(shown(scanner.push("a `"))).toBe("a");
+    expect(shown(scanner.push("x"))).toBe(" `x");
+    expect(shown(scanner.push("` b `"))).toBe("` b");
+    expect(shown(scanner.push("[[app.log"))).toBe("");
+    expect(shown(scanner.push(":L3]]`"))).toBe("");
+    // The character after the backticks closes the span; the mark then waits one more, as any mark.
+    expect(shown(scanner.push(" c"))).toBe("{ }<log-1||L3> c");
+    expect(shown(scanner.push(" `[[app.log:L4]] and"))).toBe(" `[[app.log:L4]] and");
+    expect(shown(scanner.flush())).toBe("");
+    // At the end of a request the span closes on its backticks.
+    expect(shown([...scanner.push("d `[[app.log:L5]]`"), ...scanner.flush()])).toBe("d{ }<log-1||L5>");
+    expect(shown([...scanner.push("e `[[app.log:L6]]"), ...scanner.flush()])).toBe("e `[[app.log:L6]]");
+  });
+
+  it("is taken back with its request, also while it is held", () => {
+    const scanner = new MarkScanner(new MarkReader(BOTH));
+    scanner.push("a.");
+    scanner.flush();
+    const memory = scanner.memory();
+    expect(shown(scanner.push(" b `[[app.log:L4]]"))).toBe(" b");
+    scanner.rewind(memory);
+    expect(shown([...scanner.push(" c `[[app.log:L8]]`"), ...scanner.flush()])).toBe(" c{ }<log-1||L8>");
+  });
+});
+
 describe("parentheses that hold marks alone, for the text shown", () => {
   /** The scanner's pieces of `text`, `size` characters at a time, through `OwnParentheses`. */
   const own = (text: string, size = text.length || 1): { pieces: string; most: number } => {
@@ -455,7 +515,13 @@ describe("what stays as written", () => {
     ["a link", "a link [text](http://x/[[y]])"],
     ["a mark across lines", "[[app.log:\nL3]]"],
     ["a wiki link", "[[Home page]] [[a|b]]"],
-    ["an inline code span", "run `[[app.log:L3]]` here"],
+    ["an inline code span that holds more than a mark", "run `x [[app.log:L3]]`, `[[app.log:L3]] x`, ` [[app.log:L3]]` and `[[app.log:L3]][[app.log:L4]]` here"],
+    ["a mark of no file of the question, in a code span", "run `[[other.txt:L3]]` here"],
+    ["one bracket on each side, in a code span", "run `[app.log:L3]` here"],
+    ["a code span left open, with a mark", "run `[[app.log:L3]] here"],
+    ["a code span left open at the end of the text", "run `[[app.log:L3]]"],
+    ["a code span left open at the end of its line", "run `[[app.log:L3]]\nhere"],
+    ["backticks that do not close the span", "run ``[[app.log:L3]]` here"],
     ["a span of two backticks", "run ``x ` [[app.log:L3]]`` here"],
     ["a fenced block", "```\n[[app.log:L3]]\n```"],
     ["a fenced block with a word, indented", "  ```json\n{\"a\": \"[[app.log:L3]]\"}\n  ```"],
