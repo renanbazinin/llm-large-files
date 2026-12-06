@@ -1018,8 +1018,8 @@ server that memory is the server's heap. Choose the isolation with care:
   [The environment](./reference/node.md#createisolatedextractorsoptions)): a parser that a file
   takes over finds no key or password of the server in its environment. Before, a child had every
   variable but `NODE_OPTIONS`. A child still runs as the server's user, and reads the files that
-  user reads: for more, run the ingest in a container of its own.
-  That flag bounds the heap only. What a parser unpacks is held outside it: a PDF of 1.6 KB took 1.6
+  user reads, unless you turn the permission model on (the last point below).
+  The heap flag bounds the heap only. What a parser unpacks is held outside it: a PDF of 1.6 KB took 1.6
   GB of memory at ingest with 20 MB of heap ([Objects of a PDF](#uploads)). Give that process a
   memory limit of its own too, such as a container or a cgroup of its own.
 - **A worker thread does not reliably contain it.** In the 0.6 review, on the code before this
@@ -1032,6 +1032,20 @@ server that memory is the server's heap. Choose the isolation with care:
   MB had a heap limit of 1,216 MB, the process's, where it has 704 MB without the flag (Node 24,
   `v8.getHeapStatistics().heap_size_limit`). Clearing `execArgv` or `NODE_OPTIONS` for the worker
   does not change it.
+- **A child process is not a sandbox by itself: turn the permission model on.** Without it, a
+  parser that a hostile file takes over runs with the rights of the server's user: it can read the
+  documents and uploads of every user on the volume, a `.env` or a service account's token on the
+  disk, write files, and start programs. Since 0.99.18,
+  `createIsolatedExtractors({ permissions: true })` starts each child under Node's permission
+  model ([The permission model](./reference/node.md#the-permission-model)): the child reads only
+  the modules it must load, writes nothing, starts no process, worker or native add-on, and is
+  sent the bytes of each file, never a path. It is off by default in 0.99.x, so that an upgrade
+  changes nothing by itself, and becomes the default at 1.0: turn it on now for uploads you do not
+  trust, and upload a file of each format once to see that the children start in your install.
+  What it leaves open: it is no boundary against code that breaks out of the JavaScript engine,
+  it does not close the network on the versions of Node it was run on (a child can still send
+  out the one file it is reading), and it follows links. For files from people you do not trust
+  at all, run the ingest in a container or a sandbox of the operating system as well.
 
 [Deployment](./guides/deployment.md#uploads-and-ingest) has the recipes.
 
@@ -1187,7 +1201,9 @@ their questions in a process of their own, as for cuts above.
   `@cantoo/pdf-lib`, and DOCX, PPTX and XLSX are unpacked with `jszip`. They are optional
   dependencies, and they run on untrusted input in your process, or in the child processes of
   `createIsolatedExtractors`. Keep them updated, and for high-risk deployments move extraction out
-  of the server: into those child processes, a container of its own or a sandbox ([Reading PDFs for
+  of the server: into those child processes with `permissions: true` (without it a child reads
+  whatever the server's user reads, so it bounds memory and time, not what a parser can reach), or
+  into a container of its own or a sandbox ([Reading PDFs for
   pages and pictures](#reading-pdfs-for-pages-and-pictures) says why a worker thread is not enough).
 - **Zip bombs.** A DOCX, PPTX or XLSX is unpacked a piece at a time, and refused as it grows past
   100 times its size (after the first 16 MB) or past 128 MB of XML: "This DOCX unpacks to more than

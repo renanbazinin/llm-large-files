@@ -126,6 +126,16 @@ Integration, observability and the Node layer.
   `Infinity`, the default, waits without limit as before; 0 does not wait. An ingest that has to
   wait sends `{ type: "ingest.queued", position }` once, after `ingest.start`: its place in the
   line, 1 for the next to start ([`ingest.queued`](docs/reference/events.md#ingestevent)).
+- **Reader child processes under Node's permission model** (SEC-2).
+  `createIsolatedExtractors({ permissions: true })` starts each child with `--permission`
+  (`--experimental-permission` on Node 22.12): it reads only the package's code and the
+  `node_modules` folder its dependencies are in, writes no file, and starts no process, worker or
+  native add-on. A parser that a hostile file takes over then reads no other user's documents, no
+  `.env` and no token on the disk; without the option the child reads whatever the server's user
+  reads. A file ingested from a path is read by the server and sent to the child as bytes. Off by
+  default in 0.99.x, and the default at 1.0: turn it on, and check your install layout before
+  then. It does not close the network, and it is not a sandbox against a bug in Node itself
+  ([The permission model](docs/reference/node.md#the-permission-model)).
 
 ### Changed: what works differently
 

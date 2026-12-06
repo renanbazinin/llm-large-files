@@ -442,7 +442,8 @@ on Node 22 with 100 ingests of 2 MB logs waiting behind one that held the turn: 
 uploads. With all 100 run, two at a time (the default), the peak was 159 to 160 MB with paths,
 against 265 to 277 MB, in the same time. With `createIsolatedExtractors`, a PDF or Office file at a
 path is read by its child process, and the server reads none of it (below), unless the store keeps
-a copy of it (as above): the server then reads it, and sends the bytes to the child.
+a copy of it (as above), or the children run under the permission model (`permissions: true`, new
+in 0.99.18): the server then reads it, and sends the bytes to the child.
 The library never writes, moves or deletes the file: remove it once it is ingested, or keep it and
 let `view_pages` read it from there ([Storage](./storage.md#keeping-the-uploaded-files)). Never
 build the path from what a client sends.
@@ -494,7 +495,9 @@ end after the time limit. Four ways to bound that:
   `llm-large-files/node` (new in 0.8.0), as `large-files.ts` above does: below. Start here. The
   parsers run in a child process with a heap flag (`maxHeapMb`, 512 by default: a heap limit of 560
   to 704 MB, depending on the version of Node, as the tables above show) and a kill timer (120 s),
-  and a file that runs the child out of memory is refused while the server goes on.
+  and a file that runs the child out of memory is refused while the server goes on. With
+  `permissions: true` (new in 0.99.18) the children also run under Node's permission model, and
+  read nothing but their own modules: below.
 - **Accept one or two ingests at a time** per server, and answer the others with 503: this bounds
   memory and keeps stalls from adding up. Since 0.8.2 the library does it by default: each
   `LargeFiles` lets `maxConcurrentIngests` (2) ingests work at once and queues the others, and
@@ -566,6 +569,19 @@ server a memory limit with that in mind, or ingest in a container or a service o
 `isolated.close()` when the server stops ([below](#stopping-a-server)), and read `isolated.stats()`
 for a health check. Every option and refusal:
 [`createIsolatedExtractors`](../reference/node.md#createisolatedextractorsoptions).
+
+**What a child may reach.** The heap limit and the kill timer bound memory and time, not what a
+parser can read: a child runs as the server's user, and on a volume that holds every chat's files
+it can read them all. `createIsolatedExtractors({ permissions: true })` (new in 0.99.18; the
+default at 1.0) starts the children under Node's permission model. A child then reads only the
+package's modules and the `node_modules` folder they are installed in, writes nothing, starts
+nothing, and is sent the bytes of each file: a file at a path is read by the server, which holds
+its bytes for the hand-over (up to `maxUploadBytes` for each ingest at work, two by default). Turn
+it on in a staging server first and upload a PDF, a DOCX and an XLSX: an install layout whose
+modules are not where a child may read fails each file with a `500` whose `cause` names the folder
+to allow ([The permission model](../reference/node.md#the-permission-model)). It is not a
+sandbox, and it does not close the network: for uploads you do not trust at all, the container or
+service above still applies.
 
 **Not a worker thread.** For uploads you do not trust, the security page of 0.5.0 suggested a
 worker thread or a separate process, and a draft of this guide on GitHub, before 0.6.0, ran each
@@ -1153,7 +1169,11 @@ same conversations.
   ```
 
   A child that cannot start fails each file with a 500, `The server could not start a reader for
-  report.pdf (exit code 1).`, and the child's standard error as its `cause`.
+  report.pdf (exit code 1).`, and the child's standard error as its `cause`. With
+  `permissions: true` (new in 0.99.18), what a child may read is worked out from `childScript`: the
+  folder of that script, and the `node_modules` it is in, so the line above works as it is. A
+  child script of your own that imports from another folder needs that folder allowed:
+  `execArgv: ["--allow-fs-read=/srv/app/chunks"]`.
 
 ## Optional dependencies in production images
 

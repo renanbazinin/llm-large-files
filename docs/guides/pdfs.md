@@ -446,7 +446,10 @@ the server 6.1 to 6.4 s ([Security](../security.md#uploads)). Such files are not
 
 For uploads you do not trust, ingest in a process of its own, with a memory limit of its own as
 well as a heap limit ([Deployment](./deployment.md#uploads-and-ingest)): only that process waits,
-it can be stopped, and when it runs out of memory it stops alone.
+it can be stopped, and when it runs out of memory it stops alone. The child processes of
+`createIsolatedExtractors` do that for PDFs, and with `permissions: true` (new in 0.99.18) they
+also read nothing but their own modules, so that a PDF that takes its parser over finds no other
+user's file ([The permission model](../reference/node.md#the-permission-model)).
 
 ## PDF text
 

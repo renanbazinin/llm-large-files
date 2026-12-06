@@ -39,6 +39,7 @@ import type { DocumentFormat, DocumentMeta, DocumentScope, Extractor, IngestErro
 - [How errors are answered](#how-errors-are-answered): [`ErrorBody`](#errorbody),
   [`uploadAnswerOf()`](#uploadansweroferror), [`UploadAnswer`](#uploadanswer)
 - [Isolated ingest](#isolated-ingest): [`createIsolatedExtractors()`](#createisolatedextractorsoptions),
+  [the permission model](#the-permission-model) (new in 0.99.18),
   [`IsolatedExtractorOptions`](#isolatedextractoroptions), [`IsolatedExtractors`](#isolatedextractors)
 - [Uploads your application keeps](#uploads-your-application-keeps): [`fileOriginals()`](#fileoriginalsroot)
 - [Server-Sent Events](#server-sent-events): [`writeSseEvents()`](#writesseeventsresponse-events-options),
@@ -1093,7 +1094,9 @@ What happens to a file of one of its formats:
    a link at its name, and sends back its size and SHA-256 with the text. The server reads none of
    the file, and holds none of it while it waits for a child. When the store keeps a copy of the
    file (`keepOriginals` without `IngestInput.original`), the server reads it, and the bytes are
-   sent as before.
+   sent as before. So it is with `permissions: true` (new in 0.99.18): a child under the permission
+   model reads no file of a user, the extractors have no `readsPath`, and the server reads the
+   file, within `maxUploadBytes`, and sends its bytes ([The permission model](#the-permission-model)).
 3. The rest of the ingest runs in your server, as without it: the text is normalized, profiled,
    indexed and stored. A file costs its bytes copied to the child (none from a path) and its text
    copied back.
@@ -1128,7 +1131,11 @@ trouble, not the file's: a `childScript` that is not there, an `execArgv` that N
 Such a file is refused with an `Error` that is not an `IngestError`, with `status` 500:
 `The server could not start a reader for report.pdf (exit code 1).` The upload handler answers it
 `500` with that message. The end of the child's standard error, which names paths of the server, is
-its `cause` only. The upload handler answers the error itself, so to log the cause there, wrap the
+its `cause` only. A child that Node's permission model refused (`permissions`, new in 0.99.18), at
+its start or while it read a file, is told the same way, with its own words: `The server could not
+read report.pdf: Node's permission model (permissions of createIsolatedExtractors) refused its
+reader something it needs. The error's cause names it.` Its `cause` says what was refused, and of
+which path ([The permission model](#the-permission-model)). The upload handler answers the error itself, so to log the cause there, wrap the
 extractors before you hand them to `createLargeFiles`:
 
 ```ts
@@ -1179,6 +1186,65 @@ environment) gets it from `env`, which adds to the list: `env: { MY_SETTING: "1"
 list. `NODE_OPTIONS` is never passed, from `env` either: give Node's options in `execArgv`. The
 environment is read when a child starts.
 
+#### The permission model
+
+New in 0.99.18, and off by default: `permissions: true` turns it on. It becomes the default at 1.0.
+
+Without it, a child runs with the rights of the server's user. Its environment holds no key
+(above), but a parser that a file takes over can still read every file that user reads: the
+documents and uploads of every user of the server, a `.env`, the token of a service account on the
+disk. It can write files and start programs too.
+
+With `permissions: true` each child starts under
+[Node's permission model](https://nodejs.org/api/permissions.html#permission-model): `--permission`,
+or `--experimental-permission` on Node 22.12, where the model has only that name. A child then:
+
+- **reads only what it must load:** the package's own modules, and the top-most `node_modules`
+  folder that they and the optional dependencies (`unpdf`, `jszip`, `@cantoo/pdf-lib`) are
+  installed in. Outside any `node_modules` (a checkout, a linked package), the package.json above
+  the modules too, that one file. With `childScript`, the folder of that script in place of the
+  package's modules. All of it is worked out from the child script, as real paths, when
+  `createIsolatedExtractors` is called;
+- **writes no file, starts no process and no worker, and loads no native add-on;**
+- **is never told a path.** A file ingested from a path is read by the server (once, within
+  `maxUploadBytes`, hashed as it is read) and its bytes are sent to the child, as the bytes of any
+  upload are. Without `permissions`, the child reads the path itself and the server reads none of
+  the file: with it, the server holds that file's bytes while it hands them over, as it does for an
+  upload given as bytes.
+
+```ts
+import { createLargeFiles, FileDocumentStore } from "llm-large-files";
+import { createIsolatedExtractors } from "llm-large-files/node";
+
+const isolated = createIsolatedExtractors({ permissions: true });
+export const files = createLargeFiles({ store: new FileDocumentStore(process.env.DOCUMENTS_DIR!), extractors: isolated.extractors });
+```
+
+What it does not do:
+
+- **It is not a sandbox.** Node's permission model stops code that runs as JavaScript in the child
+  from reaching what it was not given. It is not built to hold code that breaks out of the
+  JavaScript engine itself. For files from people you do not trust at all, it comes on top of a
+  container or a sandbox of the operating system for the ingest, not in place of one.
+- **It does not close the network.** On the versions of Node this was run on (24), a child under
+  the model can still open a connection. What it holds is the file it is reading, not other
+  users' files and not the server's keys: limit what the server may connect to at the network, if
+  that matters to you.
+- **It follows links.** A link inside an allowed folder to a file outside it is read: keep
+  `node_modules` free of links to folders that hold anything but code.
+- **It bounds no memory and no time:** those are `maxHeapMb` and `timeoutMs`, as before.
+
+A child that the model refuses fails its file, not the server. When a module the child must load
+is in a folder the model does not allow (an install layout this does not know, or a `childScript`
+that imports from elsewhere), no file can be read: each one fails with a `500` whose `cause`
+names what was refused, "Node's permission model refused the reader FileSystemRead of
+/srv/app/vendor/reader.js." Allow that folder yourself, in `execArgv`, which is passed after the
+library's own flags: `execArgv: ["--allow-fs-read=/srv/app/vendor"]`. Try an upload of each format
+after you turn it on. When `execArgv` already holds `--permission` (you set the model up
+yourself), the flag is not added twice, and the folders above still are. A refusal that comes
+while a file is read (a parser that reaches for another file) is told the same way, and is worth a
+look in your log: the file may have asked for it.
+
 ### `IsolatedExtractorOptions`
 
 ```ts
@@ -1192,6 +1258,7 @@ type IsolatedExtractorOptions = {
   maxFilesPerChild?: number;
   idleMs?: number;
   execArgv?: string[];
+  permissions?: boolean; // new in 0.99.18
   env?: Record<string, string | undefined>; // new in 0.99.10
   childScript?: string | URL;
 };
@@ -1207,7 +1274,8 @@ type IsolatedExtractorOptions = {
 | `pdf` | [`PdfExtractorOptions`](./library.md#pdfextractoroptions) | `{}` | Options of the built-in PDF extractor in the children, as for [`createPdfExtractor`](./library.md#createpdfextractoroptions). |
 | `maxFilesPerChild` | `number` | 50 | How many files one child reads before it is replaced by a new one. At least 1. |
 | `idleMs` | `number` | 30,000 | A child with nothing to read is stopped after this many milliseconds. 0, or a value past what a timer can wait (`Infinity` included), keeps the children until `close()`. Either way an idle child does not keep your process alive. |
-| `execArgv` | `string[]` | `[]` | Further Node options for the children, after the heap limit. |
+| `execArgv` | `string[]` | `[]` | Further Node options for the children, after the heap limit and, with `permissions`, after the flags of the permission model: an `--allow-fs-read` here adds a folder to those a child may read. |
+| `permissions` | `boolean` | `false` (it becomes `true` at 1.0) | Runs each child under Node's permission model: it reads only the modules it must load, writes nothing, and starts no process, worker or native add-on; a file ingested from a path is read by the server and sent as bytes. A parser that a file takes over then reads no other user's files and no secret on the disk. Anything but `true` or `false` throws a `TypeError`. See [The permission model](#the-permission-model) for what it covers, what it does not, and what to do when a child cannot start under it. New in 0.99.18. |
 | `env` | `Record<string, string \| undefined>` | none | Environment variables for the children, added to the short list of the server's own they are given ([The environment](#createisolatedextractorsoptions)): a variable here is added or replaces the server's, and `undefined` takes one out. `process.env` passes the whole environment, as before 0.99.10. `NODE_OPTIONS` is never passed. Anything but an object throws a `TypeError`. New in 0.99.10. |
 | `childScript` | `string \| URL` | The `ingest-child.js` shipped next to the module | The script the children run: a path, a `file:` URL, or a string of one. For a bundler that moves files: `import.meta.resolve("llm-large-files/node/ingest-child.js")` gives the one in the installed package ([Bundlers](../guides/deployment.md#nodejs-esm-and-require)). |
 
